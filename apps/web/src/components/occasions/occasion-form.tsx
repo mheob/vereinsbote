@@ -4,7 +4,6 @@ import type { ReactNode } from 'react';
 import { FieldError, Input, Label, TextField } from 'react-aria-components';
 
 import type { Announce } from '@/components/announcements';
-import { LabelledCheckbox } from '@/components/contacts/import/labelled-checkbox';
 import { PostForm } from '@/components/post-form';
 import { FAILED, settle } from '@/components/settle';
 import { inputClass } from '@/components/styles';
@@ -25,15 +24,16 @@ import { useT } from '@/i18n/use-t';
 import type { OccasionProblem } from '@/server/occasions/errors';
 import type { OccasionFailure } from '@/server/occasions/failures';
 import { defaultUnsubscribe, MAX_OCCASION_NAME_LENGTH } from '@/server/occasions/limits';
-import type { OccasionKind } from '@/server/occasions/limits';
+import type { OccasionKind, OccasionTrigger } from '@/server/occasions/limits';
 import type { OccasionRecord } from '@/server/occasions/occasions';
 
-import { ChoiceField, KindField } from './occasion-fields';
+import { ChoiceField, TriggerFields, UnsubscribeField } from './occasion-fields';
+import { draftOf, inputOf } from './rule-input';
+import type { DateRuleDraft, DateRuleRequest } from './rule-input';
 
-/** The message of each refusal that is no problem of the name. */
-const PROBLEM_MESSAGE: Readonly<Record<Exclude<OccasionProblem, 'name'>, MessageKey>> = {
+/** The message of each refusal that belongs to no field (the name and the date field have one). */
+const PROBLEM_MESSAGE: Readonly<Record<Exclude<OccasionProblem, 'field' | 'name'>, MessageKey>> = {
 	archived: 'occasions.archivedInvalid',
-	field: 'occasions.fieldInvalid',
 	kind: 'occasions.kindInvalid',
 	occasionValues: 'occasions.occasionValuesInvalid',
 	rule: 'occasions.ruleInvalid',
@@ -55,6 +55,21 @@ interface Choices {
 	readonly senderId: string;
 	readonly templateId: string;
 	readonly unsubscribe: boolean;
+	/** The date rule as the form holds it; null for a manual occasion. */
+	readonly dateRule: DateRuleDraft | null;
+}
+
+/** The trigger, the kind, the date rule and the unsubscribe link as the form holds them. */
+interface TriggerChoices {
+	readonly trigger: OccasionTrigger;
+	/** The kind to save: personal for a date rule. */
+	readonly kind: OccasionKind;
+	readonly draft: DateRuleDraft;
+	readonly unsubscribe: boolean;
+	readonly changeDraft: (patch: Readonly<Partial<DateRuleDraft>>) => void;
+	readonly changeKind: (kind: OccasionKind) => void;
+	readonly changeTrigger: (trigger: OccasionTrigger) => void;
+	readonly changeUnsubscribe: (unsubscribe: boolean) => void;
 }
 
 /** What a save needs to tell its page. */
@@ -78,6 +93,16 @@ function nameMessage(state: FormState): MessageKey | null {
 }
 
 /**
+ * Whether a refusal belongs to the date field: the area does not see it.
+ *
+ * @param state The refusal.
+ * @returns True for a refused date field.
+ */
+function isFieldRefusal(state: FormState): boolean {
+	return state?.failure === 'invalid' && state.problem === 'field';
+}
+
+/**
  * The message for a refusal that belongs to no field.
  *
  * @param state The refusal.
@@ -86,10 +111,31 @@ function nameMessage(state: FormState): MessageKey | null {
 function formMessage(state: FormState): MessageKey | null {
 	if (state?.failure === 'changed') return 'occasions.changed';
 	if (state?.failure === 'gone') return 'occasions.gone';
-	if (state?.failure !== 'invalid' || state.problem === undefined || state.problem === 'name') {
+	if (
+		state?.failure !== 'invalid' ||
+		state.problem === undefined ||
+		state.problem === 'name' ||
+		state.problem === 'field'
+	) {
 		return null;
 	}
 	return PROBLEM_MESSAGE[state.problem];
+}
+
+/**
+ * The field errors the server's refusal sets: at the name or at the date field.
+ *
+ * @param state The refusal.
+ * @param t Translates.
+ * @returns The errors by field name.
+ */
+function serverErrors(
+	state: FormState,
+	t: (key: MessageKey) => string,
+): Readonly<Record<string, string>> {
+	const nameKey = nameMessage(state);
+	if (nameKey !== null) return { name: t(nameKey) };
+	return isFieldRefusal(state) ? { dateField: t('occasions.fieldInvalid') } : {};
 }
 
 /**
@@ -115,8 +161,14 @@ function useOccasionSave(
 	const [state, submitForm] = useActionState(
 		async (_previous: FormState, formData: FormData): Promise<FormState> => {
 			const name = formData.get('name');
-			const { areaId, ...rest } = choices;
-			const input = { ...rest, name: typeof name === 'string' ? name : '' };
+			const { areaId, dateRule: draft, ...rest } = choices;
+			let dateRule: DateRuleRequest | null = null;
+			if (draft !== null) {
+				dateRule = inputOf(draft);
+				// The fields refuse such a draft before the form is sent; this is the last guard.
+				if (dateRule === null) return { failure: 'invalid', problem: 'rule' };
+			}
+			const input = { ...rest, dateRule, name: typeof name === 'string' ? name : '' };
 			const call: Promise<CreateOccasionResult | SaveOccasionResult> =
 				occasion === null
 					? create({ data: { areaId, input } })
@@ -149,13 +201,66 @@ function useOccasionSave(
 }
 
 /**
- * The form of an occasion: the area (new occasions only), the name, the kind, the template of the
- * area, a sender released to it and whether the mails carry an unsubscribe link. The link is
- * preset by the kind until the user decides it. The trigger is „manuell“ in this version.
+ * The trigger, the kind, the date rule and the unsubscribe link as the form holds them. The kind of
+ * a date rule is always personal; the link follows the kind until the user decides it, and a saved
+ * occasion keeps its choice.
+ *
+ * @param occasion The occasion to change; null for a new one.
+ * @returns The choices and what changes them.
+ */
+function useTriggerChoices(occasion: Readonly<OccasionRecord> | null): TriggerChoices {
+	const [trigger, setTrigger] = useState<OccasionTrigger>(occasion?.trigger ?? 'manual');
+	const [draft, setDraft] = useState(() => draftOf(occasion?.dateRule ?? null));
+	// The kind of a manual occasion; a date rule is always personal.
+	const [manualKind, setManualKind] = useState<OccasionKind>(occasion?.kind ?? 'circular');
+	const [unsubscribe, setUnsubscribe] = useState(
+		occasion?.unsubscribe ?? defaultUnsubscribe('circular'),
+	);
+	const [unsubscribeTouched, setUnsubscribeTouched] = useState(occasion !== null);
+	const changeKind = useCallback(
+		(value: OccasionKind) => {
+			setManualKind(value);
+			if (!unsubscribeTouched) setUnsubscribe(defaultUnsubscribe(value));
+		},
+		[unsubscribeTouched],
+	);
+	const changeTrigger = useCallback(
+		(value: OccasionTrigger) => {
+			setTrigger(value);
+			const next = value === 'dateRule' ? 'personal' : manualKind;
+			if (!unsubscribeTouched) setUnsubscribe(defaultUnsubscribe(next));
+		},
+		[manualKind, unsubscribeTouched],
+	);
+	const changeDraft = useCallback((patch: Readonly<Partial<DateRuleDraft>>) => {
+		setDraft((previous) => ({ ...previous, ...patch }));
+	}, []);
+	const changeUnsubscribe = useCallback((value: boolean) => {
+		setUnsubscribeTouched(true);
+		setUnsubscribe(value);
+	}, []);
+	return {
+		changeDraft,
+		changeKind,
+		changeTrigger,
+		changeUnsubscribe,
+		draft,
+		kind: trigger === 'dateRule' ? 'personal' : manualKind,
+		trigger,
+		unsubscribe,
+	};
+}
+
+/**
+ * The form of an occasion: the area and the trigger (new occasions only; neither changes later),
+ * the name, the kind, the template of the area, a sender released to it and whether the mails
+ * carry an unsubscribe link. The link is preset by the kind until the user decides it. An occasion
+ * with a date rule is always personal and has the fields of its rule; a new one is switched off.
  *
  * @param props The props.
  * @param props.announce Announces results in the page's live region.
  * @param props.areas The areas an occasion can be created in; the occasion's own for a change.
+ * @param props.groups The groups of the members, for the group of a date rule.
  * @param props.occasion The occasion to change; null for a new one.
  * @param props.onCreated Called with the id of a new occasion.
  * @param props.onGone Called when the area or the occasion is gone, so the page loads it anew.
@@ -167,6 +272,7 @@ function useOccasionSave(
 export function OccasionForm({
 	announce,
 	areas,
+	groups,
 	occasion,
 	onCreated,
 	onGone,
@@ -176,6 +282,7 @@ export function OccasionForm({
 }: Readonly<{
 	announce: Announce;
 	areas: readonly Readonly<OccasionArea>[];
+	groups: readonly string[];
 	occasion: Readonly<OccasionRecord> | null;
 	onCreated?: (id: string) => void;
 	onGone: () => void;
@@ -185,14 +292,20 @@ export function OccasionForm({
 }>): ReactNode {
 	const t = useT();
 	const nameRef = useRef<HTMLInputElement>(null);
+	const dateFieldRef = useRef<HTMLDivElement>(null);
+	const isNew = occasion === null;
 	const [chosenAreaId, setChosenAreaId] = useState(occasion?.areaId ?? areas[0]?.id ?? '');
 	const areaId = resolveAreaId(areas, chosenAreaId);
-	const [kind, setKind] = useState<OccasionKind>(occasion?.kind ?? 'circular');
-	const [unsubscribe, setUnsubscribe] = useState(
-		occasion?.unsubscribe ?? defaultUnsubscribe('circular'),
-	);
-	// A saved occasion keeps its choice; for a new one the kind presets it until it is touched.
-	const [unsubscribeTouched, setUnsubscribeTouched] = useState(occasion !== null);
+	const {
+		changeDraft,
+		changeKind,
+		changeTrigger,
+		changeUnsubscribe,
+		draft,
+		kind,
+		trigger,
+		unsubscribe,
+	} = useTriggerChoices(occasion);
 	const [chosenTemplateId, setChosenTemplateId] = useState(occasion?.templateId ?? '');
 	const [chosenSenderId, setChosenSenderId] = useState(occasion?.senderId ?? '');
 	const areaTemplates = useMemo(
@@ -209,20 +322,16 @@ export function OccasionForm({
 	);
 	const templateId = resolveAreaId(areaTemplates, chosenTemplateId);
 	const senderId = resolveAreaId(areaSenders, chosenSenderId);
-	const changeKind = useCallback(
-		(value: OccasionKind) => {
-			setKind(value);
-			if (!unsubscribeTouched) setUnsubscribe(defaultUnsubscribe(value));
-		},
-		[unsubscribeTouched],
-	);
-	const changeUnsubscribe = useCallback((value: boolean) => {
-		setUnsubscribeTouched(true);
-		setUnsubscribe(value);
-	}, []);
 	const choices = useMemo(
-		() => ({ areaId, kind, senderId, templateId, unsubscribe }),
-		[areaId, kind, senderId, templateId, unsubscribe],
+		() => ({
+			areaId,
+			dateRule: trigger === 'dateRule' ? draft : null,
+			kind,
+			senderId,
+			templateId,
+			unsubscribe,
+		}),
+		[areaId, draft, kind, senderId, templateId, trigger, unsubscribe],
 	);
 	const [state, onSubmit] = useOccasionSave(occasion, choices, {
 		announce,
@@ -230,13 +339,12 @@ export function OccasionForm({
 		onGone,
 		onSaved,
 	});
-	const nameKey = nameMessage(state);
-	const validationErrors = useMemo(
-		(): Readonly<Record<string, string>> => (nameKey === null ? {} : { name: t(nameKey) }),
-		[nameKey, t],
-	);
+	const validationErrors = useMemo(() => serverErrors(state, t), [state, t]);
 	useEffect(() => {
 		if (nameMessage(state) !== null) nameRef.current?.focus();
+		if (isFieldRefusal(state)) {
+			dateFieldRef.current?.querySelector<HTMLInputElement>('input:checked')?.focus();
+		}
 	}, [state]);
 	const messageKey = formMessage(state);
 	return (
@@ -245,7 +353,7 @@ export function OccasionForm({
 			onSubmit={onSubmit}
 			validationErrors={validationErrors}
 		>
-			{occasion === null ? (
+			{isNew ? (
 				<AreaSelect
 					areas={areas}
 					label={t('occasions.areaLabel')}
@@ -264,7 +372,17 @@ export function OccasionForm({
 				<Input className={inputClass} ref={nameRef} />
 				<FieldError className="text-sm text-red-700" />
 			</TextField>
-			<KindField onChange={changeKind} value={kind} />
+			<TriggerFields
+				draft={draft}
+				fieldRef={dateFieldRef}
+				groups={groups}
+				isNew={isNew}
+				kind={kind}
+				onDraft={changeDraft}
+				onKind={changeKind}
+				onTrigger={changeTrigger}
+				trigger={trigger}
+			/>
 			<ChoiceField
 				choices={areaTemplates}
 				emptyKey="occasions.noTemplates"
@@ -279,15 +397,8 @@ export function OccasionForm({
 				onChange={setChosenSenderId}
 				value={senderId}
 			/>
-			<div className="flex flex-col gap-1">
-				<LabelledCheckbox
-					isSelected={unsubscribe}
-					label={t('occasions.unsubscribeLabel')}
-					onChange={changeUnsubscribe}
-				/>
-				<span className="pl-7 text-sm text-gray-700">{t('occasions.unsubscribeHelp')}</span>
-			</div>
-			<p>{t('occasions.triggerManual')}</p>
+			<UnsubscribeField isSelected={unsubscribe} onChange={changeUnsubscribe} />
+			{isNew && trigger === 'dateRule' ? <p>{t('occasions.startsOff')}</p> : null}
 			{messageKey === null ? null : (
 				<p className="text-red-700" role="alert">
 					{t(messageKey)}
@@ -295,9 +406,7 @@ export function OccasionForm({
 			)}
 			{areaTemplates.length > 0 && areaSenders.length > 0 ? (
 				<div>
-					<SubmitButton>
-						{t(occasion === null ? 'occasions.createSubmit' : 'occasions.save')}
-					</SubmitButton>
+					<SubmitButton>{t(isNew ? 'occasions.createSubmit' : 'occasions.save')}</SubmitButton>
 				</div>
 			) : null}
 		</PostForm>

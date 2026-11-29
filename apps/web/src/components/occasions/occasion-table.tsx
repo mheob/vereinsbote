@@ -16,6 +16,7 @@ import { formatClubDate } from '@/server/contacts/calendar';
 
 import { DeleteOccasionDialog } from './delete-occasion-dialog';
 import type { RemovedOccasion } from './delete-occasion-dialog';
+import { triggerText } from './rule-summary';
 
 type ListedOccasion = OccasionListPage['occasions'][number];
 
@@ -43,8 +44,23 @@ function OccasionLink({ id, name }: Readonly<{ id: string; name: string }>): Rea
 }
 
 /**
- * The actions on an occasion of an area the user edits: „Bearbeiten“ and „Löschen“. An archived
- * occasion has none.
+ * Whether the user may change and remove an occasion of an area: `edit`, or `send` while it is
+ * switched on (Design 6.4); never an archived one.
+ *
+ * @param item The occasion.
+ * @param area The user's rights in its area, or undefined.
+ * @returns True when the actions belong to the row.
+ */
+function mayChange(
+	item: ListedOccasion,
+	area: Readonly<Pick<OccasionArea, 'canEdit' | 'canSend'>> | undefined,
+): boolean {
+	if (item.archivedAt !== null || area === undefined) return false;
+	return item.activeSince === null ? area.canEdit : area.canSend;
+}
+
+/**
+ * The actions on an occasion the user may change: „Bearbeiten“ and „Löschen“.
  *
  * @param props The props.
  * @param props.announce Announces results in the page's live region.
@@ -69,7 +85,6 @@ function OccasionActions({
 		},
 		[item, onRemoved],
 	);
-	if (item.archivedAt !== null) return null;
 	return (
 		<div className="flex flex-wrap items-center gap-3">
 			<Link
@@ -91,9 +106,9 @@ function OccasionActions({
 }
 
 /**
- * The occasions as a table: name (the link to the occasion), area, kind, template, sender and the
- * day of the last wave; whoever edits an area also gets the actions there. Archived occasions are
- * marked.
+ * The occasions as a table: name (the link to the occasion), area, kind, trigger (with the field
+ * of a date rule and whether it is on), template, sender and the day of the last wave; whoever
+ * may change an occasion also gets the actions there. Archived occasions are marked.
  *
  * @param props The props.
  * @param props.announce Announces results in the page's live region.
@@ -147,6 +162,7 @@ export function OccasionTable({
 					</Column>
 					<Column className={headerCellClass}>{t('occasions.areaColumn')}</Column>
 					<Column className={headerCellClass}>{t('occasions.kindColumn')}</Column>
+					<Column className={headerCellClass}>{t('occasions.triggerColumn')}</Column>
 					<Column className={headerCellClass}>{t('occasions.templateColumn')}</Column>
 					<Column className={headerCellClass}>{t('occasions.senderColumn')}</Column>
 					<Column className={headerCellClass}>{t('occasions.lastWaveColumn')}</Column>
@@ -171,6 +187,7 @@ export function OccasionTable({
 								</Cell>
 								<Cell className={cellClass}>{area?.name}</Cell>
 								<Cell className={cellClass}>{t(`occasions.kind.${item.kind}`)}</Cell>
+								<Cell className={cellClass}>{triggerText(item, t)}</Cell>
 								<Cell className={cellClass}>{templateById.get(item.templateId)}</Cell>
 								<Cell className={cellClass}>{senderById.get(item.senderId)}</Cell>
 								<Cell className={cellClass}>
@@ -180,7 +197,7 @@ export function OccasionTable({
 								</Cell>
 								{showActions ? (
 									<Cell className={cellClass}>
-										{area?.canEdit === true ? (
+										{mayChange(item, area) ? (
 											<OccasionActions announce={announce} item={item} onRemoved={onRemoved} />
 										) : null}
 									</Cell>

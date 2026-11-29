@@ -10,9 +10,10 @@ import type { ReactNode } from 'react';
 
 import { Announcements, useAnnouncer } from '@/components/announcements';
 import { clearHistoryNotice } from '@/components/contacts/history-notice';
+import { ActiveSwitch } from '@/components/occasions/active-switch';
 import { DeleteOccasionDialog } from '@/components/occasions/delete-occasion-dialog';
 import type { RemovedOccasion } from '@/components/occasions/delete-occasion-dialog';
-import { OccasionDetails } from '@/components/occasions/occasion-details';
+import { DateRuleOverview, OccasionDetails } from '@/components/occasions/occasion-details';
 import { OccasionForm } from '@/components/occasions/occasion-form';
 import { formatClubDateTime } from '@/components/sending/schedule';
 import { linkClass } from '@/components/styles';
@@ -22,10 +23,12 @@ import { useLocale, useT } from '@/i18n/use-t';
 
 /**
  * One occasion. Whoever edits its area changes it in a form and may delete it (archive it when it
- * has waves); everybody else, and everybody for an archived occasion, reads it. Whoever may send
- * in its area finds the send flow here. An occasion that does not exist, or that the user may not
- * read, is "not found". After a removal the list announces it once, from the history state; a wave
- * just confirmed in the send flow is announced here once, the same way.
+ * has waves); a switched-on occasion with a date rule needs `send` for both (Design 6.4).
+ * Everybody else, and everybody for an archived occasion, reads it. Whoever may send in its area
+ * finds the send flow of a manual occasion here, and the switch of a date rule; the rule itself
+ * is shown in words, with a note on overlapping occasions. An occasion that does not exist, or
+ * that the user may not read, is "not found". After a removal the list announces it once, from
+ * the history state; a wave just confirmed in the send flow is announced here once, the same way.
  */
 export const Route = createFileRoute('/occasions/$occasionId')({
 	// The name gives React a component (hooks rules, DevTools); TanStack Router names the property.
@@ -76,6 +79,12 @@ export const Route = createFileRoute('/occasions/$occasionId')({
 		const reload = useCallback(() => {
 			startTransition(async () => router.invalidate());
 		}, [router]);
+		// Whoever edits the area but may not send learns why a switched-on occasion is read only.
+		const sendNeeded =
+			!page.canEdit &&
+			occasion.archivedAt === null &&
+			occasion.activeSince !== null &&
+			ownArea.some(({ canEdit }) => canEdit);
 		return (
 			<>
 				<Link className={`self-start ${linkClass}`} to="/occasions">
@@ -86,6 +95,22 @@ export const Route = createFileRoute('/occasions/$occasionId')({
 				</h1>
 				<Announcements announcement={announcement} />
 				{occasion.archivedAt === null ? null : <p>{t('occasions.archivedNote')}</p>}
+				{occasion.dateRule === null ? null : (
+					<DateRuleOverview
+						activeSince={occasion.activeSince}
+						overlaps={page.overlaps}
+						rule={occasion.dateRule}
+					>
+						{page.canSwitch ? (
+							<ActiveSwitch
+								activeSince={occasion.activeSince}
+								announce={announce}
+								id={occasion.id}
+								version={occasion.version}
+							/>
+						) : null}
+					</DateRuleOverview>
+				)}
 				{page.canSend ? (
 					<Link
 						aria-label={t('occasions.sendAria', { name })}
@@ -102,6 +127,7 @@ export const Route = createFileRoute('/occasions/$occasionId')({
 							key={`form-${occasion.version}`}
 							announce={announce}
 							areas={ownArea}
+							groups={page.groups}
 							occasion={occasion}
 							onGone={reload}
 							onSaved={reload}
@@ -120,7 +146,10 @@ export const Route = createFileRoute('/occasions/$occasionId')({
 						</div>
 					</>
 				) : (
-					<OccasionDetails page={page} />
+					<>
+						{sendNeeded ? <p className="max-w-xl">{t('occasions.activeEditNote')}</p> : null}
+						<OccasionDetails page={page} />
+					</>
 				)}
 			</>
 		);

@@ -38,7 +38,6 @@ import {
 	templates,
 	waves,
 } from '@/server/db/schema';
-import type { AccessLevel } from '@/server/permissions/levels';
 import { assertArea, canAccessArea } from '@/server/permissions/principal';
 import type { Principal } from '@/server/permissions/principal';
 import { TemplateNotFoundError } from '@/server/templates/errors';
@@ -54,6 +53,7 @@ import {
 } from './errors';
 import { MAX_OCCASION_NAME_LENGTH } from './limits';
 import type { OccasionKind, OccasionTrigger } from './limits';
+import { levelToChange } from './rights';
 
 /** What the occasion form sends for a date rule: the rule, the time of day and the group. */
 interface DateRuleInput extends RuleInput {
@@ -405,17 +405,6 @@ function ruleColumns(rule: Readonly<OccasionDateRule> | null) {
 		ruleValues: rule === null ? [] : [...rule.values],
 		sendTime: rule?.sendTime ?? null,
 	};
-}
-
-/**
- * The level a user needs to change or remove an occasion: `send` while it is switched on
- * (Design 6.4, ruling R4).
- *
- * @param state The occasion.
- * @returns The level.
- */
-function levelToChange(state: Readonly<OccasionState>): AccessLevel {
-	return state.activeSince === null ? 'edit' : 'send';
 }
 
 /**

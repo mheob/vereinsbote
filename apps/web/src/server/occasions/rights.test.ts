@@ -1,0 +1,84 @@
+import { describe, expect, it } from 'vite-plus/test';
+
+import type { AccessLevel } from '@/server/permissions/levels';
+import type { Principal } from '@/server/permissions/principal';
+
+import { levelToChange, occasionRights } from './rights';
+
+const AREA = '00000000-0000-4000-8000-000000000001';
+const RULE = {
+	field: 'birthDate',
+	group: null,
+	sendTime: '08:00',
+	start: null,
+	step: null,
+	values: [18],
+} as const;
+
+/**
+ * A user with a level in the area, or none.
+ *
+ * @param level The level, or null for no access.
+ * @returns The principal.
+ */
+function user(level: AccessLevel | null): Principal {
+	return {
+		areas: new Map(level === null ? [] : [[AREA, level]]),
+		isAdmin: true,
+		userId: 'user-1',
+	};
+}
+
+const manual = { activeSince: null, archivedAt: null, areaId: AREA, dateRule: null };
+const off = { ...manual, dateRule: RULE };
+const on = { ...off, activeSince: '2027-03-01' };
+
+describe(levelToChange, () => {
+	it('needs edit while the occasion is off and send while it is on', () => {
+		expect(levelToChange({ activeSince: null })).toBe('edit');
+		expect(levelToChange({ activeSince: '2027-03-01' })).toBe('send');
+	});
+});
+
+describe(occasionRights, () => {
+	it('lets edit change a manual or switched-off occasion, but not send or switch', () => {
+		expect(occasionRights(user('edit'), manual)).toStrictEqual({
+			canEdit: true,
+			canSend: false,
+			canSwitch: false,
+		});
+		expect(occasionRights(user('edit'), off)).toStrictEqual({
+			canEdit: true,
+			canSend: false,
+			canSwitch: false,
+		});
+	});
+
+	it('needs send to change a switched-on occasion', () => {
+		expect(occasionRights(user('edit'), on).canEdit).toBe(false);
+		expect(occasionRights(user('send'), on).canEdit).toBe(true);
+	});
+
+	it('gives send the send flow of a manual occasion and the switch of a date rule', () => {
+		expect(occasionRights(user('send'), manual)).toStrictEqual({
+			canEdit: true,
+			canSend: true,
+			canSwitch: false,
+		});
+		expect(occasionRights(user('send'), on)).toStrictEqual({
+			canEdit: true,
+			canSend: false,
+			canSwitch: true,
+		});
+	});
+
+	it('gives nothing for an archived occasion, to read and without access', () => {
+		const archived = { ...off, archivedAt: new Date('2027-04-01T00:00:00Z') };
+		const nothing = { canEdit: false, canSend: false, canSwitch: false };
+
+		expect(occasionRights(user('send'), archived)).toStrictEqual(nothing);
+		expect(occasionRights(user('read'), on)).toStrictEqual(nothing);
+		// The admin role alone gives no area access.
+		expect(occasionRights(user(null), manual)).toStrictEqual(nothing);
+	});
+});
