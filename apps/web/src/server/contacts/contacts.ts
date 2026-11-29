@@ -1,4 +1,4 @@
-import { and, count, eq, sql } from 'drizzle-orm';
+import { and, count, eq, isNull, sql } from 'drizzle-orm';
 
 import { bounceMarkOf, bounceOfContact, canClearBounce } from '@/server/bounces/bounces';
 import type { Db } from '@/server/db/client';
@@ -8,6 +8,7 @@ import {
 	contactOptOuts,
 	contacts,
 	contactSuppressions,
+	occasions,
 } from '@/server/db/schema';
 import type { ContactRecord } from '@/server/db/schema';
 import { ForbiddenError } from '@/server/permissions/principal';
@@ -110,9 +111,19 @@ interface ContactDetail {
 	readonly bounce: Readonly<{ at: string; canClear: boolean }> | null;
 	/** The opt-outs per area, by area name. */
 	readonly optOuts: readonly Readonly<{ areaId: string; areaName: string; at: string }>[];
+	/** The opt-outs of single occasions, by area and occasion name; archived occasions are marked. */
+	readonly occasionOptOuts: readonly Readonly<{
+		occasionId: string;
+		occasionName: string;
+		areaName: string;
+		archived: boolean;
+		at: string;
+	}>[];
 	readonly canManage: boolean;
 	/** All areas by name, for setting opt-outs; empty without `canManage`. */
 	readonly areas: readonly Readonly<{ id: string; name: string }>[];
+	/** The occasions that are not archived, for setting opt-outs; empty without `canManage`. */
+	readonly occasionChoices: readonly Readonly<{ id: string; name: string; areaName: string }>[];
 }
 
 /**
@@ -300,6 +311,60 @@ async function suppressionAndOptOuts(
 }
 
 /**
+ * The opt-outs of single occasions of a contact, the archived ones included.
+ *
+ * @param db The database.
+ * @param row The contact.
+ * @returns The opt-outs by area name, then occasion name.
+ */
+async function occasionOptOutsOf(
+	db: Db,
+	row: Readonly<Pick<ContactRecord, 'contactKey' | 'kind'>>,
+): Promise<ContactDetail['occasionOptOuts']> {
+	const found = await db
+		.select({
+			archivedAt: occasions.archivedAt,
+			areaName: areas.name,
+			createdAt: contactOptOuts.createdAt,
+			occasionId: occasions.id,
+			occasionName: occasions.name,
+		})
+		.from(contactOptOuts)
+		.innerJoin(occasions, eq(occasions.id, contactOptOuts.occasionId))
+		.innerJoin(areas, eq(areas.id, occasions.areaId))
+		.where(
+			and(
+				eq(contactOptOuts.kind, row.kind),
+				eq(contactOptOuts.contactKey, row.contactKey),
+				eq(contactOptOuts.scope, 'occasion'),
+			),
+		)
+		.orderBy(sql`lower(${areas.name})`, areas.name, sql`lower(${occasions.name})`, occasions.name);
+	return found.map((optOut) => ({
+		archived: optOut.archivedAt !== null,
+		areaName: optOut.areaName,
+		at: optOut.createdAt.toISOString(),
+		occasionId: optOut.occasionId,
+		occasionName: optOut.occasionName,
+	}));
+}
+
+/**
+ * The occasions that are not archived, by area and occasion name.
+ *
+ * @param db The database.
+ * @returns The occasions with their area's name.
+ */
+async function openOccasions(db: Db): Promise<ContactDetail['occasionChoices']> {
+	return db
+		.select({ areaName: areas.name, id: occasions.id, name: occasions.name })
+		.from(occasions)
+		.innerJoin(areas, eq(areas.id, occasions.areaId))
+		.where(isNull(occasions.archivedAt))
+		.orderBy(sql`lower(${areas.name})`, areas.name, sql`lower(${occasions.name})`, occasions.name);
+}
+
+/**
  * The mark „E-Mail ungültig“ of a contact's current address, as one user sees it.
  *
  * @param db The database.
@@ -361,6 +426,8 @@ async function getContact(
 		lastName: row.lastName,
 		memberNumber: row.memberNumber,
 		name: displayName(row),
+		occasionChoices: canManage ? await openOccasions(db) : [],
+		occasionOptOuts: await occasionOptOutsOf(db, row),
 		optOuts,
 		organization: row.organization,
 		protectedValues: visibleProtectedValues(row, visible),

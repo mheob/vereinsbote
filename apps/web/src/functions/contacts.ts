@@ -23,6 +23,11 @@ type ContactChangeResult = Readonly<{ ok: true }> | ContactGone;
 /** The result of an opt-out; its area may be gone as well. */
 type OptOutResult = ContactChangeResult | Readonly<{ ok: false; failure: 'areaNotFound' }>;
 
+/** The result of an opt-out of an occasion; the occasion may be gone or archived. */
+type OccasionOptOutResult =
+	| ContactChangeResult
+	| Readonly<{ ok: false; failure: 'occasionNotFound' }>;
+
 /** The partner form; without `edit` in the partners area only `canManage: false`. */
 type PartnerFormPage =
 	| Readonly<{ canManage: false }>
@@ -42,6 +47,11 @@ const contactRequest = z.object({ contactId: z.uuid() });
 const suppressionRequest = contactRequest.extend({ suppressed: z.boolean() });
 
 const optOutRequest = contactRequest.extend({ areaId: z.uuid(), optedOut: z.boolean() });
+
+const occasionOptOutRequest = contactRequest.extend({
+	occasionId: z.uuid(),
+	optedOut: z.boolean(),
+});
 
 const partnerFormRequest = z.object({ contactId: z.uuid().optional() });
 
@@ -172,6 +182,32 @@ const submitOptOut = createServerFn({ method: 'POST' })
 		}
 	});
 
+/** Records or removes a contact's objection to the mail of one occasion. */
+const submitOccasionOptOut = createServerFn({ method: 'POST' })
+	.validator(occasionOptOutRequest)
+	.handler(async ({ data }): Promise<OccasionOptOutResult> => {
+		const [
+			{ requireRequestPrincipal },
+			{ setOccasionOptOut },
+			{ CONTACT_GONE, ContactNotFoundError, UnknownOccasionError },
+		] = await Promise.all([
+			import('@/platform/request-principal'),
+			import('@/server/contacts/suppressions'),
+			import('@/server/contacts/errors'),
+		]);
+		const { context, principal } = await requireRequestPrincipal();
+		try {
+			await setOccasionOptOut(context.db, principal, data);
+			return { ok: true };
+		} catch (error) {
+			if (error instanceof ContactNotFoundError) return CONTACT_GONE;
+			if (error instanceof UnknownOccasionError) {
+				return { failure: 'occasionNotFound', ok: false };
+			}
+			throw error;
+		}
+	});
+
 /**
  * The partner form: the fields the user sees, the tag suggestions and, to edit a partner, its
  * values. Without `edit` in the partners area the page is "no access" with status 403; an
@@ -249,8 +285,9 @@ export {
 	searchContacts,
 	submitClearBounce,
 	submitDeletePartner,
+	submitOccasionOptOut,
 	submitOptOut,
 	submitPartner,
 	submitSuppression,
 };
-export type { ContactChangeResult, OptOutResult, PartnerFormPage };
+export type { ContactChangeResult, OccasionOptOutResult, OptOutResult, PartnerFormPage };

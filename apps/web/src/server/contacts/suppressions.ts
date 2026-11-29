@@ -1,4 +1,4 @@
-import { and, eq, inArray, sql } from 'drizzle-orm';
+import { and, eq, inArray, isNull, sql } from 'drizzle-orm';
 
 import { writeAudit } from '@/server/audit/audit';
 import type { Db } from '@/server/db/client';
@@ -8,12 +8,13 @@ import {
 	contactOptOuts,
 	contacts,
 	contactSuppressions,
+	occasions,
 } from '@/server/db/schema';
 import type { Principal } from '@/server/permissions/principal';
 
 import { assertCanList, assertCanManage, loadContactAccess } from './access';
 import type { ContactAccess } from './access';
-import { ContactNotFoundError, UnknownAreaError } from './errors';
+import { ContactNotFoundError, UnknownAreaError, UnknownOccasionError } from './errors';
 import type { ContactKind } from './fields';
 import { bumpStockVersion, lockImportState } from './import-state';
 
@@ -256,6 +257,68 @@ async function setOptOut(
 	});
 }
 
+/**
+ * Records or removes a contact's objection to the mail of one occasion. A repeated call changes
+ * nothing: no log entry, no new stock version. Waits for a running import or partner edit of the
+ * contact's kind. Only an occasion that is not archived can be chosen; the objection to an
+ * archived one can still be removed.
+ *
+ * @param db The database.
+ * @param principal Who acts; needs `edit` in the area of the contact's kind.
+ * @param input The contact, the occasion and whether the contact objects afterwards.
+ * @throws {ForbiddenError} Without the right.
+ * @throws {ContactNotFoundError} For an unknown contact.
+ * @throws {UnknownOccasionError} For an unknown or archived occasion when setting.
+ */
+async function setOccasionOptOut(
+	db: Db,
+	principal: Principal,
+	input: Readonly<{ contactId: string; occasionId: string; optedOut: boolean }>,
+): Promise<void> {
+	const access = await listingAccess(db, principal);
+	await db.transaction(async (tx) => {
+		const { contact, key } = await loadManagedContact(tx, access, input.contactId);
+		if (input.optedOut) {
+			const [occasion] = await tx
+				.select({ id: occasions.id })
+				.from(occasions)
+				.where(and(eq(occasions.id, input.occasionId), isNull(occasions.archivedAt)));
+			if (occasion === undefined) throw new UnknownOccasionError();
+		}
+		const changed = input.optedOut
+			? await tx
+					.insert(contactOptOuts)
+					.values({
+						contactKey: key,
+						createdByUserId: principal.userId,
+						kind: contact.kind,
+						occasionId: input.occasionId,
+						scope: 'occasion',
+					})
+					.onConflictDoNothing()
+					.returning({ id: contactOptOuts.id })
+			: await tx
+					.delete(contactOptOuts)
+					.where(
+						and(
+							eq(contactOptOuts.kind, contact.kind),
+							eq(contactOptOuts.contactKey, key),
+							eq(contactOptOuts.scope, 'occasion'),
+							eq(contactOptOuts.occasionId, input.occasionId),
+						),
+					)
+					.returning({ id: contactOptOuts.id });
+		if (changed.length === 0) return;
+		await bumpStockVersion(tx, contact.kind);
+		await writeAudit(tx, {
+			action: input.optedOut ? 'contact.opted_out' : 'contact.opt_out_removed',
+			actorUserId: principal.userId,
+			details: { occasionId: input.occasionId },
+			target: auditTarget(contact),
+		});
+	});
+}
+
 /** The scope of an opt-out: one occasion, or every mail of an area. */
 type OptOutScope = (typeof contactOptOuts.$inferInsert)['scope'];
 
@@ -361,6 +424,7 @@ export {
 	copyContactKey,
 	optOutByKey,
 	rekeyContactKey,
+	setOccasionOptOut,
 	setOptOut,
 	setSuppression,
 };

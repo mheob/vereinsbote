@@ -1,3 +1,4 @@
+import { eq } from 'drizzle-orm';
 import { describe, expect, it } from 'vite-plus/test';
 
 import { createArea } from '@/server/areas/areas';
@@ -8,6 +9,7 @@ import {
 	contacts,
 	contactSuppressions,
 	customFields,
+	occasions,
 } from '@/server/db/schema';
 import { createTestDb } from '@/server/db/test-db';
 import { insertOccasion } from '@/server/occasions/testing';
@@ -301,6 +303,44 @@ describe(getContact, () => {
 			optOuts: [],
 			suppression: null,
 		});
+	});
+
+	it('shows the opt-outs of occasions, archived ones too, and offers the open occasions to editors', async () => {
+		const db = await createTestDb();
+		const { admin, membersAreaId, partnersAreaId } = await setUpClub(db);
+		const id = await insertContact(db, { kind: 'member', memberNumber: '7' });
+		const open = await insertOccasion(db, admin, membersAreaId, 'Einladungen');
+		const old = await insertOccasion(db, admin, partnersAreaId, 'alte Feier');
+		const archived = await insertOccasion(db, admin, membersAreaId, 'Archiv');
+		await db.update(occasions).set({ archivedAt: new Date() }).where(eq(occasions.id, archived));
+		await db.insert(contactOptOuts).values([
+			{
+				contactKey: 'nr:7',
+				createdAt: new Date('2026-05-02T09:00:00Z'),
+				kind: 'member',
+				occasionId: archived,
+				scope: 'occasion',
+			},
+			{ contactKey: 'nr:7', kind: 'member', occasionId: old, scope: 'occasion' },
+			{ contactKey: 'nr:8', kind: 'member', occasionId: open, scope: 'occasion' },
+		]);
+		const reader = await detail(db, await userWith(db, { [membersAreaId]: 'read' }), id);
+		expect(reader.occasionChoices).toStrictEqual([]);
+		expect(reader.occasionOptOuts).toMatchObject([
+			{ archived: false, areaName: 'Finanzen', occasionId: old, occasionName: 'alte Feier' },
+			{
+				archived: true,
+				areaName: 'Mitglieder',
+				at: '2026-05-02T09:00:00.000Z',
+				occasionId: archived,
+				occasionName: 'Archiv',
+			},
+		]);
+		const manager = await detail(db, await userWith(db, { [membersAreaId]: 'edit' }), id);
+		expect(manager.occasionChoices).toStrictEqual([
+			{ areaName: 'Finanzen', id: old, name: 'alte Feier' },
+			{ areaName: 'Mitglieder', id: open, name: 'Einladungen' },
+		]);
 	});
 
 	it('shows the marking of an invalid address with whether the user may clear it', async () => {
