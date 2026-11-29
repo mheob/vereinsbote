@@ -11,7 +11,7 @@ import { insertWave } from '@/server/waves/testing';
 
 import { dateRuleOccasion, insertMember, setUpDateRuleClub } from './testing';
 import type { DateRuleClub } from './testing';
-import { upcomingForArea, upcomingMails } from './upcoming';
+import { comingDays, upcomingForArea, upcomingMails } from './upcoming';
 import type { UpcomingMail } from './upcoming';
 
 /** From 2026-03-10 eight days on, to 2026-03-17. */
@@ -370,6 +370,16 @@ describe(upcomingMails, () => {
 		});
 		await expect(upcomingMails(c.db, c.reader, c.membersAreaId, RANGE)).resolves.toStrictEqual({
 			problem: 'field',
+		});
+	});
+});
+
+describe(comingDays, () => {
+	it('covers the club day of the instant and the seven days after it', () => {
+		// 00:30 on 2026-03-10 in Berlin, still 2026-03-09 in UTC.
+		expect(comingDays(new Date('2026-03-09T23:30:00.000Z'))).toStrictEqual({
+			days: 8,
+			from: '2026-03-10',
 		});
 	});
 });

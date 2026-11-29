@@ -8,6 +8,7 @@ import { and, eq, inArray } from 'drizzle-orm';
 
 import type { Brand } from '@/mail/brand/brand-schema';
 import type { MediaInfo } from '@/mail/render/compile';
+import type { LayoutHtml } from '@/mail/templates/mail-source';
 import type { TemplateInput } from '@/mail/templates/template-schema';
 import { getBrand } from '@/server/brand/brand';
 import { listCustomFields } from '@/server/contacts/settings';
@@ -48,6 +49,18 @@ interface TemplateEditorData {
 	readonly media: Readonly<Record<string, EditorMedia>>;
 	/** What the save checks find now, for an HTML template too (the import checks its HTML again). */
 	readonly problems: readonly SaveProblem[];
+}
+
+/**
+ * The template as the browser's preview compiles it (`mailSourceOf`), for the pages that show a
+ * mail without the editor: the send flow and the page of an occasion with a date rule.
+ */
+interface PreviewTemplate {
+	readonly input: TemplateInput;
+	/** The global layout the template chose, if any. */
+	readonly layouts: readonly LayoutHtml[];
+	/** The library images the template shows, by id. */
+	readonly media: Readonly<Record<string, MediaInfo>>;
 }
 
 /**
@@ -153,5 +166,24 @@ async function loadTemplateEditorData(
 	};
 }
 
-export { areaImages, loadTemplateEditorData };
-export type { EditorMedia, LayoutSource, TemplateEditorData };
+/**
+ * The template of the editor's data as the browser's preview compiles it: its input, the global
+ * layout it chose and its images.
+ *
+ * @param data What `loadTemplateEditorData` gave.
+ * @returns The template for the preview.
+ */
+function previewTemplateOf(data: Readonly<TemplateEditorData>): PreviewTemplate {
+	const input = inputOf(data.template);
+	const { body } = input;
+	const chosen =
+		body.kind === 'blocks' && body.layout.kind === 'shared' ? body.layout.layoutId : '';
+	return {
+		input,
+		layouts: data.layouts.filter(({ id }) => id === chosen).map(({ html, id }) => ({ html, id })),
+		media: data.media,
+	};
+}
+
+export { areaImages, loadTemplateEditorData, previewTemplateOf };
+export type { EditorMedia, LayoutSource, PreviewTemplate, TemplateEditorData };

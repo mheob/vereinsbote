@@ -7,13 +7,28 @@ import type { TemplateInput } from '@/mail/templates/template-schema';
 import { storeAttachment } from '@/server/attachments/attachments';
 import { pdfBytes } from '@/server/attachments/testing';
 import { ContactNotFoundError } from '@/server/contacts/errors';
-import { insertContact } from '@/server/contacts/testing';
+import { insertContact, userWith } from '@/server/contacts/testing';
+import {
+	greetingWith,
+	insertMember,
+	saveOccasionTemplate,
+	setUpDateRuleClub,
+} from '@/server/date-rules/testing';
+import type { DateRuleClub } from '@/server/date-rules/testing';
 import type { Db } from '@/server/db/client';
-import { auditLog, mailConnections, sendQuotaDays, testMailClaims, user } from '@/server/db/schema';
+import {
+	auditLog,
+	mailConnections,
+	occasions,
+	sendQuotaDays,
+	testMailClaims,
+	user,
+} from '@/server/db/schema';
 import { OccasionInvalidError } from '@/server/occasions/errors';
 import { removeOccasion } from '@/server/occasions/occasions';
 import { ForbiddenError } from '@/server/permissions/principal';
-import { fakeProviders, testEnv } from '@/server/sending/testing';
+import type { Principal } from '@/server/permissions/principal';
+import { fakeProviders, resendConnection, senderOn, testEnv } from '@/server/sending/testing';
 import type { FakeCall } from '@/server/sending/testing';
 import { createMemoryStorage } from '@/server/storage/memory';
 
@@ -415,5 +430,117 @@ describe('the test mail of the send flow', () => {
 			.from(auditLog)
 			.where(and(eq(auditLog.action, 'wave.test_sent'), eq(auditLog.actorUserId, c.sender.userId)));
 		expect(own?.n).toBe(1);
+	});
+});
+
+/** 10:00 in Berlin the day after the member's 40th birthday: the next one is the 41st. */
+const AFTER_BIRTHDAY = new Date('2026-03-13T09:00:00.000Z');
+
+/** The birthday club with a Resend sender for its occasion and a user who may send there. */
+interface BirthdayClub extends DateRuleClub {
+	/** `send` in "Mitglieder". */
+	readonly tester: Principal;
+	/** Erika, a member born 1986-03-12. */
+	readonly erikaId: string;
+}
+
+/**
+ * The club of the date rule fixtures whose birthdays send through Resend, with a template that
+ * greets with the years, a member and a user who may send in "Mitglieder".
+ *
+ * @returns The club.
+ */
+async function birthdayClub(): Promise<BirthdayClub> {
+	const c = await setUpDateRuleClub();
+	const connectionId = await resendConnection(c.db, c.admin);
+	const senderId = await senderOn(c.db, c.admin, connectionId, 'gratulation@example.org', [
+		c.membersAreaId,
+	]);
+	await c.db.update(occasions).set({ senderId }).where(eq(occasions.id, c.occasion.id));
+	await saveOccasionTemplate(c, greetingWith('occasion.years'));
+	const erikaId = await insertMember(c.db, '1', { birthDate: '1986-03-12', firstName: 'Erika' });
+	const tester = await userWith(c.db, { [c.membersAreaId]: 'send' });
+	return { ...c, erikaId, tester };
+}
+
+/**
+ * A test mail of the club's birthdays.
+ *
+ * @param c The club.
+ * @param fetch The fake providers' `fetch`.
+ * @param input What differs from a test mail for Erika without files.
+ * @returns What `sendTestMail` gave.
+ */
+async function birthdayTestMail(
+	c: BirthdayClub,
+	fetch: typeof globalThis.fetch,
+	input: Readonly<{ contactId?: string; attachmentIds?: readonly string[] }> = {},
+): ReturnType<typeof sendTestMail> {
+	return sendTestMail(
+		{ db: c.db, env: testEnv(), fetch, now: () => AFTER_BIRTHDAY, storage: createMemoryStorage() },
+		c.tester,
+		{ attachmentIds: [], contactId: c.erikaId, occasionId: c.occasion.id, ...input },
+	);
+}
+
+describe('the test mail of an occasion with a date rule', () => {
+	it('goes to the user with the years of the next anniversary and a [Test] subject', async () => {
+		const c = await birthdayClub();
+		const fake = fakeProviders();
+		await expect(birthdayTestMail(c, fake.fetch)).resolves.toStrictEqual({ ok: true });
+		const payload = z.record(z.string(), z.unknown()).parse(JSON.parse(onlySend(fake.calls).body));
+		expect(payload).toMatchObject({
+			subject: '[Test] Herzlichen Glückwunsch',
+			to: [await addressOf(c.db, c.tester.userId)],
+		});
+		expect(payload).toHaveProperty('html', expect.stringContaining('Hallo 41'));
+		expect(JSON.stringify(payload)).not.toContain('mitglied-1@example.org');
+	});
+
+	it('carries no files', async () => {
+		const c = await birthdayClub();
+		const fake = fakeProviders();
+		await expect(
+			birthdayTestMail(c, fake.fetch, { attachmentIds: ['flyer'] }),
+		).rejects.toMatchObject({ problem: 'trigger' });
+		expect(sends(fake.calls)).toHaveLength(0);
+		await expect(claimsOf(c.db, c.tester.userId)).resolves.toBe(0);
+	});
+
+	it('counts against the test mails of the hour', async () => {
+		const c = await birthdayClub();
+		const fake = fakeProviders();
+		await expect(birthdayTestMail(c, fake.fetch)).resolves.toStrictEqual({ ok: true });
+		await expect(claimsOf(c.db, c.tester.userId)).resolves.toBe(1);
+		await c.db.insert(testMailClaims).values(
+			Array.from({ length: TEST_MAILS_PER_HOUR - 1 }, () => ({
+				at: AFTER_BIRTHDAY,
+				occasionId: c.occasion.id,
+				userId: c.tester.userId,
+			})),
+		);
+		await expect(birthdayTestMail(c, fake.fetch)).resolves.toStrictEqual({ refused: 'rate' });
+		expect(sends(fake.calls)).toHaveLength(1);
+	});
+
+	it('takes members only', async () => {
+		const c = await birthdayClub();
+		const partner = await insertContact(c.db, { birthDate: '1986-03-12', kind: 'partner' });
+		const fake = fakeProviders();
+		await expect(birthdayTestMail(c, fake.fetch, { contactId: partner })).rejects.toThrow(
+			ContactNotFoundError,
+		);
+		expect(sends(fake.calls)).toHaveLength(0);
+	});
+
+	it('refuses a member without the date, naming the occasion value', async () => {
+		const c = await birthdayClub();
+		const undated = await insertMember(c.db, '2', { firstName: 'Max' });
+		const fake = fakeProviders();
+		await expect(birthdayTestMail(c, fake.fetch, { contactId: undated })).resolves.toStrictEqual({
+			keys: ['occasion.years'],
+			refused: 'missing',
+		});
+		expect(sends(fake.calls)).toHaveLength(0);
 	});
 });

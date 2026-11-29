@@ -9,6 +9,7 @@ import { parseDate } from '@internationalized/date';
 import { and, eq, inArray } from 'drizzle-orm';
 
 import { compareCodePoints } from '@/server/compare-code-points';
+import { todayInClubZone } from '@/server/contacts/calendar';
 import { displayName } from '@/server/contacts/display-name';
 import type { Db } from '@/server/db/client';
 import { dateRuleMails, outboxEntries } from '@/server/db/schema';
@@ -20,6 +21,7 @@ import type { Principal } from '@/server/permissions/principal';
 import { endedForAddress } from './address-cases';
 import { membersOn } from './candidates';
 import type { Candidate } from './candidates';
+import { UPCOMING_DAYS } from './limits';
 import type { DateField } from './limits';
 import { addDays } from './rule';
 
@@ -93,6 +95,17 @@ function daysOf(range: UpcomingRange): string[] {
 	return Array.from({ length: Math.max(0, range.days) }, (_unused, index) =>
 		addDays(range.from, index),
 	);
+}
+
+/**
+ * The days the pages list coming mails for (Design 9.1): the club day of the instant and the
+ * `UPCOMING_DAYS` after it.
+ *
+ * @param now The instant.
+ * @returns The range.
+ */
+function comingDays(now: Date): UpcomingRange {
+	return { days: UPCOMING_DAYS + 1, from: todayInClubZone(now) };
 }
 
 /**
@@ -319,5 +332,5 @@ async function upcomingMails(
 	return upcomingForArea(db, areaId, range, occasionId);
 }
 
-export { upcomingForArea, upcomingMails };
+export { comingDays, upcomingForArea, upcomingMails };
 export type { UpcomingMail, UpcomingRange, UpcomingState };

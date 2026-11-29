@@ -7,9 +7,6 @@
  * flow.
  */
 import type { Brand } from '@/mail/brand/brand-schema';
-import type { MediaInfo } from '@/mail/render/compile';
-import type { LayoutHtml } from '@/mail/templates/mail-source';
-import type { TemplateInput } from '@/mail/templates/template-schema';
 import { freeAttachmentsOf } from '@/server/attachments/attachments';
 import type { FreeAttachment } from '@/server/attachments/attachments';
 import { assertCanList, loadContactAccess } from '@/server/contacts/access';
@@ -21,7 +18,8 @@ import type { Principal } from '@/server/permissions/principal';
 import type { ConnectionKind } from '@/server/sending/connections';
 import { SenderNotFoundError } from '@/server/sending/errors';
 import { loadSender } from '@/server/sending/senders';
-import { loadTemplateEditorData } from '@/server/templates/editor-data';
+import { loadTemplateEditorData, previewTemplateOf } from '@/server/templates/editor-data';
+import type { PreviewTemplate } from '@/server/templates/editor-data';
 import type { EditorPlaceholder } from '@/server/templates/editor-placeholders';
 
 import { currentFlowRequestId } from './flow-key';
@@ -29,13 +27,7 @@ import { ownAddress } from './test-mail-content';
 import { sendableOccasion } from './waves';
 
 /** The template as the browser's preview compiles it (`mailSourceOf`). */
-interface SendFlowTemplate {
-	readonly input: TemplateInput;
-	/** The global layout the template chose, if any. */
-	readonly layouts: readonly LayoutHtml[];
-	/** The library images the template shows, by id. */
-	readonly media: Readonly<Record<string, MediaInfo>>;
-}
+type SendFlowTemplate = PreviewTemplate;
 
 interface SendFlowPage {
 	readonly occasion: Readonly<{
@@ -102,9 +94,6 @@ async function loadSendFlowPage(
 	const editor = await loadTemplateEditorData(db, actor, occasion.templateId, appOrigin);
 	const sender = await loadSender(db, occasion.senderId);
 	if (sender === null) throw new SenderNotFoundError();
-	const { body, name, preheader, salutationForm, salutationTexts, subject } = editor.template;
-	const chosen =
-		body.kind === 'blocks' && body.layout.kind === 'shared' ? body.layout.layoutId : '';
 	return {
 		appOrigin,
 		attachments: await freeAttachmentsOf(db, occasion.id, actor.userId),
@@ -124,13 +113,7 @@ async function loadSendFlowPage(
 		}),
 		sender: { label: `${sender.displayName} <${sender.email}>`, provider: sender.connectionKind },
 		tags: await listTags(db),
-		template: {
-			input: { body, name, preheader, salutationForm, salutationTexts, subject },
-			layouts: editor.layouts
-				.filter(({ id }) => id === chosen)
-				.map(({ html, id }) => ({ html, id })),
-			media: editor.media,
-		},
+		template: previewTemplateOf(editor),
 	};
 }
 

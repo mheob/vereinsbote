@@ -1,9 +1,11 @@
-import { useMemo } from 'react';
+import { useServerFn } from '@tanstack/react-start';
+import { useCallback, useMemo } from 'react';
 import type { ReactNode } from 'react';
 
 import type { Announce } from '@/components/announcements';
 import { MailPreview } from '@/components/preview/mail-preview';
 import { useCompiledPreview } from '@/components/preview/use-compiled-preview';
+import { sendTestMail } from '@/functions/waves';
 import type { SendFlowPage } from '@/functions/waves';
 import type { MessageKey } from '@/i18n/translate';
 import { useT } from '@/i18n/use-t';
@@ -134,6 +136,13 @@ export function PreviewStep({
 }>): ReactNode {
 	const t = useT();
 	const state = useRecipientValues(page.occasion.id, picked, selection, onFailure);
+	const sendTest = useServerFn(sendTestMail);
+	const occasionId = page.occasion.id;
+	const send = useCallback(
+		async (contactId: string) =>
+			sendTest({ data: { attachmentIds: [...attachmentIds], contactId, occasionId } }),
+		[attachmentIds, occasionId, sendTest],
+	);
 	const { template } = page;
 	const source = useMemo(
 		() => mailSourceOf(template.input, template.layouts, new Map(Object.entries(template.media))),
@@ -153,12 +162,12 @@ export function PreviewStep({
 			<PreviewBody page={page} picked={picked !== null} source={source} state={state} />
 			<TestMailButton
 				announce={announce}
-				attachmentIds={attachmentIds}
 				contactId={state.status === 'ready' ? state.preview.contactId : null}
-				occasionId={page.occasion.id}
+				help={t('send.testMailHelp', { address: page.ownAddress })}
 				onFailure={onFailure}
 				ownAddress={page.ownAddress}
 				placeholders={page.placeholders}
+				send={send}
 			/>
 		</div>
 	);

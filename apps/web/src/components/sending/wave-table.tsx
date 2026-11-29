@@ -42,28 +42,28 @@ function WaveLink({ wave }: Readonly<{ wave: WaveRow }>): ReactNode {
 }
 
 /**
- * The waves of an area as a table: the occasion as the link to the wave's page, the start, the
- * state and the number of entries per status. Without waves the table says so.
+ * Waves as a table (of an area, or of an occasion on its page): the occasion as the link to the
+ * wave's page, the start, the state and the number of entries per status. Without waves the table
+ * says so.
  *
  * @param props The props.
- * @param props.areaName The area, for the table's name.
- * @param props.waves The waves of the page.
+ * @param props.emptyText What the table says without waves.
+ * @param props.label The table's name.
+ * @param props.waves The waves.
  * @returns The table.
  */
 export function WaveTable({
-	areaName,
+	emptyText,
+	label,
 	waves,
-}: Readonly<{ areaName: string; waves: readonly WaveRow[] }>): ReactNode {
+}: Readonly<{ emptyText: string; label: string; waves: readonly WaveRow[] }>): ReactNode {
 	const t = useT();
 	const locale = useLocale();
-	const renderEmptyState = useCallback(
-		() => <p className="px-3 py-6">{t('overview.wavesEmpty')}</p>,
-		[t],
-	);
+	const renderEmptyState = useCallback(() => <p className="px-3 py-6">{emptyText}</p>, [emptyText]);
 	return (
 		<div className="overflow-x-auto">
 			<Table
-				aria-label={t('overview.wavesCaption', { area: areaName })}
+				aria-label={label}
 				className="w-full border-collapse outline-none data-focus-visible:outline-2 data-focus-visible:outline-blue-700"
 			>
 				<TableHeader className="border-b border-gray-600">

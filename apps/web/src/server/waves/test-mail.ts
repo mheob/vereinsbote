@@ -1,15 +1,22 @@
 /*
- * The test mail of the send flow (Design 10.4): the occasion's mail with the values of the contact
- * the preview shows, to the signed-in user's own address, never to a contact
- * (`test-mail-content.ts`). It goes out at once through the occasion's sender, not through the
- * outbox, within the request, and counts against the sender's daily limit like every mail
- * (Design 8.3). A Graph sender refuses it above the size of a request (Design 6.4); a user sends at
- * most `TEST_MAILS_PER_HOUR` an hour (`test-mail-rate.ts`, claims of their own, ruling R20). The
- * activity log gets `wave.test_sent` only for a mail the provider took or whose answer was unclear.
+ * The test mail of the send flow (Design 10.4) and of an occasion with a date rule (sub-plan 5,
+ * Design 6.5): the occasion's mail with the values of the contact the preview shows, to the
+ * signed-in user's own address, never to a contact (`test-mail-content.ts`). It goes out at once
+ * through the occasion's sender, not through the outbox, within the request, and counts against the
+ * sender's daily limit like every mail (Design 8.3). A Graph sender refuses it above the size of a
+ * request (Design 6.4); a user sends at most `TEST_MAILS_PER_HOUR` an hour (`test-mail-rate.ts`,
+ * claims of their own, ruling R20). The activity log gets `wave.test_sent` only for a mail the
+ * provider took or whose answer was unclear. The mail of a date rule carries no files and the
+ * occasion values of the member's next anniversary.
  */
+import { todayInClubZone } from '@/server/contacts/calendar';
 import { SecretDecryptError } from '@/server/crypto/secrets';
 import type { Db } from '@/server/db/client';
 import type { Env } from '@/server/env';
+import { OccasionInvalidError } from '@/server/occasions/errors';
+import { getOccasion } from '@/server/occasions/occasions';
+import type { OccasionRecord } from '@/server/occasions/occasions';
+import { assertArea } from '@/server/permissions/principal';
 import type { Principal } from '@/server/permissions/principal';
 import { GRAPH_REQUEST_LIMIT_BYTES, graphRequestBytes } from '@/server/sending/mime';
 import { openSenderTransport } from '@/server/sending/open-transport';
@@ -23,7 +30,6 @@ import { TestMailNotSentError } from './errors';
 import { buildTestMail } from './test-mail-content';
 import type { BuiltTestMail, RefusedTestMail } from './test-mail-content';
 import { claimTestMail, giveBackTestMail, hasTestMailLeft, logTestMail } from './test-mail-rate';
-import { sendableOccasion } from './waves';
 
 /** What the test mail needs besides the user and the input. */
 type TestMailDeps = Readonly<{
@@ -34,7 +40,10 @@ type TestMailDeps = Readonly<{
 	now: () => Date;
 }>;
 
-/** The occasion, the contact whose values fill the mail, and the files of the flow. */
+/**
+ * The occasion, the contact whose values fill the mail, and the files of the flow; none for an
+ * occasion with a date rule.
+ */
 type TestMailInput = Readonly<{
 	occasionId: string;
 	contactId: string;
@@ -209,7 +218,34 @@ async function claimFor(
 }
 
 /**
- * Sends the test mail of a send flow to the signed-in user.
+ * Loads the occasion of a test mail: one the user may send for, not archived. A manual occasion
+ * takes the files of its flow; an occasion with a date rule takes none, as its mails carry none.
+ *
+ * @param db The database.
+ * @param actor Who tests; needs `send` in the occasion's area.
+ * @param input The occasion and the files.
+ * @returns The occasion.
+ * @throws {OccasionNotFoundError} When no occasion has the id.
+ * @throws {ForbiddenError} Without `send` in the occasion's area.
+ * @throws {OccasionInvalidError} When the occasion is archived (`archived`), or has a date rule and
+ *   the input names files (`trigger`).
+ */
+async function testableOccasion(
+	db: Db,
+	actor: Principal,
+	input: TestMailInput,
+): Promise<OccasionRecord> {
+	const occasion = await getOccasion(db, actor, input.occasionId);
+	assertArea(actor, occasion.areaId, 'send');
+	if (occasion.archivedAt !== null) throw new OccasionInvalidError('archived');
+	if (occasion.trigger === 'dateRule' && input.attachmentIds.length > 0) {
+		throw new OccasionInvalidError('trigger');
+	}
+	return occasion;
+}
+
+/**
+ * Sends the test mail of a send flow, or of an occasion with a date rule, to the signed-in user.
  *
  * @param deps The database, the environment, the storage of the files, `fetch` and the clock.
  * @param actor Who tests; needs `send` in the occasion's area.
@@ -217,8 +253,9 @@ async function claimFor(
  * @returns Done, or why it was refused; a refusal sends nothing.
  * @throws {OccasionNotFoundError} When no occasion has the id.
  * @throws {ForbiddenError} Without `send` in the occasion's area.
- * @throws {OccasionInvalidError} When the occasion is archived (`archived`).
- * @throws {ContactNotFoundError} When the contact is gone.
+ * @throws {OccasionInvalidError} When the occasion is archived (`archived`), or has a date rule and
+ *   the input names files (`trigger`).
+ * @throws {ContactNotFoundError} When the contact is gone, or is no member for a date rule.
  * @throws {WaveAttachmentsGoneError} When a file is no free attachment of the occasion any more.
  * @throws {TestMailNotSentError} When the provider did not take the mail.
  */
@@ -228,10 +265,10 @@ async function sendTestMail(
 	input: TestMailInput,
 ): Promise<TestMailResult> {
 	const { db, env, storage } = deps;
-	const occasion = await sendableOccasion(db, actor, input.occasionId);
+	const occasion = await testableOccasion(db, actor, input);
 	if (!(await hasTestMailLeft(db, actor.userId, deps.now()))) return { refused: 'rate' };
 	const built = await buildTestMail(
-		{ appOrigin: env.appUrl.origin, db, storage },
+		{ appOrigin: env.appUrl.origin, db, storage, today: todayInClubZone(deps.now()) },
 		actor,
 		occasion,
 		input,

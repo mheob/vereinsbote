@@ -123,6 +123,9 @@ interface WaveTally {
 	readonly taken: boolean;
 }
 
+/** How many waves the page of an occasion lists, newest first. */
+const RECENT_WAVES = 5;
+
 /** The order of the entries: the ones that need a look first, then by address. */
 const STATUS_ORDER = sql`case ${outboxEntries.status} when 'uncertain' then 0 when 'failed' then 1 when 'bounced' then 2 when 'skipped' then 3 when 'cancelled' then 4 when 'sending' then 5 when 'planned' then 6 else 7 end`;
 
@@ -311,6 +314,38 @@ async function listWaves(
 		items: rows.map((row) => waveRowOf(row, tallies.get(row.id), now)),
 		total: counted?.total ?? 0,
 	};
+}
+
+/**
+ * The newest waves of an occasion with their state and counts, for its page (Design 6.5).
+ *
+ * @param db The database.
+ * @param actor Who asks; needs `read` in the occasion's area.
+ * @param occasion The occasion and its area.
+ * @param now The instant of the request, which the states are judged at.
+ * @returns At most `RECENT_WAVES` waves, newest first.
+ * @throws {ForbiddenError} Without `read` in the area.
+ */
+// oxlint-disable-next-line max-params -- the database, the user, the occasion and the instant
+async function recentWaves(
+	db: Db,
+	actor: Principal,
+	occasion: Readonly<{ id: string; areaId: string }>,
+	now: Date,
+): Promise<WaveRow[]> {
+	assertArea(actor, occasion.areaId, 'read');
+	const rows = await db
+		.select(WAVE_COLUMNS)
+		.from(waves)
+		.innerJoin(occasions, eq(occasions.id, waves.occasionId))
+		.where(eq(waves.occasionId, occasion.id))
+		.orderBy(desc(waves.createdAt), desc(waves.id))
+		.limit(RECENT_WAVES);
+	const tallies = await entryTallies(
+		db,
+		rows.map(({ id }) => id),
+	);
+	return rows.map((row) => waveRowOf(row, tallies.get(row.id), now));
 }
 
 /**
@@ -668,6 +703,8 @@ export {
 	listWaves,
 	loadWave,
 	overviewAreas,
+	RECENT_WAVES,
+	recentWaves,
 	wavePage,
 	waveState,
 };
