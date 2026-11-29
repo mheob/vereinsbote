@@ -30,6 +30,8 @@ type AuditAction =
 	| 'occasion.created'
 	| 'occasion.deactivated'
 	| 'occasion.deleted'
+	| 'occasion.mail_released'
+	| 'occasion.mail_stopped'
 	| 'occasion.updated'
 	| 'partner.created'
 	| 'partner.deleted'

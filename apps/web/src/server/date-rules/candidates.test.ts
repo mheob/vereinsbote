@@ -6,7 +6,7 @@ import { getOccasion } from '@/server/occasions/occasions';
 import { insertOccasion } from '@/server/occasions/testing';
 import type { ExclusionReason } from '@/server/waves/recipients';
 
-import { membersOn } from './candidates';
+import { memberOn, membersOn } from './candidates';
 import type { Candidate } from './candidates';
 import { dateRuleOccasion, insertMember, setUpDateRuleClub } from './testing';
 import type { DateRuleClub } from './testing';
@@ -79,6 +79,23 @@ async function mark(
 		suppressed: async () => c.db.insert(contactSuppressions).values({ contactKey, kind }),
 	};
 	await marks[reason]();
+}
+
+/**
+ * One contact as `memberOn` finds it on a day of the club's birthdays.
+ *
+ * @param c The club.
+ * @param contactId The contact.
+ * @param day The day; `DAY` by default.
+ * @returns The candidate as `summary` gives it, or null when it is not found.
+ */
+async function summaryOf(
+	c: DateRuleClub,
+	contactId: string,
+	day: string = DAY,
+): Promise<ReturnType<typeof summary>[number] | null> {
+	const candidate = await memberOn(c.db, c.occasion, { contactId, day });
+	return candidate === null ? null : (summary([candidate])[0] ?? null);
 }
 
 describe(membersOn, () => {
@@ -242,5 +259,58 @@ describe(membersOn, () => {
 		const manualId = await insertOccasion(c.db, c.admin, c.membersAreaId);
 		const manual = await getOccasion(c.db, c.reader, manualId);
 		await expect(membersOn(c.db, manual, DAY)).rejects.toThrow(TypeError);
+	});
+});
+
+describe(memberOn, () => {
+	it('finds one contact as membersOn finds it on the day, with its decision', async () => {
+		const c = await setUpDateRuleClub();
+		const due = await insertMember(c.db, '1', { birthDate: BORN });
+		const noAddress = await insertMember(c.db, '2', { birthDate: BORN, email: null });
+		// 35 years: the rule does not name them.
+		const notNamed = await insertMember(c.db, '3', { birthDate: '1991-03-12' });
+		const partner = await insertContact(c.db, { birthDate: BORN, kind: 'partner' });
+		const all = await membersOn(c.db, c.occasion, DAY);
+		await expect(memberOn(c.db, c.occasion, { contactId: due, day: DAY })).resolves.toStrictEqual(
+			all.find(({ row }) => row.contact.id === due),
+		);
+		const found = {
+			nextDay: await summaryOf(c, due, '2026-03-13'),
+			noAddress: await summaryOf(c, noAddress),
+			notNamed: await summaryOf(c, notNamed),
+			partner: await summaryOf(c, partner),
+			unknown: await summaryOf(c, crypto.randomUUID()),
+		};
+		expect(found).toStrictEqual({
+			nextDay: null,
+			noAddress: { decision: 'noAddress', member: '2', reason: 'noEmail', years: 40 },
+			notNamed: null,
+			partner: null,
+			unknown: null,
+		});
+	});
+
+	it('finds only a member of the group of the occasion', async () => {
+		const c = await setUpDateRuleClub();
+		const football = await dateRuleOccasion(c, 'Geburtstage Fußball', {
+			rule: { group: 'Fußball' },
+		});
+		const inGroup = await insertMember(c.db, '1', { birthDate: BORN, groups: ['Fußball'] });
+		const outside = await insertMember(c.db, '2', { birthDate: BORN, groups: ['Tennis'] });
+		await expect(
+			memberOn(c.db, football, { contactId: inGroup, day: DAY }),
+		).resolves.not.toBeNull();
+		await expect(memberOn(c.db, football, { contactId: outside, day: DAY })).resolves.toBeNull();
+	});
+
+	it('refuses a manual occasion', async () => {
+		const c = await setUpDateRuleClub();
+		const id = await insertMember(c.db, '1', { birthDate: BORN });
+		const manual = await getOccasion(
+			c.db,
+			c.reader,
+			await insertOccasion(c.db, c.admin, c.membersAreaId),
+		);
+		await expect(memberOn(c.db, manual, { contactId: id, day: DAY })).rejects.toThrow(TypeError);
 	});
 });

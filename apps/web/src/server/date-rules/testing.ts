@@ -81,17 +81,27 @@ async function dateRuleOccasion(
 
 /**
  * A club with the birthday occasion in "Mitglieder" („Geburtstage“), switched on since
- * 2026-01-01 unless the options say otherwise, in a fresh test database.
+ * 2026-01-01 unless the options say otherwise, in a database.
+ *
+ * @param db The database, migrated and empty.
+ * @param options Changes to the rule, and since when it is switched on.
+ * @returns The club.
+ */
+async function setUpDateRuleClubOn(db: Db, options: OccasionOptions = {}): Promise<DateRuleClub> {
+	const { admin, membersAreaId, partnersAreaId } = await setUpClub(db);
+	const reader = await userWith(db, { [membersAreaId]: 'read' });
+	const parts = { admin, db, membersAreaId, partnersAreaId, reader };
+	return { ...parts, occasion: await dateRuleOccasion(parts, 'Geburtstage', options) };
+}
+
+/**
+ * The club of `setUpDateRuleClubOn` in a fresh test database.
  *
  * @param options Changes to the rule, and since when it is switched on.
  * @returns The club.
  */
 async function setUpDateRuleClub(options: OccasionOptions = {}): Promise<DateRuleClub> {
-	const db = await createTestDb();
-	const { admin, membersAreaId, partnersAreaId } = await setUpClub(db);
-	const reader = await userWith(db, { [membersAreaId]: 'read' });
-	const parts = { admin, db, membersAreaId, partnersAreaId, reader };
-	return { ...parts, occasion: await dateRuleOccasion(parts, 'Geburtstage', options) };
+	return setUpDateRuleClubOn(await createTestDb(), options);
 }
 
 /**
@@ -167,5 +177,6 @@ export {
 	insertMember,
 	saveOccasionTemplate,
 	setUpDateRuleClub,
+	setUpDateRuleClubOn,
 };
 export type { DateRuleClub, MemberValues, OccasionOptions };

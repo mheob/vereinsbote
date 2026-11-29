@@ -1,8 +1,9 @@
 /*
  * The members of a day (Design 6.2, 8.1, 9.1): who gets a mail of an occasion with a date rule on
- * a day, with the marks of the waves and the decision. The tick step, stopping, the Sunday preview
- * and the dashboard all ask this one function, so they agree with each other and with the wave
- * preparer, which checks every mail again by the same marks and reasons (`exclusionOf`).
+ * a day, with the marks of the waves and the decision. The tick step, the Sunday preview and the
+ * dashboard all ask this one function, and stopping asks `memberOn`, the same query for one contact,
+ * so they agree with each other and with the wave preparer, which checks every mail again by the
+ * same marks and reasons (`exclusionOf`).
  *
  * The month and day of the field are filtered in SQL; the years and the rule are checked on the
  * rows (`anniversaryOn`, `ruleMatches`). The exit date counts as on the day: a member whose exit
@@ -87,6 +88,19 @@ function decide(
 }
 
 /**
+ * The date rule of an occasion that must have one.
+ *
+ * @param occasion The occasion.
+ * @returns Its rule.
+ * @throws {TypeError} For an occasion without a date rule: a programming error.
+ */
+function ruleOf(occasion: Readonly<OccasionRecord>): OccasionDateRule {
+	const rule = occasion.dateRule;
+	if (rule === null) throw new TypeError('Only an occasion with a date rule has members of a day.');
+	return rule;
+}
+
+/**
  * Which contacts are members of a day: members only, whose field has the day's month and day (and
  * on February 28 of a common year February 29), of the rule's group when it has one.
  *
@@ -141,11 +155,36 @@ async function membersOn(
 	occasion: Readonly<OccasionRecord>,
 	day: string,
 ): Promise<Candidate[]> {
-	const rule = occasion.dateRule;
-	if (rule === null) throw new TypeError('Only an occasion with a date rule has members of a day.');
+	const rule = ruleOf(occasion);
 	const rows = await rowsWithMarks(db, occasion, membersOfDay(rule, day));
 	return rows.map((row) => candidateOf(row, rule, day)).filter((candidate) => candidate !== null);
 }
 
-export { membersOn };
+/**
+ * One contact as `membersOn` finds it on a day, with the same conditions and decision, in one
+ * query for that contact only (stopping a mail asks whether a member is due). It may run inside a
+ * transaction.
+ *
+ * @param db The database or a transaction.
+ * @param occasion The occasion; it must have a date rule.
+ * @param member The contact and the day, `YYYY-MM-DD`.
+ * @returns The candidate, or null when `membersOn` would not find the contact on the day.
+ * @throws {TypeError} For an occasion without a date rule: a programming error.
+ */
+async function memberOn(
+	db: Db,
+	occasion: Readonly<OccasionRecord>,
+	member: Readonly<{ contactId: string; day: string }>,
+): Promise<Candidate | null> {
+	const { contactId, day } = member;
+	const rule = ruleOf(occasion);
+	const [row] = await rowsWithMarks(
+		db,
+		occasion,
+		and(eq(contacts.id, contactId), membersOfDay(rule, day)),
+	);
+	return row === undefined ? null : candidateOf(row, rule, day);
+}
+
+export { memberOn, membersOn };
 export type { Candidate, Decision };
