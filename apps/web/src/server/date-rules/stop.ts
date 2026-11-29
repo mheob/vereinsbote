@@ -26,7 +26,7 @@ import type { Db } from '@/server/db/client';
 import { contacts, dateRuleMails, occasions, outboxEntries } from '@/server/db/schema';
 import type { ContactRecord } from '@/server/db/schema';
 import { OccasionNotFoundError } from '@/server/occasions/errors';
-import { getOccasion } from '@/server/occasions/occasions';
+import { areaSeesField, getOccasion } from '@/server/occasions/occasions';
 import type { OccasionRecord } from '@/server/occasions/occasions';
 import { assertArea } from '@/server/permissions/principal';
 import type { Principal } from '@/server/permissions/principal';
@@ -125,13 +125,16 @@ async function loadMember(db: Db, contactId: string): Promise<StopMember> {
 
 /**
  * The day of a year on which a member is due, from today on: the anniversary of its field date in
- * that year, when `membersOn` finds it then (the rule names its years, it is in the group).
+ * that year, when `membersOn` finds it then (the rule names its years, it is in the group). Only
+ * while the occasion's area sees the rule's field (Design 6.3): otherwise the answer would tell a
+ * user of the area about a field it does not see, so the member counts as not due. Runs queries in
+ * parallel: never inside a transaction.
  *
  * @param db The database.
  * @param occasion The occasion.
  * @param due The member, the year and today in the club's time zone.
  * @returns The day and the years, or null when the member is not due on a day of the year from
- *   today on (also for an occasion without a date rule).
+ *   today on (also for an occasion without a date rule, or whose area no longer sees its field).
  */
 async function dueDayOf(
 	db: Db,
@@ -140,7 +143,8 @@ async function dueDayOf(
 ): Promise<DueDay | null> {
 	const { member, today, year } = due;
 	const rule = occasion.dateRule;
-	const fieldDate = rule === null ? null : member[rule.field];
+	if (rule === null || !(await areaSeesField(db, occasion.areaId, rule.field))) return null;
+	const fieldDate = member[rule.field];
 	if (fieldDate === null) return null;
 	const firstOfYear = new CalendarDate(year, JANUARY, 1).toString();
 	const next = nextAnniversary(fieldDate, firstOfYear > today ? firstOfYear : today);

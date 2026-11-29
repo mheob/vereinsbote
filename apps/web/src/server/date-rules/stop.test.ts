@@ -3,6 +3,7 @@ import { randomUUID } from 'node:crypto';
 import { and, asc, eq, like } from 'drizzle-orm';
 import { describe, expect, it } from 'vite-plus/test';
 
+import { setFieldAreas } from '@/server/contacts/settings';
 import { insertContact, userWith } from '@/server/contacts/testing';
 import {
 	auditLog,
@@ -380,6 +381,19 @@ describe(stopDateRuleMail, () => {
 		// Until the end of its day.
 		await expect(stop(c, inputFor(c, due), LATE_EVENING)).resolves.toBe('stopped');
 		await expect(logbookOf(c)).resolves.toStrictEqual(['nr:1 stopped - -']);
+	});
+
+	it('refuses a stop once the area no longer sees the field of the rule, and writes nothing', async () => {
+		const c = await stopClub();
+		const due = await insertMember(c.db, '1', { birthDate: BORN });
+		// Only "Finanzen" sees the birth date now: an answer must not tell anything about it.
+		await setFieldAreas(c.db, c.admin, {
+			areaIds: [c.partnersAreaId],
+			fieldKey: 'birthDate',
+			kind: 'member',
+		});
+		await expect(stop(c, inputFor(c, due), SUNDAY)).resolves.toStrictEqual(NOT_DUE);
+		await expect(stateOf(c)).resolves.toStrictEqual({ logbook: [], logged: [], waves: [] });
 	});
 
 	it('stops a mail of the next year in the last days of a year', async () => {
