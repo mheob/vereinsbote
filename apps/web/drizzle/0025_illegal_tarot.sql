@@ -1,0 +1,2 @@
+ALTER TABLE "date_rule_days" DROP CONSTRAINT "date_rule_days_problem_check";--> statement-breakpoint
+ALTER TABLE "date_rule_days" ADD CONSTRAINT "date_rule_days_problem_check" CHECK (("date_rule_days"."status" <> 'blocked' or "date_rule_days"."problem" is not null) and ("date_rule_days"."status" <> 'done' or "date_rule_days"."problem" is null));

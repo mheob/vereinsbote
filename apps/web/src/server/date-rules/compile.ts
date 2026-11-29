@@ -1,9 +1,9 @@
 /*
- * The checks before the tick makes the waves of a day of an occasion with a date rule (Design 6.3,
- * 8.1 step 1): its area still sees the date field, its template compiles without a user (German,
- * with or without the unsubscribe link as the occasion says, the brand values put in) and its
- * sender is still released to the area. A problem keeps the day open; the responsibles are warned
- * about it (sub-plan 5b).
+ * The checks before the tick makes the waves of an occasion with a date rule (Design 6.3, 8.1
+ * step 1): its area still sees the date field, its template compiles without a user (German, with
+ * or without the unsubscribe link as the occasion says, the brand values put in) and its sender is
+ * still released to the area. None of them depends on the day, so a run checks an occasion once.
+ * A problem blocks every due day of the run; the responsibles are warned about it (sub-plan 5b).
  */
 import { and, eq } from 'drizzle-orm';
 
@@ -17,7 +17,7 @@ import { compileTemplate } from '@/server/waves/compile-template';
 import type { CompiledTemplate } from '@/server/waves/compile-template';
 
 /**
- * Why no wave of a day can be made: the area no longer sees the field (`field`), the template does
+ * Why no wave of an occasion can be made, the code that blocks its days: the area no longer sees the field (`field`), the template does
  * not compile (`compile`) or lacks a required brand value (`missingBrand`), or the sender is no
  * longer released to the area (`senderNotReleased`).
  */
@@ -59,9 +59,10 @@ function readyOrProblem(
 }
 
 /**
- * Checks an occasion with a date rule before the waves of a day are made and compiles its
- * template as they send it: the area sees the field, the template compiles, the sender is released
- * to the area (Design 8.1, in this order). Runs queries at once: never inside a transaction.
+ * Checks an occasion with a date rule before its waves are made and compiles its template as they
+ * send it: the area sees the field, the template compiles, the sender is released to the area
+ * (Design 8.1, in this order). Once per occasion and run: no check depends on the day. Runs
+ * queries at once: never inside a transaction.
  *
  * @param db The database.
  * @param occasion The occasion; it must have a date rule.
@@ -69,7 +70,7 @@ function readyOrProblem(
  * @returns The compiled template, or the first problem.
  * @throws {TypeError} For an occasion without a date rule: a programming error.
  */
-async function compileForDay(
+async function checkOccasion(
 	db: Db,
 	occasion: Readonly<OccasionRecord>,
 	appOrigin: string,
@@ -86,5 +87,5 @@ async function compileForDay(
 	return compiled;
 }
 
-export { compileForDay };
+export { checkOccasion };
 export type { DayProblem, ReadyTemplate };

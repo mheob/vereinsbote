@@ -8,14 +8,14 @@ import { getOccasion } from '@/server/occasions/occasions';
 import { insertOccasion } from '@/server/occasions/testing';
 import { APP_ORIGIN } from '@/server/templates/testing';
 
-import { compileForDay } from './compile';
+import { checkOccasion } from './compile';
 import type { DayProblem, ReadyTemplate } from './compile';
 import { greetingWith, saveOccasionTemplate, setUpDateRuleClub } from './testing';
 
 /**
  * The template that compiled, which a test expects.
  *
- * @param compiled What `compileForDay` gave.
+ * @param compiled What `checkOccasion` gave.
  * @returns The compiled template.
  * @throws {Error} When it named a problem instead.
  */
@@ -26,11 +26,11 @@ function readyOf(
 	return compiled.mail;
 }
 
-describe(compileForDay, () => {
+describe(checkOccasion, () => {
 	it('compiles the template of an occasion in German, as its waves send it', async () => {
 		const c = await setUpDateRuleClub();
 		await saveOccasionTemplate(c, greetingWith('occasion.years'));
-		const ready = readyOf(await compileForDay(c.db, c.occasion, APP_ORIGIN));
+		const ready = readyOf(await checkOccasion(c.db, c.occasion, APP_ORIGIN));
 		expect(ready).toMatchObject({
 			problem: null,
 			templateId: c.occasion.templateId,
@@ -46,7 +46,7 @@ describe(compileForDay, () => {
 			fieldKey: 'birthDate',
 			kind: 'member',
 		});
-		await expect(compileForDay(c.db, c.occasion, APP_ORIGIN)).resolves.toStrictEqual({
+		await expect(checkOccasion(c.db, c.occasion, APP_ORIGIN)).resolves.toStrictEqual({
 			problem: 'field',
 		});
 	});
@@ -57,12 +57,12 @@ describe(compileForDay, () => {
 			c,
 			emptyTemplate({ name: 'Glückwunsch', subject: 'Neu auf {{brand.website}}' }),
 		);
-		await expect(compileForDay(c.db, c.occasion, APP_ORIGIN)).resolves.toStrictEqual({
+		await expect(checkOccasion(c.db, c.occasion, APP_ORIGIN)).resolves.toStrictEqual({
 			problem: 'missingBrand',
 		});
 		// The occasion sends no unsubscribe link, so a template that places one cannot go out.
 		await saveOccasionTemplate(c, greetingWith('unsubscribe.url'));
-		await expect(compileForDay(c.db, c.occasion, APP_ORIGIN)).resolves.toStrictEqual({
+		await expect(checkOccasion(c.db, c.occasion, APP_ORIGIN)).resolves.toStrictEqual({
 			problem: 'compile',
 		});
 	});
@@ -74,7 +74,7 @@ describe(compileForDay, () => {
 			.where(
 				and(eq(senderAreas.senderId, c.occasion.senderId), eq(senderAreas.areaId, c.membersAreaId)),
 			);
-		await expect(compileForDay(c.db, c.occasion, APP_ORIGIN)).resolves.toStrictEqual({
+		await expect(checkOccasion(c.db, c.occasion, APP_ORIGIN)).resolves.toStrictEqual({
 			problem: 'senderNotReleased',
 		});
 	});
@@ -83,6 +83,6 @@ describe(compileForDay, () => {
 		const c = await setUpDateRuleClub();
 		const id = await insertOccasion(c.db, c.admin, c.membersAreaId, 'Einladungen');
 		const manual = await getOccasion(c.db, c.reader, id);
-		await expect(compileForDay(c.db, manual, APP_ORIGIN)).rejects.toThrow(TypeError);
+		await expect(checkOccasion(c.db, manual, APP_ORIGIN)).rejects.toThrow(TypeError);
 	});
 });

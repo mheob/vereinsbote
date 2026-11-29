@@ -176,6 +176,13 @@
       "when": 1795934515018,
       "tag": "0024_daily_toad_men",
       "breakpoints": true
+    },
+    {
+      "idx": 25,
+      "version": "7",
+      "when": 1795949600861,
+      "tag": "0025_illegal_tarot",
+      "breakpoints": true
     }
   ]
 }

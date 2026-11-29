@@ -2,15 +2,18 @@
  * The tick step of the date rules (Design 8): before the outbox, it turns every switched-on, live
  * occasion with a date rule into waves on its days, so the day's mails go out in the same tick.
  *
- * Per occasion it plans the days (`planDays`): unrun days that fell out of the catch-up window are
- * recorded as missed, the due ones (the catch-up window and always today) run oldest first. A day
- * first passes the checks of `compileForDay`; a problem blocks it (the day stays open, its warning
- * is kept) and the occasion's later days wait for the next run. Otherwise the members of the day
- * (`membersOn`) are written in one transaction: the occasion held as `confirmWave` holds it, the
- * logbook rows (`date_rule_mails`, unique per occasion, contact key and year: the only guard
- * against a second mail), and for the new `mail` rows one wave with its entries, which go at the
- * occasion's time on the day (or at once when it is past). The day is then done; a later run of
- * the same day adds only members it has not seen, in a further wave.
+ * Per occasion it plans the days (`planDays`): days that fell out of the catch-up window unrun or
+ * blocked are recorded as missed (a blocked one keeps its problem), the due ones (the catch-up
+ * window and always today) run oldest first. The occasion first passes the checks of
+ * `checkOccasion`, once per run, as none depends on the day; a problem blocks every due day (the
+ * days stay open, a warning already sent for one is kept) and the run goes on with the next
+ * occasion. Otherwise the members of each day (`membersOn`) are written in one transaction: the
+ * occasion held as `confirmWave` holds it, the logbook rows (`date_rule_mails`, unique per
+ * occasion, contact key and year: the only guard against a second mail), and for the new `mail`
+ * rows one wave with its entries, which go at the occasion's time on the day (or at once when it
+ * is past). The day is then done; a later run of the same day adds only members it has not seen,
+ * in a further wave, and gives the mail to a member whose row for „bitte anders gratulieren“ of
+ * today it finds with an address now. A past day is never evaluated again.
  *
  * The wave of the day is made with the first run after midnight, so the daily limit's reserve
  * (`reservedToday`) counts its entries early (Design 8.1). The step uses the database only, checks
@@ -25,7 +28,7 @@ import { todayInClubZone } from '@/server/contacts/calendar';
 import type { Db } from '@/server/db/client';
 import { dateRuleDays, dateRuleMails, occasions, waves } from '@/server/db/schema';
 import { liveDateRuleOccasions } from '@/server/occasions/occasions';
-import type { OccasionRecord } from '@/server/occasions/occasions';
+import type { OccasionDateRule, OccasionRecord } from '@/server/occasions/occasions';
 import type { TickContext, TickStep } from '@/server/tick/tick';
 import { planMails } from '@/server/waves/merge';
 import { insertWaveEntries } from '@/server/waves/waves';
@@ -33,7 +36,7 @@ import { insertWaveEntries } from '@/server/waves/waves';
 import { membersOn } from './candidates';
 import type { Candidate } from './candidates';
 import { clubInstant } from './clock';
-import { compileForDay } from './compile';
+import { checkOccasion } from './compile';
 import type { DayProblem, ReadyTemplate } from './compile';
 import { planDays } from './due-days';
 import { CATCH_UP_DAYS } from './limits';
@@ -54,11 +57,27 @@ interface DayContext {
 	readonly appOrigin: string;
 }
 
-/** An occasion with a date rule that is switched on: it has the day it is on since. */
-type SwitchedOn = Readonly<OccasionRecord> & { readonly activeSince: string };
+/** An occasion with a date rule that is switched on: it has its rule and the day it is on since. */
+type SwitchedOn = Readonly<OccasionRecord> & {
+	readonly activeSince: string;
+	readonly dateRule: OccasionDateRule;
+};
 
 /** A member the day writes a logbook row for: a mail, or no usable address. */
 type LoggedCandidate = Candidate & { readonly decision: 'mail' | 'noAddress' };
+
+/** A day of an occasion whose checks passed, as a run writes it. */
+interface CheckedDay {
+	/** The occasion as the run read it. */
+	readonly occasion: Readonly<OccasionRecord>;
+	readonly template: ReadyTemplate;
+	/** The occasion's time of day, `HH:MM`. */
+	readonly sendTime: string;
+	/** The occasion's date, `YYYY-MM-DD`. */
+	readonly day: string;
+	/** The instant of the run. */
+	readonly now: Date;
+}
 
 /** Everything the transaction of a day writes. */
 interface DayWrite {
@@ -75,7 +94,7 @@ interface DayWrite {
 	readonly candidates: readonly LoggedCandidate[];
 }
 
-/** A logbook row the day inserted. */
+/** A logbook row the day inserted, or turned into a mail. */
 interface NewRow {
 	readonly id: string;
 	readonly contactKey: string;
@@ -129,7 +148,10 @@ async function switchedOnOccasions(db: Db): Promise<SwitchedOn[]> {
 		// oxlint-disable-next-line no-await-in-loop -- one area after another on one connection
 		found.push(...(await liveDateRuleOccasions(db, areaId)));
 	}
-	return found.filter((occasion): occasion is SwitchedOn => occasion.activeSince !== null);
+	return found.filter(
+		(occasion): occasion is SwitchedOn =>
+			occasion.activeSince !== null && occasion.dateRule !== null,
+	);
 }
 
 /**
@@ -163,7 +185,9 @@ async function finishedDays(
 }
 
 /**
- * Records days that fell out of the catch-up window unrun as missed; a day with a row keeps it.
+ * Records days that fell out of the catch-up window as missed: an unrun day, and a blocked one,
+ * which keeps its problem and loses its warning (the missed days are warned about on their own).
+ * A done or missed day stays as it is.
  *
  * @param db The database.
  * @param missed The occasion, the missed days and the instant of the run.
@@ -177,7 +201,11 @@ async function recordMissed(
 	await db
 		.insert(dateRuleDays)
 		.values(days.map((day) => ({ day, occasionId, status: 'missed' as const, updatedAt: now })))
-		.onConflictDoNothing();
+		.onConflictDoUpdate({
+			set: { status: 'missed', updatedAt: now, warnedAt: null },
+			setWhere: eq(dateRuleDays.status, 'blocked'),
+			target: [dateRuleDays.occasionId, dateRuleDays.day],
+		});
 }
 
 /**
@@ -216,25 +244,33 @@ async function holdSwitchedOn(tx: Db, occasion: Readonly<OccasionRecord>): Promi
 }
 
 /**
- * Blocks a day for a problem, unless the occasion changed since it was read: the day stays open,
- * and a warning already sent for it is kept.
+ * Blocks days for a problem in one statement, unless the occasion changed since it was read: the
+ * days stay open, and a warning already sent for one of them is kept.
  *
  * @param db The database.
  * @param occasion The occasion as the run read it.
- * @param blocked The day, the problem and the instant of the run.
+ * @param blocked The days, the problem and the instant of the run.
  * @returns `blocked`, or `skipped` when the occasion is gone, archived, off or changed.
  */
-async function blockDay(
+async function blockDays(
 	db: Db,
 	occasion: Readonly<OccasionRecord>,
-	blocked: Readonly<{ day: string; problem: DayProblem; now: Date }>,
+	blocked: Readonly<{ days: readonly string[]; problem: DayProblem; now: Date }>,
 ): Promise<'blocked' | 'skipped'> {
-	const { day, now, problem } = blocked;
+	const { now, problem } = blocked;
+	const occasionId = occasion.id;
+	const rows = blocked.days.map((day) => ({
+		day,
+		occasionId,
+		problem,
+		status: 'blocked' as const,
+		updatedAt: now,
+	}));
 	return db.transaction(async (tx) => {
 		if (!(await holdSwitchedOn(tx, occasion))) return 'skipped';
 		await tx
 			.insert(dateRuleDays)
-			.values({ day, occasionId: occasion.id, problem, status: 'blocked', updatedAt: now })
+			.values(rows)
 			.onConflictDoUpdate({
 				set: { problem, status: 'blocked', updatedAt: now },
 				target: [dateRuleDays.occasionId, dateRuleDays.day],
@@ -281,6 +317,51 @@ async function insertLogbook(tx: Db, write: Readonly<DayWrite>): Promise<NewRow[
 				})),
 			)
 			.onConflictDoNothing()
+			.returning({
+				contactKey: dateRuleMails.contactKey,
+				id: dateRuleMails.id,
+				state: dateRuleMails.state,
+			}),
+	);
+}
+
+/**
+ * Gives the mail to the members of today whose row for „bitte anders gratulieren“ the day found
+ * with an address now: their row of today turns into a mail row (its reason cleared, whether a
+ * warning named it kept). Only today: a past day is never evaluated again (Design 8.3). A stopped
+ * row or a mail row never changes.
+ *
+ * @param tx The transaction.
+ * @param write The day and its members.
+ * @param inserted The logbook rows the day inserted.
+ * @returns The rows that turned into mail rows.
+ */
+async function upgradeToday(
+	tx: Db,
+	write: Readonly<DayWrite>,
+	inserted: readonly NewRow[],
+): Promise<NewRow[]> {
+	const { day, occasion } = write;
+	if (day !== todayInClubZone(write.now)) return [];
+	const known = new Set(inserted.map(({ contactKey }) => contactKey));
+	const keys = write.candidates
+		.filter(({ decision }) => decision === 'mail')
+		.map(({ row }) => row.contact.contactKey)
+		.filter((key) => !known.has(key));
+	const { year } = parseDate(day);
+	return inChunks(keys, async (chunk) =>
+		tx
+			.update(dateRuleMails)
+			.set({ reason: null, state: 'mail' })
+			.where(
+				and(
+					eq(dateRuleMails.occasionId, occasion.id),
+					eq(dateRuleMails.year, year),
+					inArray(dateRuleMails.contactKey, [...chunk]),
+					eq(dateRuleMails.state, 'noAddress'),
+					eq(dateRuleMails.occasionDate, day),
+				),
+			)
 			.returning({
 				contactKey: dateRuleMails.contactKey,
 				id: dateRuleMails.id,
@@ -371,19 +452,19 @@ async function createWave(
 }
 
 /**
- * Makes the wave of the members whose `mail` row this day inserted and links their entries; none
- * when every member had a row of the year already.
+ * Makes the wave of the members whose `mail` row this day inserted or turned into a mail and links
+ * their entries; none when every member had a row of the year already.
  *
  * @param tx The transaction.
  * @param write The day and its members.
- * @param inserted The logbook rows the day inserted.
+ * @param written The logbook rows the day inserted or turned into mail rows.
  */
 async function writeMails(
 	tx: Db,
 	write: Readonly<DayWrite>,
-	inserted: readonly NewRow[],
+	written: readonly NewRow[],
 ): Promise<void> {
-	const rows = inserted.filter(({ state }) => state === 'mail');
+	const rows = written.filter(({ state }) => state === 'mail');
 	if (rows.length === 0) return;
 	const keys = new Set(rows.map(({ contactKey }) => contactKey));
 	const members = write.candidates.filter(({ row }) => keys.has(row.contact.contactKey));
@@ -401,7 +482,9 @@ async function writeMails(
 async function writeDay(db: Db, write: Readonly<DayWrite>): Promise<'done' | 'skipped'> {
 	return db.transaction(async (tx) => {
 		if (!(await holdSwitchedOn(tx, write.occasion))) return 'skipped';
-		await writeMails(tx, write, await insertLogbook(tx, write));
+		const inserted = await insertLogbook(tx, write);
+		const upgraded = await upgradeToday(tx, write, inserted);
+		await writeMails(tx, write, [...inserted, ...upgraded]);
 		await finishDay(tx, write);
 		return 'done';
 	});
@@ -442,10 +525,25 @@ async function loggedMembers(
 }
 
 /**
- * Runs a day of an occasion with a date rule (Design 8.1): checks it, then writes its members in
- * one transaction. A member who has a logbook row of the year (a mail, a stop, „bitte anders
- * gratulieren“) gets nothing; a run without new mails makes no wave. Runs queries at once: never
- * inside a transaction.
+ * Writes a day of an occasion whose checks passed: its members in one transaction.
+ *
+ * @param db The database.
+ * @param checked The occasion, its template and time, the day and the instant of the run.
+ * @returns Whether the day is done, or skipped because the occasion changed.
+ */
+async function writeCheckedDay(db: Db, checked: Readonly<CheckedDay>): Promise<'done' | 'skipped'> {
+	const { day, now, occasion, template } = checked;
+	const candidates = await loggedMembers(db, occasion, day);
+	const notBefore = sendInstant(day, checked.sendTime, now);
+	return writeDay(db, { candidates, day, notBefore, now, occasion, template });
+}
+
+/**
+ * Runs a day of an occasion with a date rule (Design 8.1): checks the occasion, then writes the
+ * day's members in one transaction, or blocks the day. A member who has a logbook row of the year
+ * (a mail, a stop, „bitte anders gratulieren“) gets nothing, unless it is today's row for „bitte
+ * anders gratulieren“ and the member has an address now; a run without new mails makes no wave.
+ * Runs queries at once: never inside a transaction.
  *
  * @param db The database.
  * @param occasion The occasion as the run read it; switched on, with a date rule.
@@ -465,11 +563,12 @@ async function runDay(
 	const rule = occasion.dateRule;
 	if (rule === null) throw new TypeError('Only an occasion with a date rule has days to run.');
 	const { now } = ctx;
-	const checked = await compileForDay(db, occasion, ctx.appOrigin);
-	if ('problem' in checked) return blockDay(db, occasion, { day, now, problem: checked.problem });
-	const candidates = await loggedMembers(db, occasion, day);
-	const notBefore = sendInstant(day, rule.sendTime, now);
-	return writeDay(db, { candidates, day, notBefore, now, occasion, template: checked.mail });
+	const checked = await checkOccasion(db, occasion, ctx.appOrigin);
+	if ('problem' in checked) {
+		return blockDays(db, occasion, { days: [day], now, problem: checked.problem });
+	}
+	const { sendTime } = rule;
+	return writeCheckedDay(db, { day, now, occasion, sendTime, template: checked.mail });
 }
 
 /** One run of the step: the occasions one after another within the deadline. */
@@ -531,20 +630,43 @@ class DateRulesRun {
 	}
 
 	/**
-	 * Runs the due days of an occasion, oldest first. A blocked or skipped day ends its run.
+	 * Checks an occasion once and runs its due days, oldest first; a problem blocks every due day.
+	 * A skipped day ends its run.
 	 *
 	 * @param occasion The occasion; switched on.
 	 * @param now The instant its run starts: its club day is today.
 	 * @returns True when the deadline stopped it with days left.
 	 */
 	private async runOccasion(occasion: SwitchedOn, now: Date): Promise<boolean> {
-		const appOrigin = this.ctx.env.appUrl.origin;
-		for (const day of await this.dueDays(occasion, now)) {
-			const at = this.clock();
-			if (at.getTime() >= this.ctx.deadline) return true;
+		const { db } = this.ctx;
+		const days = await this.dueDays(occasion, now);
+		const checked = await checkOccasion(db, occasion, this.ctx.env.appUrl.origin);
+		if (!('problem' in checked)) return this.writeDays(occasion, days, checked.mail);
+		await blockDays(db, occasion, { days, now, problem: checked.problem });
+		return false;
+	}
+
+	/**
+	 * Writes the due days of a checked occasion, oldest first, within the deadline. A skipped day
+	 * ends its run.
+	 *
+	 * @param occasion The occasion.
+	 * @param days The due days, oldest first.
+	 * @param template Its compiled template.
+	 * @returns True when the deadline stopped it with days left.
+	 */
+	private async writeDays(
+		occasion: SwitchedOn,
+		days: readonly string[],
+		template: ReadyTemplate,
+	): Promise<boolean> {
+		const { sendTime } = occasion.dateRule;
+		for (const day of days) {
+			const now = this.clock();
+			if (now.getTime() >= this.ctx.deadline) return true;
+			const checked = { day, now, occasion, sendTime, template };
 			// oxlint-disable-next-line no-await-in-loop -- the days of an occasion run one after another, oldest first
-			const outcome = await runDay(this.ctx.db, occasion, day, { appOrigin, now: at });
-			if (outcome !== 'done') return false;
+			if ((await writeCheckedDay(this.ctx.db, checked)) === 'skipped') return false;
 		}
 		return false;
 	}
@@ -583,5 +705,5 @@ function createDateRulesStep(deps: Readonly<{ now?: () => Date }> = {}): TickSte
 /** The step of every tick, on the tick's clock. */
 const dateRules: TickStep = createDateRulesStep();
 
-export { createDateRulesStep, dateRules, runDay };
+export { createDateRulesStep, dateRules, recordMissed, runDay };
 export type { DayContext, DayOutcome };

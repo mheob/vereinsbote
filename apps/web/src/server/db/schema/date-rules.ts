@@ -73,8 +73,9 @@ export const dateRuleMails = pgTable(
 
 /**
  * The days of the occasions with a date rule that the tick ran, keeps open or missed (Design 8.3).
- * A day without a row is not run yet; `problem` is the code that blocks a day, `warned_at` when
- * the responsibles were warned about it.
+ * A day without a row is not run yet; `problem` is the code that blocks a day (a blocked day that
+ * leaves the catch-up window becomes missed and keeps it), `warned_at` when the responsibles were
+ * warned about it.
  */
 export const dateRuleDays = pgTable(
 	'date_rule_days',
@@ -93,7 +94,7 @@ export const dateRuleDays = pgTable(
 		check('date_rule_days_status_check', sql`${table.status} in ('done', 'blocked', 'missed')`),
 		check(
 			'date_rule_days_problem_check',
-			sql`(${table.status} = 'blocked') = (${table.problem} is not null)`,
+			sql`(${table.status} <> 'blocked' or ${table.problem} is not null) and (${table.status} <> 'done' or ${table.problem} is null)`,
 		),
 	],
 );

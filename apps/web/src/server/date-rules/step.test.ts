@@ -22,7 +22,7 @@ import { quotaToday } from '@/server/sending/quota';
 import { testEnv } from '@/server/sending/testing';
 import type { TickContext } from '@/server/tick/tick';
 
-import { createDateRulesStep, dateRules, runDay } from './step';
+import { createDateRulesStep, dateRules, recordMissed, runDay } from './step';
 import { dateRuleOccasion, insertMember, setUpDateRuleClub } from './testing';
 
 /** The day the tests' birthdays fall on, a Thursday. */
@@ -31,6 +31,8 @@ const DAY = '2026-03-12';
 const BORN = '1986-03-12';
 /** 00:20 on `DAY` in Berlin: the first run after midnight. */
 const NIGHT = new Date('2026-03-11T23:20:00.000Z');
+/** 01:00 on `DAY` in Berlin. */
+const ONE_AT_NIGHT = new Date('2026-03-12T00:00:00.000Z');
 /** 10:00 on `DAY` in Berlin, after the occasion's time (08:00). */
 const MORNING = new Date('2026-03-12T09:00:00.000Z');
 /** 10:15 on `DAY` in Berlin. */
@@ -209,6 +211,24 @@ async function stateOf(db: Db, occasionId: string): Promise<OccasionState> {
 	};
 }
 
+/**
+ * The days of an occasion with their warning: day, status, problem and whether a warning named it.
+ *
+ * @param db The database.
+ * @param occasionId The occasion.
+ * @returns One line per day, in order.
+ */
+async function warningsOf(db: Db, occasionId: string): Promise<string[]> {
+	const days = await db
+		.select()
+		.from(dateRuleDays)
+		.where(eq(dateRuleDays.occasionId, occasionId))
+		.orderBy(asc(dateRuleDays.day));
+	return days.map(({ day, problem, status, warnedAt }) =>
+		[day, status, problem ?? '-', warnedAt === null ? '-' : 'warned'].join(' '),
+	);
+}
+
 describe('the date rules step', () => {
 	it("makes the wave of the day with the first run after midnight, to go at the occasion's time", async () => {
 		const c = await setUpDateRuleClub({ activeSince: '2026-03-11' });
@@ -344,35 +364,118 @@ describe('the date rules step', () => {
 		});
 	});
 
-	it('blocks a day whose field the area no longer sees and runs it once the field is back', async () => {
-		const c = await setUpDateRuleClub({ activeSince: '2026-03-11' });
+	it('blocks every due day while the field is hidden and turns the ones that leave the window into missed days', async () => {
+		const c = await setUpDateRuleClub({ activeSince: '2026-03-09' });
 		await insertMember(c.db, '1', { birthDate: BORN });
+		await insertMember(c.db, '2', { birthDate: '1986-03-16' });
 		const field = { fieldKey: 'birthDate', kind: 'member' } as const;
 		await setFieldAreas(c.db, c.admin, { ...field, areaIds: [c.partnersAreaId] });
 		await expect(runAt(c.db, NIGHT)).resolves.toStrictEqual({ moreWork: false });
-		// The day after the blocked one waits for the next run.
-		await expect(stateOf(c.db, c.occasion.id)).resolves.toStrictEqual({
-			days: ['2026-03-11 blocked field'],
-			logbook: [],
-			mails: [],
-		});
-		const warnedAt = new Date('2026-03-11T23:25:00.000Z');
-		await c.db.update(dateRuleDays).set({ warnedAt });
+		await c.db.update(dateRuleDays).set({ warnedAt: NIGHT });
 		await runAt(c.db, MORNING);
-		await expect(c.db.select().from(dateRuleDays)).resolves.toStrictEqual([
-			expect.objectContaining({ problem: 'field', status: 'blocked', warnedAt }),
+		await expect(warningsOf(c.db, c.occasion.id)).resolves.toStrictEqual([
+			'2026-03-09 blocked field warned',
+			'2026-03-10 blocked field warned',
+			'2026-03-11 blocked field warned',
+			`${DAY} blocked field warned`,
+		]);
+		// Four days later the field is still hidden: the first four days left the catch-up window.
+		await runAt(c.db, new Date(NIGHT.getTime() + 4 * DAY_MS));
+		await expect(warningsOf(c.db, c.occasion.id)).resolves.toStrictEqual([
+			'2026-03-09 missed field -',
+			'2026-03-10 missed field -',
+			'2026-03-11 missed field -',
+			`${DAY} missed field -`,
+			'2026-03-13 blocked field -',
+			'2026-03-14 blocked field -',
+			'2026-03-15 blocked field -',
+			'2026-03-16 blocked field -',
 		]);
 		await setFieldAreas(c.db, c.admin, { ...field, areaIds: [c.membersAreaId] });
+		const fixed = new Date(MORNING.getTime() + 4 * DAY_MS);
+		await runAt(c.db, fixed);
+		const { days, mails } = await stateOf(c.db, c.occasion.id);
+		expect({ days: days.slice(4), mails }).toStrictEqual({
+			days: ['2026-03-13 done -', '2026-03-14 done -', '2026-03-15 done -', '2026-03-16 done -'],
+			mails: [`2026-03-16 nr:2 planned ${fixed.toISOString()}`],
+		});
+	});
+
+	it('turns a blocked day that left the window into a missed one, keeping its problem and clearing its warning', async () => {
+		const c = await setUpDateRuleClub({ activeSince: '2026-03-04' });
+		await c.db.insert(dateRuleDays).values({
+			day: '2026-03-05',
+			occasionId: c.occasion.id,
+			problem: 'compile',
+			status: 'blocked',
+			warnedAt: NIGHT,
+		});
+		await runAt(c.db, MORNING);
+		await expect(warningsOf(c.db, c.occasion.id)).resolves.toStrictEqual([
+			'2026-03-04 missed - -',
+			'2026-03-05 missed compile -',
+			'2026-03-06 missed - -',
+			'2026-03-07 missed - -',
+			'2026-03-08 missed - -',
+			'2026-03-09 done - -',
+			'2026-03-10 done - -',
+			'2026-03-11 done - -',
+			`${DAY} done - -`,
+		]);
+	});
+
+	it('gives a member who gets an address the same day the mail of its row for „bitte anders gratulieren“', async () => {
+		const c = await setUpDateRuleClub({ activeSince: DAY });
+		const id = await insertMember(c.db, '1', { birthDate: BORN, email: null });
+		await runAt(c.db, ONE_AT_NIGHT);
+		const reportedAt = new Date('2026-03-12T05:00:00.000Z');
+		await c.db.update(dateRuleMails).set({ reportedAt });
+		await c.db.update(contacts).set({ email: 'mitglied-1@example.org' }).where(eq(contacts.id, id));
+		await runAt(c.db, MORNING);
 		await runAt(c.db, LATER);
-		await expect(
-			c.db.select().from(dateRuleDays).orderBy(asc(dateRuleDays.day)),
-		).resolves.toStrictEqual([
-			expect.objectContaining({ day: '2026-03-11', problem: null, status: 'done', warnedAt: null }),
-			expect.objectContaining({ day: DAY, problem: null, status: 'done', warnedAt: null }),
+		await expect(stateOf(c.db, c.occasion.id)).resolves.toStrictEqual({
+			days: [`${DAY} done -`],
+			logbook: [`${DAY} 2026 nr:1 mail 40 - entry`],
+			mails: [`${DAY} nr:1 planned ${MORNING.toISOString()}`],
+		});
+		await expect(wavesOf(c.db, c.occasion.id)).resolves.toStrictEqual([`${DAY} 1`]);
+		const row = only(await c.db.select().from(dateRuleMails));
+		expect(row).toMatchObject({ reason: null, reportedAt, state: 'mail' });
+	});
+
+	it('gives no mail for a row for „bitte anders gratulieren“ of an earlier day', async () => {
+		const c = await setUpDateRuleClub({ activeSince: '2026-03-11' });
+		const id = await insertMember(c.db, '1', { birthDate: '1986-03-11', email: null });
+		await runAt(c.db, new Date(NIGHT.getTime() - DAY_MS));
+		const corrected = { birthDate: BORN, email: 'mitglied-1@example.org' };
+		await c.db.update(contacts).set(corrected).where(eq(contacts.id, id));
+		await runAt(c.db, MORNING);
+		const ctx = { appOrigin: ORIGIN, now: MORNING };
+		await c.db.update(contacts).set({ birthDate: '1986-03-11' }).where(eq(contacts.id, id));
+		// A past day is never evaluated again, not even when a run is asked for it.
+		await expect(runDay(c.db, c.occasion, '2026-03-11', ctx)).resolves.toBe('done');
+		await expect(stateOf(c.db, c.occasion.id)).resolves.toStrictEqual({
+			days: ['2026-03-11 done -', `${DAY} done -`],
+			logbook: ['2026-03-11 2026 nr:1 noAddress 40 noEmail -'],
+			mails: [],
+		});
+	});
+
+	it('never turns a stopped row or a mail row into a further mail', async () => {
+		const c = await setUpDateRuleClub({ activeSince: DAY });
+		const stopped = await insertMember(c.db, '1', { birthDate: BORN });
+		const mailed = await insertMember(c.db, '2', { birthDate: BORN });
+		const row = { occasionDate: DAY, occasionId: c.occasion.id, year: 2026, years: 40 };
+		await c.db.insert(dateRuleMails).values([
+			{ ...row, contactId: stopped, contactKey: 'nr:1', state: 'stopped' },
+			{ ...row, contactId: mailed, contactKey: 'nr:2', state: 'mail' },
 		]);
-		await expect(mailsOf(c.db, c.occasion.id)).resolves.toStrictEqual([
-			`${DAY} nr:1 planned ${LATER.toISOString()}`,
-		]);
+		await runAt(c.db, MORNING);
+		await expect(stateOf(c.db, c.occasion.id)).resolves.toStrictEqual({
+			days: [`${DAY} done -`],
+			logbook: [`${DAY} 2026 nr:1 stopped 40 - -`, `${DAY} 2026 nr:2 mail 40 - -`],
+			mails: [],
+		});
 	});
 
 	it('does nothing for an occasion that is switched off or archived', async () => {
@@ -538,5 +641,41 @@ describe(runDay, () => {
 		const manual = await getOccasion(c.db, c.reader, id);
 		const ctx = { appOrigin: ORIGIN, now: NIGHT };
 		await expect(runDay(c.db, manual, DAY, ctx)).rejects.toThrow(TypeError);
+	});
+});
+
+describe(recordMissed, () => {
+	it('turns only blocked and unrun days into missed ones', async () => {
+		const c = await setUpDateRuleClub();
+		const occasionId = c.occasion.id;
+		const before = new Date('2026-03-06T08:00:00.000Z');
+		await c.db.insert(dateRuleDays).values([
+			{ day: '2026-03-04', occasionId, status: 'done', updatedAt: before },
+			{ day: '2026-03-05', occasionId, status: 'missed', updatedAt: before, warnedAt: before },
+			{ day: '2026-03-06', occasionId, problem: 'senderNotReleased', status: 'blocked' },
+		]);
+		const days = ['2026-03-04', '2026-03-05', '2026-03-06', '2026-03-07'];
+		await recordMissed(c.db, { days, now: MORNING, occasionId });
+		const rows = await c.db.select().from(dateRuleDays).orderBy(asc(dateRuleDays.day));
+		expect(rows).toStrictEqual([
+			expect.objectContaining({ problem: null, status: 'done', updatedAt: before, warnedAt: null }),
+			expect.objectContaining({
+				problem: null,
+				status: 'missed',
+				updatedAt: before,
+				warnedAt: before,
+			}),
+			expect.objectContaining({
+				problem: 'senderNotReleased',
+				status: 'missed',
+				updatedAt: MORNING,
+			}),
+			expect.objectContaining({
+				problem: null,
+				status: 'missed',
+				updatedAt: MORNING,
+				warnedAt: null,
+			}),
+		]);
 	});
 });
