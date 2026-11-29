@@ -886,12 +886,36 @@ describe('occasions with a date rule', () => {
 		await expect(auditOf(c.db, 'occasion.activated')).resolves.toStrictEqual([]);
 	});
 
-	it('switches an occasion off when it is archived', async () => {
+	it('archives a switched-on occasion only with send and switches it off', async () => {
 		const c = await club();
-		const { id, version } = await switchedOn(c);
+		const { id, sender, version } = await switchedOn(c);
 		await insertWave(c.db, id);
-		await expect(removeOccasion(c.db, c.editor, id, version)).resolves.toBe('archived');
+		await expect(removeOccasion(c.db, c.editor, id, version)).rejects.toThrow(ForbiddenError);
+		await expect(removeOccasion(c.db, sender, id, version)).resolves.toBe('archived');
 		await expect(getOccasion(c.db, c.editor, id)).resolves.toMatchObject({ activeSince: null });
+	});
+
+	it('deletes a switched-on occasion without waves only with send', async () => {
+		const c = await club();
+		const { id, sender, version } = await switchedOn(c);
+		await expect(removeOccasion(c.db, c.editor, id, version)).rejects.toThrow(ForbiddenError);
+		await expect(removeOccasion(c.db, sender, id, version)).resolves.toBe('deleted');
+		await expect(getOccasion(c.db, c.editor, id)).rejects.toThrow(OccasionNotFoundError);
+	});
+
+	it('lets edit remove a switched-off occasion with a date rule', async () => {
+		const c = await club();
+		const { id, sender, version } = await switchedOn(c);
+		const off = await setOccasionActive(c.db, sender, id, false, version, NOW);
+		await insertWave(c.db, id);
+		await expect(removeOccasion(c.db, c.editor, id, off.version)).resolves.toBe('archived');
+		const { id: never } = await createOccasion(
+			c.db,
+			c.editor,
+			c.membersAreaId,
+			ruleInputFor(c, { name: 'Jubiläen' }),
+		);
+		await expect(removeOccasion(c.db, c.editor, never, 1)).resolves.toBe('deleted');
 	});
 
 	it('holds the rule columns to the trigger in the database', async () => {

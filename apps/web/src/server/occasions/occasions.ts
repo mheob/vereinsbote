@@ -408,7 +408,8 @@ function ruleColumns(rule: Readonly<OccasionDateRule> | null) {
 }
 
 /**
- * The level a user needs to change an occasion: `send` while it is switched on (Design 6.4).
+ * The level a user needs to change or remove an occasion: `send` while it is switched on
+ * (Design 6.4, ruling R4).
  *
  * @param state The occasion.
  * @returns The level.
@@ -712,15 +713,16 @@ async function setOccasionActive(
 
 /**
  * Removes an occasion: one without waves is deleted (with its opt-outs), one with waves is
- * archived, so its history and its opt-outs stay; an archived occasion is switched off.
+ * archived, so its history and its opt-outs stay; an archived occasion is switched off. Removing
+ * a switched-on occasion switches it off, so it needs `send` like switching off (ruling R4).
  *
  * @param db The database.
- * @param actor Who removes it; needs `edit` in the occasion's area.
+ * @param actor Who removes it; needs `edit` in the occasion's area, `send` while it is switched on.
  * @param id The occasion.
  * @param version The version the page loaded.
  * @returns What happened to the occasion.
  * @throws {OccasionNotFoundError} When no occasion has the id.
- * @throws {ForbiddenError} Without `edit` in the area.
+ * @throws {ForbiddenError} Without `edit` in the area, or without `send` while it is switched on.
  * @throws {OccasionChangedError} When somebody saved since the page loaded the occasion.
  * @throws {OccasionInvalidError} When the occasion is archived already (`archived`).
  */
@@ -731,11 +733,13 @@ async function removeOccasion(
 	id: string,
 	version: number,
 ): Promise<'archived' | 'deleted'> {
-	const { areaId } = await stateOf(db, id);
-	assertArea(actor, areaId, 'edit');
+	const before = await stateOf(db, id);
+	assertArea(actor, before.areaId, levelToChange(before));
 	return db.transaction(async (tx) => {
 		// The lock waits for a wave being made (`confirmWave` holds the row), so its count is final.
-		await lockLive(tx, id, version);
+		const locked = await lockLive(tx, id, version);
+		assertArea(actor, locked.areaId, levelToChange(locked));
+		const { areaId } = locked;
 		if ((await countWaves(tx, id)) === 0) {
 			await tx.delete(occasions).where(eq(occasions.id, id));
 			await logOccasion(tx, { action: 'occasion.deleted', actor, areaId, occasionId: id });
