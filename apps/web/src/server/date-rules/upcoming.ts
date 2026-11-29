@@ -17,16 +17,20 @@ import type { OccasionRecord } from '@/server/occasions/occasions';
 import { assertArea } from '@/server/permissions/principal';
 import type { Principal } from '@/server/permissions/principal';
 
+import { endedForAddress } from './address-cases';
 import { membersOn } from './candidates';
 import type { Candidate } from './candidates';
 import type { DateField } from './limits';
 import { addDays } from './rule';
 
 /**
- * How a coming mail stands: it will go (`coming`), a person stopped it (`stopped`), the member has
- * no address to send to (`noAddress`, „bitte anders gratulieren“), or it went out (`sent`).
+ * How a coming mail stands: it will go (`coming`), a person stopped it or its wave (`stopped`),
+ * the member has no address to send to (`noAddress`, „bitte anders gratulieren“: none or one marked
+ * invalid before the wave, or the outbox skipped it or the provider refused the recipient after
+ * it), it went out (`sent`), or it ended for another reason and will not come (`notSent`: a
+ * failure, an unclear send, another skip; the logbook keeps a second mail of the year away).
  */
-type UpcomingState = 'coming' | 'noAddress' | 'sent' | 'stopped';
+type UpcomingState = 'coming' | 'noAddress' | 'notSent' | 'sent' | 'stopped';
 
 /** A coming mail: the member by its display name, the occasion, the day, the years, the state. */
 interface UpcomingMail {
@@ -48,7 +52,10 @@ type UpcomingRange = Readonly<{ from: string; days: number }>;
 /** What the logbook holds about a member: the row's state and the status of its outbox entry. */
 interface Logged {
 	readonly state: (typeof dateRuleMails.$inferSelect)['state'];
+	/** Null when the entry is gone. */
 	readonly entryStatus: (typeof outboxEntries.$inferSelect)['status'] | null;
+	/** The code the entry ended with, if any. */
+	readonly entryCode: string | null;
 }
 
 /** A member of a day who gets a mail or is a case for „bitte anders gratulieren“. */
@@ -60,6 +67,8 @@ interface Found {
 
 /** The statuses of an entry whose mail went out; a hard bounce went out as well. */
 const SENT_STATUSES: ReadonlySet<Logged['entryStatus']> = new Set(['bounced', 'sent']);
+/** The statuses of an entry the outbox has not finished yet. */
+const OPEN_STATUSES: ReadonlySet<Logged['entryStatus']> = new Set(['planned', 'sending']);
 
 /**
  * The key of a logbook row: occasion, year and contact key. The contact key comes last, so the
@@ -87,19 +96,34 @@ function daysOf(range: UpcomingRange): string[] {
 }
 
 /**
- * The state of a coming mail. A row of the logbook decides first: a stop, a case without address,
- * a mail that went out; otherwise the decision of the day does (a mail planned but not sent yet is
- * coming, unless the member has lost its address since).
+ * The state of a mail the logbook holds with its entry (ruling R8). An open entry follows the
+ * decision of the day (the member may have lost its address since); an ended one tells how it
+ * ended, and a gone one sends nothing either.
+ *
+ * @param decision The decision of the day.
+ * @param logged The logbook row of a mail.
+ * @returns The state.
+ */
+function mailState(decision: Candidate['decision'], logged: Logged): UpcomingState {
+	const { entryCode, entryStatus } = logged;
+	if (OPEN_STATUSES.has(entryStatus)) return decision === 'noAddress' ? 'noAddress' : 'coming';
+	if (entryStatus === 'cancelled') return 'stopped';
+	if (SENT_STATUSES.has(entryStatus)) return 'sent';
+	if (entryStatus !== null && endedForAddress(entryStatus, entryCode)) return 'noAddress';
+	return 'notSent';
+}
+
+/**
+ * The state of a coming mail. A row of the logbook decides first (a stop, a case without
+ * address, a mail and how its entry stands); without one the decision of the day does.
  *
  * @param decision The decision of the day.
  * @param logged The member's row in the logbook of the year, if any.
  * @returns The state.
  */
 function stateOf(decision: Candidate['decision'], logged: Logged | undefined): UpcomingState {
-	if (logged?.state === 'stopped') return 'stopped';
-	if (logged?.state === 'noAddress') return 'noAddress';
-	if (logged?.state === 'mail' && SENT_STATUSES.has(logged.entryStatus)) return 'sent';
-	return decision === 'noAddress' ? 'noAddress' : 'coming';
+	if (logged === undefined) return decision === 'noAddress' ? 'noAddress' : 'coming';
+	return logged.state === 'mail' ? mailState(decision, logged) : logged.state;
 }
 
 /**
@@ -117,6 +141,7 @@ async function logbookOf(db: Db, found: readonly Found[]): Promise<Map<string, L
 	const rows = await db
 		.select({
 			contactKey: dateRuleMails.contactKey,
+			entryCode: outboxEntries.lastErrorCode,
 			entryStatus: outboxEntries.status,
 			occasionId: dateRuleMails.occasionId,
 			state: dateRuleMails.state,
@@ -132,9 +157,9 @@ async function logbookOf(db: Db, found: readonly Found[]): Promise<Map<string, L
 			),
 		);
 	return new Map(
-		rows.map(({ contactKey, entryStatus, occasionId, state, year }) => [
+		rows.map(({ contactKey, entryCode, entryStatus, occasionId, state, year }) => [
 			logbookKey(occasionId, year, contactKey),
-			{ entryStatus, state },
+			{ entryCode, entryStatus, state },
 		]),
 	);
 }

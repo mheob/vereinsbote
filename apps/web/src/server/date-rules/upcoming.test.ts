@@ -6,6 +6,7 @@ import { userWith } from '@/server/contacts/testing';
 import { contactSuppressions, dateRuleMails, occasions, outboxEntries } from '@/server/db/schema';
 import { insertOccasion } from '@/server/occasions/testing';
 import { ForbiddenError } from '@/server/permissions/principal';
+import { stopWave } from '@/server/waves/stop';
 import { insertWave } from '@/server/waves/testing';
 
 import { dateRuleOccasion, insertMember, setUpDateRuleClub } from './testing';
@@ -20,9 +21,12 @@ const DAY = '2026-03-12';
 /** 40 years before `DAY`: the rule (from 30, every 10 years) names it. */
 const BORN = '1986-03-12';
 
-/** The state of a logbook row, and for a mail the status of its outbox entry. */
+/**
+ * The state of a logbook row, and for a mail the status of its outbox entry with the code it
+ * ended with.
+ */
 type Logged =
-	| Readonly<{ state: 'mail'; entry: 'bounced' | 'planned' | 'sent' }>
+	| Readonly<{ state: 'mail'; entry: (typeof outboxEntries.$inferSelect)['status']; code?: string }>
 	| Readonly<{ state: 'noAddress' }>
 	| Readonly<{ state: 'stopped' }>;
 
@@ -61,6 +65,7 @@ function lines(upcoming: Upcoming): string[] {
  * @param contactId The member's id.
  * @param logged The state of the row, and for a mail the status of its entry.
  * @param year The year of the row.
+ * @returns The wave and the entry of a mail; null for another row.
  */
 // oxlint-disable-next-line max-params -- a test helper with the plain parts of a logbook row
 async function log(
@@ -69,13 +74,15 @@ async function log(
 	contactId: string,
 	logged: Logged,
 	year = 2026,
-): Promise<void> {
+): Promise<{ entryId: string | null; waveId: string | null }> {
 	let entryId: string | null = null;
+	let waveId: string | null = null;
 	if (logged.state === 'mail') {
-		const waveId = await insertWave(c.db, c.occasion.id);
+		waveId = await insertWave(c.db, c.occasion.id);
 		const [entry] = await c.db
 			.insert(outboxEntries)
 			.values({
+				lastErrorCode: logged.code ?? null,
 				priority: 'personal',
 				senderId: c.occasion.senderId,
 				source: 'wave',
@@ -97,6 +104,7 @@ async function log(
 		year,
 		years: year - 1986,
 	});
+	return { entryId, waveId };
 }
 
 /**
@@ -107,6 +115,25 @@ async function log(
  */
 function named(memberNumber: string): { birthDate: string; firstName: string } {
 	return { birthDate: BORN, firstName: `Mitglied ${memberNumber}` };
+}
+
+/**
+ * A member of the logbook test with a planned mail of the club's occasion.
+ *
+ * @param c The club.
+ * @param memberNumber The member's number.
+ * @returns The wave and the entry of the mail.
+ * @throws {Error} When the logbook row got no entry.
+ */
+async function logPlanned(
+	c: DateRuleClub,
+	memberNumber: string,
+): Promise<{ entryId: string; waveId: string }> {
+	const contactId = await insertMember(c.db, memberNumber, named(memberNumber));
+	const planned = { entry: 'planned', state: 'mail' } as const;
+	const { entryId, waveId } = await log(c, memberNumber, contactId, planned);
+	if (entryId === null || waveId === null) throw new Error('The test mail has no entry.');
+	return { entryId, waveId };
 }
 
 describe(upcomingForArea, () => {
@@ -226,6 +253,50 @@ describe(upcomingForArea, () => {
 			`${DAY} Geburtstage Mitglied 7 noAddress`,
 			`${DAY} Geburtstage Mitglied 8 noAddress`,
 			`${DAY} Geburtstage Mitglied 9 coming`,
+		]);
+	});
+
+	it('shows a mail that ended without going out as it ended', async () => {
+		const c = await setUpDateRuleClub();
+		const logged: [string, Logged][] = [
+			['11', { entry: 'cancelled', state: 'mail' }],
+			['13', { code: 'graph.recipient', entry: 'failed', state: 'mail' }],
+			['14', { code: 'mime.address', entry: 'failed', state: 'mail' }],
+			['15', { code: 'resend.rejected', entry: 'failed', state: 'mail' }],
+			// The address is back, but the logbook keeps any second mail of the year away.
+			['16', { code: 'noEmail', entry: 'skipped', state: 'mail' }],
+			['17', { code: 'invalidEmail', entry: 'skipped', state: 'mail' }],
+			['18', { code: 'missing:contact.firstName', entry: 'failed', state: 'mail' }],
+			['19', { code: 'outbox.interrupted', entry: 'uncertain', state: 'mail' }],
+			['20', { code: 'addressChanged', entry: 'skipped', state: 'mail' }],
+			['21', { entry: 'sending', state: 'mail' }],
+		];
+		await Promise.all(
+			logged.map(async ([n, row]) => {
+				const contactId = await insertMember(c.db, n, named(n));
+				await log(c, n, contactId, row);
+			}),
+		);
+		// „Welle stoppen“ on the automatic wave of member 12.
+		const { waveId } = await logPlanned(c, '12');
+		const sender = await userWith(c.db, { [c.membersAreaId]: 'send' });
+		await stopWave(c.db, sender, waveId);
+		// The entry is gone: nothing will come either.
+		const { entryId } = await logPlanned(c, '22');
+		await c.db.delete(outboxEntries).where(eq(outboxEntries.id, entryId));
+		await expect(upcomingForArea(c.db, c.membersAreaId, RANGE).then(lines)).resolves.toStrictEqual([
+			`${DAY} Geburtstage Mitglied 11 stopped`,
+			`${DAY} Geburtstage Mitglied 12 stopped`,
+			`${DAY} Geburtstage Mitglied 13 noAddress`,
+			`${DAY} Geburtstage Mitglied 14 noAddress`,
+			`${DAY} Geburtstage Mitglied 15 noAddress`,
+			`${DAY} Geburtstage Mitglied 16 noAddress`,
+			`${DAY} Geburtstage Mitglied 17 noAddress`,
+			`${DAY} Geburtstage Mitglied 18 notSent`,
+			`${DAY} Geburtstage Mitglied 19 notSent`,
+			`${DAY} Geburtstage Mitglied 20 notSent`,
+			`${DAY} Geburtstage Mitglied 21 coming`,
+			`${DAY} Geburtstage Mitglied 22 notSent`,
 		]);
 	});
 
