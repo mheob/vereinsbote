@@ -3,6 +3,8 @@
  * switched-on birthday occasion („ab 30 alle 10 Jahre“), and members by birth date. Test data is
  * invented. For tests only.
  */
+import { emptyTemplate } from '@/mail/starters/starters';
+import type { TemplateInput } from '@/mail/templates/template-schema';
 import { insertContact, setUpClub, userWith } from '@/server/contacts/testing';
 import type { Db } from '@/server/db/client';
 import { createTestDb } from '@/server/db/test-db';
@@ -10,6 +12,8 @@ import { getOccasion } from '@/server/occasions/occasions';
 import type { DateRuleInput, OccasionRecord } from '@/server/occasions/occasions';
 import { insertOccasion } from '@/server/occasions/testing';
 import type { Principal } from '@/server/permissions/principal';
+import { loadTemplate } from '@/server/templates/templates';
+import { saveTemplate } from '@/server/templates/testing';
 
 /** Birthdays from 30 on, every ten years. */
 const BIRTHDAYS: DateRuleInput = {
@@ -112,5 +116,56 @@ async function insertMember(
 	});
 }
 
-export { ACTIVE_SINCE, BIRTHDAYS, dateRuleOccasion, insertMember, setUpDateRuleClub };
+/**
+ * A template whose heading says „Hallo“ and a placeholder without fallback.
+ *
+ * @param key The placeholder key, e.g. `occasion.years`.
+ * @returns The template.
+ */
+function greetingWith(key: string): TemplateInput {
+	return {
+		...emptyTemplate({ name: 'Glückwunsch', subject: 'Herzlichen Glückwunsch' }),
+		body: {
+			blocks: [
+				{
+					content: [
+						{ text: 'Hallo ', type: 'text' },
+						{ attrs: { fallback: null, key }, type: 'placeholder' },
+					],
+					id: 'heading',
+					level: 2,
+					type: 'heading',
+				},
+			],
+			kind: 'blocks',
+			layout: { kind: 'standard' },
+		},
+	};
+}
+
+/**
+ * Saves the template of an occasion of the club as its admin, who may edit "Mitglieder".
+ *
+ * @param c The club.
+ * @param input The new template.
+ * @param occasion The occasion; the club's birthdays by default.
+ */
+async function saveOccasionTemplate(
+	c: DateRuleClub,
+	input: TemplateInput,
+	occasion: Readonly<OccasionRecord> = c.occasion,
+): Promise<void> {
+	const { version } = await loadTemplate(c.db, occasion.templateId);
+	await saveTemplate(c.db, c.admin, occasion.templateId, input, version);
+}
+
+export {
+	ACTIVE_SINCE,
+	BIRTHDAYS,
+	dateRuleOccasion,
+	greetingWith,
+	insertMember,
+	saveOccasionTemplate,
+	setUpDateRuleClub,
+};
 export type { DateRuleClub, MemberValues, OccasionOptions };

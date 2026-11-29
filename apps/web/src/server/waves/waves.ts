@@ -528,32 +528,40 @@ async function insertChunked<T>(
 	}
 }
 
+/** What `insertWaveEntries` inserts: the wave's entries, one per mail, and their contacts. */
+interface WaveEntriesInput {
+	readonly waveId: string;
+	readonly senderId: string;
+	readonly priority: 'group' | 'personal';
+	/** When the mails may go. */
+	readonly notBefore: Date;
+	readonly mails: readonly PlannedMail[];
+}
+
 /**
- * Inserts the entries of a wave and the contacts of each.
+ * Inserts the entries of a wave, one per mail, and the contacts of each, in chunks: the shared
+ * insert of a confirmed wave and of the tick's automatic waves (sub-plan 5).
  *
  * @param tx The transaction.
- * @param plan The plan.
- * @param wave The wave, its id and when its mails may go.
- * @param wave.id The wave.
- * @param wave.notBefore When the mails may go.
+ * @param input The wave, its sender, the priority, when the mails may go and the mails.
+ * @returns The entry of each contact, by contact key.
  */
-async function insertEntries(
+async function insertWaveEntries(
 	tx: Db,
-	plan: WavePlan,
-	wave: Readonly<{ id: string; notBefore: Date }>,
-): Promise<void> {
-	const priority = priorityOf(plan.occasion.kind);
-	const entries = plan.mails.map((mail) => ({ id: crypto.randomUUID(), mail }));
+	input: Readonly<WaveEntriesInput>,
+): Promise<Map<string, string>> {
+	const { notBefore, priority, senderId, waveId } = input;
+	const entries = input.mails.map((mail) => ({ id: crypto.randomUUID(), mail }));
 	await insertChunked(entries, async (chunk) =>
 		tx.insert(outboxEntries).values(
 			chunk.map(({ id }) => ({
 				id,
-				notBefore: wave.notBefore,
+				notBefore,
 				priority,
-				senderId: plan.sender.id,
+				senderId,
 				source: 'wave' as const,
-				sourceId: wave.id,
-				waveId: wave.id,
+				sourceId: waveId,
+				waveId,
 			})),
 		),
 	);
@@ -568,6 +576,7 @@ async function insertEntries(
 		})),
 	);
 	await insertChunked(contacts, async (chunk) => tx.insert(waveContacts).values([...chunk]));
+	return new Map(contacts.map(({ contactKey, entryId }) => [contactKey, entryId]));
 }
 
 /**
@@ -674,7 +683,13 @@ async function createWave(
 	const waveId = await insertWaveRow(tx, actor, plan, input);
 	if (waveId === null) return madeWave(tx, input.requestId, plan.occasion.id);
 	await linkAttachments(tx, plan, waveId);
-	await insertEntries(tx, plan, { id: waveId, notBefore: input.notBefore ?? now });
+	await insertWaveEntries(tx, {
+		mails: plan.mails,
+		notBefore: input.notBefore ?? now,
+		priority: priorityOf(plan.occasion.kind),
+		senderId: plan.sender.id,
+		waveId,
+	});
 	const mails = plan.mails.length;
 	await writeAudit(tx, {
 		action: 'wave.created',
@@ -781,11 +796,19 @@ async function confirmWave(
 
 export { compileTemplate } from './compile-template';
 export type { CompiledTemplate } from './compile-template';
-export { compileFor, confirmWave, freeAttachments, sendableOccasion, summarizeWave };
+export {
+	compileFor,
+	confirmWave,
+	freeAttachments,
+	insertWaveEntries,
+	sendableOccasion,
+	summarizeWave,
+};
 export type {
 	ConfirmedWave,
 	FlowWave,
 	WaveConfirmation,
+	WaveEntriesInput,
 	WaveProblem,
 	WaveRefusal,
 	WaveSummary,
