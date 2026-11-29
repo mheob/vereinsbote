@@ -413,6 +413,58 @@ describe('creating a wave', () => {
 	});
 });
 
+describe('waves and the trigger of an occasion', () => {
+	it('makes no manual wave of an occasion with a date rule', async () => {
+		const c = await setUpWaveClub();
+		await member(c.db, '1');
+		const occasionId = await insertOccasion(c.db, c.admin, c.membersAreaId, 'Geburtstage', {
+			dateRule: {
+				field: 'birthDate',
+				group: null,
+				sendTime: '08:00',
+				start: 30,
+				step: 10,
+				values: [],
+			},
+		});
+		const summary = summarizeWave(c.db, c.sender, inputOf(c, { occasionId }), APP_ORIGIN, NOW);
+		await expect(summary).rejects.toThrow(OccasionInvalidError);
+		await expect(summary).rejects.toMatchObject({ problem: 'trigger' });
+		const confirmed = confirmWave(
+			c.db,
+			c.sender,
+			confirmationOf(c, { occasionId }),
+			APP_ORIGIN,
+			NOW,
+		);
+		await expect(confirmed).rejects.toMatchObject({ problem: 'trigger' });
+		await expect(countsOf(c.db)).resolves.toStrictEqual({ entries: 0, waves: 0 });
+	});
+
+	it('refuses a manual wave whose template uses occasion values', async () => {
+		const c = await setUpWaveClub();
+		await member(c.db, '1');
+		// The template may use them (any template may); the occasion has none to give.
+		const template = await getTemplate(c.db, c.editor, c.templateId);
+		const { body, name, preheader, salutationForm, salutationTexts } = template;
+		const subject = 'Zum {{occasion.years}}. Mal';
+		await saveTemplate(
+			c.db,
+			c.editor,
+			c.templateId,
+			{ body, name, preheader, salutationForm, salutationTexts, subject },
+			template.version,
+		);
+		await expect(summarizeWave(c.db, c.sender, inputOf(c), APP_ORIGIN, NOW)).resolves.toMatchObject(
+			{ mails: 1, problem: 'occasionValues' },
+		);
+		await expect(
+			confirmWave(c.db, c.sender, confirmationOf(c), APP_ORIGIN, NOW),
+		).resolves.toStrictEqual({ refused: 'occasionValues' });
+		await expect(countsOf(c.db)).resolves.toStrictEqual({ entries: 0, waves: 0 });
+	});
+});
+
 describe('the attachments of a wave', () => {
 	it('refuses attachments too large for graph', async () => {
 		const c = await setUpWaveClub();

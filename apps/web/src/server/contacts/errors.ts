@@ -15,6 +15,14 @@ class UnknownAreaError extends Error {
 	}
 }
 
+/** An occasion does not exist or is archived, e.g. it changed in another tab. No data in the message. */
+class UnknownOccasionError extends Error {
+	public constructor() {
+		super('Unknown occasion.');
+		this.name = 'UnknownOccasionError';
+	}
+}
+
 /**
  * The field is not (or no longer) a protected field of the kind, e.g. a custom field that became
  * a base field in another tab.
@@ -45,5 +53,6 @@ export {
 	NotProtectedFieldError,
 	UnknownAreaError,
 	UnknownCustomFieldError,
+	UnknownOccasionError,
 };
 export type { ContactGone };

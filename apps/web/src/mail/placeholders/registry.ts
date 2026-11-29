@@ -2,12 +2,14 @@
  * The placeholders a template can use besides the custom fields of a contact. The editor offers
  * them, the server checks every saved text against them. `unsubscribe.url` is the one value that
  * is neither contact data nor a brand value: the outbox sets it per mail, and only for an occasion
- * with the unsubscribe link (`compileMail` with `{ unsubscribe: true }`).
+ * with the unsubscribe link (`compileMail` with `{ unsubscribe: true }`). `occasion.years` and
+ * `occasion.date` are the values of an automatic occasion (a date rule); a manual occasion has
+ * none (`usesOccasionValues` in `@/mail/render/occasion-slots`).
  */
 import type { MessageKey } from '@/i18n/translate';
 import type { FieldKey } from '@/server/contacts/fields';
 
-type PlaceholderGroup = 'contact' | 'brand' | 'salutation' | 'layout';
+type PlaceholderGroup = 'contact' | 'brand' | 'salutation' | 'layout' | 'occasion';
 
 interface PlaceholderDefinition {
 	key: string;
@@ -32,6 +34,10 @@ const CONTENT_KEY = 'content';
 const SALUTATION_KEY = 'salutation';
 /** The address of the unsubscribe link; its value comes from the outbox, never from a contact. */
 const UNSUBSCRIBE_URL_KEY = 'unsubscribe.url';
+/** The years of an automatic occasion (the age, the years of membership); text only. */
+const OCCASION_YEARS_KEY = 'occasion.years';
+/** The date of an automatic occasion, as a long German date; text only. */
+const OCCASION_DATE_KEY = 'occasion.date';
 
 /**
  * Defines a placeholder whose label key is `mail.placeholder.<key>`.
@@ -88,6 +94,8 @@ const BUILTIN_PLACEHOLDERS: readonly PlaceholderDefinition[] = [
 	define('brand.headingFontFamily', 'brand', { context: 'attribute' }),
 	define('brand.logoUrl', 'brand', { context: 'attribute' }),
 	define('brand.footerLogoUrl', 'brand', { context: 'attribute' }),
+	define('occasion.years', 'occasion'),
+	define('occasion.date', 'occasion'),
 	define('content', 'layout'),
 	define('unsubscribe.url', 'layout', { context: 'attribute' }),
 ];
@@ -106,6 +114,8 @@ export {
 	BUILTIN_PLACEHOLDERS,
 	CONTENT_KEY,
 	customPlaceholderKey,
+	OCCASION_DATE_KEY,
+	OCCASION_YEARS_KEY,
 	SALUTATION_KEY,
 	UNSUBSCRIBE_URL_KEY,
 };

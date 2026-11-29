@@ -41,31 +41,45 @@ function withPicked(
 }
 
 /**
- * The search over the contacts of a selection: after a pause in typing the term goes to the server
- * by POST, never into a URL. An answer that a later search overtook is dropped.
+ * A search of contacts by a term: the contacts found, or a refusal, which the page meets elsewhere
+ * (the list then stays empty).
+ */
+type ContactSearch = (
+	term: string,
+) => Promise<
+	Readonly<{ ok: true; contacts: readonly RecipientChoice[] }> | Readonly<{ ok: false }>
+>;
+
+/** What the box shows and does, whatever it searches. */
+interface PickerProps {
+	readonly announce: Announce;
+	readonly help: string;
+	readonly label: string;
+	readonly onPick: (contact: Readonly<RecipientChoice>) => void;
+	readonly picked: Readonly<RecipientChoice> | null;
+}
+
+/**
+ * The search of a picker: after a pause in typing the term goes to the server by POST, never into
+ * a URL. An answer that a later search overtook is dropped.
  *
- * @param occasionId The occasion.
- * @param selection The selection to search in.
+ * @param search Searches by a term.
  * @param term The term as typed.
  * @param announce Announces a failed search.
  * @returns The contacts found for the latest term.
  */
-// oxlint-disable-next-line max-params -- the occasion, the selection, the term and the announcer
-function useRecipientSearch(
-	occasionId: string,
-	selection: RecipientSelection,
+function useContactSearch(
+	search: ContactSearch,
 	term: string,
 	announce: Announce,
 ): readonly Readonly<RecipientChoice>[] {
 	const t = useT();
-	const search = useServerFn(searchRecipients);
 	const [found, setFound] = useState<readonly Readonly<RecipientChoice>[]>([]);
 	const query = useDebouncedValue(term, SEARCH_DELAY_MS);
 	useEffect(() => {
 		let current = true;
 		async function run(): Promise<void> {
-			const data = { occasionId, selection: selectionRequest(selection), term: query };
-			const result = await settle(search({ data }));
+			const result = await settle(search(query));
 			if (!current || result === undefined) return;
 			if (result === FAILED) announce(t('auth.requestFailed'), 'alert');
 			else if (result.ok) setFound(result.contacts);
@@ -76,46 +90,36 @@ function useRecipientSearch(
 		return () => {
 			current = false;
 		};
-	}, [announce, occasionId, query, search, selection, t]);
+	}, [announce, query, search, t]);
 	return found;
 }
 
 /**
- * A box that finds a contact of a selection: to pick recipients one by one, or the contact the
- * preview shows. Each option names the contact and its kind.
+ * A box that finds a contact by a search the caller gives: the recipients of a send flow, or the
+ * members of an occasion's preview. Each option names the contact and its kind.
  *
  * @param props The props.
  * @param props.announce Announces in the page's live region.
  * @param props.help The description below the box.
  * @param props.label The label of the box.
- * @param props.occasionId The occasion.
  * @param props.onPick Called with the contact the user picked.
  * @param props.picked The contact the box shows, or null: it empties after each pick.
- * @param props.selection The selection to search in.
+ * @param props.search Searches by a term; a new function searches anew.
  * @returns The combo box.
  */
-export function RecipientPicker({
+export function ContactPicker({
 	announce,
 	help,
 	label,
-	occasionId,
 	onPick,
 	picked,
-	selection,
-}: Readonly<{
-	announce: Announce;
-	help: string;
-	label: string;
-	occasionId: string;
-	onPick: (contact: Readonly<RecipientChoice>) => void;
-	picked: Readonly<RecipientChoice> | null;
-	selection: RecipientSelection;
-}>): ReactNode {
+	search,
+}: PickerProps & Readonly<{ search: ContactSearch }>): ReactNode {
 	const t = useT();
 	const [input, setInput] = useState(picked?.name ?? '');
 	// A picked name in the box is no search term: the list stays as it was.
 	const term = input === picked?.name ? '' : input;
-	const found = useRecipientSearch(occasionId, selection, term, announce);
+	const found = useContactSearch(search, term, announce);
 	const items = useMemo(() => withPicked(found, picked), [found, picked]);
 	const select = useCallback(
 		(key: Key | null) => {
@@ -159,3 +163,46 @@ export function RecipientPicker({
 		</ComboBox>
 	);
 }
+
+/**
+ * A box that finds a contact of a selection: to pick recipients one by one, or the contact the
+ * preview of the send flow shows.
+ *
+ * @param props The props.
+ * @param props.announce Announces in the page's live region.
+ * @param props.help The description below the box.
+ * @param props.label The label of the box.
+ * @param props.occasionId The occasion.
+ * @param props.onPick Called with the contact the user picked.
+ * @param props.picked The contact the box shows, or null: it empties after each pick.
+ * @param props.selection The selection to search in.
+ * @returns The combo box.
+ */
+export function RecipientPicker({
+	announce,
+	help,
+	label,
+	occasionId,
+	onPick,
+	picked,
+	selection,
+}: PickerProps & Readonly<{ occasionId: string; selection: RecipientSelection }>): ReactNode {
+	const searchFn = useServerFn(searchRecipients);
+	const search = useCallback<ContactSearch>(
+		async (term) =>
+			searchFn({ data: { occasionId, selection: selectionRequest(selection), term } }),
+		[occasionId, searchFn, selection],
+	);
+	return (
+		<ContactPicker
+			announce={announce}
+			help={help}
+			label={label}
+			onPick={onPick}
+			picked={picked}
+			search={search}
+		/>
+	);
+}
+
+export type { ContactSearch };

@@ -38,6 +38,7 @@ const PROBLEMS: Readonly<Record<WaveProblem, MessageKey>> = {
 	compile: 'send.problem.compile',
 	missingBrand: 'send.problem.missingBrand',
 	noRecipients: 'send.problem.noRecipients',
+	occasionValues: 'send.problem.occasionValues',
 	unsubscribe: 'send.problem.unsubscribe',
 };
 

@@ -10,22 +10,31 @@ import type { ReactNode } from 'react';
 
 import { Announcements, useAnnouncer } from '@/components/announcements';
 import { clearHistoryNotice } from '@/components/contacts/history-notice';
+import { ActiveSwitch } from '@/components/occasions/active-switch';
+import { AutomaticPreview } from '@/components/occasions/automatic-preview';
 import { DeleteOccasionDialog } from '@/components/occasions/delete-occasion-dialog';
 import type { RemovedOccasion } from '@/components/occasions/delete-occasion-dialog';
-import { OccasionDetails } from '@/components/occasions/occasion-details';
+import { DateRuleOverview, OccasionDetails } from '@/components/occasions/occasion-details';
 import { OccasionForm } from '@/components/occasions/occasion-form';
+import { OccasionUpcoming } from '@/components/occasions/upcoming-list';
 import { formatClubDateTime } from '@/components/sending/schedule';
+import { WaveTable } from '@/components/sending/wave-table';
 import { linkClass } from '@/components/styles';
+import { loadAutomaticSection } from '@/functions/date-rules';
 import { loadOccasionPage } from '@/functions/occasions';
 import { pageHead } from '@/i18n/page-title';
 import { useLocale, useT } from '@/i18n/use-t';
+import { overlappingNames } from '@/server/occasions/overlaps';
 
 /**
  * One occasion. Whoever edits its area changes it in a form and may delete it (archive it when it
- * has waves); everybody else, and everybody for an archived occasion, reads it. Whoever may send
- * in its area finds the send flow here. An occasion that does not exist, or that the user may not
- * read, is "not found". After a removal the list announces it once, from the history state; a wave
- * just confirmed in the send flow is announced here once, the same way.
+ * has waves); a switched-on occasion with a date rule needs `send` for both (Design 6.4).
+ * Everybody else, and everybody for an archived occasion, reads it. Whoever may send in its area
+ * finds the send flow of a manual occasion here, and the switch of a date rule; the rule itself
+ * is shown in words, with a note on overlapping occasions, and under it the coming mails, the
+ * preview with the test mail and the last waves. An occasion that does not exist, or that the user
+ * may not read, is "not found". After a removal the list announces it once, from the history
+ * state; a wave just confirmed in the send flow is announced here once, the same way.
  */
 export const Route = createFileRoute('/occasions/$occasionId')({
 	// The name gives React a component (hooks rules, DevTools); TanStack Router names the property.
@@ -76,6 +85,14 @@ export const Route = createFileRoute('/occasions/$occasionId')({
 		const reload = useCallback(() => {
 			startTransition(async () => router.invalidate());
 		}, [router]);
+		// The form shows the note for the rule as it is being edited; without the form, the page
+		// shows it for the stored rule.
+		const storedOverlaps = useMemo(() => {
+			const rule = occasion.dateRule;
+			if (rule === null || page.canEdit) return [];
+			const scope = { areaId: occasion.areaId, field: rule.field, group: rule.group };
+			return overlappingNames({ ...scope, id: occasion.id }, page.activeRules);
+		}, [occasion.areaId, occasion.dateRule, occasion.id, page.activeRules, page.canEdit]);
 		return (
 			<>
 				<Link className={`self-start ${linkClass}`} to="/occasions">
@@ -86,6 +103,61 @@ export const Route = createFileRoute('/occasions/$occasionId')({
 				</h1>
 				<Announcements announcement={announcement} />
 				{occasion.archivedAt === null ? null : <p>{t('occasions.archivedNote')}</p>}
+				{occasion.dateRule === null ? null : (
+					<DateRuleOverview
+						activeSince={occasion.activeSince}
+						overlaps={storedOverlaps}
+						rule={occasion.dateRule}
+					>
+						{page.canSwitch ? (
+							<ActiveSwitch
+								activeSince={occasion.activeSince}
+								announce={announce}
+								id={occasion.id}
+								version={occasion.version}
+							/>
+						) : null}
+					</DateRuleOverview>
+				)}
+				{/*
+				 * The automatic parts (Design 6.5). Stopping, releasing and the test mail need `send` in
+				 * the area, the level that switches the rule (Design 11): `canSwitch` decides them.
+				 */}
+				{page.automatic === null ? null : (
+					<>
+						<OccasionUpcoming
+							// A new version (a save, a switch) loads the list anew with the page.
+							key={`upcoming-${occasion.version}`}
+							active={occasion.activeSince !== null}
+							announce={announce}
+							areaId={occasion.areaId}
+							canSend={page.canSwitch}
+							initial={page.automatic.upcoming}
+							name={name}
+							occasionId={occasion.id}
+						/>
+						<AutomaticPreview
+							announce={announce}
+							occasionId={occasion.id}
+							onGone={reload}
+							section={page.automatic}
+							unsubscribe={occasion.unsubscribe}
+						/>
+						<section aria-labelledby="occasion-waves" className="flex flex-col gap-3">
+							<h2 className="text-xl font-bold" id="occasion-waves">
+								{t('occasions.wavesHeading')}
+							</h2>
+							<WaveTable
+								emptyText={t('occasions.wavesEmpty')}
+								label={t('occasions.wavesCaption', { name })}
+								waves={page.automatic.waves}
+							/>
+							<Link className={`self-start ${linkClass}`} to="/sending">
+								{t('occasions.wavesLink')}
+							</Link>
+						</section>
+					</>
+				)}
 				{page.canSend ? (
 					<Link
 						aria-label={t('occasions.sendAria', { name })}
@@ -100,8 +172,10 @@ export const Route = createFileRoute('/occasions/$occasionId')({
 					<>
 						<OccasionForm
 							key={`form-${occasion.version}`}
+							activeRules={page.activeRules}
 							announce={announce}
 							areas={ownArea}
+							groups={page.groups}
 							occasion={occasion}
 							onGone={reload}
 							onSaved={reload}
@@ -120,7 +194,10 @@ export const Route = createFileRoute('/occasions/$occasionId')({
 						</div>
 					</>
 				) : (
-					<OccasionDetails page={page} />
+					<>
+						{page.needsSend ? <p className="max-w-xl">{t('occasions.activeEditNote')}</p> : null}
+						<OccasionDetails page={page} />
+					</>
 				)}
 			</>
 		);
@@ -130,5 +207,10 @@ export const Route = createFileRoute('/occasions/$occasionId')({
 	// The context is annotated: the loader reads `params`, and an unannotated `head` would keep
 	// TypeScript from inferring the loader's data (like the template and admin pages).
 	head: (context: Parameters<typeof pageHead>[0]) => pageHead(context, 'occasions.pageTitle'),
-	loader: async ({ params }) => loadOccasionPage({ data: { id: params.occasionId } }),
+	loader: async ({ params }) => {
+		const data = { id: params.occasionId };
+		const page = await loadOccasionPage({ data });
+		const automatic = page.occasion.dateRule === null ? null : await loadAutomaticSection({ data });
+		return { ...page, automatic };
+	},
 });

@@ -122,7 +122,7 @@ Die ersten Zielvereine hosten ihre Websites bereits auf **Vercel oder Cloudflare
 - **Bereich:** vom Verein selbst angelegt, z. B. „Mitglieder“, „Finanzen“, „Veranstaltungen“. Ein Bereich bündelt Anlässe und ist die Grundlage für Rechte.
 - **Anlass:** gehört zu genau einem Bereich. Ein Anlass besteht aus Vorlage, Auslöser, Empfängern, Anhängen und Absender. *(Teilplan 4: Ein Anlass hat eine Art – „persönlich“ (eine Mail pro Kontakt, Vorrang beim Tageslimit) oder „Rundschreiben“ (eine Mail pro Adresse, nachrangig) – und die Einstellung „Abmeldelink“. Anlässe sind auf Dauer angelegt, jede Veranstaltung ist eine neue Welle. Empfänger und Anhänge gehören zur Welle. Details: `2026-11-25-vereinsbote-04-versand-design.md`.)*
 - **Auslöser:**
-  - Datumsregel: ein Datumsfeld plus eine Regel, z. B. „Alter ∈ {50, 60, 70, 75, 80, 85, …}“ oder „Jahre seit Eintritt ∈ {10, 25, 40, 50, …}“. Die Werte konfiguriert der Verein.
+  - Datumsregel: ein Datumsfeld plus eine Regel, z. B. „Alter ∈ {50, 60, 70, 75, 80, 85, …}“ oder „Jahre seit Eintritt ∈ {10, 25, 40, 50, …}“. Die Werte konfiguriert der Verein. *(Teilplan 5: nur für Mitglieder, Feld Geburts- oder Eintrittsdatum; Regel „ab X alle N Jahre“ und/oder einzelne Werte; dazu Uhrzeit, optionale Gruppe und Ein/Aus. Details: `2026-11-26-vereinsbote-05-anlaesse-design.md`.)*
   - oder manuell.
 - **Empfänger:** einzelne Kontakte oder ein Filter (Typ, Gruppe, Schlagwort, Feldwerte).
 - **CD (Theme):**
@@ -210,6 +210,7 @@ Ein Assistent führt durch die Einrichtung:
   - Sie erscheinen in der Vorschau-Mail und im Dashboard als eigene Liste („bitte anders gratulieren“).
   - Zusätzlich bekommen die Zuständigen des Bereichs eine eigene Warn-Mail, damit sie anrufen oder eine Karte schicken können.
   - Briefe erzeugt die App nicht.
+- *(Teilplan 5: Die Vorschau-Mail kommt wöchentlich sonntags für die kommende Woche (Montag bis Sonntag), statt 7 Tage vorher; Stoppen und Freigeben auf der Startseite; der Schlüssel gegen Doppelte ist Anlass, Kontakt und Jahr; nachgeholt wird nur ab dem Einschalten des Anlasses; die Warn-Mail „bitte anders gratulieren“ kommt am Tag für die, die nach der Vorschau ausfallen, und auch nach dem Tag für Mails, die an der Adresse scheitern; die Hinweis-Adresse pro Bereich trägt der Admin ein. Details: `2026-11-26-vereinsbote-05-anlaesse-design.md`.)*
 
 ### 6.4 Manuelle Anlässe
 
@@ -400,6 +401,7 @@ Ein Assistent führt durch die Einrichtung:
   - Alter des letzten Imports
 - **Mail an die Admins** bei fehlgeschlagenen Versänden oder einem bald ablaufenden Secret.
 - **Ausfall der Zeitsteuerung oder der Datenbank** (z. B. aufgebrauchtes Neon-Kontingent): Dann kann die App selbst keine Mail schicken. Das Dashboard zeigt es deutlich an. **[Claude]** Optional lässt sich eine externe Heartbeat-URL konfigurieren, die bei jedem Lauf aufgerufen wird. Sie ist die einzige Warnung von außen, deshalb empfiehlt die Doku sie ausdrücklich.
+- *(Teilplan 5: Das Dashboard ist die Startseite: Betrieb für Admins (ohne Namen) und ein Abschnitt pro Bereich mit kommenden automatischen Mails, „bitte anders gratulieren“, Verpasstem und den Zahlen zum Versand. Better Stack läuft über die Heartbeat-URL (Anleitung in Teilplan 8); Sentry kommt in einem eigenen Teilplan vor dem Release.)*
 
 ---
 
@@ -488,7 +490,7 @@ Ein Assistent führt durch die Einrichtung:
 4. **Warnung bei alten Daten:** nach 8 Wochen, ohne automatisches Pausieren.
 5. **Automatische Mails:**
    - Versand um 08:00
-   - Vorschau-Mail 7 Tage vorher
+   - ~~Vorschau-Mail 7 Tage vorher~~ – ersetzt (Teilplan 5): Vorschau sonntags für die kommende Woche
    - Geburtstag am 29. Februar wird am 28. Februar gefeiert
    - Nachholen bis 3 Tage
 6. **Fehlender Pflicht-Platzhalter:** Die Mail wird nicht gesendet, sondern als Fehler markiert.

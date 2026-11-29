@@ -6,16 +6,24 @@ import type { TemplateInput } from '@/mail/templates/template-schema';
 import { attachmentStorageKey, storeAttachment } from '@/server/attachments/attachments';
 import { pdfBytes } from '@/server/attachments/testing';
 import { insertContact } from '@/server/contacts/testing';
+import { runDay } from '@/server/date-rules/step';
+import {
+	greetingWith,
+	insertMember,
+	saveOccasionTemplate,
+	setUpDateRuleClub,
+} from '@/server/date-rules/testing';
 import type { Db } from '@/server/db/client';
 import {
 	contactBounces,
 	contactOptOuts,
 	contacts,
 	contactSuppressions,
+	dateRuleMails,
 	outboxEntries,
 	waveContacts,
 } from '@/server/db/schema';
-import { createOccasion } from '@/server/occasions/occasions';
+import { createOccasion } from '@/server/occasions/testing';
 import type {
 	ClaimedEntry,
 	PrepareContext,
@@ -29,7 +37,7 @@ import type { ObjectStorage } from '@/server/storage/storage';
 import { deriveUnsubscribeKey, openUnsubscribe } from '@/server/unsubscribe/token';
 import type { UnsubscribePayload } from '@/server/unsubscribe/token';
 
-import { wavePreparer } from './preparer';
+import { occasionValuesOfEntry, wavePreparer } from './preparer';
 import { confirmTestWave, setUpWaveClub, waveEntryIds } from './testing';
 import type { WaveClub } from './testing';
 
@@ -249,6 +257,7 @@ async function secondOccasion(c: WaveClub): Promise<string> {
 		c.membersAreaId,
 	]);
 	const { id } = await createOccasion(c.db, c.editor, c.membersAreaId, {
+		dateRule: null,
 		kind: 'circular',
 		name: 'Rundbriefe',
 		senderId,
@@ -592,5 +601,67 @@ describe('the wave preparer', () => {
 			code: 'attachmentMissing',
 			kind: 'fail',
 		});
+	});
+});
+
+describe('the occasion values of an automatic wave', () => {
+	/** The day of the birthday. */
+	const DAY = '2026-03-12';
+	/** 00:20 on `DAY` in Berlin: the run that makes the day's wave. */
+	const NIGHT = new Date('2026-03-11T23:20:00.000Z');
+	const ctx = { env: testEnv(), now: NOW, storage: null };
+	const appOrigin = testEnv().appUrl.origin;
+
+	it('fills the years and the date the logbook recorded, the same for a retry', async () => {
+		const c = await setUpDateRuleClub({ activeSince: DAY });
+		await saveOccasionTemplate(c, {
+			...greetingWith('occasion.years'),
+			subject: 'Alles Gute zum {{occasion.date}}',
+		});
+		const id = await insertMember(c.db, '1', { birthDate: '1986-03-12' });
+		await runDay(c.db, c.occasion, DAY, { appOrigin, now: NIGHT });
+		const entry = await entryOf(c.db, id);
+		await expect(occasionValuesOfEntry(c.db, entry.id)).resolves.toStrictEqual(
+			new Map([
+				['occasion.years', '40'],
+				['occasion.date', '12. März 2026'],
+			]),
+		);
+		const once = sent(await wavePreparer.prepare(c.db, entry, ctx));
+		expect(once.mail.subject).toBe('Alles Gute zum 12. März 2026');
+		expect(once.mail.html).toContain('Hallo 40');
+		// A corrected birth date changes nothing: the values were fixed when the wave was made.
+		await c.db.update(contacts).set({ birthDate: '1976-03-14' }).where(eq(contacts.id, id));
+		await expect(wavePreparer.prepare(c.db, entry, ctx)).resolves.toStrictEqual({
+			kind: 'send',
+			...once,
+		});
+	});
+
+	it('fails the mail rather than guess when the logbook no longer names its values', async () => {
+		const c = await setUpDateRuleClub({ activeSince: DAY });
+		await saveOccasionTemplate(c, greetingWith('occasion.years'));
+		const id = await insertMember(c.db, '1', { birthDate: '1986-03-12' });
+		await runDay(c.db, c.occasion, DAY, { appOrigin, now: NIGHT });
+		await c.db.delete(dateRuleMails);
+		const entry = await entryOf(c.db, id);
+		await expect(occasionValuesOfEntry(c.db, entry.id)).resolves.toStrictEqual(new Map());
+		await expect(wavePreparer.prepare(c.db, entry, ctx)).resolves.toStrictEqual({
+			code: 'missing:occasion.years',
+			kind: 'fail',
+		});
+	});
+
+	it('gives no occasion values to the entry of a manual wave, whose mail stays as it was', async () => {
+		const c = await setUpWaveClub({
+			kind: 'personal',
+			template: templateWith('contact.firstName'),
+		});
+		const id = await member(c.db, '1');
+		await confirmTestWave(c, NOW);
+		const entry = await entryOf(c.db, id);
+		await expect(occasionValuesOfEntry(c.db, entry.id)).resolves.toStrictEqual(new Map());
+		const { mail } = sent(await prepareFor(c, id));
+		expect(mail.html).toContain('Hallo Vorname-1');
 	});
 });

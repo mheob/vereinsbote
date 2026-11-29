@@ -1,18 +1,23 @@
 /*
  * The starters a new template can begin with. They live in the code; creating a template copies
  * one, so a later change to a starter never touches a template. Every starter passes the save
- * checks in every area: it uses base fields, brand values and the salutation only.
+ * checks in every area: it uses base fields, brand values, the salutation and the occasion values
+ * only (`birthday` and `anniversary` are for automatic occasions).
  */
 import { DEFAULT_SALUTATIONS } from '@/mail/placeholders/salutation';
 import type { TemplateInput } from '@/mail/templates/template-schema';
 
+import { anniversaryStarter } from './anniversary';
+import { birthdayStarter } from './birthday';
 import { invitationStarter } from './invitation';
 import type { StarterTemplate } from './invitation';
 
-const STARTER_IDS = ['invitation'] as const;
+const STARTER_IDS = ['invitation', 'birthday', 'anniversary'] as const;
 type StarterId = (typeof STARTER_IDS)[number];
 
 const STARTERS: Readonly<Record<StarterId, () => StarterTemplate>> = {
+	anniversary: anniversaryStarter,
+	birthday: birthdayStarter,
 	invitation: invitationStarter,
 };
 

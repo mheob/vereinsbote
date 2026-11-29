@@ -4,6 +4,7 @@
  * and the right to list contacts, searches base fields only and gives nothing else.
  */
 import { and, sql } from 'drizzle-orm';
+import type { SQL } from 'drizzle-orm';
 
 import { assertCanList, loadContactAccess } from '@/server/contacts/access';
 import { todayInClubZone } from '@/server/contacts/calendar';
@@ -28,6 +29,42 @@ interface RecipientChoice {
 
 /** The longest list a search gives. */
 const MAX_RECIPIENT_CHOICES = 10;
+
+/**
+ * The first contacts of a condition by name, as a search lists them: base fields only.
+ *
+ * @param db The database.
+ * @param condition Which contacts.
+ * @returns At most `MAX_RECIPIENT_CHOICES` contacts, by name.
+ */
+// oxlint-disable-next-line typescript/prefer-readonly-parameter-types -- Drizzle's SQL is a builder object; it is only read here
+async function contactChoices(db: Db, condition: SQL | undefined): Promise<RecipientChoice[]> {
+	const rows = await db
+		.select({
+			customerNumber: contacts.customerNumber,
+			email: contacts.email,
+			firstName: contacts.firstName,
+			id: contacts.id,
+			kind: contacts.kind,
+			lastName: contacts.lastName,
+			memberNumber: contacts.memberNumber,
+			organization: contacts.organization,
+		})
+		.from(contacts)
+		.where(condition)
+		.orderBy(
+			sql`lower(coalesce(${contacts.organization}, ${contacts.lastName}, ${contacts.firstName}, ${contacts.email}, ${contacts.memberNumber}, ${contacts.customerNumber}))`,
+			sql`lower(${contacts.firstName})`,
+			contacts.id,
+		)
+		.limit(MAX_RECIPIENT_CHOICES);
+	return rows.map((row) => ({
+		email: row.email,
+		id: row.id,
+		kind: row.kind,
+		name: displayName(row).primary,
+	}));
+}
 
 /**
  * Searches the contacts of a selection: the term narrows it by the contact list's search, which
@@ -56,33 +93,11 @@ async function searchRecipients(
 	assertCanList(await loadContactAccess(db, actor));
 	if (input.selection.contactIds?.length === 0) return [];
 	const today = todayInClubZone(now);
-	const condition = and(selectionCondition(input.selection, today), searchCondition(input.term));
-	const rows = await db
-		.select({
-			customerNumber: contacts.customerNumber,
-			email: contacts.email,
-			firstName: contacts.firstName,
-			id: contacts.id,
-			kind: contacts.kind,
-			lastName: contacts.lastName,
-			memberNumber: contacts.memberNumber,
-			organization: contacts.organization,
-		})
-		.from(contacts)
-		.where(condition)
-		.orderBy(
-			sql`lower(coalesce(${contacts.organization}, ${contacts.lastName}, ${contacts.firstName}, ${contacts.email}, ${contacts.memberNumber}, ${contacts.customerNumber}))`,
-			sql`lower(${contacts.firstName})`,
-			contacts.id,
-		)
-		.limit(MAX_RECIPIENT_CHOICES);
-	return rows.map((row) => ({
-		email: row.email,
-		id: row.id,
-		kind: row.kind,
-		name: displayName(row).primary,
-	}));
+	return contactChoices(
+		db,
+		and(selectionCondition(input.selection, today), searchCondition(input.term)),
+	);
 }
 
-export { MAX_RECIPIENT_CHOICES, searchRecipients };
+export { contactChoices, MAX_RECIPIENT_CHOICES, searchRecipients };
 export type { RecipientChoice };

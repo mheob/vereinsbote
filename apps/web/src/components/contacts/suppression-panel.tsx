@@ -1,15 +1,35 @@
 import { useRouter } from '@tanstack/react-router';
 import { useServerFn } from '@tanstack/react-start';
-import { startTransition, useCallback, useId, useOptimistic, useTransition } from 'react';
+import {
+	startTransition,
+	useCallback,
+	useEffect,
+	useId,
+	useMemo,
+	useOptimistic,
+	useRef,
+	useState,
+	useTransition,
+} from 'react';
 import type { ReactNode } from 'react';
-import { Button } from 'react-aria-components';
+import {
+	Button,
+	ComboBox,
+	FieldError,
+	Input,
+	Label,
+	ListBox,
+	ListBoxItem,
+	Popover,
+} from 'react-aria-components';
+import type { Key } from 'react-aria-components';
 
 import type { Announce } from '@/components/announcements';
 import { FAILED, settle } from '@/components/settle';
-import { secondaryButtonClass } from '@/components/styles';
+import { inputClass, optionClass, popoverClass, secondaryButtonClass } from '@/components/styles';
 import { useHydrated } from '@/components/use-hydrated';
-import { submitOptOut, submitSuppression } from '@/functions/contacts';
-import type { OptOutResult } from '@/functions/contacts';
+import { submitOccasionOptOut, submitOptOut, submitSuppression } from '@/functions/contacts';
+import type { OccasionOptOutResult, OptOutResult } from '@/functions/contacts';
 import type { MessageKey } from '@/i18n/translate';
 import { useLocale, useT } from '@/i18n/use-t';
 import { formatClubDate } from '@/server/contacts/calendar';
@@ -26,9 +46,12 @@ type OptOutArea = Readonly<{ id: string; name: string }>;
  * @param result The result of the server function, or `failed`.
  * @returns The key of the message.
  */
-function failureMessage(result: Exclude<OptOutResult, { ok: true }> | typeof FAILED): MessageKey {
+function failureMessage(
+	result: Exclude<OccasionOptOutResult | OptOutResult, { ok: true }> | typeof FAILED,
+): MessageKey {
 	if (result === FAILED) return 'auth.requestFailed';
-	return result.failure === 'areaNotFound' ? 'contact.areaGone' : 'contact.gone';
+	if (result.failure === 'areaNotFound') return 'contact.areaGone';
+	return result.failure === 'occasionNotFound' ? 'contact.occasionGone' : 'contact.gone';
 }
 
 /**
@@ -212,6 +235,219 @@ function OptOutSection({
 	);
 }
 
+/** An opt-out of one occasion as the list shows it. */
+type OccasionOptOutItem = ContactDetail['occasionOptOuts'][number];
+
+/**
+ * One opt-out of an occasion: the occasion with its area, a mark when it is archived, since when,
+ * and with the right the button „aufheben“. An archived occasion's opt-out can be removed too.
+ *
+ * @param props The props.
+ * @param props.announce Announces the result.
+ * @param props.canManage Whether the user may remove it.
+ * @param props.contactId The contact.
+ * @param props.optOut The opt-out.
+ * @param props.onRemoved Called after the opt-out was removed, to move the focus on.
+ * @returns The list item.
+ */
+function OccasionOptOutRow({
+	announce,
+	canManage,
+	contactId,
+	onRemoved,
+	optOut,
+}: Readonly<{
+	announce: Announce;
+	canManage: boolean;
+	contactId: string;
+	onRemoved: () => void;
+	optOut: OccasionOptOutItem;
+}>): ReactNode {
+	const t = useT();
+	const locale = useLocale();
+	const router = useRouter();
+	const hydrated = useHydrated();
+	const save = useServerFn(submitOccasionOptOut);
+	const [isPending, startPending] = useTransition();
+	const remove = useCallback(() => {
+		startPending(async () => {
+			const result = await settle(
+				save({ data: { contactId, occasionId: optOut.occasionId, optedOut: false } }),
+			);
+			if (result === undefined) return;
+			if (result !== FAILED && result.ok) {
+				await router.invalidate();
+				announce(t('contact.occasionOptOutRemoved', { occasion: optOut.occasionName }), 'status');
+				onRemoved();
+				return;
+			}
+			announce(t(failureMessage(result)), 'alert');
+		});
+	}, [announce, contactId, onRemoved, optOut, router, save, t]);
+	return (
+		<li className="flex flex-wrap items-center gap-x-3 gap-y-1">
+			<span>
+				{t('contact.occasionOptOutItem', {
+					area: optOut.areaName,
+					date: formatClubDate(new Date(optOut.at), locale),
+					occasion: optOut.occasionName,
+				})}
+				{optOut.archived ? ` (${t('contact.occasionArchived')})` : ''}
+			</span>
+			{canManage ? (
+				<Button
+					aria-label={t('contact.occasionOptOutRemove', { occasion: optOut.occasionName })}
+					className={secondaryButtonClass}
+					isPending={!hydrated || isPending}
+					onPress={remove}
+				>
+					{t('contact.occasionOptOutRemoveLabel')}
+				</Button>
+			) : null}
+		</li>
+	);
+}
+
+/**
+ * The box „Widerspruch für einen Anlass hinzufügen“: the occasions with their area, the ones the
+ * contact objected to already left out. A pick is saved at once; a refusal shows at the field.
+ *
+ * @param props The props.
+ * @param props.announce Announces the result.
+ * @param props.contact The contact.
+ * @param props.focusRequests How often the focus was asked for; the focus moves to the input when it grows.
+ * @returns The box.
+ */
+function OccasionOptOutAdd({
+	announce,
+	contact,
+	focusRequests,
+}: Readonly<{
+	announce: Announce;
+	contact: ContactDetail;
+	focusRequests: number;
+}>): ReactNode {
+	const t = useT();
+	const router = useRouter();
+	const inputRef = useRef<HTMLInputElement>(null);
+	useEffect(() => {
+		if (focusRequests > 0) inputRef.current?.focus();
+	}, [focusRequests]);
+	const save = useServerFn(submitOccasionOptOut);
+	const [error, setError] = useState<string | null>(null);
+	const [input, setInput] = useState('');
+	const items = useMemo(() => {
+		const taken = new Set(contact.occasionOptOuts.map(({ occasionId }) => occasionId));
+		return contact.occasionChoices.filter(({ id }) => !taken.has(id));
+	}, [contact.occasionChoices, contact.occasionOptOuts]);
+	const onPick = useCallback(
+		(key: Key | null) => {
+			const choice = items.find(({ id }) => id === key);
+			if (choice === undefined) return;
+			setInput('');
+			setError(null);
+			startTransition(async () => {
+				const result = await settle(
+					save({ data: { contactId: contact.id, occasionId: choice.id, optedOut: true } }),
+				);
+				if (result === undefined) return;
+				if (result !== FAILED && result.ok) {
+					await router.invalidate();
+					announce(t('contact.occasionOptOutSaved', { occasion: choice.name }), 'status');
+					return;
+				}
+				// A gone or archived occasion leaves the choices once the page is loaded anew.
+				if (result !== FAILED && result.failure === 'occasionNotFound') await router.invalidate();
+				const message = t(failureMessage(result));
+				setError(message);
+				announce(message, 'alert');
+			});
+		},
+		[announce, contact.id, items, router, save, t],
+	);
+	return (
+		<ComboBox
+			allowsEmptyCollection
+			className="flex max-w-sm flex-col gap-1"
+			inputValue={input}
+			isInvalid={error !== null}
+			items={items}
+			menuTrigger="focus"
+			onChange={onPick}
+			onInputChange={setInput}
+			value={null}
+		>
+			<Label className="font-semibold">{t('contact.occasionOptOutAdd')}</Label>
+			<Input className={inputClass} ref={inputRef} />
+			<FieldError className="text-sm text-red-700">{error}</FieldError>
+			<Popover className={popoverClass}>
+				<ListBox className="max-h-60 overflow-auto outline-none">
+					{(item: ContactDetail['occasionChoices'][number]) => {
+						const text = t('contact.occasionOptOutOption', {
+							area: item.areaName,
+							occasion: item.name,
+						});
+						return (
+							<ListBoxItem className={optionClass} id={item.id} textValue={text}>
+								{text}
+							</ListBoxItem>
+						);
+					}}
+				</ListBox>
+			</Popover>
+		</ComboBox>
+	);
+}
+
+/**
+ * The opt-outs of single occasions: the list (archived occasions marked) and, with the right, the
+ * box to add one. After a removal the focus goes to the box.
+ *
+ * @param props The props.
+ * @param props.announce Announces the result of a change.
+ * @param props.contact The contact.
+ * @returns The section.
+ */
+function OccasionOptOutSection({
+	announce,
+	contact,
+}: Readonly<{ announce: Announce; contact: ContactDetail }>): ReactNode {
+	const t = useT();
+	const headingId = useId();
+	const helpId = useId();
+	const [focusRequests, setFocusRequests] = useState(0);
+	const focusBox = useCallback(() => {
+		setFocusRequests((count) => count + 1);
+	}, []);
+	return (
+		<section aria-labelledby={headingId} className="flex flex-col gap-3">
+			<h2 className="text-xl font-bold" id={headingId}>
+				{t('contact.occasionOptOutsTitle')}
+			</h2>
+			<p id={helpId}>{t('contact.occasionOptOutHelp')}</p>
+			{contact.occasionOptOuts.length === 0 ? (
+				<p>{t('contact.noOccasionOptOuts')}</p>
+			) : (
+				<ul aria-describedby={helpId} aria-labelledby={headingId} className="flex flex-col gap-2">
+					{contact.occasionOptOuts.map((optOut) => (
+						<OccasionOptOutRow
+							announce={announce}
+							canManage={contact.canManage}
+							contactId={contact.id}
+							key={optOut.occasionId}
+							onRemoved={focusBox}
+							optOut={optOut}
+						/>
+					))}
+				</ul>
+			)}
+			{contact.canManage ? (
+				<OccasionOptOutAdd announce={announce} contact={contact} focusRequests={focusRequests} />
+			) : null}
+		</section>
+	);
+}
+
 /**
  * The suppression and the opt-outs of a contact. Who may manage the contact's kind changes them
  * here; everybody else sees them.
@@ -229,6 +465,7 @@ export function SuppressionPanel({
 		<>
 			<SuppressionSection announce={announce} contact={contact} />
 			<OptOutSection announce={announce} contact={contact} />
+			<OccasionOptOutSection announce={announce} contact={contact} />
 		</>
 	);
 }

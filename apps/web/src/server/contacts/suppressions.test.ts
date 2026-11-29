@@ -2,6 +2,8 @@ import { eq } from 'drizzle-orm';
 import { describe, expect, it } from 'vite-plus/test';
 
 import { createArea } from '@/server/areas/areas';
+import { membersOn } from '@/server/date-rules/candidates';
+import { dateRuleOccasion, insertMember, setUpDateRuleClub } from '@/server/date-rules/testing';
 import type { Db } from '@/server/db/client';
 import {
 	auditLog,
@@ -9,13 +11,14 @@ import {
 	contactOptOuts,
 	contacts,
 	contactSuppressions,
+	occasions,
 } from '@/server/db/schema';
 import { createTestDb } from '@/server/db/test-db';
 import { insertOccasion } from '@/server/occasions/testing';
 import { ForbiddenError } from '@/server/permissions/principal';
 
 import { getContact, listContacts } from './contacts';
-import { ContactNotFoundError, UnknownAreaError } from './errors';
+import { ContactNotFoundError, UnknownAreaError, UnknownOccasionError } from './errors';
 import { getImportState } from './import-state';
 import {
 	auditTarget,
@@ -23,6 +26,7 @@ import {
 	copyContactKey,
 	optOutByKey,
 	rekeyContactKey,
+	setOccasionOptOut,
 	setOptOut,
 	setSuppression,
 } from './suppressions';
@@ -482,6 +486,120 @@ describe(copyContactKey, () => {
 		await expect(bounceMarks(db)).resolves.toStrictEqual([
 			'partner email:x@example.org x@example.org graph',
 			'partner email:y@example.org x@example.org graph',
+		]);
+	});
+});
+
+describe(setOccasionOptOut, () => {
+	it('records an opt-out of one occasion once and logs it with the occasion only', async () => {
+		const c = await setUpDateRuleClub();
+		const editor = await userWith(c.db, { [c.membersAreaId]: 'edit' });
+		const id = await insertMember(c.db, '9');
+		const input = { contactId: id, occasionId: c.occasion.id, optedOut: true };
+		await setOccasionOptOut(c.db, editor, input);
+		await setOccasionOptOut(c.db, editor, input);
+		const rows = await c.db.select().from(contactOptOuts);
+		expect(rows).toMatchObject([
+			{
+				areaId: null,
+				contactKey: 'nr:9',
+				createdByUserId: editor.userId,
+				kind: 'member',
+				occasionId: c.occasion.id,
+				scope: 'occasion',
+			},
+		]);
+		const entries = await contactAudit(c.db);
+		expect(entries.map((entry) => [entry.action, entry.target, entry.details])).toStrictEqual([
+			['contact.opted_out', 'member:9', { occasionId: c.occasion.id }],
+		]);
+		await expect(stockVersions(c.db)).resolves.toStrictEqual([1, 0]);
+	});
+
+	it('removes it once and logs it once, also for an archived occasion', async () => {
+		const c = await setUpDateRuleClub();
+		const editor = await userWith(c.db, { [c.membersAreaId]: 'edit' });
+		const id = await insertMember(c.db, '9');
+		const input = { contactId: id, occasionId: c.occasion.id };
+		await setOccasionOptOut(c.db, editor, { ...input, optedOut: true });
+		await c.db
+			.update(occasions)
+			.set({ archivedAt: new Date() })
+			.where(eq(occasions.id, c.occasion.id));
+		await setOccasionOptOut(c.db, editor, { ...input, optedOut: false });
+		await setOccasionOptOut(c.db, editor, { ...input, optedOut: false });
+		await expect(c.db.select().from(contactOptOuts)).resolves.toStrictEqual([]);
+		const entries = await contactAudit(c.db);
+		expect(entries.map((entry) => [entry.action, entry.details])).toStrictEqual([
+			['contact.opted_out', { occasionId: c.occasion.id }],
+			['contact.opt_out_removed', { occasionId: c.occasion.id }],
+		]);
+		await expect(stockVersions(c.db)).resolves.toStrictEqual([2, 0]);
+	});
+
+	it('refuses an unknown or archived occasion when setting and changes nothing', async () => {
+		const c = await setUpDateRuleClub();
+		const editor = await userWith(c.db, { [c.membersAreaId]: 'edit' });
+		const id = await insertMember(c.db, '9');
+		const unknown = setOccasionOptOut(c.db, editor, {
+			contactId: id,
+			occasionId: UNKNOWN_ID,
+			optedOut: true,
+		});
+		await expect(unknown).rejects.toThrow(new UnknownOccasionError());
+		const archived = await dateRuleOccasion(c, 'Archiv');
+		await c.db
+			.update(occasions)
+			.set({ archivedAt: new Date() })
+			.where(eq(occasions.id, archived.id));
+		const set = setOccasionOptOut(c.db, editor, {
+			contactId: id,
+			occasionId: archived.id,
+			optedOut: true,
+		});
+		await expect(set).rejects.toBeInstanceOf(UnknownOccasionError);
+		await expect(c.db.select().from(contactOptOuts)).resolves.toStrictEqual([]);
+		await expect(contactAudit(c.db)).resolves.toStrictEqual([]);
+		await expect(stockVersions(c.db)).resolves.toStrictEqual([0, 0]);
+	});
+
+	it('refuses a user without edit in the area of the contact kind and an unknown contact', async () => {
+		const c = await setUpDateRuleClub();
+		const reader = await userWith(c.db, { [c.membersAreaId]: 'read', [c.partnersAreaId]: 'edit' });
+		const editor = await userWith(c.db, { [c.membersAreaId]: 'edit' });
+		const id = await insertMember(c.db, '9');
+		await expect(
+			setOccasionOptOut(c.db, reader, {
+				contactId: id,
+				occasionId: c.occasion.id,
+				optedOut: true,
+			}),
+		).rejects.toBeInstanceOf(ForbiddenError);
+		await expect(
+			setOccasionOptOut(c.db, editor, {
+				contactId: UNKNOWN_ID,
+				occasionId: c.occasion.id,
+				optedOut: true,
+			}),
+		).rejects.toBeInstanceOf(ContactNotFoundError);
+	});
+
+	it('survives an import and keeps the member out of the occasion', async () => {
+		const c = await setUpDateRuleClub();
+		const editor = await userWith(c.db, { [c.membersAreaId]: 'edit' });
+		const birthDate = '1986-03-12';
+		const id = await insertMember(c.db, '1', { birthDate });
+		await setOccasionOptOut(c.db, editor, {
+			contactId: id,
+			occasionId: c.occasion.id,
+			optedOut: true,
+		});
+		// An import replaces the contact row; the opt-out hangs on the key.
+		await c.db.delete(contacts).where(eq(contacts.id, id));
+		await insertMember(c.db, '1', { birthDate });
+		const found = await membersOn(c.db, c.occasion, '2026-03-12');
+		expect(found.map(({ decision, reason }) => [decision, reason])).toStrictEqual([
+			['excluded', 'optedOutOccasion'],
 		]);
 	});
 });

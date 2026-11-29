@@ -14,7 +14,7 @@ import type { Db } from '@/server/db/client';
 import { occasions, outboxEntries, waves } from '@/server/db/schema';
 import { createTestDb } from '@/server/db/test-db';
 import type { OccasionKind } from '@/server/occasions/limits';
-import { createOccasion } from '@/server/occasions/occasions';
+import { createOccasion } from '@/server/occasions/testing';
 import type { Principal } from '@/server/permissions/principal';
 import { graphConnection, resendConnection, senderOn } from '@/server/sending/testing';
 import { APP_ORIGIN, createTemplate } from '@/server/templates/testing';
@@ -66,6 +66,7 @@ async function setUpWaveClubOn(db: Db, options: Readonly<WaveClubOptions> = {}):
 	const { id: templateId } = await createTemplate(db, editor, membersAreaId, template);
 	const kind = options.kind ?? 'circular';
 	const { id: occasionId } = await createOccasion(db, editor, membersAreaId, {
+		dateRule: null,
 		kind,
 		name: 'Einladungen',
 		senderId,

@@ -174,29 +174,22 @@ function selectionCondition(
 	);
 }
 
-/** Which contacts: those of a selection, or some by id. */
-type Which =
-	| Readonly<{ selection: Readonly<RecipientSelection>; today: string }>
-	| Readonly<{ ids: readonly string[] }>;
-
 /**
  * Contacts with their suppression, the mark of their address and their opt-outs of the occasion and
- * its area. Each join finds at most one row: the keys of those tables.
+ * its area. Each join finds at most one row: the keys of those tables. The waves select by a
+ * selection or by ids, the date rules by the members of a day (`membersOn`).
  *
  * @param db The database.
  * @param occasion The occasion: its id and its area.
- * @param which The selection and today, or the ids.
+ * @param condition Which contacts, a condition on `contacts`; undefined for every contact.
  * @returns The contacts with their marks.
  */
 async function rowsWithMarks(
 	db: Db,
 	occasion: Readonly<Pick<OccasionRecord, 'areaId' | 'id'>>,
-	which: Which,
+	// oxlint-disable-next-line typescript/prefer-readonly-parameter-types -- Drizzle's SQL is a query builder; it is only read
+	condition: SQL | undefined,
 ): Promise<SelectedRow[]> {
-	const condition =
-		'ids' in which
-			? inArray(contacts.id, [...which.ids])
-			: selectionCondition(which.selection, which.today);
 	return (
 		db
 			.select({
@@ -247,7 +240,7 @@ async function contactsWithMarks(
 	ids: readonly string[],
 ): Promise<SelectedRow[]> {
 	if (ids.length === 0) return [];
-	return rowsWithMarks(db, occasion, { ids });
+	return rowsWithMarks(db, occasion, inArray(contacts.id, [...ids]));
 }
 
 /**
@@ -280,12 +273,12 @@ async function resolveRecipients(
 	const counted =
 		selection.contactIds?.length === 0
 			? { excluded: noExclusions(), exitedByKind: { member: 0, partner: 0 }, mailable: [] }
-			: split(await rowsWithMarks(db, occasion, { selection, today }), today);
+			: split(await rowsWithMarks(db, occasion, selectionCondition(selection, today)), today);
 	const shownExcluded = shownExclusions(counted.excluded, counted.exitedByKind, sight);
 	return { ...counted, exitDateSight: sight, shownExcluded };
 }
 
-export { contactsWithMarks, exclusionOf, resolveRecipients, selectionCondition };
+export { contactsWithMarks, exclusionOf, resolveRecipients, rowsWithMarks, selectionCondition };
 export type {
 	ContactRow,
 	ExclusionReason,

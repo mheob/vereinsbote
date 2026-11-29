@@ -29,6 +29,8 @@ import type { StartChoice, TemplateNames } from './start-defaults';
 
 /** The label of each way to start. */
 const START_LABELS: Readonly<Record<StartChoice, MessageKey>> = {
+	anniversary: 'templates.start.anniversary',
+	birthday: 'templates.start.birthday',
 	empty: 'templates.start.empty',
 	html: 'templates.start.html',
 	invitation: 'templates.start.invitation',

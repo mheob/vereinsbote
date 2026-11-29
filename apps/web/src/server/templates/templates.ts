@@ -910,6 +910,7 @@ export {
 	getTemplate,
 	listLayoutChoices,
 	listTemplates,
+	loadTemplate,
 	mediaIdsOf,
 	saveTemplate,
 };

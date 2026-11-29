@@ -1,6 +1,7 @@
 import {
 	boolean,
 	check,
+	date,
 	index,
 	integer,
 	pgTable,
@@ -11,6 +12,8 @@ import {
 } from 'drizzle-orm/pg-core';
 import { sql } from 'drizzle-orm/sql';
 
+import { DATE_FIELDS } from '@/server/date-rules/limits';
+
 import { areas } from './areas';
 import { user } from './auth';
 // oxlint-disable-next-line import/no-cycle -- a lazy reference only, see the note in `./waves`
@@ -19,8 +22,11 @@ import { templates } from './templates';
 
 /** The kinds of an occasion (Design 9): `personal` mails go per contact, `circular` per address. */
 const OCCASION_KINDS = ['personal', 'circular'] as const;
-/** The triggers of an occasion; sub-plan 5 adds the date rule. */
-const OCCASION_TRIGGERS = ['manual'] as const;
+/**
+ * The triggers of an occasion: a person confirms each wave (`manual`), or the tick makes a wave on
+ * each day a member's date field matches the rule (`dateRule`, sub-plan 5).
+ */
+const OCCASION_TRIGGERS = ['manual', 'dateRule'] as const;
 
 /**
  * The name Drizzle gives the foreign key of `template_id` (`<table>_<column>_<target>_<column>_fk`);
@@ -36,10 +42,17 @@ const OCCASION_SENDER_FK = 'occasions_sender_id_senders_id_fk';
  * stored trimmed and unique in the area ignoring case; `archived_at` marks an occasion with
  * waves that was removed (it keeps its history and its opt-outs); `version` is the optimistic
  * lock of its form. Template and sender cannot be deleted while an occasion uses them.
+ *
+ * An occasion with a date rule (sub-plan 5, Design 6.1) is personal and follows a date field of
+ * the members (`date_field`): from `rule_start` every `rule_step` years and the single years in
+ * `rule_values`, sent at `send_time` (`HH:MM`, club clock), to the members of `group_name` only
+ * when set. `active_since` is the club day it was switched on; null means off. A manual occasion
+ * has none of these (`occasions_date_rule_check`).
  */
 export const occasions = pgTable(
 	'occasions',
 	{
+		activeSince: date('active_since', { mode: 'string' }),
 		archivedAt: timestamp('archived_at', { withTimezone: true }),
 		areaId: uuid('area_id')
 			.notNull()
@@ -48,9 +61,18 @@ export const occasions = pgTable(
 		createdByUserId: text('created_by_user_id').references(() => user.id, {
 			onDelete: 'set null',
 		}),
+		dateField: text('date_field', { enum: DATE_FIELDS }),
+		groupName: text('group_name'),
 		id: uuid('id').primaryKey().defaultRandom(),
 		kind: text('kind', { enum: OCCASION_KINDS }).notNull(),
 		name: text('name').notNull(),
+		ruleStart: integer('rule_start'),
+		ruleStep: integer('rule_step'),
+		ruleValues: integer('rule_values')
+			.array()
+			.notNull()
+			.default(sql`'{}'::integer[]`),
+		sendTime: text('send_time'),
 		senderId: uuid('sender_id')
 			.notNull()
 			.references(() => senders.id, { onDelete: 'restrict' }),
@@ -67,7 +89,12 @@ export const occasions = pgTable(
 	},
 	(table) => [
 		check('occasions_kind_check', sql`${table.kind} in ('personal', 'circular')`),
-		check('occasions_trigger_check', sql`${table.trigger} in ('manual')`),
+		check('occasions_trigger_check', sql`${table.trigger} in ('manual', 'dateRule')`),
+		check('occasions_date_field_check', sql`${table.dateField} in ('birthDate', 'entryDate')`),
+		check(
+			'occasions_date_rule_check',
+			sql`(${table.trigger} = 'manual' and ${table.dateField} is null and ${table.ruleStart} is null and ${table.ruleStep} is null and ${table.sendTime} is null and ${table.groupName} is null and ${table.activeSince} is null and ${table.ruleValues} = '{}') or (${table.trigger} = 'dateRule' and ${table.dateField} is not null and ${table.sendTime} is not null and ${table.kind} = 'personal' and (${table.ruleStart} is null) = (${table.ruleStep} is null) and (${table.ruleStart} is not null or cardinality(${table.ruleValues}) > 0))`,
+		),
 		uniqueIndex('occasions_area_name_lower_idx').on(table.areaId, sql`lower(${table.name})`),
 		index('occasions_template_idx').on(table.templateId),
 		index('occasions_sender_idx').on(table.senderId),

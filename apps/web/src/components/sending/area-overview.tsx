@@ -115,7 +115,11 @@ export function AreaOverviewView({
 				<h2 className="text-xl font-bold" id={wavesHeadingId}>
 					{t('overview.wavesHeading')}
 				</h2>
-				<WaveTable areaName={areaName} waves={overview.waves.items} />
+				<WaveTable
+					emptyText={t('overview.wavesEmpty')}
+					label={t('overview.wavesCaption', { area: areaName })}
+					waves={overview.waves.items}
+				/>
 				<ContactPager
 					isPending={isPending}
 					onPage={onPage}

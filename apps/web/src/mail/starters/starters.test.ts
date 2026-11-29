@@ -79,6 +79,20 @@ describe(starterTemplate, () => {
 		]);
 	});
 
+	it.each(['birthday', 'anniversary'] as const)(
+		'makes %s greet with the salutation and name the years, addressing with "du"',
+		(id) => {
+			const starter = starterTemplate(id);
+			const keys = collectPlaceholderRefs(blocksOf(starter.body)).map(({ key }) => key);
+			expect(keys).toStrictEqual(
+				expect.arrayContaining(['salutation', 'occasion.years', 'brand.name']),
+			);
+			expect(starter.salutationForm).toBe('du');
+			expect(starter.defaultSubject).toContain('{{occasion.years}}');
+			expect(checkTemplateForSave(asTemplate(id), ANY_AREA, new Set())).toStrictEqual([]);
+		},
+	);
+
 	it('gives every caller its own copy', () => {
 		expect(starterTemplate('invitation')).not.toBe(starterTemplate('invitation'));
 		expect(starterTemplate('invitation')).toStrictEqual(starterTemplate('invitation'));

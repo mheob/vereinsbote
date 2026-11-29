@@ -15,6 +15,13 @@ export const secondaryButtonClass =
 export const dangerButtonClass =
 	'rounded-md bg-red-700 px-3 py-1.5 font-semibold text-white data-focus-visible:outline-2 data-focus-visible:outline-offset-2 data-focus-visible:outline-red-700 data-hovered:bg-red-800 data-pending:opacity-70';
 
+/** The box of a React Aria date or time field and one of its segments. */
+export const dateInputClass =
+	'flex w-fit rounded-md border border-gray-600 px-3 py-2 data-focus-within:outline-2 data-focus-within:outline-offset-2 data-focus-within:outline-blue-700 data-invalid:border-red-700';
+
+export const dateSegmentClass =
+	'rounded-sm px-0.5 tabular-nums outline-none data-focused:bg-blue-700 data-focused:text-white data-placeholder:text-gray-600';
+
 export const selectButtonClass =
 	'flex w-full items-center justify-between gap-2 rounded-md border border-gray-600 bg-white px-3 py-1.5 text-left data-focus-visible:outline-2 data-focus-visible:outline-offset-2 data-focus-visible:outline-blue-700 data-pressed:bg-gray-100';
 

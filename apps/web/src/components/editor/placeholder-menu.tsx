@@ -34,7 +34,7 @@ import type {
 type MissingMode = 'required' | 'empty' | 'text';
 
 const MODES: readonly MissingMode[] = ['required', 'empty', 'text'];
-const GROUPS: readonly EditorPlaceholderGroup[] = ['contact', 'salutation', 'brand'];
+const GROUPS: readonly EditorPlaceholderGroup[] = ['contact', 'salutation', 'occasion', 'brand'];
 /** The longest fallback the schema allows. */
 const MAX_FALLBACK_LENGTH = 200;
 
@@ -47,6 +47,7 @@ const MODE_LABELS = {
 const GROUP_LABELS = {
 	brand: 'editor.placeholderGroup.brand',
 	contact: 'editor.placeholderGroup.contact',
+	occasion: 'editor.placeholderGroup.occasion',
 	salutation: 'editor.placeholderGroup.salutation',
 } as const;
 

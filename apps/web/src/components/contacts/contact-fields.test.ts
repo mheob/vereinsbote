@@ -22,6 +22,8 @@ const member: ContactDetail = {
 	lastName: 'Abel',
 	memberNumber: '1001',
 	name: { primary: 'Anna Abel', secondary: null },
+	occasionChoices: [],
+	occasionOptOuts: [],
 	optOuts: [],
 	organization: null,
 	protectedValues: { birthDate: '1950-01-12', city: 'Musterstadt', exitDate: '2026-12-31' },

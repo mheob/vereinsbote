@@ -1,10 +1,14 @@
 import type { ReactNode } from 'react';
 
 import type { OccasionPage } from '@/functions/occasions';
-import { useT } from '@/i18n/use-t';
+import { useLocale, useT } from '@/i18n/use-t';
+import { formatCalendarDate } from '@/server/contacts/calendar';
+import type { OccasionDateRule, OccasionRecord } from '@/server/occasions/occasions';
+
+import { ruleSummary, ruleTiming } from './rule-summary';
 
 /**
- * An occasion as read-only text, for readers of its area and for an archived occasion.
+ * An occasion as read-only text, for whoever may not change it and for an archived occasion.
  *
  * @param props The props.
  * @param props.page The occasion with the areas, templates and senders.
@@ -25,7 +29,7 @@ export function OccasionDetails({ page }: Readonly<{ page: OccasionPage }>): Rea
 			t('occasions.unsubscribeLabel'),
 			occasion.unsubscribe ? t('occasions.yes') : t('occasions.no'),
 		],
-		[t('occasions.triggerLabel'), t('occasions.trigger.manual')],
+		[t('occasions.triggerLabel'), t(`occasions.trigger.${occasion.trigger}`)],
 	];
 	return (
 		<dl className="grid max-w-xl grid-cols-[max-content_1fr] gap-x-6 gap-y-2">
@@ -36,5 +40,61 @@ export function OccasionDetails({ page }: Readonly<{ page: OccasionPage }>): Rea
 				</div>
 			))}
 		</dl>
+	);
+}
+
+/**
+ * The note on overlapping occasions (Design 6.1): the switched-on occasions of the area on the
+ * same date field whose group overlaps; nothing without any.
+ *
+ * @param props The props.
+ * @param props.names The names of the overlapping occasions.
+ * @returns The note, or nothing.
+ */
+export function OverlapNote({ names }: Readonly<{ names: readonly string[] }>): ReactNode {
+	const t = useT();
+	if (names.length === 0) return null;
+	const quoted = names.map((name) => t('occasions.quoted', { name })).join(', ');
+	return <p>{t('occasions.overlap', { names: quoted })}</p>;
+}
+
+/**
+ * The date rule of an occasion in words (Design 6.5): the rule, when and to whom it sends, and
+ * since when it is switched on; under it the switch (for whoever may send) and, for whoever reads
+ * it without the form, the note on overlapping occasions (Design 6.1).
+ *
+ * @param props The props.
+ * @param props.activeSince The club day the occasion was switched on; null while it is off.
+ * @param props.children The switch, or nothing.
+ * @param props.overlaps The names of the switched-on occasions that overlap with it.
+ * @param props.rule The date rule.
+ * @returns The section.
+ */
+export function DateRuleOverview({
+	activeSince,
+	children,
+	overlaps,
+	rule,
+}: Readonly<{
+	activeSince: OccasionRecord['activeSince'];
+	children?: ReactNode;
+	overlaps: readonly string[];
+	rule: OccasionDateRule;
+}>): ReactNode {
+	const t = useT();
+	const locale = useLocale();
+	return (
+		<section className="flex max-w-xl flex-col gap-3">
+			<h2 className="text-xl font-bold">{t('occasions.dateRuleHeading')}</h2>
+			<p>{ruleSummary(rule, t)}</p>
+			<p>{ruleTiming(rule, t)}</p>
+			<p>
+				{activeSince === null
+					? t('occasions.inactive')
+					: t('occasions.activeSince', { date: formatCalendarDate(activeSince, locale) })}
+			</p>
+			{children}
+			<OverlapNote names={overlaps} />
+		</section>
 	);
 }

@@ -10,12 +10,22 @@ import { setFieldAreas } from '@/server/contacts/settings';
 import { insertContact, userWith } from '@/server/contacts/testing';
 import type { Db } from '@/server/db/client';
 import { contactBounces, contacts, outboxEntries } from '@/server/db/schema';
+import { insertOccasion } from '@/server/occasions/testing';
 import { ForbiddenError } from '@/server/permissions/principal';
 import type { EntryStatus } from '@/server/sending/outbox';
 import { APP_ORIGIN } from '@/server/templates/testing';
 
 import { WaveNotFoundError } from './errors';
-import { bounceCount, listBounces, listEntries, listWaves, loadWave, waveState } from './overview';
+import {
+	bounceCount,
+	listBounces,
+	listEntries,
+	listWaves,
+	loadWave,
+	RECENT_WAVES,
+	recentWaves,
+	waveState,
+} from './overview';
 import { stopWave } from './stop';
 import { confirmTestWave, insertWave, setUpWaveClub, waveEntryIds } from './testing';
 import type { WaveClub } from './testing';
@@ -30,6 +40,7 @@ const AFTER_START = new Date('2026-11-26T10:01:00.000Z');
 /** When the provider reported the bounces. */
 const REPORTED_AT = new Date('2026-11-26T09:30:00.000Z');
 const MINUTE_MS = 60_000;
+const HOUR_MS = 3_600_000;
 
 /**
  * A minute after the real clock: a wave confirmed for at once in a test was made by the database's
@@ -355,6 +366,36 @@ describe(listWaves, () => {
 		const waveId = await confirmTestWave(c, NOW);
 		const { items } = await listWaves(c.db, c.sender, c.membersAreaId, 1, afterNow());
 		expect(items).toMatchObject([{ id: waveId, state: 'running' }]);
+	});
+});
+
+describe(recentWaves, () => {
+	it('lists the newest waves of one occasion with their state, for read users only', async () => {
+		const c = await setUpWaveClub();
+		const other = await insertOccasion(c.db, c.admin, c.membersAreaId, 'Sommerfest');
+		const ids: string[] = [];
+		for (let index = 0; index <= RECENT_WAVES; index += 1) {
+			const createdAt = new Date(NOW.getTime() + index * MINUTE_MS);
+			// oxlint-disable-next-line no-await-in-loop -- one after another, for their times
+			ids.push(await insertWave(c.db, c.occasionId, { createdAt }));
+		}
+		await insertWave(c.db, other, { createdAt: new Date(NOW.getTime() + HOUR_MS) });
+		const reader = await userWith(c.db, { [c.membersAreaId]: 'read' });
+		const occasion = { areaId: c.membersAreaId, id: c.occasionId };
+		const listed = await recentWaves(c.db, reader, occasion, NOW);
+		expect(listed.map(({ id }) => id)).toStrictEqual(ids.toReversed().slice(0, RECENT_WAVES));
+		expect(listed[0]).toStrictEqual({
+			counts: NO_ENTRIES,
+			id: ids.at(-1),
+			notBefore: new Date(NOW.getTime() + RECENT_WAVES * MINUTE_MS),
+			occasionName: 'Einladungen',
+			// Its start lies after `NOW` and no run took an entry.
+			state: 'planned',
+		});
+		const partnersReader = await userWith(c.db, { [c.partnersAreaId]: 'read' });
+		await expect(recentWaves(c.db, partnersReader, occasion, NOW)).rejects.toBeInstanceOf(
+			ForbiddenError,
+		);
 	});
 });
 

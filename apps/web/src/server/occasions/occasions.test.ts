@@ -4,6 +4,7 @@ import { describe, expect, it } from 'vite-plus/test';
 import { emptyTemplate } from '@/mail/starters/starters';
 import { createArea } from '@/server/areas/areas';
 import { UnknownAreaError } from '@/server/contacts/errors';
+import { setFieldAreas } from '@/server/contacts/settings';
 import { setUpClub, userWith } from '@/server/contacts/testing';
 import {
 	areas,
@@ -32,14 +33,14 @@ import {
 	OccasionNotFoundError,
 } from './errors';
 import {
-	createOccasion,
 	defaultUnsubscribe,
 	getOccasion,
 	listOccasions,
 	removeOccasion,
-	updateOccasion,
+	setOccasionActive,
 } from './occasions';
-import type { OccasionInput } from './occasions';
+import type { DateRuleInput, OccasionInput } from './occasions';
+import { createOccasion, updateOccasion } from './testing';
 
 const UNKNOWN_ID = '00000000-0000-4000-8000-000000000000';
 
@@ -93,6 +94,7 @@ async function club(): Promise<Club> {
 }
 
 const inputFor = (c: Club, overrides: Partial<OccasionInput> = {}): OccasionInput => ({
+	dateRule: null,
 	kind: 'circular',
 	name: 'Einladungen',
 	senderId: c.senderId,
@@ -141,6 +143,17 @@ async function refusal(promise: Promise<unknown>): Promise<unknown> {
 	} catch (error) {
 		return error;
 	}
+}
+
+/**
+ * The problem an occasion function was refused with.
+ *
+ * @param promise The call.
+ * @returns The problem of an `OccasionInvalidError`, else what was thrown (null when it resolved).
+ */
+async function problemOf(promise: Promise<unknown>): Promise<unknown> {
+	const error = await refusal(promise);
+	return error instanceof OccasionInvalidError ? error.problem : error;
 }
 
 /**
@@ -222,8 +235,10 @@ describe('occasion rights', () => {
 		const reader = await userWith(c.db, { [c.membersAreaId]: 'read' });
 		const other = await userWith(c.db, { [c.eventsAreaId]: 'read' });
 		await expect(getOccasion(c.db, reader, id)).resolves.toStrictEqual({
+			activeSince: null,
 			archivedAt: null,
 			areaId: c.membersAreaId,
+			dateRule: null,
 			id,
 			kind: 'circular',
 			lastWaveAt: null,
@@ -611,5 +626,327 @@ describe('opt-outs of an occasion', () => {
 		await c.db.insert(contactOptOuts).values(optOut(id));
 		await archive(c, id);
 		await expect(c.db.select().from(contactOptOuts)).resolves.toHaveLength(1);
+	});
+});
+
+/** 00:30 on 2026-11-27 in Berlin, still 2026-11-26 in UTC. */
+const NOW = new Date('2026-11-26T23:30:00.000Z');
+
+const BIRTHDAYS: DateRuleInput = {
+	field: 'birthDate',
+	group: null,
+	sendTime: '08:00',
+	start: 30,
+	step: 10,
+	values: [25, 75],
+};
+
+const ruleInputFor = (c: Club, overrides: Partial<OccasionInput> = {}): OccasionInput =>
+	inputFor(c, {
+		dateRule: BIRTHDAYS,
+		kind: 'personal',
+		name: 'Geburtstage',
+		unsubscribe: false,
+		...overrides,
+	});
+
+/**
+ * A template of "Mitglieder" whose subject holds the years of the occasion.
+ *
+ * @param c The club.
+ * @returns Its id.
+ */
+async function yearsTemplate(c: Club): Promise<string> {
+	const { id } = await createTemplate(
+		c.db,
+		c.editor,
+		c.membersAreaId,
+		emptyTemplate({ name: 'Geburtstag', subject: 'Zum {{occasion.years}}. Geburtstag' }),
+	);
+	return id;
+}
+
+/**
+ * A switched-on occasion with a date rule in "Mitglieder", and a user with `send` there who
+ * switched it on.
+ *
+ * @param c The club.
+ * @returns The occasion, its version and the user.
+ */
+async function switchedOn(c: Club): Promise<{ id: string; sender: Principal; version: number }> {
+	const sender = await userWith(c.db, { [c.membersAreaId]: 'send' });
+	const { id } = await createOccasion(c.db, c.editor, c.membersAreaId, ruleInputFor(c));
+	const { version } = await setOccasionActive(c.db, sender, id, true, 1, NOW);
+	return { id, sender, version };
+}
+
+describe('occasions with a date rule', () => {
+	it('creates a switched-off personal occasion with the rule', async () => {
+		const c = await club();
+		const input = ruleInputFor(c, { dateRule: { ...BIRTHDAYS, values: [75, 25, 75] } });
+		const { id } = await createOccasion(c.db, c.editor, c.membersAreaId, input);
+		await expect(getOccasion(c.db, c.editor, id)).resolves.toMatchObject({
+			activeSince: null,
+			dateRule: {
+				field: 'birthDate',
+				group: null,
+				sendTime: '08:00',
+				start: 30,
+				step: 10,
+				values: [25, 75],
+			},
+			kind: 'personal',
+			trigger: 'dateRule',
+			unsubscribe: false,
+		});
+	});
+
+	it('keeps a group and a rule of single values only', async () => {
+		const c = await club();
+		const rule = { ...BIRTHDAYS, group: ' Fußball ', start: null, step: null, values: [50] };
+		const input = ruleInputFor(c, { dateRule: rule });
+		const { id } = await createOccasion(c.db, c.editor, c.membersAreaId, input);
+		const occasion = await getOccasion(c.db, c.editor, id);
+		expect(occasion.dateRule).toStrictEqual({
+			field: 'birthDate',
+			group: 'Fußball',
+			sendTime: '08:00',
+			start: null,
+			step: null,
+			values: [50],
+		});
+	});
+
+	it('refuses a date rule for a circular', async () => {
+		const c = await club();
+		const circular = ruleInputFor(c, { kind: 'circular' });
+		const refused = problemOf(createOccasion(c.db, c.editor, c.membersAreaId, circular));
+		await expect(refused).resolves.toBe('kind');
+		await expect(occasionsOf(c.db)).resolves.toHaveLength(0);
+	});
+
+	it.each([
+		['half a series', { step: null }],
+		['a year above 150', { values: [151] }],
+		['a field that is no date of the members', { field: 'exitDate' }],
+		['a time without its leading zero', { sendTime: '8:00' }],
+	])('refuses a rule with %s', async (_case, change: Partial<DateRuleInput>) => {
+		const c = await club();
+		const input = ruleInputFor(c, { dateRule: { ...BIRTHDAYS, ...change } });
+		const refused = problemOf(createOccasion(c.db, c.editor, c.membersAreaId, input));
+		await expect(refused).resolves.toBe('rule');
+		await expect(occasionsOf(c.db)).resolves.toHaveLength(0);
+	});
+
+	it('refuses a rule on a date field the area does not see', async () => {
+		const c = await club();
+		// "Veranstaltungen" does not see the members' birth dates.
+		const events = ruleInputFor(c, await foreign(c));
+		const refused = problemOf(createOccasion(c.db, c.editor, c.eventsAreaId, events));
+		await expect(refused).resolves.toBe('field');
+		await expect(occasionsOf(c.db)).resolves.toHaveLength(0);
+	});
+
+	it('refuses occasion values in the template of a manual occasion', async () => {
+		const c = await club();
+		const templateId = await yearsTemplate(c);
+		const manual = refusal(
+			createOccasion(c.db, c.editor, c.membersAreaId, inputFor(c, { templateId })),
+		);
+		await expect(manual).resolves.toBeInstanceOf(OccasionInvalidError);
+		await expect(manual).resolves.toMatchObject({ problem: 'occasionValues' });
+		const { id } = await createOccasion(c.db, c.editor, c.membersAreaId, inputFor(c));
+		const changed = refusal(updateOccasion(c.db, c.editor, id, inputFor(c, { templateId }), 1));
+		await expect(changed).resolves.toMatchObject({ problem: 'occasionValues' });
+		// An occasion with a date rule fills them.
+		const rule = ruleInputFor(c, { templateId });
+		await expect(createOccasion(c.db, c.editor, c.membersAreaId, rule)).resolves.toHaveProperty(
+			'id',
+		);
+	});
+
+	it('keeps the trigger an occasion was created with', async () => {
+		const c = await club();
+		const manual = await createOccasion(c.db, c.editor, c.membersAreaId, inputFor(c));
+		const toRule = refusal(updateOccasion(c.db, c.editor, manual.id, ruleInputFor(c), 1));
+		await expect(toRule).resolves.toMatchObject({ problem: 'trigger' });
+		const rule = await createOccasion(c.db, c.editor, c.membersAreaId, ruleInputFor(c));
+		const toManual = inputFor(c, { kind: 'personal', name: 'Geburtstage' });
+		const refused = refusal(updateOccasion(c.db, c.editor, rule.id, toManual, 1));
+		await expect(refused).resolves.toMatchObject({ problem: 'trigger' });
+	});
+
+	it('changes a switched-off occasion with edit and a switched-on one only with send', async () => {
+		const c = await club();
+		const offInput = ruleInputFor(c, { name: 'Ehrungen' });
+		const { id: off } = await createOccasion(c.db, c.editor, c.membersAreaId, offInput);
+		const later = { ...offInput, dateRule: { ...BIRTHDAYS, sendTime: '09:30' } };
+		await expect(updateOccasion(c.db, c.editor, off, later, 1)).resolves.toStrictEqual({
+			version: 2,
+		});
+		const named = ruleInputFor(c, { name: 'Jubiläen' });
+		const { id, sender, version } = await switchedOn(c);
+		await expect(updateOccasion(c.db, c.editor, id, named, version)).rejects.toThrow(
+			ForbiddenError,
+		);
+		await expect(updateOccasion(c.db, sender, id, named, version)).resolves.toStrictEqual({
+			version: version + 1,
+		});
+		await expect(getOccasion(c.db, c.editor, id)).resolves.toMatchObject({
+			activeSince: '2026-11-27',
+			name: 'Jubiläen',
+		});
+	});
+
+	it('switches an occasion on with send, from the club day', async () => {
+		const c = await club();
+		const sender = await userWith(c.db, { [c.membersAreaId]: 'send' });
+		const { id } = await createOccasion(c.db, c.editor, c.membersAreaId, ruleInputFor(c));
+		await expect(setOccasionActive(c.db, c.editor, id, true, 1, NOW)).rejects.toThrow(
+			ForbiddenError,
+		);
+		await expect(setOccasionActive(c.db, sender, id, true, 1, NOW)).resolves.toStrictEqual({
+			version: 2,
+		});
+		// The club's day, not the server's.
+		await expect(getOccasion(c.db, c.editor, id)).resolves.toMatchObject({
+			activeSince: '2026-11-27',
+		});
+		await expect(auditOf(c.db, 'occasion.activated')).resolves.toStrictEqual([
+			{ details: { areaId: c.membersAreaId }, target: `occasion:${id}` },
+		]);
+	});
+
+	it('changes nothing when an occasion is on already, but refuses a stale version', async () => {
+		const c = await club();
+		const { id, sender, version } = await switchedOn(c);
+		await expect(setOccasionActive(c.db, sender, id, true, version - 1, NOW)).rejects.toThrow(
+			OccasionChangedError,
+		);
+		const later = new Date('2026-12-01T10:00:00.000Z');
+		await expect(setOccasionActive(c.db, sender, id, true, version, later)).resolves.toStrictEqual({
+			version,
+		});
+		await expect(getOccasion(c.db, c.editor, id)).resolves.toMatchObject({
+			activeSince: '2026-11-27',
+		});
+		await expect(auditOf(c.db, 'occasion.activated')).resolves.toHaveLength(1);
+	});
+
+	it('switches an occasion off with send', async () => {
+		const c = await club();
+		const { id, sender, version } = await switchedOn(c);
+		await expect(setOccasionActive(c.db, c.editor, id, false, version, NOW)).rejects.toThrow(
+			ForbiddenError,
+		);
+		await expect(setOccasionActive(c.db, sender, id, false, version, NOW)).resolves.toStrictEqual({
+			version: version + 1,
+		});
+		// Off is off: a second switch changes and logs nothing.
+		await expect(
+			setOccasionActive(c.db, sender, id, false, version + 1, NOW),
+		).resolves.toStrictEqual({ version: version + 1 });
+		await expect(getOccasion(c.db, c.editor, id)).resolves.toMatchObject({ activeSince: null });
+		await expect(auditOf(c.db, 'occasion.deactivated')).resolves.toStrictEqual([
+			{ details: { areaId: c.membersAreaId }, target: `occasion:${id}` },
+		]);
+	});
+
+	it('switches no manual occasion', async () => {
+		const c = await club();
+		const sender = await userWith(c.db, { [c.membersAreaId]: 'send' });
+		const { id } = await createOccasion(c.db, c.editor, c.membersAreaId, inputFor(c));
+		const on = problemOf(setOccasionActive(c.db, sender, id, true, 1, NOW));
+		await expect(on).resolves.toBe('trigger');
+		const off = problemOf(setOccasionActive(c.db, sender, id, false, 1, NOW));
+		await expect(off).resolves.toBe('trigger');
+	});
+
+	it('switches no archived occasion', async () => {
+		const c = await club();
+		const sender = await userWith(c.db, { [c.membersAreaId]: 'send' });
+		const { id } = await createOccasion(c.db, c.editor, c.membersAreaId, ruleInputFor(c));
+		await archive(c, id);
+		const refused = problemOf(setOccasionActive(c.db, sender, id, true, 2, NOW));
+		await expect(refused).resolves.toBe('archived');
+	});
+
+	it('switches on no occasion whose date field the area does not see', async () => {
+		const c = await club();
+		const sender = await userWith(c.db, { [c.membersAreaId]: 'send' });
+		const { id } = await createOccasion(c.db, c.editor, c.membersAreaId, ruleInputFor(c));
+		await setFieldAreas(c.db, c.admin, {
+			areaIds: [c.eventsAreaId],
+			fieldKey: 'birthDate',
+			kind: 'member',
+		});
+		const refused = problemOf(setOccasionActive(c.db, sender, id, true, 1, NOW));
+		await expect(refused).resolves.toBe('field');
+		await expect(getOccasion(c.db, c.editor, id)).resolves.toMatchObject({ activeSince: null });
+		await expect(auditOf(c.db, 'occasion.activated')).resolves.toStrictEqual([]);
+	});
+
+	it('archives a switched-on occasion only with send and switches it off', async () => {
+		const c = await club();
+		const { id, sender, version } = await switchedOn(c);
+		await insertWave(c.db, id);
+		await expect(removeOccasion(c.db, c.editor, id, version)).rejects.toThrow(ForbiddenError);
+		await expect(removeOccasion(c.db, sender, id, version)).resolves.toBe('archived');
+		await expect(getOccasion(c.db, c.editor, id)).resolves.toMatchObject({ activeSince: null });
+	});
+
+	it('deletes a switched-on occasion without waves only with send', async () => {
+		const c = await club();
+		const { id, sender, version } = await switchedOn(c);
+		await expect(removeOccasion(c.db, c.editor, id, version)).rejects.toThrow(ForbiddenError);
+		await expect(removeOccasion(c.db, sender, id, version)).resolves.toBe('deleted');
+		await expect(getOccasion(c.db, c.editor, id)).rejects.toThrow(OccasionNotFoundError);
+	});
+
+	it('lets edit remove a switched-off occasion with a date rule', async () => {
+		const c = await club();
+		const { id, sender, version } = await switchedOn(c);
+		const off = await setOccasionActive(c.db, sender, id, false, version, NOW);
+		await insertWave(c.db, id);
+		await expect(removeOccasion(c.db, c.editor, id, off.version)).resolves.toBe('archived');
+		const { id: never } = await createOccasion(
+			c.db,
+			c.editor,
+			c.membersAreaId,
+			ruleInputFor(c, { name: 'Jubiläen' }),
+		);
+		await expect(removeOccasion(c.db, c.editor, never, 1)).resolves.toBe('deleted');
+	});
+
+	it('holds the rule columns to the trigger in the database', async () => {
+		const c = await club();
+		const row = {
+			areaId: c.membersAreaId,
+			kind: 'personal' as const,
+			name: 'Direkt',
+			senderId: c.senderId,
+			templateId: c.templateId,
+			unsubscribe: false,
+		};
+		await expect(
+			c.db.insert(occasions).values({ ...row, dateField: 'birthDate' }),
+		).rejects.toThrow();
+		const rule = {
+			...row,
+			dateField: 'birthDate' as const,
+			ruleStart: 30,
+			ruleStep: 10,
+			trigger: 'dateRule' as const,
+		};
+		await expect(c.db.insert(occasions).values(rule)).rejects.toThrow();
+		await expect(
+			c.db.insert(occasions).values({ ...rule, kind: 'circular', sendTime: '08:00' }),
+		).rejects.toThrow();
+		await expect(
+			c.db.insert(occasions).values({ ...rule, ruleStep: null, sendTime: '08:00' }),
+		).rejects.toThrow();
+		await expect(
+			c.db.insert(occasions).values({ ...rule, sendTime: '08:00' }),
+		).resolves.toBeDefined();
 	});
 });

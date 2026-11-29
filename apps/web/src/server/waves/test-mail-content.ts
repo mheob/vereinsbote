@@ -1,8 +1,10 @@
 /*
  * What a test mail carries (Design 10.4): the occasion's template compiled as a wave sends it,
- * filled with the values of the contact the preview shows (`previewValues`, the user's view) and
- * with the unsubscribe link of test mails, the files of the flow, „[Test] “ before the subject,
- * from the occasion's sender to the user's own address. Nothing here sends.
+ * filled with the values of the contact the preview shows (`previewValues`, the user's view), for
+ * an occasion with a date rule also with the occasion values of the member's next anniversary
+ * (`memberOccasionValues`), and with the unsubscribe link of test mails, the files of the flow,
+ * „[Test] “ before the subject, from the occasion's sender to the user's own address. Nothing here
+ * sends.
  */
 import { UNSUBSCRIBE_URL_KEY } from '@/mail/placeholders/registry';
 import { fillMail } from '@/mail/render/fill';
@@ -10,6 +12,7 @@ import type { FilledMail } from '@/mail/render/fill';
 import { TEST_UNSUBSCRIBE_PATH } from '@/paths';
 import { AttachmentMissingError, readAttachments } from '@/server/attachments/attachments';
 import { ContactNotFoundError } from '@/server/contacts/errors';
+import { memberOccasionValues } from '@/server/date-rules/preview';
 import type { Db } from '@/server/db/client';
 import type { OccasionRecord } from '@/server/occasions/occasions';
 import type { Principal } from '@/server/permissions/principal';
@@ -44,8 +47,16 @@ interface BuiltTestMail {
 	readonly sender: SenderSummary;
 }
 
-/** What building a test mail reads. */
-type ContentDeps = Readonly<{ db: Db; storage: ObjectStorage | null; appOrigin: string }>;
+/**
+ * What building a test mail reads: the database, the storage, the origin of the app and today in
+ * the club's time zone (the next anniversary of a date rule counts from it).
+ */
+type ContentDeps = Readonly<{
+	db: Db;
+	storage: ObjectStorage | null;
+	appOrigin: string;
+	today: string;
+}>;
 
 /** What every test mail's subject starts with. */
 const SUBJECT_PREFIX = '[Test] ';
@@ -101,32 +112,38 @@ async function filesOf(
 }
 
 /**
- * The template filled for the contact, with the test unsubscribe link in its slot.
+ * The template filled for the contact, with the occasion values of a date rule and the test
+ * unsubscribe link in its slot.
  *
- * @param db The database.
+ * @param deps The database, the origin of the app and today.
  * @param actor Who tests; the values are those the user may see.
  * @param occasion The occasion.
  * @param fill The contact and the link (null for an occasion without the link).
  * @param fill.contactId The contact.
  * @param fill.link The link, or null.
- * @param appOrigin The origin of the app.
  * @returns Subject, HTML and text, or why there are none.
- * @throws {ContactNotFoundError} When the contact is gone.
+ * @throws {ContactNotFoundError} When the contact is gone, or is no member for a date rule.
  */
-// oxlint-disable-next-line max-params -- the database, the user, the occasion, the fill and the origin
+// oxlint-disable-next-line max-params -- the dependencies, the user, the occasion and the fill
 async function filledFor(
-	db: Db,
+	deps: Omit<ContentDeps, 'storage'>,
 	actor: Principal,
 	occasion: Readonly<OccasionRecord>,
 	fill: Readonly<{ contactId: string; link: string | null }>,
-	appOrigin: string,
 ): Promise<{ content: FilledMail } | RefusedTestMail> {
+	const { appOrigin, db, today } = deps;
+	const ofOccasion = await memberOccasionValues(db, occasion, fill.contactId, today);
 	const template = await compileFor(db, actor, occasion, appOrigin);
 	if (template.mail === null) return { refused: 'compile' };
-	const { salutationTexts, templateId } = template;
-	const contact = await previewValues(db, actor, templateId, fill.contactId, salutationTexts);
+	const contact = await previewValues(
+		db,
+		actor,
+		template.templateId,
+		fill.contactId,
+		template.salutationTexts,
+	);
 	if (contact === null) throw new ContactNotFoundError();
-	const values = new Map(Object.entries(contact));
+	const values = new Map([...Object.entries(contact), ...ofOccasion]);
 	if (fill.link !== null) values.set(UNSUBSCRIBE_URL_KEY, fill.link);
 	const filled = fillMail(template.mail, values);
 	return filled.ok ? { content: filled.mail } : { keys: filled.missing, refused: 'missing' };
@@ -167,16 +184,16 @@ function outgoingTestMail(
 }
 
 /**
- * Builds the test mail of a flow.
+ * Builds the test mail of a flow or of an occasion with a date rule.
  *
- * @param deps The database, the storage and the origin of the app.
+ * @param deps The database, the storage, the origin of the app and today.
  * @param actor Who tests; the mail goes to their address.
  * @param occasion The occasion.
  * @param input The contact and the files.
  * @param input.contactId The contact whose values fill the mail.
  * @param input.attachmentIds The files of the flow.
  * @returns The mail with its sender, or why there is none.
- * @throws {ContactNotFoundError} When the contact is gone.
+ * @throws {ContactNotFoundError} When the contact is gone, or is no member for a date rule.
  * @throws {WaveAttachmentsGoneError} When a file of the flow is gone.
  * @throws {SenderNotFoundError} When the occasion's sender is gone.
  */
@@ -189,13 +206,7 @@ async function buildTestMail(
 ): Promise<BuiltTestMail | RefusedTestMail> {
 	const { appOrigin, db } = deps;
 	const link = occasion.unsubscribe ? `${appOrigin}${TEST_UNSUBSCRIBE_PATH}` : null;
-	const filled = await filledFor(
-		db,
-		actor,
-		occasion,
-		{ contactId: input.contactId, link },
-		appOrigin,
-	);
+	const filled = await filledFor(deps, actor, occasion, { contactId: input.contactId, link });
 	if ('refused' in filled) return filled;
 	const sender = await loadSender(db, occasion.senderId);
 	if (sender === null) throw new SenderNotFoundError();

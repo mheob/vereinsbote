@@ -7,6 +7,10 @@
  * first contact left fills the wave's compiled mail with its current values, by the area's field
  * protection and without a user (`sendingValues`); the unsubscribe link names every contact left.
  *
+ * A wave the tick made for a date rule (`occasion_day`, sub-plan 5) adds the occasion values: the
+ * years and the occasion's date, recorded in the logbook (`date_rule_mails`) when the wave was
+ * made, so a retry fills the same values even after the contact's date changed (Design 7).
+ *
  * Nothing here is random: the same entry and the same data give the same mail, so a retry repeats
  * the payload its idempotency key stands for (ruling R4). The wave, its sender, the values' context
  * and the wave's files are read once per run of the outbox and sender (`startRun`), not per mail:
@@ -23,8 +27,9 @@ import {
 } from '@/server/attachments/attachments';
 import { normalizeEmail } from '@/server/auth/email';
 import { todayInClubZone } from '@/server/contacts/calendar';
+import { occasionValues } from '@/server/date-rules/values';
 import type { Db } from '@/server/db/client';
-import { attachments, waveContacts, waves } from '@/server/db/schema';
+import { attachments, dateRuleMails, waveContacts, waves } from '@/server/db/schema';
 import type { Env } from '@/server/env';
 import { SenderNotFoundError } from '@/server/sending/errors';
 import { listUnsubscribeFits } from '@/server/sending/mime';
@@ -54,7 +59,14 @@ type SkipReason = ExclusionReason | 'addressChanged' | 'deleted';
 /** The wave as its entries need it. */
 type WaveRow = Pick<
 	typeof waves.$inferSelect,
-	'areaId' | 'compiled' | 'id' | 'kind' | 'occasionId' | 'salutationTexts' | 'unsubscribe'
+	| 'areaId'
+	| 'compiled'
+	| 'id'
+	| 'kind'
+	| 'occasionDay'
+	| 'occasionId'
+	| 'salutationTexts'
+	| 'unsubscribe'
 >;
 
 /** What the entries of a wave share; read once per run. */
@@ -138,6 +150,7 @@ async function loadSetup(
 			compiled: waves.compiled,
 			id: waves.id,
 			kind: waves.kind,
+			occasionDay: waves.occasionDay,
 			occasionId: waves.occasionId,
 			salutationTexts: waves.salutationTexts,
 			unsubscribe: waves.unsubscribe,
@@ -261,20 +274,38 @@ async function linkOf(
 }
 
 /**
- * The values of a mail: those of the contact that fills it, and the unsubscribe link.
+ * The occasion values of an entry of an automatic wave (Design 7): the years and the occasion's
+ * date its logbook row recorded when the wave was made.
+ *
+ * @param db The database.
+ * @param entryId The outbox entry.
+ * @returns The values by placeholder key; none when no logbook row holds the entry.
+ */
+async function occasionValuesOfEntry(db: Db, entryId: string): Promise<Map<string, string>> {
+	const [row] = await db
+		.select({ day: dateRuleMails.occasionDate, years: dateRuleMails.years })
+		.from(dateRuleMails)
+		.where(eq(dateRuleMails.entryId, entryId))
+		.limit(1);
+	return row === undefined ? new Map() : occasionValues(row.years, row.day);
+}
+
+/**
+ * The values of a mail: those of the contact that fills it, then the mail's own (the occasion
+ * values, the unsubscribe link).
  *
  * @param setup What the wave's entries share.
  * @param first The contact that fills the mail.
- * @param link The unsubscribe link, or null.
+ * @param own The values of this mail besides the contact's.
  * @returns The value per placeholder key.
  */
 function valuesOf(
 	setup: Readonly<WaveSetup>,
 	first: ContactRow,
-	link: string | null,
+	own: ReadonlyMap<string, string>,
 ): Map<string, string> {
 	const values = sendingValues(setup.values, first, setup.wave.salutationTexts);
-	if (link !== null) values.set(UNSUBSCRIBE_URL_KEY, link);
+	for (const [key, value] of own) values.set(key, value);
 	return values;
 }
 
@@ -319,27 +350,32 @@ function outgoingMail(
 }
 
 /**
- * Fills the wave's mail for its recipients with the first contact's values and the link.
+ * Fills the wave's mail for its recipients with the first contact's values, the occasion values
+ * and the link.
  *
  * @param setup What the wave's entries share.
  * @param entry The entry.
  * @param recipients The contacts and the address.
- * @param env The environment.
+ * @param fill The environment and the occasion values of the entry (none for a manual wave).
+ * @param fill.env The environment.
+ * @param fill.occasion The occasion values.
  * @returns The mail, or the failure that names the first missing required value by its key, or a
  *   file gone from the storage.
  */
-// oxlint-disable-next-line max-params -- the setup, the entry, the recipients and the environment
+// oxlint-disable-next-line max-params -- the setup, the entry, the recipients and what fills it
 async function mailOf(
 	setup: Readonly<WaveSetup>,
 	entry: Readonly<ClaimedEntry>,
 	recipients: Readonly<Extract<Recipients, { kind: 'mail' }>>,
-	env: Env,
+	fill: Readonly<{ env: Env; occasion: ReadonlyMap<string, string> }>,
 ): Promise<PreparedMail> {
 	const { files } = setup;
 	if (files === null) return { code: 'attachmentMissing', kind: 'fail' };
 	const { address, contacts, first } = recipients;
-	const link = await linkOf(setup, contacts, env);
-	const filled = fillMail(setup.wave.compiled, valuesOf(setup, first, link));
+	const link = await linkOf(setup, contacts, fill.env);
+	const own = new Map(fill.occasion);
+	if (link !== null) own.set(UNSUBSCRIBE_URL_KEY, link);
+	const filled = fillMail(setup.wave.compiled, valuesOf(setup, first, own));
 	if (!filled.ok) return { code: `missing:${filled.missing[0] ?? ''}`, kind: 'fail' };
 	const mail = outgoingMail(setup.sender, entry, { ...filled.mail, address, files, link });
 	return { kind: 'send', mail, recipient: address };
@@ -367,7 +403,11 @@ async function prepareWith(
 	const circular = setup.wave.kind === 'circular';
 	const recipients = pickRecipients(recorded, current, circular, todayInClubZone(ctx.now));
 	if (recipients.kind === 'skip') return recipients;
-	return mailOf(setup, entry, recipients, ctx.env);
+	const automatic = setup.wave.occasionDay !== null;
+	const occasion = automatic
+		? await occasionValuesOfEntry(db, entry.id)
+		: new Map<string, string>();
+	return mailOf(setup, entry, recipients, { env: ctx.env, occasion });
 }
 
 /**
@@ -401,5 +441,5 @@ const wavePreparer: EntryPreparer = {
 	startRun: startWaveRun,
 };
 
-export { wavePreparer };
+export { occasionValuesOfEntry, wavePreparer };
 export type { SkipReason };

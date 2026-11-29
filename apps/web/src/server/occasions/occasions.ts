@@ -7,12 +7,24 @@
  * archived instead of deleted: it cannot be chosen or changed any more, but it keeps its
  * history, its opt-outs and the hold on its template and sender. The activity log names ids and
  * the area.
+ *
+ * An occasion with a date rule (sub-plan 5, Design 6) is personal, follows a date field of the
+ * members that its area sees, and is created switched off. Switching it on or off and changing it
+ * while it is on need `send`: the tick then sends its mails like a confirmed wave. Its trigger is
+ * chosen when it is created and never changes. A manual occasion's template must not use occasion
+ * values, which only a date rule gives (Design 7).
  */
-import { and, count, eq, inArray, max, sql } from 'drizzle-orm';
+import { and, count, eq, inArray, isNull, max, sql } from 'drizzle-orm';
 
 import { writeAudit } from '@/server/audit/audit';
 import type { AuditAction } from '@/server/audit/audit';
+import { todayInClubZone } from '@/server/contacts/calendar';
 import { UnknownAreaError } from '@/server/contacts/errors';
+import { areaFieldKeys } from '@/server/contacts/settings';
+import { isClockTime } from '@/server/date-rules/clock';
+import type { DateField } from '@/server/date-rules/limits';
+import { checkRule } from '@/server/date-rules/rule';
+import type { DateRule, RuleInput } from '@/server/date-rules/rule';
 import type { Db } from '@/server/db/client';
 import { isForeignKeyViolationOf, isUniqueViolation } from '@/server/db/errors';
 import {
@@ -28,6 +40,10 @@ import {
 } from '@/server/db/schema';
 import { assertArea, canAccessArea } from '@/server/permissions/principal';
 import type { Principal } from '@/server/permissions/principal';
+import { TemplateNotFoundError } from '@/server/templates/errors';
+import { loadTemplate } from '@/server/templates/templates';
+import type { TemplateRecord } from '@/server/templates/templates';
+import { compileTemplate } from '@/server/waves/compile-template';
 
 import {
 	OccasionChangedError,
@@ -36,7 +52,22 @@ import {
 	OccasionNotFoundError,
 } from './errors';
 import { MAX_OCCASION_NAME_LENGTH } from './limits';
-import type { OccasionKind } from './limits';
+import type { OccasionKind, OccasionTrigger } from './limits';
+import { levelToChange } from './rights';
+
+/** What the occasion form sends for a date rule: the rule, the time of day and the group. */
+interface DateRuleInput extends RuleInput {
+	/** When the mails go on the day, `HH:MM` on the club's clock. */
+	readonly sendTime: string;
+	/** Only the members of this group; null for every member. */
+	readonly group: string | null;
+}
+
+/** The date rule of an occasion as it is stored: checked, its values sorted and unique. */
+interface OccasionDateRule extends DateRule {
+	readonly sendTime: string;
+	readonly group: string | null;
+}
 
 /** What the occasion form sends. */
 interface OccasionInput {
@@ -45,13 +76,18 @@ interface OccasionInput {
 	readonly templateId: string;
 	readonly senderId: string;
 	readonly unsubscribe: boolean;
+	/** The date rule, or null for a manual occasion; the trigger follows from it. */
+	readonly dateRule: DateRuleInput | null;
 }
 
 /** An occasion as the pages read it. */
 interface OccasionRecord extends OccasionInput {
 	readonly id: string;
 	readonly areaId: string;
-	readonly trigger: 'manual';
+	readonly trigger: OccasionTrigger;
+	readonly dateRule: OccasionDateRule | null;
+	/** The club day an occasion with a date rule was switched on; null while it is off. */
+	readonly activeSince: string | null;
 	/** Set when an occasion with waves was removed; null for a live occasion. */
 	readonly archivedAt: Date | null;
 	/** How many waves the occasion has. */
@@ -73,6 +109,33 @@ interface WaveStats {
 	readonly openWaves: number;
 	readonly lastWaveAt: Date | null;
 }
+
+/** What decides who may change an occasion and how. */
+interface OccasionState {
+	readonly areaId: string;
+	readonly trigger: OccasionTrigger;
+	readonly dateField: DateField | null;
+	readonly activeSince: string | null;
+}
+
+/** The name and the date rule as they are stored. */
+interface CheckedInput {
+	readonly name: string;
+	readonly dateRule: OccasionDateRule | null;
+}
+
+/** A stored occasion row, read only. */
+type OccasionRow = Readonly<Omit<typeof occasions.$inferSelect, 'ruleValues'>> & {
+	readonly ruleValues: readonly number[];
+};
+
+/** The columns an occasion row has for its state. */
+const stateColumns = {
+	activeSince: occasions.activeSince,
+	areaId: occasions.areaId,
+	dateField: occasions.dateField,
+	trigger: occasions.trigger,
+};
 
 /** A wave that still sends: not stopped, and an entry waits for the outbox or is on its way. */
 const waveSends = sql`${waves.stoppedAt} is null and exists (select 1 from ${outboxEntries} where ${outboxEntries.waveId} = ${waves.id} and ${outboxEntries.status} in ('planned', 'sending'))`;
@@ -121,19 +184,36 @@ async function waveStats(db: Db, occasionIds: readonly string[]): Promise<Map<st
 }
 
 /**
+ * The date rule of a stored row.
+ *
+ * @param row The row.
+ * @returns The rule, or null for a manual occasion.
+ */
+function dateRuleOf(row: OccasionRow): OccasionDateRule | null {
+	if (row.trigger !== 'dateRule' || row.dateField === null || row.sendTime === null) return null;
+	return {
+		field: row.dateField,
+		group: row.groupName,
+		sendTime: row.sendTime,
+		start: row.ruleStart,
+		step: row.ruleStep,
+		values: row.ruleValues,
+	};
+}
+
+/**
  * The stored row as a record.
  *
  * @param row The row.
  * @param stats Its waves; none when absent.
  * @returns The record.
  */
-function toRecord(
-	row: typeof occasions.$inferSelect,
-	stats: WaveStats | undefined,
-): OccasionRecord {
+function toRecord(row: OccasionRow, stats: WaveStats | undefined): OccasionRecord {
 	return {
+		activeSince: row.activeSince,
 		archivedAt: row.archivedAt,
 		areaId: row.areaId,
+		dateRule: dateRuleOf(row),
 		id: row.id,
 		kind: row.kind,
 		lastWaveAt: stats?.lastWaveAt ?? null,
@@ -189,6 +269,40 @@ async function getOccasion(db: Db, actor: Principal, id: string): Promise<Occasi
 }
 
 /**
+ * The live occasions with a date rule of an area, switched on or off, by name. Without a
+ * permission check: for the callers without a user (the Sunday preview) and for those that
+ * checked the user's access to the area themselves.
+ *
+ * @param db The database.
+ * @param areaId The area.
+ * @param occasionId Only this occasion, when given; none when it belongs to another area.
+ * @returns The occasions; archived and manual ones never.
+ */
+async function liveDateRuleOccasions(
+	db: Db,
+	areaId: string,
+	occasionId?: string,
+): Promise<OccasionRecord[]> {
+	const rows = await db
+		.select()
+		.from(occasions)
+		.where(
+			and(
+				eq(occasions.areaId, areaId),
+				eq(occasions.trigger, 'dateRule'),
+				isNull(occasions.archivedAt),
+				occasionId === undefined ? undefined : eq(occasions.id, occasionId),
+			),
+		)
+		.orderBy(sql`lower(${occasions.name})`, occasions.name, occasions.id);
+	const stats = await waveStats(
+		db,
+		rows.map(({ id }) => id),
+	);
+	return rows.map((row) => toRecord(row, stats.get(row.id)));
+}
+
+/**
  * The name in its stored form.
  *
  * @param name What the user typed.
@@ -201,6 +315,130 @@ function checkedName(name: string): string {
 		throw new OccasionInvalidError('name');
 	}
 	return trimmed;
+}
+
+/**
+ * Whether an area sees a date field of the members (Design 6.3): a date rule may only follow such
+ * a field. Runs queries in parallel: never inside a transaction.
+ *
+ * @param db The database.
+ * @param areaId The area.
+ * @param field The date field.
+ * @returns True when the area sees it.
+ */
+async function areaSeesField(db: Db, areaId: string, field: DateField): Promise<boolean> {
+	const keys = await areaFieldKeys(db, areaId);
+	return keys.member.has(field);
+}
+
+/**
+ * The date rule in its stored form.
+ *
+ * @param input What the form sent.
+ * @returns The checked rule, with the group trimmed (empty: none).
+ * @throws {OccasionInvalidError} When the rule or the time of day is invalid (`rule`).
+ */
+function checkedDateRule(input: Readonly<DateRuleInput>): OccasionDateRule {
+	const rule = checkRule(input);
+	if (rule === null || !isClockTime(input.sendTime)) throw new OccasionInvalidError('rule');
+	const group = input.group?.trim() ?? '';
+	return { ...rule, group: group === '' ? null : group, sendTime: input.sendTime };
+}
+
+/**
+ * A template of an area, without a permission check.
+ *
+ * @param db The database.
+ * @param areaId The area.
+ * @param templateId The template.
+ * @returns The template, or null when it is gone or of another area.
+ */
+async function templateOfArea(
+	db: Db,
+	areaId: string,
+	templateId: string,
+): Promise<TemplateRecord | null> {
+	try {
+		const template = await loadTemplate(db, templateId);
+		return template.areaId === areaId ? template : null;
+	} catch (error) {
+		if (error instanceof TemplateNotFoundError) return null;
+		throw error;
+	}
+}
+
+/**
+ * Refuses a manual occasion whose template uses occasion values (Design 7). A template that is
+ * gone or of another area is left to `checkChoices`, which refuses it in the transaction.
+ *
+ * @param db The database.
+ * @param areaId The area.
+ * @param input The form of a manual occasion.
+ * @param appOrigin The origin of the app (`APP_URL`).
+ * @throws {OccasionInvalidError} When the template uses occasion values (`occasionValues`).
+ */
+// oxlint-disable-next-line max-params -- the database, the area, the form and the origin
+async function assertNoOccasionValues(
+	db: Db,
+	areaId: string,
+	input: Readonly<OccasionInput>,
+	appOrigin: string,
+): Promise<void> {
+	const template = await templateOfArea(db, areaId, input.templateId);
+	if (template === null) return;
+	const settings = { trigger: 'manual', unsubscribe: input.unsubscribe } as const;
+	const compiled = await compileTemplate(db, template, settings, appOrigin);
+	if (compiled.problem === 'occasionValues') throw new OccasionInvalidError('occasionValues');
+}
+
+/**
+ * Checks the form before its transaction: the name; for a date rule the kind, the rule and that
+ * the area sees its field; for a manual occasion that its template uses no occasion values. Runs
+ * queries at once: never inside a transaction.
+ *
+ * @param db The database.
+ * @param areaId The area.
+ * @param input The form.
+ * @param appOrigin The origin of the app (`APP_URL`).
+ * @returns The name and the date rule as they are stored.
+ * @throws {OccasionInvalidError} For a bad name (`name`), a date rule of a circular (`kind`), an
+ *   invalid rule (`rule`), a field the area does not see (`field`), or occasion values in the
+ *   template of a manual occasion (`occasionValues`).
+ */
+// oxlint-disable-next-line max-params -- the database, the area, the form and the origin
+async function checkedInput(
+	db: Db,
+	areaId: string,
+	input: Readonly<OccasionInput>,
+	appOrigin: string,
+): Promise<CheckedInput> {
+	const name = checkedName(input.name);
+	if (input.dateRule === null) {
+		await assertNoOccasionValues(db, areaId, input, appOrigin);
+		return { dateRule: null, name };
+	}
+	if (input.kind !== 'personal') throw new OccasionInvalidError('kind');
+	const dateRule = checkedDateRule(input.dateRule);
+	if (!(await areaSeesField(db, areaId, dateRule.field))) throw new OccasionInvalidError('field');
+	return { dateRule, name };
+}
+
+/**
+ * The columns of the date rule; all empty for a manual occasion.
+ *
+ * @param rule The checked rule, or null.
+ * @returns The columns.
+ */
+// oxlint-disable-next-line typescript/explicit-function-return-type -- Drizzle's column types
+function ruleColumns(rule: Readonly<OccasionDateRule> | null) {
+	return {
+		dateField: rule?.field ?? null,
+		groupName: rule?.group ?? null,
+		ruleStart: rule?.start ?? null,
+		ruleStep: rule?.step ?? null,
+		ruleValues: rule === null ? [] : [...rule.values],
+		sendTime: rule?.sendTime ?? null,
+	};
 }
 
 /**
@@ -276,17 +514,35 @@ async function withRefusals<T>(write: () => Promise<T>): Promise<T> {
 }
 
 /**
- * Creates an occasion with the manual trigger.
+ * Holds an area until the transaction ends, as a foreign key does (`FOR KEY SHARE`).
+ *
+ * @param tx The transaction.
+ * @param areaId The area.
+ * @throws {UnknownAreaError} When the area does not exist (any more).
+ */
+async function holdArea(tx: Db, areaId: string): Promise<void> {
+	const [area] = await tx
+		.select({ id: areas.id })
+		.from(areas)
+		.where(eq(areas.id, areaId))
+		.for('key share');
+	if (area === undefined) throw new UnknownAreaError();
+}
+
+/**
+ * Creates an occasion: a manual one, or one with a date rule, switched off.
  *
  * @param db The database.
  * @param actor Who creates it; needs `edit` in the area.
  * @param areaId The area.
  * @param input The form.
+ * @param appOrigin The origin of the app (`APP_URL`), to compile a manual occasion's template.
  * @returns The id of the occasion.
  * @throws {ForbiddenError} Without `edit` in the area.
  * @throws {UnknownAreaError} When the area does not exist (any more).
- * @throws {OccasionInvalidError} For a bad name, a template of another area or a sender that is not
- *   released to the area.
+ * @throws {OccasionInvalidError} For a bad name, a template of another area, a sender that is not
+ *   released to the area, an invalid date rule (`kind`, `rule`, `field`) or occasion values in a
+ *   manual occasion's template.
  * @throws {OccasionNameTakenError} When another occasion of the area has the name.
  */
 // oxlint-disable-next-line max-params -- the plan's interface fixes these parameters
@@ -295,27 +551,25 @@ async function createOccasion(
 	actor: Principal,
 	areaId: string,
 	input: Readonly<OccasionInput>,
+	appOrigin: string,
 ): Promise<{ id: string }> {
 	assertArea(actor, areaId, 'edit');
-	const name = checkedName(input.name);
+	const { dateRule, name } = await checkedInput(db, areaId, input, appOrigin);
 	return withRefusals(async () =>
 		db.transaction(async (tx) => {
-			const [area] = await tx
-				.select({ id: areas.id })
-				.from(areas)
-				.where(eq(areas.id, areaId))
-				.for('key share');
-			if (area === undefined) throw new UnknownAreaError();
+			await holdArea(tx, areaId);
 			await checkChoices(tx, areaId, input);
 			const [row] = await tx
 				.insert(occasions)
 				.values({
+					...ruleColumns(dateRule),
 					areaId,
 					createdByUserId: actor.userId,
 					kind: input.kind,
 					name,
 					senderId: input.senderId,
 					templateId: input.templateId,
+					trigger: dateRule === null ? 'manual' : 'dateRule',
 					unsubscribe: input.unsubscribe,
 					updatedByUserId: actor.userId,
 				})
@@ -333,59 +587,55 @@ async function createOccasion(
  * @param tx The transaction.
  * @param id The occasion.
  * @param version The version the change was based on.
- * @returns The occasion's area.
+ * @returns The occasion's area, trigger, date field and whether it is switched on.
  * @throws {OccasionNotFoundError} When the occasion is gone.
  * @throws {OccasionChangedError} When somebody changed it since.
  * @throws {OccasionInvalidError} When it is archived (`archived`).
  */
-async function lockLive(tx: Db, id: string, version: number): Promise<string> {
+async function lockLive(tx: Db, id: string, version: number): Promise<OccasionState> {
 	const [row] = await tx
-		.select({
-			archivedAt: occasions.archivedAt,
-			areaId: occasions.areaId,
-			version: occasions.version,
-		})
+		.select({ ...stateColumns, archivedAt: occasions.archivedAt, version: occasions.version })
 		.from(occasions)
 		.where(eq(occasions.id, id))
 		.for('update');
 	if (row === undefined) throw new OccasionNotFoundError();
 	if (row.version !== version) throw new OccasionChangedError();
 	if (row.archivedAt !== null) throw new OccasionInvalidError('archived');
-	return row.areaId;
+	return row;
 }
 
 /**
- * The area of an occasion, for the right check before a change.
+ * The area, trigger, date field and state of an occasion, for the checks before a change.
  *
  * @param db The database.
  * @param id The occasion.
- * @returns The area.
+ * @returns The state.
  * @throws {OccasionNotFoundError} When no occasion has the id.
  */
-async function areaOfOccasion(db: Db, id: string): Promise<string> {
-	const [row] = await db
-		.select({ areaId: occasions.areaId })
-		.from(occasions)
-		.where(eq(occasions.id, id));
+async function stateOf(db: Db, id: string): Promise<OccasionState> {
+	const [row] = await db.select(stateColumns).from(occasions).where(eq(occasions.id, id));
 	if (row === undefined) throw new OccasionNotFoundError();
-	return row.areaId;
+	return row;
 }
 
 /**
  * Changes an occasion. The row is locked and its version compared, so of two saves based on the
- * same version the second is refused. An archived occasion cannot be changed.
+ * same version the second is refused. An archived occasion cannot be changed, and the trigger
+ * stays what it was.
  *
  * @param db The database.
- * @param actor Who changes it; needs `edit` in the occasion's area.
+ * @param actor Who changes it; needs `edit` in the occasion's area, `send` while it is switched on.
  * @param id The occasion.
  * @param input The form.
  * @param version The version the page loaded.
+ * @param appOrigin The origin of the app (`APP_URL`), to compile a manual occasion's template.
  * @returns The new version.
  * @throws {OccasionNotFoundError} When no occasion has the id.
- * @throws {ForbiddenError} Without `edit` in the area.
+ * @throws {ForbiddenError} Without `edit` in the area, or without `send` while it is switched on.
  * @throws {OccasionChangedError} When somebody saved since the page loaded the occasion.
  * @throws {OccasionInvalidError} For a bad name, a template of another area, a sender that is not
- *   released to the area, or an archived occasion.
+ *   released to the area, an archived occasion, another trigger (`trigger`), an invalid date rule
+ *   (`kind`, `rule`, `field`) or occasion values in a manual occasion's template.
  * @throws {OccasionNameTakenError} When another occasion of the area has the name.
  */
 // oxlint-disable-next-line max-params -- the plan's interface fixes these parameters
@@ -395,18 +645,24 @@ async function updateOccasion(
 	id: string,
 	input: Readonly<OccasionInput>,
 	version: number,
+	appOrigin: string,
 ): Promise<{ version: number }> {
-	const areaId = await areaOfOccasion(db, id);
-	assertArea(actor, areaId, 'edit');
-	const name = checkedName(input.name);
+	const before = await stateOf(db, id);
+	assertArea(actor, before.areaId, levelToChange(before));
+	if ((input.dateRule === null) !== (before.trigger === 'manual')) {
+		throw new OccasionInvalidError('trigger');
+	}
+	const { dateRule, name } = await checkedInput(db, before.areaId, input, appOrigin);
 	return withRefusals(async () =>
 		db.transaction(async (tx) => {
-			await lockLive(tx, id, version);
-			await checkChoices(tx, areaId, input);
+			const locked = await lockLive(tx, id, version);
+			assertArea(actor, locked.areaId, levelToChange(locked));
+			await checkChoices(tx, locked.areaId, input);
 			const next = version + 1;
 			await tx
 				.update(occasions)
 				.set({
+					...ruleColumns(dateRule),
 					kind: input.kind,
 					name,
 					senderId: input.senderId,
@@ -417,6 +673,7 @@ async function updateOccasion(
 					version: next,
 				})
 				.where(eq(occasions.id, id));
+			const { areaId } = locked;
 			await logOccasion(tx, { action: 'occasion.updated', actor, areaId, occasionId: id });
 			return { version: next };
 		}),
@@ -424,16 +681,71 @@ async function updateOccasion(
 }
 
 /**
- * Removes an occasion: one without waves is deleted (with its opt-outs), one with waves is
- * archived, so its history and its opt-outs stay.
+ * Switches an occasion with a date rule on or off (Design 6.1, 8.3). Switching on records the
+ * club day: the tick catches up only from there. Switching on what is on, or off what is off,
+ * changes and logs nothing, but a stale version is still refused.
  *
  * @param db The database.
- * @param actor Who removes it; needs `edit` in the occasion's area.
+ * @param actor Who switches it; needs `send` in the occasion's area.
+ * @param id The occasion.
+ * @param active On or off.
+ * @param version The version the page loaded.
+ * @param now The instant; its club day is the day it is on since.
+ * @returns The version, new when something changed.
+ * @throws {OccasionNotFoundError} When no occasion has the id.
+ * @throws {ForbiddenError} Without `send` in the area.
+ * @throws {OccasionChangedError} When somebody saved since the page loaded the occasion.
+ * @throws {OccasionInvalidError} For a manual occasion (`trigger`), one whose field the area does
+ *   not see when it is switched on (`field`), or an archived occasion (`archived`).
+ */
+// oxlint-disable-next-line max-params -- the plan's interface fixes these parameters
+async function setOccasionActive(
+	db: Db,
+	actor: Principal,
+	id: string,
+	active: boolean,
+	version: number,
+	now: Date,
+): Promise<{ version: number }> {
+	const before = await stateOf(db, id);
+	assertArea(actor, before.areaId, 'send');
+	if (before.dateField === null) throw new OccasionInvalidError('trigger');
+	if (active && !(await areaSeesField(db, before.areaId, before.dateField))) {
+		throw new OccasionInvalidError('field');
+	}
+	return db.transaction(async (tx) => {
+		const locked = await lockLive(tx, id, version);
+		// The field was checked outside the transaction; a change since then is a newer version.
+		if (locked.dateField !== before.dateField) throw new OccasionChangedError();
+		if ((locked.activeSince !== null) === active) return { version };
+		const next = version + 1;
+		await tx
+			.update(occasions)
+			.set({
+				activeSince: active ? todayInClubZone(now) : null,
+				updatedAt: now,
+				updatedByUserId: actor.userId,
+				version: next,
+			})
+			.where(eq(occasions.id, id));
+		const action = active ? 'occasion.activated' : 'occasion.deactivated';
+		await logOccasion(tx, { action, actor, areaId: locked.areaId, occasionId: id });
+		return { version: next };
+	});
+}
+
+/**
+ * Removes an occasion: one without waves is deleted (with its opt-outs), one with waves is
+ * archived, so its history and its opt-outs stay; an archived occasion is switched off. Removing
+ * a switched-on occasion switches it off, so it needs `send` like switching off (ruling R4).
+ *
+ * @param db The database.
+ * @param actor Who removes it; needs `edit` in the occasion's area, `send` while it is switched on.
  * @param id The occasion.
  * @param version The version the page loaded.
  * @returns What happened to the occasion.
  * @throws {OccasionNotFoundError} When no occasion has the id.
- * @throws {ForbiddenError} Without `edit` in the area.
+ * @throws {ForbiddenError} Without `edit` in the area, or without `send` while it is switched on.
  * @throws {OccasionChangedError} When somebody saved since the page loaded the occasion.
  * @throws {OccasionInvalidError} When the occasion is archived already (`archived`).
  */
@@ -444,19 +756,23 @@ async function removeOccasion(
 	id: string,
 	version: number,
 ): Promise<'archived' | 'deleted'> {
-	const areaId = await areaOfOccasion(db, id);
-	assertArea(actor, areaId, 'edit');
+	const before = await stateOf(db, id);
+	assertArea(actor, before.areaId, levelToChange(before));
 	return db.transaction(async (tx) => {
 		// The lock waits for a wave being made (`confirmWave` holds the row), so its count is final.
-		await lockLive(tx, id, version);
+		const locked = await lockLive(tx, id, version);
+		assertArea(actor, locked.areaId, levelToChange(locked));
+		const { areaId } = locked;
 		if ((await countWaves(tx, id)) === 0) {
 			await tx.delete(occasions).where(eq(occasions.id, id));
 			await logOccasion(tx, { action: 'occasion.deleted', actor, areaId, occasionId: id });
 			return 'deleted';
 		}
+		// An archived occasion is always off (Design 6.1).
 		await tx
 			.update(occasions)
 			.set({
+				activeSince: null,
 				archivedAt: new Date(),
 				updatedAt: new Date(),
 				updatedByUserId: actor.userId,
@@ -468,7 +784,16 @@ async function removeOccasion(
 	});
 }
 
-export { createOccasion, getOccasion, listOccasions, removeOccasion, updateOccasion };
+export {
+	areaSeesField,
+	createOccasion,
+	getOccasion,
+	listOccasions,
+	liveDateRuleOccasions,
+	removeOccasion,
+	setOccasionActive,
+	updateOccasion,
+};
 export { defaultUnsubscribe, MAX_OCCASION_NAME_LENGTH } from './limits';
-export type { OccasionInput, OccasionRecord };
-export type { OccasionKind } from './limits';
+export type { DateRuleInput, OccasionDateRule, OccasionInput, OccasionRecord };
+export type { OccasionKind, OccasionTrigger } from './limits';

@@ -10,10 +10,10 @@ import { pageHead } from '@/i18n/page-title';
 import { useT } from '@/i18n/use-t';
 
 /**
- * Creates an occasion: the area (only those the user may edit), name, kind, template, sender and
- * unsubscribe link, with the sentence that says what an occasion stands for. Without `edit` in
- * any area the page says so; the server function refuses as well. The occasion's page opens
- * afterwards.
+ * Creates an occasion: the area (only those the user may edit), name, trigger (manual or a date
+ * rule with its fields), kind, template, sender and unsubscribe link, with the sentence that says
+ * what an occasion stands for. Without `edit` in any area the page says so; the server function
+ * refuses as well. The occasion's page opens afterwards; one with a date rule is switched off.
  */
 export const Route = createFileRoute('/occasions/new')({
 	// The name gives React a component (hooks rules, DevTools); TanStack Router names the property.
@@ -48,8 +48,10 @@ export const Route = createFileRoute('/occasions/new')({
 					<>
 						<p className="max-w-xl">{t('occasions.intro')}</p>
 						<OccasionForm
+							activeRules={data.activeRules}
 							announce={announce}
 							areas={editable}
+							groups={data.groups}
 							occasion={null}
 							onCreated={onCreated}
 							onGone={onGone}

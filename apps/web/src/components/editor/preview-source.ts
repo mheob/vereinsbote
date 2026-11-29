@@ -1,6 +1,7 @@
 /*
  * The values the editor's preview fills in by default: those of a sample contact (the invented
- * member Anna Beispiel, who has every built-in value). The preview compiles the template with
+ * member Anna Beispiel, who has every built-in value, and a sample anniversary for the occasion
+ * values). The preview compiles the template with
  * `mailSourceOf` (`@/mail/templates/mail-source`), the same function the sending uses.
  */
 import { contactPlaceholderValues } from '@/mail/placeholders/contact-values';
@@ -8,6 +9,11 @@ import type { SalutationTexts } from '@/mail/placeholders/salutation';
 import { SAMPLE_CONTACTS } from '@/mail/sample';
 import type { SampleContactKind } from '@/mail/sample';
 import { BUILTIN_PROTECTED_FIELD_KEYS } from '@/server/contacts/fields';
+import {
+	occasionValues,
+	SAMPLE_OCCASION_DAY,
+	SAMPLE_OCCASION_YEARS,
+} from '@/server/date-rules/values';
 
 /** The sample contact sees every built-in protected field. */
 const SAMPLE_FIELDS = new Set(BUILTIN_PROTECTED_FIELD_KEYS);
@@ -23,7 +29,10 @@ function sampleValues(
 	texts: SalutationTexts,
 	kind: SampleContactKind = 'female',
 ): Map<string, string> {
-	return contactPlaceholderValues(SAMPLE_CONTACTS[kind], SAMPLE_FIELDS, [], texts);
+	return new Map([
+		...contactPlaceholderValues(SAMPLE_CONTACTS[kind], SAMPLE_FIELDS, [], texts),
+		...occasionValues(SAMPLE_OCCASION_YEARS, SAMPLE_OCCASION_DAY),
+	]);
 }
 
 export { sampleValues };

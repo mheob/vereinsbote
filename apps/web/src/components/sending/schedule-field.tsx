@@ -15,17 +15,13 @@ import {
 import type { DateValue } from 'react-aria-components';
 
 import { Choice } from '@/components/admin/brand/choice';
+import { dateInputClass, dateSegmentClass } from '@/components/styles';
 import { useT } from '@/i18n/use-t';
 
 import { scheduleBounds } from './schedule';
 import type { When } from './schedule';
 
-const dateInputClass =
-	'flex w-fit rounded-md border border-gray-600 px-3 py-2 data-focus-within:outline-2 data-focus-within:outline-offset-2 data-focus-within:outline-blue-700 data-invalid:border-red-700';
 const WHEN: readonly When[] = ['now', 'later'];
-
-const segmentClass =
-	'rounded-sm px-0.5 tabular-nums outline-none data-focused:bg-blue-700 data-focused:text-white data-placeholder:text-gray-600';
 
 /**
  * The date and time of a planned start, on the club's clock (Europe/Berlin): React Aria's date
@@ -70,7 +66,7 @@ function ScheduleField({
 		>
 			<Label className="font-semibold">{t('send.atLabel')}</Label>
 			<DateInput className={dateInputClass}>
-				{(segment) => <DateSegment className={segmentClass} segment={segment} />}
+				{(segment) => <DateSegment className={dateSegmentClass} segment={segment} />}
 			</DateInput>
 			<Text className="text-sm text-gray-700" slot="description">
 				{t('send.atHelp')}
