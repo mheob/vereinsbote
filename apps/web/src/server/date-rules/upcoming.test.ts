@@ -1,0 +1,304 @@
+import { eq } from 'drizzle-orm';
+import { describe, expect, it } from 'vite-plus/test';
+
+import { setFieldAreas } from '@/server/contacts/settings';
+import { userWith } from '@/server/contacts/testing';
+import { contactSuppressions, dateRuleMails, occasions, outboxEntries } from '@/server/db/schema';
+import { insertOccasion } from '@/server/occasions/testing';
+import { ForbiddenError } from '@/server/permissions/principal';
+import { insertWave } from '@/server/waves/testing';
+
+import { dateRuleOccasion, insertMember, setUpDateRuleClub } from './testing';
+import type { DateRuleClub } from './testing';
+import { upcomingForArea, upcomingMails } from './upcoming';
+import type { UpcomingMail } from './upcoming';
+
+/** From 2026-03-10 eight days on, to 2026-03-17. */
+const RANGE = { days: 8, from: '2026-03-10' } as const;
+/** The day the tests' birthdays fall on. */
+const DAY = '2026-03-12';
+/** 40 years before `DAY`: the rule (from 30, every 10 years) names it. */
+const BORN = '1986-03-12';
+
+/** The state of a logbook row, and for a mail the status of its outbox entry. */
+type Logged =
+	| Readonly<{ state: 'mail'; entry: 'bounced' | 'planned' | 'sent' }>
+	| Readonly<{ state: 'noAddress' }>
+	| Readonly<{ state: 'stopped' }>;
+
+/** What `upcomingForArea` and `upcomingMails` give. */
+type Upcoming = Readonly<{ problem: 'field' }> | readonly UpcomingMail[];
+
+/**
+ * The list of coming mails, which a test expects.
+ *
+ * @param upcoming What `upcomingForArea` gave.
+ * @returns The mails.
+ * @throws {Error} When it named a problem instead.
+ */
+function listOf(upcoming: Upcoming): readonly UpcomingMail[] {
+	if ('problem' in upcoming) throw new Error('The coming mails have a problem.');
+	return upcoming;
+}
+
+/**
+ * The coming mails as the tests compare them: the name, the day and the state.
+ *
+ * @param upcoming What `upcomingForArea` gave.
+ * @returns One line per mail, in its order.
+ */
+function lines(upcoming: Upcoming): string[] {
+	return listOf(upcoming).map(
+		({ day, name, occasionName, state }) => `${day} ${occasionName} ${name} ${state}`,
+	);
+}
+
+/**
+ * Writes a row to the logbook of the club's occasion, with an outbox entry for a mail.
+ *
+ * @param c The club.
+ * @param memberNumber The member.
+ * @param contactId The member's id.
+ * @param logged The state of the row, and for a mail the status of its entry.
+ * @param year The year of the row.
+ */
+// oxlint-disable-next-line max-params -- a test helper with the plain parts of a logbook row
+async function log(
+	c: DateRuleClub,
+	memberNumber: string,
+	contactId: string,
+	logged: Logged,
+	year = 2026,
+): Promise<void> {
+	let entryId: string | null = null;
+	if (logged.state === 'mail') {
+		const waveId = await insertWave(c.db, c.occasion.id);
+		const [entry] = await c.db
+			.insert(outboxEntries)
+			.values({
+				priority: 'personal',
+				senderId: c.occasion.senderId,
+				source: 'wave',
+				sourceId: waveId,
+				status: logged.entry,
+				waveId,
+			})
+			.returning({ id: outboxEntries.id });
+		entryId = entry?.id ?? null;
+	}
+	await c.db.insert(dateRuleMails).values({
+		contactId,
+		contactKey: `nr:${memberNumber}`,
+		entryId,
+		occasionDate: `${year}-03-12`,
+		occasionId: c.occasion.id,
+		reason: logged.state === 'noAddress' ? 'noEmail' : null,
+		state: logged.state,
+		year,
+		years: year - 1986,
+	});
+}
+
+/**
+ * The columns of a member of the logbook test: born on `BORN`, named after its number.
+ *
+ * @param memberNumber The member's number.
+ * @returns The columns.
+ */
+function named(memberNumber: string): { birthDate: string; firstName: string } {
+	return { birthDate: BORN, firstName: `Mitglied ${memberNumber}` };
+}
+
+describe(upcomingForArea, () => {
+	it('lists the mails of the switched-on occasions by day, occasion and name', async () => {
+		const c = await setUpDateRuleClub();
+		const entries = await dateRuleOccasion(c, 'Eintritte', {
+			rule: { field: 'entryDate', start: null, step: null, values: [25] },
+		});
+		await dateRuleOccasion(c, 'Ausgeschaltet', { activeSince: null });
+		const erika = await insertMember(c.db, '1', {
+			birthDate: BORN,
+			firstName: 'Erika',
+			lastName: 'Muster',
+		});
+		const anna = await insertMember(c.db, '2', {
+			birthDate: '1996-03-12',
+			firstName: 'Anna',
+			lastName: 'Beispiel',
+		});
+		const bernd = await insertMember(c.db, '3', {
+			birthDate: '1976-03-17',
+			firstName: 'Bernd',
+			lastName: 'Probe',
+		});
+		const clara = await insertMember(c.db, '4', {
+			entryDate: '2001-03-12',
+			firstName: 'Clara',
+			lastName: 'Test',
+		});
+		// Before and after the range.
+		await insertMember(c.db, '5', { birthDate: '1986-03-09' });
+		await insertMember(c.db, '6', { birthDate: '1986-03-18' });
+		const birthday = {
+			occasionId: c.occasion.id,
+			occasionName: 'Geburtstage',
+			state: 'coming',
+		} as const;
+		const mails = await upcomingForArea(c.db, c.membersAreaId, RANGE);
+		expect(mails).toStrictEqual<UpcomingMail[]>([
+			{
+				contactId: clara,
+				day: DAY,
+				name: 'Clara Test',
+				occasionId: entries.id,
+				occasionName: 'Eintritte',
+				state: 'coming',
+				year: 2026,
+				years: 25,
+			},
+			{ ...birthday, contactId: anna, day: DAY, name: 'Anna Beispiel', year: 2026, years: 30 },
+			{ ...birthday, contactId: erika, day: DAY, name: 'Erika Muster', year: 2026, years: 40 },
+			{
+				...birthday,
+				contactId: bernd,
+				day: '2026-03-17',
+				name: 'Bernd Probe',
+				year: 2026,
+				years: 50,
+			},
+		]);
+	});
+
+	it('leaves out the members who may get no mail and never names a date of the field', async () => {
+		const c = await setUpDateRuleClub();
+		const id = await insertMember(c.db, '1', { birthDate: BORN, firstName: 'Erika' });
+		await insertMember(c.db, '2', { birthDate: BORN, exitDate: '2026-03-01' });
+		await insertMember(c.db, '3', { birthDate: BORN });
+		await c.db.insert(contactSuppressions).values({ contactKey: 'nr:3', kind: 'member' });
+		const mails = listOf(await upcomingForArea(c.db, c.membersAreaId, RANGE));
+		expect(mails).toStrictEqual([
+			{
+				contactId: id,
+				day: DAY,
+				name: 'Erika',
+				occasionId: c.occasion.id,
+				occasionName: 'Geburtstage',
+				state: 'coming',
+				year: 2026,
+				years: 40,
+			},
+		]);
+		// The ids are random and might hold the digits; nothing else may.
+		const withoutIds = mails.map(({ contactId: _contact, occasionId: _occasion, ...rest }) => rest);
+		expect(JSON.stringify(withoutIds)).not.toContain('1986');
+	});
+
+	it('takes the state from the logbook of the year', async () => {
+		const c = await setUpDateRuleClub();
+		await insertMember(c.db, '1', named('1'));
+		await insertMember(c.db, '2', { ...named('2'), email: null });
+		const logged: [string, Logged, Readonly<{ email?: null }>][] = [
+			['3', { state: 'stopped' }, {}],
+			['4', { entry: 'sent', state: 'mail' }, {}],
+			['5', { entry: 'bounced', state: 'mail' }, {}],
+			['6', { entry: 'planned', state: 'mail' }, {}],
+			// The address came after the day was run: the logbook keeps the case.
+			['7', { state: 'noAddress' }, {}],
+			// The address went after the wave was made: the outbox will skip the mail.
+			['8', { entry: 'planned', state: 'mail' }, { email: null }],
+		];
+		await Promise.all(
+			logged.map(async ([n, row, values]) => {
+				const contactId = await insertMember(c.db, n, { ...named(n), ...values });
+				await log(c, n, contactId, row);
+			}),
+		);
+		// A stop of last year does not count this year.
+		const id = await insertMember(c.db, '9', named('9'));
+		await log(c, '9', id, { state: 'stopped' }, 2025);
+		await expect(upcomingForArea(c.db, c.membersAreaId, RANGE).then(lines)).resolves.toStrictEqual([
+			`${DAY} Geburtstage Mitglied 1 coming`,
+			`${DAY} Geburtstage Mitglied 2 noAddress`,
+			`${DAY} Geburtstage Mitglied 3 stopped`,
+			`${DAY} Geburtstage Mitglied 4 sent`,
+			`${DAY} Geburtstage Mitglied 5 sent`,
+			`${DAY} Geburtstage Mitglied 6 coming`,
+			`${DAY} Geburtstage Mitglied 7 noAddress`,
+			`${DAY} Geburtstage Mitglied 8 noAddress`,
+			`${DAY} Geburtstage Mitglied 9 coming`,
+		]);
+	});
+
+	it('lists one occasion of the area, also while it is switched off', async () => {
+		const c = await setUpDateRuleClub({ activeSince: null });
+		await insertMember(c.db, '1', { birthDate: BORN, firstName: 'Erika' });
+		await expect(upcomingForArea(c.db, c.membersAreaId, RANGE)).resolves.toStrictEqual([]);
+		const one = upcomingForArea(c.db, c.membersAreaId, RANGE, c.occasion.id);
+		await expect(one.then(lines)).resolves.toStrictEqual([`${DAY} Geburtstage Erika coming`]);
+		// Not in another area, not a manual occasion, not an archived one.
+		const elsewhere = upcomingForArea(c.db, c.partnersAreaId, RANGE, c.occasion.id);
+		await expect(elsewhere).resolves.toStrictEqual([]);
+		const manualId = await insertOccasion(c.db, c.admin, c.membersAreaId);
+		const manual = upcomingForArea(c.db, c.membersAreaId, RANGE, manualId);
+		await expect(manual).resolves.toStrictEqual([]);
+		await c.db
+			.update(occasions)
+			.set({ archivedAt: new Date() })
+			.where(eq(occasions.id, c.occasion.id));
+		const archived = upcomingForArea(c.db, c.membersAreaId, RANGE, c.occasion.id);
+		await expect(archived).resolves.toStrictEqual([]);
+	});
+
+	it('gives nothing for an empty range', async () => {
+		const c = await setUpDateRuleClub();
+		await insertMember(c.db, '1', { birthDate: BORN });
+		const empty = upcomingForArea(c.db, c.membersAreaId, { days: 0, from: DAY });
+		await expect(empty).resolves.toStrictEqual([]);
+		const one = upcomingForArea(c.db, c.membersAreaId, { days: 1, from: DAY });
+		await expect(one).resolves.toHaveLength(1);
+	});
+
+	it('names the field problem when the area no longer sees the field', async () => {
+		const c = await setUpDateRuleClub();
+		await insertMember(c.db, '1', { birthDate: BORN });
+		await setFieldAreas(c.db, c.admin, {
+			areaIds: [c.partnersAreaId],
+			fieldKey: 'birthDate',
+			kind: 'member',
+		});
+		await expect(upcomingForArea(c.db, c.membersAreaId, RANGE)).resolves.toStrictEqual({
+			problem: 'field',
+		});
+		const one = upcomingForArea(c.db, c.membersAreaId, RANGE, c.occasion.id);
+		await expect(one).resolves.toStrictEqual({ problem: 'field' });
+	});
+});
+
+describe(upcomingMails, () => {
+	it('needs read in the area', async () => {
+		const c = await setUpDateRuleClub();
+		await insertMember(c.db, '1', { birthDate: BORN, firstName: 'Erika' });
+		const stranger = await userWith(c.db, { [c.partnersAreaId]: 'send' });
+		const admin = await userWith(c.db, {}, { isAdmin: true });
+		await expect(upcomingMails(c.db, stranger, c.membersAreaId, RANGE)).rejects.toThrow(
+			ForbiddenError,
+		);
+		await expect(upcomingMails(c.db, admin, c.membersAreaId, RANGE)).rejects.toThrow(
+			ForbiddenError,
+		);
+		const own = upcomingMails(c.db, c.reader, c.membersAreaId, RANGE, c.occasion.id);
+		await expect(own.then(lines)).resolves.toStrictEqual([`${DAY} Geburtstage Erika coming`]);
+	});
+
+	it('names the field problem to a reader', async () => {
+		const c = await setUpDateRuleClub();
+		await setFieldAreas(c.db, c.admin, {
+			areaIds: [c.partnersAreaId],
+			fieldKey: 'birthDate',
+			kind: 'member',
+		});
+		await expect(upcomingMails(c.db, c.reader, c.membersAreaId, RANGE)).resolves.toStrictEqual({
+			problem: 'field',
+		});
+	});
+});

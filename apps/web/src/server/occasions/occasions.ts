@@ -14,7 +14,7 @@
  * chosen when it is created and never changes. A manual occasion's template must not use occasion
  * values, which only a date rule gives (Design 7).
  */
-import { and, count, eq, inArray, max, sql } from 'drizzle-orm';
+import { and, count, eq, inArray, isNull, max, sql } from 'drizzle-orm';
 
 import { writeAudit } from '@/server/audit/audit';
 import type { AuditAction } from '@/server/audit/audit';
@@ -266,6 +266,40 @@ async function getOccasion(db: Db, actor: Principal, id: string): Promise<Occasi
 	assertArea(actor, row.areaId, 'read');
 	const stats = await waveStats(db, [row.id]);
 	return toRecord(row, stats.get(row.id));
+}
+
+/**
+ * The live occasions with a date rule of an area, switched on or off, by name. Without a
+ * permission check: for the callers without a user (the Sunday preview) and for those that
+ * checked the user's access to the area themselves.
+ *
+ * @param db The database.
+ * @param areaId The area.
+ * @param occasionId Only this occasion, when given; none when it belongs to another area.
+ * @returns The occasions; archived and manual ones never.
+ */
+async function liveDateRuleOccasions(
+	db: Db,
+	areaId: string,
+	occasionId?: string,
+): Promise<OccasionRecord[]> {
+	const rows = await db
+		.select()
+		.from(occasions)
+		.where(
+			and(
+				eq(occasions.areaId, areaId),
+				eq(occasions.trigger, 'dateRule'),
+				isNull(occasions.archivedAt),
+				occasionId === undefined ? undefined : eq(occasions.id, occasionId),
+			),
+		)
+		.orderBy(sql`lower(${occasions.name})`, occasions.name, occasions.id);
+	const stats = await waveStats(
+		db,
+		rows.map(({ id }) => id),
+	);
+	return rows.map((row) => toRecord(row, stats.get(row.id)));
 }
 
 /**
@@ -755,6 +789,7 @@ export {
 	createOccasion,
 	getOccasion,
 	listOccasions,
+	liveDateRuleOccasions,
 	removeOccasion,
 	setOccasionActive,
 	updateOccasion,
