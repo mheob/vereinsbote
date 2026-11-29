@@ -1,8 +1,8 @@
-import type { Browser, Locator, Page } from '@playwright/test';
+import type { Browser, Locator, Page, TestInfo } from '@playwright/test';
 
 import { E2E_SERVER_ENV, E2E_URL } from './env';
 import { expectNoA11yViolations } from './helpers/a11y';
-import { newAdminContext } from './helpers/admin-session';
+import { newAdminContext, saveUserSession } from './helpers/admin-session';
 import {
 	deleteAllMessages,
 	latestLink,
@@ -753,25 +753,29 @@ async function unsubscribeLinkOf(address: string): Promise<string> {
 }
 
 /**
- * Signs Eva in, with an address of her own for Better Auth's rate limiter (as Mia above).
+ * Signs Eva in, with an address of her own for Better Auth's rate limiter (as Mia above), and
+ * saves her session, so the project `automatic` opens her pages without a sign-in link of its own
+ * (one per address and minute).
  *
  * @param browser The worker's browser.
+ * @param info The test's info.
  * @returns Her page.
  */
 // oxlint-disable-next-line typescript/prefer-readonly-parameter-types -- Playwright's browser is a handle, mutable by design
-async function signInEva(browser: Browser): Promise<Page> {
+async function signInEva(browser: Browser, info: TestInfo): Promise<Page> {
 	const context = await browser.newContext({
 		extraHTTPHeaders: { 'x-forwarded-for': '127.0.0.10' },
 	});
 	const page = await context.newPage();
 	await signIn(page, EVA_ADDRESS);
+	await saveUserSession(page, info, 'eva');
 	return page;
 }
 
 // oxlint-disable-next-line max-statements -- one flow, step by step, as the admin and the editor see it
 test('an editor creates a circular occasion and an admin may not see its recipients', async ({
 	browser,
-}) => {
+}, testInfo) => {
 	test.setTimeout(FLOW_TIMEOUT_MS);
 	// The sender of the tests above sends for „Veranstaltungen“ as well.
 	await openSender(admin, SENDER_ADDRESS);
@@ -788,7 +792,7 @@ test('an editor creates a circular occasion and an admin may not see its recipie
 		await createPartner(admin, partner);
 	}
 
-	const eva = await signInEva(browser);
+	const eva = await signInEva(browser, testInfo);
 	evaPage = eva;
 	await eva
 		.getByRole('navigation', { name: 'Hauptnavigation' })

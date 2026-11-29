@@ -291,7 +291,7 @@ export type Decision = 'mail' | 'noAddress' | 'excluded'
 export interface Candidate { readonly row: SelectedRow; readonly years: number; readonly decision: Decision; readonly reason: ExclusionReason | null }
 export async function membersOn(db: Db, occasion: Readonly<OccasionRecord>, day: string): Promise<Candidate[]>
 // upcoming.ts
-export type UpcomingState = 'coming' | 'stopped' | 'noAddress' | 'sent'
+export type UpcomingState = 'coming' | 'sent' | 'stopped' | 'noAddress' | 'notSent'   // Entscheidung R8
 export interface UpcomingMail { readonly occasionId: string; readonly occasionName: string; readonly contactId: string; readonly name: string; readonly day: string; readonly year: number; readonly years: number; readonly state: UpcomingState }
 export async function upcomingForArea(db: Db, areaId: string, range: Readonly<{ from: string; days: number }>, occasionId?: string): Promise<UpcomingMail[] | { problem: 'field' }>   // ohne Benutzer (Sonntags-Vorschau)
 export async function upcomingMails(db: Db, actor: Principal, areaId: string, range: Readonly<{ from: string; days: number }>, occasionId?: string): Promise<UpcomingMail[] | { problem: 'field' }>   // `read` im Bereich, dann upcomingForArea
@@ -299,7 +299,7 @@ export async function upcomingMails(db: Db, actor: Principal, areaId: string, ra
 
 `membersOn`: Mitglieder (`kind = 'member'`), deren Feld Monat/Tag aus `monthDaysOf(day)` hat (SQL `to_char(<feld>, 'MM-DD') in (…)`), in der Gruppe des Anlasses (`filterConditions({ group })`), mit den Markierungen von `rowsWithMarks` (Sperre, Rückläufer der aktuellen Adresse, Widersprüche für Anlass und Bereich); dann rein: `years = anniversaryOn`, nur `ruleMatches`; `decision` per `exclusionOf`: `noEmail`/`invalidEmail` → `noAddress`, andere Gründe → `excluded`, sonst `mail`. `rowsWithMarks` wird dafür exportiert (oder eine gemeinsame Hilfsfunktion daraus).
 
-`upcomingMails`: braucht `read` im Bereich; Feld nicht mehr sichtbar → `{ problem: 'field' }`; für jeden eingeschalteten Anlass des Bereichs (bzw. den einen) und jeden Tag `from … from + days − 1` die Kandidaten außer `excluded`, verbunden mit dem Merkbuch (`stopped`, `mail` mit gesendetem Eintrag → `sent`); Namen über `displayName` (Basisfelder); geordnet nach Tag, Anlass, Name (`compareCodePoints`).
+`upcomingMails`: braucht `read` im Bereich; Feld nicht mehr sichtbar → `{ problem: 'field' }`; für jeden eingeschalteten Anlass des Bereichs (bzw. den einen) und jeden Tag `from … from + days − 1` die Kandidaten außer `excluded`, verbunden mit dem Merkbuch und dem Status des Eintrags (Entscheidung R8): Zeile `stopped` → `stopped`; Zeile `mail` mit Eintrag `cancelled` (auch durch „Welle stoppen“) → `stopped`; Zeile `mail` mit Eintrag `sent`/`bounced` → `sent`; Zeile `mail` mit Eintrag `skipped` (`noEmail`/`invalidEmail`) oder `failed` mit Adress-Code (`graph.recipient`, `mime.address`, `resend.rejected`, `address-cases.ts`) → `noAddress`; Zeile `mail` mit Eintrag `planned`/`sending`, aber das Mitglied hat keine brauchbare Adresse mehr → `noAddress`, sonst `coming`; Zeile `mail` mit Eintrag `failed` (anderer Code) oder `uncertain` oder ohne Eintrag (gelöscht) → `notSent`; Zeile `noAddress` → `noAddress`; ohne Zeile: Kandidat `noAddress` → `noAddress`, sonst `coming`. Namen über `displayName` (Basisfelder); geordnet nach Tag, Anlass, Name (`compareCodePoints`).
 
 - [ ] **Step 1: Write the failing tests** (PGlite)
   - Mitglied geboren `1986-03-12`, Regel ab 30 alle 10: `membersOn(…, '2026-03-12')` → eine `mail` mit `years: 40`; am `2026-03-13` keiner; Mitglied geboren `1991-03-12` (35) nicht.
@@ -326,13 +326,15 @@ export async function upcomingMails(db: Db, actor: Principal, areaId: string, ra
 - Produces:
 
 ```ts
-// compile.ts
+// compile.ts – einmal je Anlass und Lauf, hängt nicht vom Tag ab (Entscheidung R9)
 export type DayProblem = 'field' | 'compile' | 'missingBrand' | 'senderNotReleased'
-export async function compileForDay(db: Db, occasion: Readonly<OccasionRecord>, appOrigin: string): Promise<{ mail: CompiledTemplate } | { problem: DayProblem }>
+export type ReadyTemplate = CompiledTemplate & { readonly mail: CompiledMail; readonly problem: null }
+export async function checkOccasion(db: Db, occasion: Readonly<OccasionRecord>, appOrigin: string): Promise<{ mail: ReadyTemplate } | { problem: DayProblem }>
 // step.ts
-export function createDateRulesStep(deps?: Readonly<{ now?: () => Date }>): TickStep   // name 'dateRules'
+export function createDateRulesStep(deps?: Readonly<{ now?: () => Date }>): TickStep   // Schrittname 'date-rules'
 export const dateRules: TickStep
-export async function runDay(db: Db, occasion: Readonly<OccasionRecord>, day: string, ctx: Readonly<{ now: Date; appOrigin: string }>): Promise<'done' | 'blocked'>
+export async function runDay(db: Db, occasion: Readonly<OccasionRecord>, day: string, ctx: Readonly<{ now: Date; appOrigin: string }>): Promise<'done' | 'blocked' | 'skipped'>   // skipped: Anlass inzwischen aus, archiviert oder geändert, nichts geschrieben
+export async function recordMissed(db: Db, missed: Readonly<{ occasionId: string; days: readonly string[]; now: Date }>): Promise<void>
 // preparer.ts: Werte einer automatischen Welle
 export async function occasionValuesOfEntry(db: Db, entryId: string): Promise<Map<string, string>>   // leer, wenn kein Merkbuch-Eintrag
 // waves.ts
@@ -340,10 +342,11 @@ export async function insertWaveEntries(tx: Db, input: Readonly<{ waveId: string
 ```
 
 Ablauf des Schritts (Design 8):
-1. Eingeschaltete, nicht archivierte Anlässe mit Datumsregel; pro Anlass `planDays` mit `finished`/`latestFinished` aus `date_rule_days`; verpasste Tage als `missed` eintragen (`on conflict do nothing`).
-2. Pro fälligem Tag (ältester zuerst; Frist vor jedem Anlass und Tag prüfen, sonst `moreWork: true`): `compileForDay`; Problem → `date_rule_days` auf `blocked` mit `problem` (bestehendes `warned_at` bleibt), restliche Tage des Anlasses in diesem Lauf auslassen.
+1. Eingeschaltete, nicht archivierte Anlässe mit Datumsregel; pro Anlass `planDays` mit `finished`/`latestFinished` aus `date_rule_days`; verpasste Tage als `missed` eintragen (`recordMissed`: neu, oder ein `blocked`-Tag, der aus dem Nachholfenster fällt, wird `missed`, behält `problem` und leert `warned_at`; `on conflict do update … where status = 'blocked'`, ein `done`- oder `missed`-Tag bleibt; Entscheidung R9).
+2. Einmal je Anlass und Lauf `checkOccasion` (die Prüfungen hängen nicht vom Tag ab); Problem → **alle** fälligen Tage dieses Laufs in einer Anweisung auf `blocked` mit `problem` (bestehendes `warned_at` bleibt; nichts, wenn der Anlass inzwischen aus, archiviert oder geändert ist), weiter mit dem nächsten Anlass (Entscheidung R9). Sonst pro fälligem Tag (ältester zuerst; Frist vor jedem Anlass und Tag prüfen, sonst `moreWork: true`) weiter mit 3.
 3. Sonst `membersOn`; außerhalb der Transaktion. In einer Transaktion: den Anlass `for share` halten (wie `holdOccasion`) und abbrechen, wenn er inzwischen aus- oder archiviert ist; Merkbuch-Zeilen für `mail` und `noAddress` (mit `reason`) einfügen (`on conflict do nothing returning`); für die eingefügten `mail`-Zeilen eine Welle (`occasion_day = day`, `created_by_user_id` null, `kind 'personal'`, kompilierte Fassung, Salutation-Texte, Absender) und `insertWaveEntries` mit `notBefore = max(now, clubInstant(day, sendTime))`; `entry_id` in die Zeilen schreiben; `wave.created` mit Akteur null und `{ mails, occasionId }`; `date_rule_days` auf `done` (Problem und `warned_at` leeren).
 4. Keine eingefügte `mail`-Zeile → keine Welle, Tag trotzdem `done`.
+5. Solange der Tag heute ist (Vereinszeit), wird eine Merkbuch-Zeile `noAddress` desselben Anlasses, Jahres und Mitglieds, dessen Entscheidung jetzt `mail` ist (Adresse am selben Tag nachgetragen), in der Transaktion des Tages zu `mail` mit Eintrag (Bedingung `state = 'noAddress'` und `occasion_date` = heute; `reason` geleert, `reported_at` bleibt); vergangene Tage werden nie neu ausgewertet (Entscheidung R10).
 
 Preparer: `loadSetup` liest `occasion_day`; bei einer automatischen Welle ergänzt `valuesOf` die Werte aus `occasionValuesOfEntry` (gelesen aus `years` und `occasion_date` der Zeile mit `entry_id`).
 
@@ -352,12 +355,13 @@ Preparer: `loadSetup` liest `occasion_day`; bei einer automatischen Welle ergän
   - Zweiter Lauf am selben Tag: nichts Neues. Neues Mitglied mit heutigem Geburtstag (Import simuliert) → zweite Welle mit nur ihm; ein Lauf am nächsten Tag legt für gestern nichts nach.
   - Korrigiertes Geburtsdatum vom 12.03. auf 14.03. desselben Jahres → am 14.03. keine zweite Mail.
   - Ohne Adresse → Merkbuch `noAddress`, kein Eintrag; Sperre/Austritt/Widerspruch → nichts.
-  - Feld nicht mehr sichtbar → keine Welle, `date_rule_days` `blocked` mit `problem 'field'`; nächster Lauf nach Behebung → `done`.
+  - Feld nicht mehr sichtbar → keine Welle, alle fälligen Tage `blocked` mit `problem 'field'`; nächster Lauf nach Behebung → `done`; ein `blocked`-Tag, der aus dem Nachholfenster fällt → `missed` mit seinem Problem (R9).
+  - Ohne Adresse am Morgen `noAddress`, Adresse am selben Tag nachgetragen → nächster Lauf macht die Zeile zu `mail` mit Eintrag; am Folgetag nicht mehr (R10).
   - Ausgeschaltet oder archiviert → nichts; eingeschaltet heute um 10:00 → heutige Mails mit `not_before = now`; Tage vor dem Einschalten nie.
   - Ausfall: letzter Tag `done` vor 7 Tagen → 3 Tage `missed`, 4 Tage nachgeholt (je eine Welle mit Mitgliedern), alle mit `not_before = now`.
   - Frist abgelaufen → `moreWork: true`, nichts halb angelegt.
   - Preparer: eine Mail mit `{{occasion.years}}` in einer automatischen Welle trägt „40“; eine manuelle Welle ohne Anlasswerte bleibt unverändert.
-  - `tickSteps` hat `dateRules` direkt vor `outbox`.
+  - `tickSteps` hat `dateRules` (Schrittname `date-rules`) direkt vor `outbox`.
 - [ ] **Step 2: Run** – `vp test run apps/web/src/server/date-rules apps/web/src/server/waves/preparer.test.ts apps/web/src/server/tick` → FAIL
 - [ ] **Step 3: Implement** wie oben
 - [ ] **Step 4: Run** → PASS; `vp test` gesamt grün
@@ -384,8 +388,8 @@ export class DateRuleMailStateError extends Error { readonly problem: 'tooLate' 
 export function dateRuleFailure(error: unknown): DateRuleFailure | null   // gone | tooLate | notStopped | notDue
 ```
 
-- `stopDateRuleMail` braucht `send`; prüft, dass das Mitglied an einem Tag dieses Jahres ab heute (bis zum Ende des Anlasstages) nach `membersOn` an der Reihe ist, sonst `notDue`. Ohne Merkbuch-Zeile: Zeile `stopped` anlegen (`on conflict do update set state = 'stopped' … returning entry_id`); mit Eintrag `planned`: den Eintrag in derselben Transaktion `cancelled` setzen (`cancelled`); Eintrag `sending`/`sent`/andere → `tooLate`, nichts ändern. Protokoll `occasion.mail_stopped` (`auditTarget`, `{ occasionId, year }`).
-- `releaseDateRuleMail` braucht `send`; nur `stopped`, deren Eintrag fehlt oder `cancelled` ist, und nur bis zum Ende des Anlasstages (`tooLate`); löscht die Zeile, sodass der nächste Lauf die Mail anlegt; Protokoll `occasion.mail_released`.
+- `stopDateRuleMail` braucht `send`; prüft, dass das Mitglied an einem Tag dieses Jahres ab heute (bis zum Ende des Anlasstages) nach `membersOn` (`memberOn` für einen Kontakt) an der Reihe ist, sonst `notDue` – und nur, solange der Bereich des Anlasses das Feld der Regel sieht (`areaSeesField`), sonst ebenfalls `notDue`, damit die Antwort nichts über ein verborgenes Feld verrät. Ohne Merkbuch-Zeile: Zeile `stopped` anlegen (`on conflict do update set state = 'stopped' … returning entry_id`); mit Eintrag `planned`: den Eintrag in derselben Transaktion `cancelled` setzen (`cancelled`); Eintrag schon `cancelled` (z. B. nach „Welle stoppen“) → `stopped` (Entscheidung R13); Eintrag `sending`/`sent`/andere → `tooLate`, nichts ändern. Protokoll `occasion.mail_stopped` (`auditTarget`, `{ occasionId, year }`).
+- `releaseDateRuleMail` braucht `send`; nur `stopped`, deren Eintrag fehlt oder `cancelled` ist, oder eine Zeile `mail`, deren Eintrag ein Stopp der ganzen Welle (`stopWave`) abgebrochen hat (Entscheidung R12), sonst `notStopped`; nur bis zum Ende des Anlasstages (`tooLate`); löscht die Zeile, sodass der nächste Lauf die Mail anlegt; Protokoll `occasion.mail_released`.
 
 - [ ] **Step 1: Write the failing tests**
   - PGlite: Stopp am Sonntag für Mittwoch → Zeile `stopped`, der Lauf am Mittwoch legt keine Mail an; Freigeben am Dienstag → Lauf am Mittwoch legt sie an.
@@ -418,6 +422,7 @@ export async function automaticPreviewValues(db: Db, actor: Principal, occasionI
 export const loadUpcoming            // GET { areaId, occasionId? } → { mails: UpcomingMail[] } | { problem: 'field' }
 export const submitStopDateRuleMail  // POST StopInput → { ok: true; result } | DateRuleFailure
 export const submitReleaseDateRuleMail
+// failures.ts: stopDateRuleMailResult / releaseDateRuleMailResult – ein Jahr außer Reichweite (vor dem Vereinsjahr oder nach dem nächsten) ist `notDue`, bevor etwas gelesen wird; zod nimmt `year` als ganze Zahl 1–9999
 export const loadAutomaticPreview    // GET { occasionId, contactId } → { values }
 export const submitAutomaticTestMail // POST { occasionId, contactId } → TestMailResult
 ```
