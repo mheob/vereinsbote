@@ -1,6 +1,6 @@
 /*
  * The placeholders the editor offers in its menu (Design 13): the allowed ones of the template's
- * area, grouped into contact, salutation and club (brand), with the key of their translated name
+ * area, grouped into contact, salutation, occasion and club (brand), with the key of their translated name
  * or, for a custom field, its own name. Brand values that only make sense in attributes (colours,
  * fonts, logo addresses) and the layout's `content` are not offered. No database: the server
  * function passes the allowed keys and the custom fields, and the browser names the placeholders
@@ -10,7 +10,7 @@ import type { MessageKey } from '@/i18n/translate';
 import { BUILTIN_PLACEHOLDERS, customPlaceholderKey } from '@/mail/placeholders/registry';
 import type { CustomFieldRecord } from '@/server/contacts/settings';
 
-type EditorPlaceholderGroup = 'contact' | 'salutation' | 'brand';
+type EditorPlaceholderGroup = 'contact' | 'salutation' | 'occasion' | 'brand';
 
 /** A placeholder of the editor's menu. */
 interface EditorPlaceholder {
@@ -62,7 +62,8 @@ function builtins(
  *
  * @param allowed The keys the area allows (`allowedTemplatePlaceholders(…).keys`).
  * @param customFields The custom fields of both kinds of contacts.
- * @returns The contact fields (built-in, then custom), the salutation and the club's texts.
+ * @returns The contact fields (built-in, then custom), the salutation, the occasion's values and
+ * the club's texts.
  */
 function editorPlaceholders(
 	allowed: ReadonlySet<string>,
@@ -79,6 +80,7 @@ function editorPlaceholders(
 		...builtins('contact', allowed),
 		...custom.values(),
 		...builtins('salutation', allowed),
+		...builtins('occasion', allowed),
 		...builtins('brand', allowed),
 	];
 }

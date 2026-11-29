@@ -20,4 +20,10 @@ describe(sampleValues, () => {
 		expect(organization.get('salutation')).toBe('Sehr geehrte Damen und Herren');
 		expect(organization.get('contact.organization')).toBe('Beispiel GmbH');
 	});
+
+	it('has the occasion values of a sample anniversary', () => {
+		const values = sampleValues(DEFAULT_SALUTATIONS.du);
+		expect(values.get('occasion.years')).toBe('40');
+		expect(values.get('occasion.date')).toMatch(/^\d{1,2}\. \p{L}+ \d{4}$/u);
+	});
 });

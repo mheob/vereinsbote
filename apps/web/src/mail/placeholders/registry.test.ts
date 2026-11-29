@@ -7,6 +7,8 @@ import {
 	BUILTIN_PLACEHOLDERS,
 	CONTENT_KEY,
 	SALUTATION_KEY,
+	OCCASION_DATE_KEY,
+	OCCASION_YEARS_KEY,
 	UNSUBSCRIBE_URL_KEY,
 	customPlaceholderKey,
 } from './registry';
@@ -91,6 +93,17 @@ describe('builtin placeholders', () => {
 			group: 'layout',
 			key: 'unsubscribe.url',
 		});
+	});
+
+	it('has the occasion values: base text placeholders of the group occasion', () => {
+		const occasion = BUILTIN_PLACEHOLDERS.filter(({ group }) => group === 'occasion');
+		const keys = occasion.map(({ key }) => key);
+		expect(keys).toStrictEqual(['occasion.years', 'occasion.date']);
+		expect(keys).toStrictEqual([OCCASION_YEARS_KEY, OCCASION_DATE_KEY]);
+		expect(occasion.map(({ base, context }) => [base, context])).toStrictEqual([
+			[true, 'text'],
+			[true, 'text'],
+		]);
 	});
 
 	it('has valid, unique keys and a label in both languages', () => {

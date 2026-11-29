@@ -115,7 +115,7 @@ describe(placeholderLabel, () => {
 	});
 
 	it('shows an unknown key as it is', () => {
-		expect(placeholderLabel('occasion.date', offered, t)).toBe('occasion.date');
+		expect(placeholderLabel('event.location', offered, t)).toBe('event.location');
 	});
 });
 

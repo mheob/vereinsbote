@@ -248,6 +248,23 @@ const CASES: readonly Case[] = [
 		name: 'contact data in a link of an HTML template',
 	},
 	{
+		expected: [],
+		input: withBody({ html: '<p>{{occasion.years}} Jahre</p>', kind: 'html' }),
+		name: 'an occasion value in the text of an HTML template',
+	},
+	{
+		expected: [
+			{
+				attribute: 'href',
+				key: 'occasion.years',
+				kind: 'placeholderInAttribute',
+				where: 'html',
+			},
+		],
+		input: withBody({ html: '<a href="{{occasion.years}}">x</a>', kind: 'html' }),
+		name: 'an occasion value in a link of an HTML template',
+	},
+	{
 		expected: [{ kind: 'mediaForeign', mediaId: FOREIGN_IMAGE }],
 		input: withBody({ html: `<img src="/media/${FOREIGN_IMAGE}.png" alt="">`, kind: 'html' }),
 		name: 'an image of another area in an HTML template',
