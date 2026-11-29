@@ -44,9 +44,24 @@ export function OccasionDetails({ page }: Readonly<{ page: OccasionPage }>): Rea
 }
 
 /**
+ * The note on overlapping occasions (Design 6.1): the switched-on occasions of the area on the
+ * same date field whose group overlaps; nothing without any.
+ *
+ * @param props The props.
+ * @param props.names The names of the overlapping occasions.
+ * @returns The note, or nothing.
+ */
+export function OverlapNote({ names }: Readonly<{ names: readonly string[] }>): ReactNode {
+	const t = useT();
+	if (names.length === 0) return null;
+	const quoted = names.map((name) => t('occasions.quoted', { name })).join(', ');
+	return <p>{t('occasions.overlap', { names: quoted })}</p>;
+}
+
+/**
  * The date rule of an occasion in words (Design 6.5): the rule, when and to whom it sends, and
- * since when it is switched on; under it the switch (for whoever may send) and the note on
- * overlapping occasions (Design 6.1).
+ * since when it is switched on; under it the switch (for whoever may send) and, for whoever reads
+ * it without the form, the note on overlapping occasions (Design 6.1).
  *
  * @param props The props.
  * @param props.activeSince The club day the occasion was switched on; null while it is off.
@@ -68,7 +83,6 @@ export function DateRuleOverview({
 }>): ReactNode {
 	const t = useT();
 	const locale = useLocale();
-	const names = overlaps.map((name) => t('occasions.quoted', { name })).join(', ');
 	return (
 		<section className="flex max-w-xl flex-col gap-3">
 			<h2 className="text-xl font-bold">{t('occasions.dateRuleHeading')}</h2>
@@ -80,7 +94,7 @@ export function DateRuleOverview({
 					: t('occasions.activeSince', { date: formatCalendarDate(activeSince, locale) })}
 			</p>
 			{children}
-			{overlaps.length === 0 ? null : <p>{t('occasions.overlap', { names })}</p>}
+			<OverlapNote names={overlaps} />
 		</section>
 	);
 }

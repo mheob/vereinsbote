@@ -44,22 +44,6 @@ function OccasionLink({ id, name }: Readonly<{ id: string; name: string }>): Rea
 }
 
 /**
- * Whether the user may change and remove an occasion of an area: `edit`, or `send` while it is
- * switched on (Design 6.4); never an archived one.
- *
- * @param item The occasion.
- * @param area The user's rights in its area, or undefined.
- * @returns True when the actions belong to the row.
- */
-function mayChange(
-	item: ListedOccasion,
-	area: Readonly<Pick<OccasionArea, 'canEdit' | 'canSend'>> | undefined,
-): boolean {
-	if (item.archivedAt !== null || area === undefined) return false;
-	return item.activeSince === null ? area.canEdit : area.canSend;
-}
-
-/**
  * The actions on an occasion the user may change: „Bearbeiten“ and „Löschen“.
  *
  * @param props The props.
@@ -108,7 +92,8 @@ function OccasionActions({
 /**
  * The occasions as a table: name (the link to the occasion), area, kind, trigger (with the field
  * of a date rule and whether it is on), template, sender and the day of the last wave; whoever
- * may change an occasion also gets the actions there. Archived occasions are marked.
+ * may change an occasion (the loader's `canChange`) also gets the actions there. Archived
+ * occasions are marked.
  *
  * @param props The props.
  * @param props.announce Announces results in the page's live region.
@@ -197,7 +182,7 @@ export function OccasionTable({
 								</Cell>
 								{showActions ? (
 									<Cell className={cellClass}>
-										{mayChange(item, area) ? (
+										{item.canChange ? (
 											<OccasionActions announce={announce} item={item} onRemoved={onRemoved} />
 										) : null}
 									</Cell>

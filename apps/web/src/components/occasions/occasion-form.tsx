@@ -14,6 +14,7 @@ import { useFormSubmit } from '@/components/use-form-submit';
 import { submitCreateOccasion, submitUpdateOccasion } from '@/functions/occasions';
 import type {
 	CreateOccasionResult,
+	NewOccasionPage,
 	OccasionArea,
 	SaveOccasionResult,
 	SenderChoice,
@@ -258,6 +259,7 @@ function useTriggerChoices(occasion: Readonly<OccasionRecord> | null): TriggerCh
  * with a date rule is always personal and has the fields of its rule; a new one is switched off.
  *
  * @param props The props.
+ * @param props.activeRules The switched-on date rules, for the note on overlapping occasions.
  * @param props.announce Announces results in the page's live region.
  * @param props.areas The areas an occasion can be created in; the occasion's own for a change.
  * @param props.groups The groups of the members, for the group of a date rule.
@@ -270,6 +272,7 @@ function useTriggerChoices(occasion: Readonly<OccasionRecord> | null): TriggerCh
  * @returns The form.
  */
 export function OccasionForm({
+	activeRules,
 	announce,
 	areas,
 	groups,
@@ -280,6 +283,7 @@ export function OccasionForm({
 	senders,
 	templates,
 }: Readonly<{
+	activeRules: NewOccasionPage['activeRules'];
 	announce: Announce;
 	areas: readonly Readonly<OccasionArea>[];
 	groups: readonly string[];
@@ -373,11 +377,13 @@ export function OccasionForm({
 				<FieldError className="text-sm text-red-700" />
 			</TextField>
 			<TriggerFields
+				activeRules={activeRules}
+				areaId={areaId}
 				draft={draft}
 				fieldRef={dateFieldRef}
 				groups={groups}
-				isNew={isNew}
 				kind={kind}
+				occasionId={occasion?.id ?? null}
 				onDraft={changeDraft}
 				onKind={changeKind}
 				onTrigger={changeTrigger}

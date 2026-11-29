@@ -6,6 +6,7 @@ import type { AppContext } from '@/platform/context';
 import { MAX_LENGTH } from '@/server/contacts/import/values';
 import type { OccasionFailure } from '@/server/occasions/failures';
 import type { OccasionRecord } from '@/server/occasions/occasions';
+import type { ActiveRule } from '@/server/occasions/overlaps';
 import type { Principal } from '@/server/permissions/principal';
 
 /*
@@ -19,10 +20,8 @@ import type { Principal } from '@/server/permissions/principal';
 interface OccasionArea {
 	readonly id: string;
 	readonly name: string;
-	/** `edit` in the area: create occasions, change and remove switched-off ones. */
+	/** `edit` in the area: create occasions in it. */
 	readonly canEdit: boolean;
-	/** `send` in the area: also switch date rules and change or remove switched-on occasions. */
-	readonly canSend: boolean;
 }
 
 /** A template an occasion of its area can use. */
@@ -46,14 +45,22 @@ interface OccasionChoices {
 	readonly senders: readonly Readonly<SenderChoice>[];
 }
 
+/** A listed occasion with whether the user may change and remove it (`occasionRights`). */
+type ListedOccasion = Readonly<OccasionRecord> & { readonly canChange: boolean };
+
 interface OccasionListPage extends OccasionChoices {
-	readonly occasions: readonly Readonly<OccasionRecord>[];
+	readonly occasions: readonly ListedOccasion[];
 }
 
-/** What the page „Neuer Anlass“ needs: the choices and the groups a date rule may pick. */
+/**
+ * What the page „Neuer Anlass“ needs: the choices, the groups a date rule may pick and the
+ * switched-on date rules its form compares with (Design 6.1).
+ */
 interface NewOccasionPage extends OccasionChoices {
 	/** The groups of the members, as the contact list's group filter offers them. */
 	readonly groups: readonly string[];
+	/** The switched-on date rules of live occasions in the areas the form can choose. */
+	readonly activeRules: readonly ActiveRule[];
 }
 
 interface OccasionPage extends NewOccasionPage {
@@ -67,11 +74,8 @@ interface OccasionPage extends NewOccasionPage {
 	readonly canSend: boolean;
 	/** Whether the user may switch its date rule on and off: `send`, not archived. */
 	readonly canSwitch: boolean;
-	/**
-	 * The names of the other switched-on occasions of the area whose date rule follows the same
-	 * field with an overlapping group (Design 6.1); none for a manual occasion.
-	 */
-	readonly overlaps: readonly string[];
+	/** Whether the user edits the area but needs `send`, because the occasion is switched on. */
+	readonly needsSend: boolean;
 }
 
 type CreateOccasionResult = Readonly<{ ok: true; id: string }> | OccasionFailure;
@@ -138,12 +142,7 @@ async function loadChoices(
 	const listed = await listAreas(context.db, principal);
 	const areas = listed
 		.filter(({ level }) => level !== null)
-		.map(({ id, level, name }) => ({
-			canEdit: levelAtLeast(level, 'edit'),
-			canSend: levelAtLeast(level, 'send'),
-			id,
-			name,
-		}));
+		.map(({ id, level, name }) => ({ canEdit: levelAtLeast(level, 'edit'), id, name }));
 	const readable = await listTemplates(context.db, principal);
 	const templates = readable.map(({ areaId, id, name }) => ({ areaId, id, name }));
 	const perArea = await Promise.all(
@@ -160,18 +159,47 @@ async function loadChoices(
 	return { areas, senders, templates };
 }
 
-/** The occasions of the areas the user may read, with the areas and what an occasion can use. */
+/**
+ * The occasions of the areas the user may read, each with whether the user may change it, with
+ * the areas and what an occasion can use.
+ */
 const loadOccasionList = createServerFn({ method: 'GET' }).handler(
 	async (): Promise<OccasionListPage> => {
-		const [{ requireRequestPrincipal }, { listOccasions }] = await Promise.all([
-			import('@/platform/request-principal'),
-			import('@/server/occasions/occasions'),
-		]);
+		const [{ requireRequestPrincipal }, { listOccasions }, { withChangeRights }] =
+			await Promise.all([
+				import('@/platform/request-principal'),
+				import('@/server/occasions/occasions'),
+				import('@/server/occasions/rights'),
+			]);
 		const { context, principal } = await requireRequestPrincipal();
 		const choices = await loadChoices(context, principal);
-		return { ...choices, occasions: await listOccasions(context.db, principal) };
+		const occasions = await listOccasions(context.db, principal);
+		return { ...choices, occasions: withChangeRights(principal, occasions) };
 	},
 );
+
+/**
+ * The switched-on date rules of live occasions in some areas, for the hint on overlapping
+ * occasions (Design 6.1). The user reads every area named.
+ *
+ * @param context The app context.
+ * @param principal Who asks.
+ * @param areaIds The areas.
+ * @returns The rules.
+ */
+async function switchedOnRules(
+	context: Pick<AppContext, 'db'>,
+	principal: Principal,
+	areaIds: ReadonlySet<string>,
+): Promise<ActiveRule[]> {
+	if (areaIds.size === 0) return [];
+	const [{ listOccasions }, { activeRules }] = await Promise.all([
+		import('@/server/occasions/occasions'),
+		import('@/server/occasions/overlaps'),
+	]);
+	const rules = activeRules(await listOccasions(context.db, principal));
+	return rules.filter(({ areaId }) => areaIds.has(areaId));
+}
 
 /**
  * The groups of the members, as the contact list's group filter offers them: a date rule may pick
@@ -187,16 +215,20 @@ async function memberGroups(context: Pick<AppContext, 'db'>): Promise<string[]> 
 }
 
 /**
- * What the page „Neuer Anlass“ needs: the areas, their templates, their released senders and the
- * groups of the members.
+ * What the page „Neuer Anlass“ needs: the areas, their templates, their released senders, the
+ * groups of the members and the switched-on date rules of the areas the user may edit.
  */
 const loadNewOccasion = createServerFn({ method: 'GET' }).handler(
 	async (): Promise<NewOccasionPage> => {
 		const { requireRequestPrincipal } = await import('@/platform/request-principal');
 		const { context, principal } = await requireRequestPrincipal();
 		const choices = await loadChoices(context, principal);
-		const editable = choices.areas.some(({ canEdit }) => canEdit);
-		return { ...choices, groups: editable ? await memberGroups(context) : [] };
+		const editable = new Set(choices.areas.filter(({ canEdit }) => canEdit).map(({ id }) => id));
+		return {
+			...choices,
+			activeRules: await switchedOnRules(context, principal, editable),
+			groups: editable.size > 0 ? await memberGroups(context) : [],
+		};
 	},
 );
 
@@ -215,22 +247,20 @@ async function readOccasionPage(
 	principal: Principal,
 	id: string,
 ): Promise<OccasionPage> {
-	const [{ getOccasion, listOccasions }, { occasionRights }, { overlappingOccasions }] =
-		await Promise.all([
-			import('@/server/occasions/occasions'),
-			import('@/server/occasions/rights'),
-			import('@/server/occasions/overlaps'),
-		]);
+	const [{ getOccasion }, { occasionRights }] = await Promise.all([
+		import('@/server/occasions/occasions'),
+		import('@/server/occasions/rights'),
+	]);
 	const occasion = await getOccasion(context.db, principal, id);
 	const choices = await loadChoices(context, principal);
 	const rights = occasionRights(principal, occasion);
 	// Only a live date rule can overlap: an archived occasion is off for good.
 	const ruled = occasion.dateRule !== null && occasion.archivedAt === null;
-	const overlaps = ruled
-		? overlappingOccasions(occasion, await listOccasions(context.db, principal))
+	const activeRules = ruled
+		? await switchedOnRules(context, principal, new Set([occasion.areaId]))
 		: [];
 	const groups = ruled && rights.canEdit ? await memberGroups(context) : [];
-	return { ...choices, ...rights, groups, occasion, overlaps };
+	return { ...choices, ...rights, activeRules, groups, occasion };
 }
 
 /**
@@ -374,6 +404,7 @@ export {
 };
 export type {
 	CreateOccasionResult,
+	ListedOccasion,
 	NewOccasionPage,
 	OccasionArea,
 	OccasionChoices,

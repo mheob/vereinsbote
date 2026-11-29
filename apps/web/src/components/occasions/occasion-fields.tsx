@@ -9,8 +9,11 @@ import type { AreaChoice } from '@/components/templates/area-select';
 import type { MessageKey } from '@/i18n/translate';
 import { useT } from '@/i18n/use-t';
 import type { OccasionKind, OccasionTrigger } from '@/server/occasions/limits';
+import { overlappingNames } from '@/server/occasions/overlaps';
+import type { ActiveRule } from '@/server/occasions/overlaps';
 
 import { DateRuleFields } from './date-rule-fields';
+import { OverlapNote } from './occasion-details';
 import type { DateRuleDraft } from './rule-input';
 
 const KINDS: readonly OccasionKind[] = ['personal', 'circular'];
@@ -108,14 +111,17 @@ function KindField({
 /**
  * The trigger and what follows from it: for a new occasion the choice of the trigger, for a saved
  * one the trigger as text (it never changes); then the kind of a manual occasion, or the fixed
- * kind and the fields of a date rule.
+ * kind and the fields of a date rule with the note on overlapping occasions (Design 6.1). The note
+ * follows the field and the group as they are chosen, in a live region.
  *
  * @param props The props.
+ * @param props.activeRules The switched-on date rules to compare with.
+ * @param props.areaId The chosen area.
  * @param props.draft The date rule as the form holds it.
  * @param props.fieldRef The group of the date field, so the form can focus it after a refusal.
  * @param props.groups The groups of the members.
- * @param props.isNew Whether the occasion is new, so its trigger can still be chosen.
  * @param props.kind The kind of a manual occasion.
+ * @param props.occasionId The occasion; null for a new one, whose trigger can still be chosen.
  * @param props.onDraft Changes the date rule.
  * @param props.onKind Called with the chosen kind.
  * @param props.onTrigger Called with the chosen trigger.
@@ -124,30 +130,39 @@ function KindField({
  */
 // oxlint-disable-next-line typescript/prefer-readonly-parameter-types -- the ref of the date field is mutable by design
 function TriggerFields({
+	activeRules,
+	areaId,
 	draft,
 	fieldRef,
 	groups,
-	isNew,
 	kind,
+	occasionId,
 	onDraft,
 	onKind,
 	onTrigger,
 	trigger,
 }: Readonly<{
+	activeRules: readonly ActiveRule[];
+	areaId: string;
 	draft: DateRuleDraft;
 	fieldRef: Ref<HTMLDivElement>;
 	groups: readonly string[];
-	isNew: boolean;
 	kind: OccasionKind;
+	occasionId: string | null;
 	onDraft: (patch: Readonly<Partial<DateRuleDraft>>) => void;
 	onKind: (kind: OccasionKind) => void;
 	onTrigger: (trigger: OccasionTrigger) => void;
 	trigger: OccasionTrigger;
 }>): ReactNode {
 	const t = useT();
+	const { field, group } = draft;
+	const overlaps = useMemo(
+		() => overlappingNames({ areaId, field, group, id: occasionId }, activeRules),
+		[activeRules, areaId, field, group, occasionId],
+	);
 	return (
 		<>
-			{isNew ? (
+			{occasionId === null ? (
 				<TriggerField onChange={onTrigger} value={trigger} />
 			) : (
 				<p>{t(trigger === 'dateRule' ? 'occasions.triggerDateRule' : 'occasions.triggerManual')}</p>
@@ -156,6 +171,9 @@ function TriggerFields({
 				<>
 					<p>{t('occasions.kindFixed')}</p>
 					<DateRuleFields draft={draft} fieldRef={fieldRef} groups={groups} onChange={onDraft} />
+					<output aria-live="polite" className="block">
+						<OverlapNote names={overlaps} />
+					</output>
 				</>
 			) : (
 				<KindField onChange={onKind} value={kind} />

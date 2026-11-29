@@ -48,6 +48,7 @@ export const Route = createFileRoute('/occasions/new')({
 					<>
 						<p className="max-w-xl">{t('occasions.intro')}</p>
 						<OccasionForm
+							activeRules={data.activeRules}
 							announce={announce}
 							areas={editable}
 							groups={data.groups}

@@ -20,6 +20,7 @@ import { linkClass } from '@/components/styles';
 import { loadOccasionPage } from '@/functions/occasions';
 import { pageHead } from '@/i18n/page-title';
 import { useLocale, useT } from '@/i18n/use-t';
+import { overlappingNames } from '@/server/occasions/overlaps';
 
 /**
  * One occasion. Whoever edits its area changes it in a form and may delete it (archive it when it
@@ -79,12 +80,14 @@ export const Route = createFileRoute('/occasions/$occasionId')({
 		const reload = useCallback(() => {
 			startTransition(async () => router.invalidate());
 		}, [router]);
-		// Whoever edits the area but may not send learns why a switched-on occasion is read only.
-		const sendNeeded =
-			!page.canEdit &&
-			occasion.archivedAt === null &&
-			occasion.activeSince !== null &&
-			ownArea.some(({ canEdit }) => canEdit);
+		// The form shows the note for the rule as it is being edited; without the form, the page
+		// shows it for the stored rule.
+		const storedOverlaps = useMemo(() => {
+			const rule = occasion.dateRule;
+			if (rule === null || page.canEdit) return [];
+			const scope = { areaId: occasion.areaId, field: rule.field, group: rule.group };
+			return overlappingNames({ ...scope, id: occasion.id }, page.activeRules);
+		}, [occasion.areaId, occasion.dateRule, occasion.id, page.activeRules, page.canEdit]);
 		return (
 			<>
 				<Link className={`self-start ${linkClass}`} to="/occasions">
@@ -98,7 +101,7 @@ export const Route = createFileRoute('/occasions/$occasionId')({
 				{occasion.dateRule === null ? null : (
 					<DateRuleOverview
 						activeSince={occasion.activeSince}
-						overlaps={page.overlaps}
+						overlaps={storedOverlaps}
 						rule={occasion.dateRule}
 					>
 						{page.canSwitch ? (
@@ -125,6 +128,7 @@ export const Route = createFileRoute('/occasions/$occasionId')({
 					<>
 						<OccasionForm
 							key={`form-${occasion.version}`}
+							activeRules={page.activeRules}
 							announce={announce}
 							areas={ownArea}
 							groups={page.groups}
@@ -147,7 +151,7 @@ export const Route = createFileRoute('/occasions/$occasionId')({
 					</>
 				) : (
 					<>
-						{sendNeeded ? <p className="max-w-xl">{t('occasions.activeEditNote')}</p> : null}
+						{page.needsSend ? <p className="max-w-xl">{t('occasions.activeEditNote')}</p> : null}
 						<OccasionDetails page={page} />
 					</>
 				)}
