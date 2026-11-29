@@ -27,6 +27,7 @@ import { writeAudit } from '@/server/audit/audit';
 import { todayInClubZone } from '@/server/contacts/calendar';
 import type { Db } from '@/server/db/client';
 import { dateRuleDays, dateRuleMails, occasions, waves } from '@/server/db/schema';
+import { errorLabelWithCause } from '@/server/error-label';
 import { liveDateRuleOccasions } from '@/server/occasions/occasions';
 import type { OccasionDateRule, OccasionRecord } from '@/server/occasions/occasions';
 import type { TickContext, TickStep } from '@/server/tick/tick';
@@ -624,6 +625,9 @@ class DateRulesRun {
 		try {
 			return await this.runOccasion(occasion, now);
 		} catch (error) {
+			// The run throws an AggregateError whose label hides the codes: name each failure here.
+			// oxlint-disable-next-line no-console -- the codes and the occasion's id only
+			console.error('date rule failed', occasion.id, errorLabelWithCause(error));
 			this.failures.push(error);
 			return false;
 		}

@@ -99,7 +99,8 @@ async function occasionForSend(
 }
 
 /**
- * The member a stop or a release is about.
+ * The member a stop or a release is about. Only a member counts: the logbook key has no kind, so a
+ * partner's number would meet a member's row.
  *
  * @param db The database.
  * @param contactId The contact.
@@ -118,7 +119,7 @@ async function loadMember(db: Db, contactId: string): Promise<StopMember> {
 			memberNumber: contacts.memberNumber,
 		})
 		.from(contacts)
-		.where(eq(contacts.id, contactId));
+		.where(and(eq(contacts.id, contactId), eq(contacts.kind, 'member')));
 	if (row === undefined) throw new ContactNotFoundError();
 	return row;
 }

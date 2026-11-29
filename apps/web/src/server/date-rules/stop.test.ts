@@ -256,6 +256,27 @@ async function onlyWave(c: DateRuleClub): Promise<string> {
 	return row.id;
 }
 
+describe('stop and release for other contact kinds', () => {
+	it('answers a partner like a gone contact and leaves the member with the same number alone', async () => {
+		const c = await stopClub();
+		const member = await insertMember(c.db, '1', { birthDate: BORN });
+		await expect(stop(c, inputFor(c, member), SUNDAY)).resolves.toBe('stopped');
+		const partner = await insertContact(c.db, {
+			birthDate: BORN,
+			customerNumber: '1',
+			email: 'partner-1@example.org',
+			kind: 'partner',
+		});
+		await expect(release(c, inputFor(c, partner), TUESDAY)).resolves.toStrictEqual(GONE);
+		await expect(stop(c, inputFor(c, partner), SUNDAY)).resolves.toStrictEqual(GONE);
+		await expect(stateOf(c)).resolves.toStrictEqual({
+			logbook: ['nr:1 stopped - -'],
+			logged: ['occasion.mail_stopped member:1'],
+			waves: [],
+		});
+	});
+});
+
 describe(stopDateRuleMail, () => {
 	it('stops a mail before its day, so the run of the day makes none unless it was released', async () => {
 		const c = await stopClub();
@@ -375,7 +396,7 @@ describe(stopDateRuleMail, () => {
 			manualOccasion: NOT_DUE,
 			nextYear: NOT_DUE,
 			notNamed: NOT_DUE,
-			partner: NOT_DUE,
+			partner: GONE,
 			withoutDate: NOT_DUE,
 		});
 		// Until the end of its day.

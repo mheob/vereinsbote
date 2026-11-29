@@ -128,6 +128,7 @@ export const Route = createFileRoute('/occasions/$occasionId')({
 						<OccasionUpcoming
 							// A new version (a save, a switch) loads the list anew with the page.
 							key={`upcoming-${occasion.version}`}
+							active={occasion.activeSince !== null}
 							announce={announce}
 							areaId={occasion.areaId}
 							canSend={page.canSwitch}

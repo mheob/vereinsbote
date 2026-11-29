@@ -1,5 +1,5 @@
 import { asc, eq, inArray } from 'drizzle-orm';
-import { describe, expect, it } from 'vite-plus/test';
+import { afterEach, describe, expect, it, vi } from 'vite-plus/test';
 
 import { setFieldAreas } from '@/server/contacts/settings';
 import type { Db } from '@/server/db/client';
@@ -21,6 +21,7 @@ import { insertOccasion } from '@/server/occasions/testing';
 import { quotaToday } from '@/server/sending/quota';
 import { testEnv } from '@/server/sending/testing';
 import type { TickContext } from '@/server/tick/tick';
+import { occasionValuesOfEntry } from '@/server/waves/preparer';
 
 import { createDateRulesStep, dateRules, recordMissed, runDay } from './step';
 import { dateRuleOccasion, insertMember, setUpDateRuleClub } from './testing';
@@ -94,9 +95,14 @@ function clockLateAfter(onTime: number, early: Date, late: Date): () => Date {
  * The database, whose first transaction fails before it begins.
  *
  * @param db The database.
+ * @param error What the transaction throws.
  * @returns The database with the failing first transaction.
  */
-function failingFirstTransaction(db: Db): Db {
+function failingFirstTransaction(
+	db: Db,
+	// oxlint-disable-next-line typescript/prefer-readonly-parameter-types -- the error is thrown as it is
+	error: Error = new Error('The database went away.'),
+): Db {
 	let failed = false;
 	return new Proxy(db, {
 		get(target, property, receiver): unknown {
@@ -104,7 +110,7 @@ function failingFirstTransaction(db: Db): Db {
 				failed = true;
 				return async (): Promise<never> => {
 					await Promise.resolve();
-					throw new Error('The database went away.');
+					throw error;
 				};
 			}
 			return Reflect.get(target, property, receiver) as unknown;
@@ -230,6 +236,10 @@ async function warningsOf(db: Db, occasionId: string): Promise<string[]> {
 }
 
 describe('the date rules step', () => {
+	afterEach(() => {
+		vi.restoreAllMocks();
+	});
+
 	it("makes the wave of the day with the first run after midnight, to go at the occasion's time", async () => {
 		const c = await setUpDateRuleClub({ activeSince: '2026-03-11' });
 		const id = await insertMember(c.db, '1', { birthDate: BORN });
@@ -578,6 +588,58 @@ describe('the date rules step', () => {
 			jubilees: await wavesOf(c.db, jubilees.id),
 		};
 		expect(made).toStrictEqual({ birthdays: [`${DAY} 1`], jubilees: [`${DAY} 1`] });
+	});
+
+	it('logs the code of a failing occasion with its id, never names or dates', async () => {
+		const c = await setUpDateRuleClub({ activeSince: DAY });
+		await insertMember(c.db, '1', { birthDate: BORN });
+		const errors = vi.spyOn(console, 'error').mockReturnValue();
+		const failure = Object.assign(new Error('A check failed for Anna on 1986-03-12.'), {
+			cause: Object.assign(new Error('violates the check'), { code: '23514' }),
+		});
+		await expect(runAt(failingFirstTransaction(c.db, failure), NIGHT)).rejects.toThrow(
+			AggregateError,
+		);
+		expect(errors.mock.calls).toStrictEqual([
+			['date rule failed', c.occasion.id, 'Error (cause: 23514)'],
+		]);
+	});
+
+	// Regression test for the plan's Review Focus 1: it passed when it was written.
+	it('catches a 31 December birthday up in January with the old year in the logbook and the mail', async () => {
+		const c = await setUpDateRuleClub({ activeSince: '2026-12-30' });
+		await insertMember(c.db, '1', { birthDate: '1986-12-31' });
+		await runAt(c.db, new Date('2027-01-02T09:00:00.000Z'));
+		const { days, logbook, mails } = await stateOf(c.db, c.occasion.id);
+		expect({ days, logbook, mails }).toStrictEqual({
+			days: ['2026-12-30 done -', '2026-12-31 done -', '2027-01-01 done -', '2027-01-02 done -'],
+			logbook: ['2026-12-31 2026 nr:1 mail 40 - entry'],
+			mails: ['2026-12-31 nr:1 planned 2027-01-02T09:00:00.000Z'],
+		});
+		const entry = only(await c.db.select({ id: outboxEntries.id }).from(outboxEntries));
+		await expect(occasionValuesOfEntry(c.db, entry.id)).resolves.toStrictEqual(
+			new Map([
+				['occasion.years', '40'],
+				['occasion.date', '31. Dezember 2026'],
+			]),
+		);
+	});
+
+	// Regression test for the plan's Review Focus 1: it passed when it was written.
+	it('sends a 29 February birthday on 28 February of a common year and not again on 1 March', async () => {
+		const c = await setUpDateRuleClub();
+		await insertMember(c.db, '1', { birthDate: '1976-02-29' });
+		await runAt(c.db, new Date('2026-02-28T09:00:00.000Z'));
+		const first = await stateOf(c.db, c.occasion.id);
+		expect(first.logbook).toStrictEqual(['2026-02-28 2026 nr:1 mail 50 - entry']);
+		expect(first.mails).toStrictEqual(['2026-02-28 nr:1 planned 2026-02-28T09:00:00.000Z']);
+		await runAt(c.db, new Date('2026-03-01T09:00:00.000Z'));
+		const second = await stateOf(c.db, c.occasion.id);
+		expect({ logbook: second.logbook, mails: second.mails }).toStrictEqual({
+			logbook: first.logbook,
+			mails: first.mails,
+		});
+		await expect(wavesOf(c.db, c.occasion.id)).resolves.toStrictEqual(['2026-02-28 1']);
 	});
 
 	it("is the step of every tick, on the tick's own clock", async () => {

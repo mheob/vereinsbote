@@ -1071,6 +1071,8 @@ export const de = {
 		'Der Bereich sieht das Datumsfeld der Mitglieder nicht mehr. Bis ein Admin das ändert, entstehen keine Mails.',
 	'occasions.upcomingHeading': 'Kommende Mails',
 	'occasions.upcomingIntro': 'Heute und die nächsten {days} Tage.',
+	'occasions.upcomingOff':
+		'Der Anlass ist ausgeschaltet; diese Mails gingen erst, wenn er eingeschaltet ist.',
 	'occasions.waveCreated': 'Die Welle ist angelegt (Mails: {mails}); die ersten gehen gleich raus.',
 	'occasions.waveExisted': 'Diese Welle wurde bereits angelegt. Mails: {mails}.',
 	'occasions.waveExistedScheduled':

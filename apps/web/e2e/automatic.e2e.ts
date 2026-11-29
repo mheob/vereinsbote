@@ -391,6 +391,12 @@ test('an editor creates a birthday occasion, previews it, tests it and switches 
 	const toggle = eva.getByRole('switch', { name: 'Automatisch versenden' });
 	await expect(toggle).toBeEnabled();
 	await expect(toggle).not.toBeChecked();
+	// While it is off the list of coming mails says that nothing goes out yet.
+	const offNote = eva.getByText(
+		'Der Anlass ist ausgeschaltet; diese Mails gingen erst, wenn er eingeschaltet ist.',
+		{ exact: true },
+	);
+	await expect(offNote).toBeVisible();
 	await expect(eva.getByRole('link', { name: `${OCCASION} versenden` })).toHaveCount(0);
 	await expectNoA11yViolations(eva);
 
@@ -415,6 +421,7 @@ test('an editor creates a birthday occasion, previews it, tests it and switches 
 	await eva.getByText('Automatisch versenden', { exact: true }).click();
 	await expect(eva.getByText('Der Anlass ist eingeschaltet.', { exact: true })).toBeVisible();
 	await expect(toggle).toBeChecked();
+	await expect(offNote).toHaveCount(0);
 	await expect(
 		eva.getByText(`Eingeschaltet seit ${shownDate(TODAY)}.`, { exact: true }),
 	).toBeVisible();

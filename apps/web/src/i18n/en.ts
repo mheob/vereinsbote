@@ -1045,6 +1045,8 @@ export const en: Record<keyof typeof de, string> = {
 		'The area no longer sees the members’ date field. Until an admin changes that, no mails are created.',
 	'occasions.upcomingHeading': 'Coming mails',
 	'occasions.upcomingIntro': 'Today and the next {days} days.',
+	'occasions.upcomingOff':
+		'The occasion is switched off; these mails would go only once it is switched on.',
 	'occasions.waveCreated':
 		'The wave is created (mails: {mails}); the first ones go out right away.',
 	'occasions.waveExisted': 'This wave was already created. Mails: {mails}.',

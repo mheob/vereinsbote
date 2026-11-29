@@ -252,6 +252,8 @@ export function UpcomingList({
  * the area no longer sees the rule's field, there is no list (Design 6.3).
  *
  * @param props The props.
+ * @param props.active Whether the occasion is switched on; while it is off the list says nothing
+ *   goes out.
  * @param props.announce Announces results in the page's live region.
  * @param props.areaId The occasion's area.
  * @param props.canSend Whether the user may stop and release: `send` in the area.
@@ -261,6 +263,7 @@ export function UpcomingList({
  * @returns The section.
  */
 export function OccasionUpcoming({
+	active,
 	announce,
 	areaId,
 	canSend,
@@ -268,6 +271,7 @@ export function OccasionUpcoming({
 	name,
 	occasionId,
 }: Readonly<{
+	active: boolean;
 	announce: Announce;
 	areaId: string;
 	canSend: boolean;
@@ -291,6 +295,7 @@ export function OccasionUpcoming({
 				{t('occasions.upcomingHeading')}
 			</h2>
 			<p>{t('occasions.upcomingIntro', { days: UPCOMING_DAYS })}</p>
+			{active ? null : <p>{t('occasions.upcomingOff')}</p>}
 			{'problem' in upcoming ? (
 				<p className="max-w-xl">{t('occasions.upcomingField')}</p>
 			) : (
