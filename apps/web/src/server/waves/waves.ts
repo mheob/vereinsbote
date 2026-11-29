@@ -9,12 +9,9 @@
 import { and, count, eq, inArray, isNull, lte } from 'drizzle-orm';
 
 import { UNSUBSCRIBE_URL_KEY } from '@/mail/placeholders/registry';
-import type { SalutationTexts } from '@/mail/placeholders/salutation';
-import { compileMail } from '@/mail/render/compile';
 import type { CompiledMail } from '@/mail/render/compile';
 import { fillMail } from '@/mail/render/fill';
 import { writeAudit } from '@/server/audit/audit';
-import { getBrand } from '@/server/brand/brand';
 import type { Db } from '@/server/db/client';
 import {
 	attachments,
@@ -36,10 +33,11 @@ import { assertArea } from '@/server/permissions/principal';
 import type { Principal } from '@/server/permissions/principal';
 import { GRAPH_REQUEST_LIMIT_BYTES, graphRequestBytes } from '@/server/sending/mime';
 import { estimateDays, inScope, quotaToday } from '@/server/sending/quota';
-import { templateMailSource } from '@/server/templates/sending-values';
 import { getTemplate } from '@/server/templates/templates';
 import { standInUnsubscribeLink } from '@/server/unsubscribe/url';
 
+import { compileTemplate } from './compile-template';
+import type { CompiledTemplate, TemplateProblem } from './compile-template';
 import { WaveAttachmentsGoneError } from './errors';
 import { planMails } from './merge';
 import type { PlannedMail } from './merge';
@@ -52,8 +50,11 @@ interface WaveSummaryInput {
 	attachmentIds: readonly string[];
 }
 
-/** What a template or a selection lacks: no wave can be made with it. */
-type WaveProblem = 'compile' | 'missingBrand' | 'noRecipients' | 'unsubscribe';
+/**
+ * What a template or a selection lacks: no wave can be made with it. `occasionValues`: the
+ * template uses occasion values, which a manual occasion does not have (Design 7).
+ */
+type WaveProblem = TemplateProblem | 'noRecipients';
 
 /** The dialog before the confirmation (Design 10.5). */
 interface WaveSummary {
@@ -110,16 +111,6 @@ interface WaveAttachment {
 	readonly size: number;
 }
 
-/** The template of a wave, compiled at the confirmation. */
-interface CompiledTemplate {
-	readonly templateId: string;
-	readonly templateVersion: number;
-	readonly salutationTexts: SalutationTexts;
-	/** Null when it does not compile; `problem` says why. */
-	readonly mail: CompiledMail | null;
-	readonly problem: Exclude<WaveProblem, 'noRecipients'> | null;
-}
-
 /** Everything a summary and a confirmation read before a wave is made. */
 interface WavePlan {
 	readonly occasion: OccasionRecord;
@@ -143,6 +134,20 @@ const INSERT_CHUNK = 1000;
 const NO_CONTENT = { html: '', subject: '', text: '' } as const;
 
 /**
+ * Checks that a user may send waves of an occasion by hand: `send` in its area, and a manual
+ * occasion; the tick makes the waves of a date rule (Design 6.4).
+ *
+ * @param actor Who sends.
+ * @param occasion The occasion.
+ * @throws {ForbiddenError} Without `send` in the area.
+ * @throws {OccasionInvalidError} When the occasion has a date rule (`trigger`).
+ */
+function assertSendsByHand(actor: Principal, occasion: Readonly<OccasionRecord>): void {
+	assertArea(actor, occasion.areaId, 'send');
+	if (occasion.trigger !== 'manual') throw new OccasionInvalidError('trigger');
+}
+
+/**
  * Loads an occasion the user may send for.
  *
  * @param db The database.
@@ -151,7 +156,8 @@ const NO_CONTENT = { html: '', subject: '', text: '' } as const;
  * @returns The occasion.
  * @throws {OccasionNotFoundError} When no occasion has the id.
  * @throws {ForbiddenError} Without `send` in the area.
- * @throws {OccasionInvalidError} When the occasion is archived (`archived`).
+ * @throws {OccasionInvalidError} When the occasion is archived (`archived`) or has a date rule
+ *   (`trigger`).
  */
 async function sendableOccasion(
 	db: Db,
@@ -159,43 +165,30 @@ async function sendableOccasion(
 	occasionId: string,
 ): Promise<OccasionRecord> {
 	const occasion = await getOccasion(db, actor, occasionId);
-	assertArea(actor, occasion.areaId, 'send');
+	assertSendsByHand(actor, occasion);
 	if (occasion.archivedAt !== null) throw new OccasionInvalidError('archived');
 	return occasion;
 }
 
 /**
- * Compiles the occasion's template as a wave sends it: in German, with or without the unsubscribe
- * link as the occasion says. Runs queries at once: never inside a transaction.
+ * Compiles the occasion's template as a wave sends it, for a user who may read it. Runs queries
+ * at once: never inside a transaction.
  *
  * @param db The database.
  * @param actor Who sends; reads the template.
- * @param occasion The occasion.
+ * @param occasion The occasion: its template, trigger and unsubscribe link.
  * @param appOrigin The origin of the app (`APP_URL`).
- * @returns The compiled template, or why it does not compile.
+ * @returns The compiled template, or why it cannot go out.
  */
 // oxlint-disable-next-line max-params -- the database, the actor, the occasion and the origin
 async function compileFor(
 	db: Db,
 	actor: Principal,
-	occasion: OccasionRecord,
+	occasion: Readonly<Pick<OccasionRecord, 'templateId' | 'trigger' | 'unsubscribe'>>,
 	appOrigin: string,
 ): Promise<CompiledTemplate> {
 	const template = await getTemplate(db, actor, occasion.templateId);
-	const source = await templateMailSource(db, template, appOrigin);
-	const { brand } = await getBrand(db);
-	const compiled = await compileMail(source, brand, appOrigin, 'de', {
-		unsubscribe: occasion.unsubscribe,
-	});
-	const kept = {
-		salutationTexts: template.salutationTexts,
-		templateId: template.id,
-		templateVersion: template.version,
-	};
-	if (compiled.ok) return { ...kept, mail: compiled.mail, problem: null };
-	if ('missingBrand' in compiled) return { ...kept, mail: null, problem: 'missingBrand' };
-	const problem = compiled.invalid === 'unsubscribe' ? 'unsubscribe' : 'compile';
-	return { ...kept, mail: null, problem };
+	return compileTemplate(db, template, occasion, appOrigin);
 }
 
 /**
@@ -282,7 +275,7 @@ async function senderOf(db: Db, senderId: string): Promise<WaveSender> {
  * @returns The plan.
  * @throws {OccasionNotFoundError} When no occasion has the id.
  * @throws {ForbiddenError} Without `send` in the occasion's area.
- * @throws {OccasionInvalidError} When the occasion is archived.
+ * @throws {OccasionInvalidError} When the occasion is archived or has a date rule.
  * @throws {WaveAttachmentsGoneError} When a chosen file is no free attachment of the occasion.
  */
 // oxlint-disable-next-line max-params -- the parameters of `summarizeWave`
@@ -435,7 +428,8 @@ async function estimateFor(db: Db, plan: WavePlan, now: Date): Promise<number> {
  * @returns The summary, with the problem that would refuse the wave.
  * @throws {OccasionNotFoundError} When no occasion has the id.
  * @throws {ForbiddenError} Without `send` in the occasion's area.
- * @throws {OccasionInvalidError} When the occasion is archived (`archived`).
+ * @throws {OccasionInvalidError} When the occasion is archived (`archived`) or has a date rule
+ *   (`trigger`).
  * @throws {WaveAttachmentsGoneError} When a chosen file is no free attachment of the occasion.
  */
 // oxlint-disable-next-line max-params -- the plan's interface fixes these parameters
@@ -732,7 +726,8 @@ async function planOrMade(
  * @returns The wave, or null when the flow made none yet.
  * @throws {OccasionNotFoundError} When no occasion has the id.
  * @throws {ForbiddenError} Without `send` in the occasion's area.
- * @throws {OccasionInvalidError} When the occasion is archived and the flow made no wave.
+ * @throws {OccasionInvalidError} When the occasion has a date rule (`trigger`), or it is archived
+ *   and the flow made no wave (`archived`).
  */
 async function earlierWave(
 	db: Db,
@@ -740,7 +735,7 @@ async function earlierWave(
 	input: Readonly<WaveConfirmation>,
 ): Promise<FlowWave | null> {
 	const occasion = await getOccasion(db, actor, input.occasionId);
-	assertArea(actor, occasion.areaId, 'send');
+	assertSendsByHand(actor, occasion);
 	const made = await waveOfRequest(db, input.requestId, occasion.id);
 	if (made === null && occasion.archivedAt !== null) throw new OccasionInvalidError('archived');
 	return made;
@@ -761,7 +756,8 @@ async function earlierWave(
  * @returns The wave, its number of mails and its start, or why it was refused.
  * @throws {OccasionNotFoundError} When no occasion has the id.
  * @throws {ForbiddenError} Without `send` in the occasion's area.
- * @throws {OccasionInvalidError} When the occasion is archived (`archived`) and the flow made no wave.
+ * @throws {OccasionInvalidError} When the occasion has a date rule (`trigger`), or it is archived
+ *   (`archived`) and the flow made no wave.
  * @throws {OccasionChangedError} When the occasion changed while the wave was made.
  * @throws {WaveAttachmentsGoneError} When a chosen file is no free attachment of the occasion.
  */
@@ -783,9 +779,10 @@ async function confirmWave(
 	return db.transaction(async (tx) => createWave(tx, actor, plan, input, now));
 }
 
+export { compileTemplate } from './compile-template';
+export type { CompiledTemplate } from './compile-template';
 export { compileFor, confirmWave, freeAttachments, sendableOccasion, summarizeWave };
 export type {
-	CompiledTemplate,
 	ConfirmedWave,
 	FlowWave,
 	WaveConfirmation,

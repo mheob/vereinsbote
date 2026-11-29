@@ -937,6 +937,7 @@ export const de = {
 	'occasions.edit': 'Bearbeiten',
 	'occasions.editAria': '{name} bearbeiten',
 	'occasions.empty': 'Es gibt noch keine Anlässe.',
+	'occasions.fieldInvalid': 'Dieser Bereich sieht das gewählte Datumsfeld der Mitglieder nicht.',
 	'occasions.gone': 'Den Anlass gibt es nicht mehr.',
 	'occasions.intro':
 		'Ein Anlass steht für eine wiederkehrende Art von Mail, zum Beispiel „Einladungen“ oder „Rundbrief“, nicht für ein einzelnes Ereignis: Jede Veranstaltung ist eine neue Welle desselben Anlasses.',
@@ -945,6 +946,7 @@ export const de = {
 	'occasions.kindColumn': 'Art',
 	'occasions.kindHelp.circular': 'Eine Mail pro Adresse, nachrangig beim Tageslimit.',
 	'occasions.kindHelp.personal': 'Eine Mail pro Kontakt, mit Vorrang beim Tageslimit.',
+	'occasions.kindInvalid': 'Ein Anlass mit Datumsregel ist immer persönlich.',
 	'occasions.kindLabel': 'Art',
 	'occasions.lastWaveColumn': 'Letzte Welle',
 	'occasions.nameColumn': 'Name',
@@ -958,7 +960,11 @@ export const de = {
 	'occasions.noTemplates':
 		'In diesem Bereich gibt es noch keine Vorlage. Lege zuerst eine Vorlage an.',
 	'occasions.none': '–',
+	'occasions.occasionValuesInvalid':
+		'Die Vorlage nutzt Anlass-Platzhalter (Jahre, Datum des Anlasses), die nur ein Anlass mit Datumsregel füllt. Wähle eine andere Vorlage oder entferne die Platzhalter.',
 	'occasions.pageTitle': 'Anlass',
+	'occasions.ruleInvalid':
+		'Die Datumsregel ist ungültig. Prüfe Startwert, Schritt, einzelne Werte und Uhrzeit.',
 	'occasions.save': 'Speichern',
 	'occasions.saved': 'Gespeichert.',
 	'occasions.send': 'Versenden',
@@ -971,6 +977,8 @@ export const de = {
 	'occasions.templateLabel': 'Vorlage',
 	'occasions.title': 'Anlässe',
 	'occasions.trigger.manual': 'Manuell',
+	'occasions.triggerInvalid':
+		'Der Auslöser eines Anlasses lässt sich nach dem Anlegen nicht ändern.',
 	'occasions.triggerLabel': 'Auslöser',
 	'occasions.triggerManual': 'Auslöser: Manuell',
 	'occasions.unsubscribeHelp':
@@ -1242,6 +1250,8 @@ export const de = {
 	'send.problem.missingBrand':
 		'Im CD fehlen Werte, die die Vorlage braucht. Ein Admin muss sie ergänzen.',
 	'send.problem.noRecipients': 'Diese Auswahl ergibt keine Mail.',
+	'send.problem.occasionValues':
+		'Die Vorlage nutzt Anlass-Platzhalter (Jahre, Datum des Anlasses), die nur ein Anlass mit Datumsregel füllt. Entferne sie aus der Vorlage.',
 	'send.problem.unsubscribe':
 		'Die Vorlage setzt einen Abmeldelink, aber dieser Anlass verschickt keinen. Entferne den Platzhalter aus der Vorlage oder schalte den Abmeldelink am Anlass ein.',
 	'send.reason.exited': 'Austritt erreicht',

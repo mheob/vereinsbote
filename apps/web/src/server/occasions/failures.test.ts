@@ -27,6 +27,17 @@ describe(occasionFailure, () => {
 		});
 	});
 
+	it('names the problems of a date rule and of occasion values', () => {
+		const problems = ['trigger', 'rule', 'field', 'kind', 'occasionValues'] as const;
+		for (const problem of problems) {
+			expect(occasionFailure(new OccasionInvalidError(problem))).toStrictEqual({
+				failure: 'invalid',
+				ok: false,
+				problem,
+			});
+		}
+	});
+
 	it('says gone for an occasion or an area that does not exist', () => {
 		expect(occasionFailure(new OccasionNotFoundError())).toStrictEqual({
 			failure: 'gone',

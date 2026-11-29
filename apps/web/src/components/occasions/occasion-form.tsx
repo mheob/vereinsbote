@@ -33,8 +33,13 @@ import { ChoiceField, KindField } from './occasion-fields';
 /** The message of each refusal that is no problem of the name. */
 const PROBLEM_MESSAGE: Readonly<Record<Exclude<OccasionProblem, 'name'>, MessageKey>> = {
 	archived: 'occasions.archivedInvalid',
+	field: 'occasions.fieldInvalid',
+	kind: 'occasions.kindInvalid',
+	occasionValues: 'occasions.occasionValuesInvalid',
+	rule: 'occasions.ruleInvalid',
 	senderNotReleased: 'occasions.senderInvalid',
 	templateArea: 'occasions.templateInvalid',
+	trigger: 'occasions.triggerInvalid',
 };
 
 /** What the server refused; null before the first save and after a success. */

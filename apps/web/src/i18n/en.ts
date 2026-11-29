@@ -916,6 +916,7 @@ export const en: Record<keyof typeof de, string> = {
 	'occasions.edit': 'Edit',
 	'occasions.editAria': 'Edit {name}',
 	'occasions.empty': 'There are no occasions yet.',
+	'occasions.fieldInvalid': 'This area does not see the chosen date field of the members.',
 	'occasions.gone': 'The occasion no longer exists.',
 	'occasions.intro':
 		'An occasion stands for a recurring kind of mail, for example “Invitations” or “Newsletter”, not for a single event: every event is a new wave of the same occasion.',
@@ -924,6 +925,7 @@ export const en: Record<keyof typeof de, string> = {
 	'occasions.kindColumn': 'Kind',
 	'occasions.kindHelp.circular': 'One mail per address, behind personal mails in the daily limit.',
 	'occasions.kindHelp.personal': 'One mail per contact, with priority in the daily limit.',
+	'occasions.kindInvalid': 'An occasion with a date rule is always personal.',
 	'occasions.kindLabel': 'Kind',
 	'occasions.lastWaveColumn': 'Last wave',
 	'occasions.nameColumn': 'Name',
@@ -936,7 +938,11 @@ export const en: Record<keyof typeof de, string> = {
 		'No sender is released to this area yet. An admin releases senders under “Verwaltung”.',
 	'occasions.noTemplates': 'This area has no template yet. Create a template first.',
 	'occasions.none': '–',
+	'occasions.occasionValuesInvalid':
+		'The template uses occasion placeholders (years, date of the occasion) that only an occasion with a date rule fills. Choose another template or remove the placeholders.',
 	'occasions.pageTitle': 'Occasion',
+	'occasions.ruleInvalid':
+		'The date rule is invalid. Check the start, the step, the single values and the time.',
 	'occasions.save': 'Save',
 	'occasions.saved': 'Saved.',
 	'occasions.send': 'Send',
@@ -949,6 +955,7 @@ export const en: Record<keyof typeof de, string> = {
 	'occasions.templateLabel': 'Template',
 	'occasions.title': 'Occasions',
 	'occasions.trigger.manual': 'Manual',
+	'occasions.triggerInvalid': 'The trigger of an occasion cannot be changed after it was created.',
 	'occasions.triggerLabel': 'Trigger',
 	'occasions.triggerManual': 'Trigger: Manual',
 	'occasions.unsubscribeHelp': 'Preset by kind: on for circulars, off for personal occasions.',
@@ -1215,6 +1222,8 @@ export const en: Record<keyof typeof de, string> = {
 	'send.problem.missingBrand':
 		'The brand lacks values the template needs. An admin has to add them.',
 	'send.problem.noRecipients': 'This selection makes no mail.',
+	'send.problem.occasionValues':
+		'The template uses occasion placeholders (years, date of the occasion) that only an occasion with a date rule fills. Remove them from the template.',
 	'send.problem.unsubscribe':
 		'The template places an unsubscribe link, but this occasion sends none. Remove the placeholder from the template or switch the unsubscribe link on at the occasion.',
 	'send.reason.exited': 'exit date reached',

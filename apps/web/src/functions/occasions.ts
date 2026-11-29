@@ -3,6 +3,7 @@ import { createServerFn } from '@tanstack/react-start';
 import { z } from 'zod';
 
 import type { AppContext } from '@/platform/context';
+import { MAX_LENGTH } from '@/server/contacts/import/values';
 import type { OccasionFailure } from '@/server/occasions/failures';
 import type { OccasionRecord } from '@/server/occasions/occasions';
 import type { Principal } from '@/server/permissions/principal';
@@ -64,8 +65,23 @@ type RemoveOccasionResult =
 const MAX_ID_LENGTH = 100;
 /** The longest name accepted before the occasion's own limit (100). */
 const MAX_TEXT_INPUT = 10_000;
+/** The longest field name or time of day the server looks at before the rule's own checks. */
+const MAX_RULE_TEXT = 20;
+/** The most single years the server looks at before the rule's own limit (20). */
+const MAX_RULE_VALUES_INPUT = 100;
 
+/** A date rule as the form sends it; `checkRule` and the time of day check it on the server. */
+const dateRuleInput = z.object({
+	field: z.string().max(MAX_RULE_TEXT),
+	group: z.string().max(MAX_LENGTH.group).nullable(),
+	sendTime: z.string().max(MAX_RULE_TEXT),
+	start: z.int().nullable(),
+	step: z.int().nullable(),
+	values: z.array(z.int()).max(MAX_RULE_VALUES_INPUT),
+});
 const occasionInput = z.object({
+	/** Absent or null: a manual occasion, as the form of sub-plan 4 sends it. */
+	dateRule: dateRuleInput.nullable().default(null),
 	kind: z.enum(['personal', 'circular']),
 	name: z.string().max(MAX_TEXT_INPUT),
 	senderId: z.uuid(),
@@ -213,6 +229,7 @@ const submitCreateOccasion = createServerFn({ method: 'POST' })
 				principal,
 				data.areaId,
 				data.input,
+				context.env.appUrl.origin,
 			);
 			return { id: created.id, ok: true };
 		} catch (error) {
@@ -239,6 +256,7 @@ const submitUpdateOccasion = createServerFn({ method: 'POST' })
 				data.id,
 				data.input,
 				data.version,
+				context.env.appUrl.origin,
 			);
 			return { ok: true, version: saved.version };
 		} catch (error) {

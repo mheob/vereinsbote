@@ -6,6 +6,12 @@
 /** The kinds of an occasion: one mail per contact (`personal`) or one per address (`circular`). */
 type OccasionKind = 'circular' | 'personal';
 
+/**
+ * What makes the waves of an occasion: a person confirms each (`manual`), or the tick on the days
+ * a member's date field matches the rule (`dateRule`). Chosen when the occasion is created.
+ */
+type OccasionTrigger = 'dateRule' | 'manual';
+
 /** The most characters of an occasion's name. */
 const MAX_OCCASION_NAME_LENGTH = 100;
 
@@ -21,4 +27,4 @@ function defaultUnsubscribe(kind: OccasionKind): boolean {
 }
 
 export { defaultUnsubscribe, MAX_OCCASION_NAME_LENGTH };
-export type { OccasionKind };
+export type { OccasionKind, OccasionTrigger };

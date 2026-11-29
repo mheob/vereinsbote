@@ -11,6 +11,7 @@ import { attachments, layouts, user } from '@/server/db/schema';
 import { createTestDb } from '@/server/db/test-db';
 import { OccasionInvalidError } from '@/server/occasions/errors';
 import { removeOccasion } from '@/server/occasions/occasions';
+import { insertOccasion } from '@/server/occasions/testing';
 import { ForbiddenError } from '@/server/permissions/principal';
 import { testEnv } from '@/server/sending/testing';
 import { createMemoryStorage } from '@/server/storage/memory';
@@ -112,6 +113,23 @@ describe(loadSendFlowPage, () => {
 		await insertWave(c.db, c.occasionId);
 		await removeOccasion(c.db, c.editor, c.occasionId, 1);
 		await expect(pageOf(c.db, c.sender, c.occasionId)).rejects.toThrow(OccasionInvalidError);
+	});
+
+	it('has no send flow for an occasion with a date rule', async () => {
+		const c = await setUpWaveClubOn(await createTestDb());
+		const occasionId = await insertOccasion(c.db, c.admin, c.membersAreaId, 'Geburtstage', {
+			dateRule: {
+				field: 'birthDate',
+				group: null,
+				sendTime: '08:00',
+				start: null,
+				step: null,
+				values: [50],
+			},
+		});
+		const page = pageOf(c.db, c.sender, occasionId);
+		await expect(page).rejects.toThrow(OccasionInvalidError);
+		await expect(page).rejects.toMatchObject({ problem: 'trigger' });
 	});
 
 	it('tells the own free files from those of other users', async () => {

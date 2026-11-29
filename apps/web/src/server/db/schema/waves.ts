@@ -1,6 +1,7 @@
 import {
 	boolean,
 	check,
+	date,
 	index,
 	integer,
 	jsonb,
@@ -37,7 +38,8 @@ import { outboxEntries, senders } from './sending';
  * key of the flow that made it (ruling R19, derived by the server): a second confirmation of the
  * same flow finds the wave instead of making another. `template_id` and `template_version` only
  * record what was compiled; the template may be gone later. `not_before` is null for a wave sent
- * at once.
+ * at once. The tick makes the waves of an occasion with a date rule (sub-plan 5) without a user,
+ * with a random `request_id` and the day they are for (`occasion_day`).
  */
 export const waves = pgTable(
 	'waves',
@@ -54,6 +56,8 @@ export const waves = pgTable(
 		/** A copy of the occasion's kind when the wave was made; typed, not `enum`, see the imports. */
 		kind: text('kind').$type<OccasionKind>().notNull(),
 		notBefore: timestamp('not_before', { withTimezone: true }),
+		/** The occasion's date of an automatic wave (sub-plan 5); null for a confirmed one. */
+		occasionDay: date('occasion_day', { mode: 'string' }),
 		occasionId: uuid('occasion_id')
 			.notNull()
 			.references(() => occasions.id, { onDelete: 'restrict' }),

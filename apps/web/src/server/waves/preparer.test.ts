@@ -15,7 +15,7 @@ import {
 	outboxEntries,
 	waveContacts,
 } from '@/server/db/schema';
-import { createOccasion } from '@/server/occasions/occasions';
+import { createOccasion } from '@/server/occasions/testing';
 import type {
 	ClaimedEntry,
 	PrepareContext,
@@ -249,6 +249,7 @@ async function secondOccasion(c: WaveClub): Promise<string> {
 		c.membersAreaId,
 	]);
 	const { id } = await createOccasion(c.db, c.editor, c.membersAreaId, {
+		dateRule: null,
 		kind: 'circular',
 		name: 'Rundbriefe',
 		senderId,
