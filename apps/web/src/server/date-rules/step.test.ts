@@ -434,7 +434,7 @@ describe('the date rules step', () => {
 		]);
 	});
 
-	it('gives a member who gets an address the same day the mail of its row for „bitte anders gratulieren“', async () => {
+	it('gives a member who gets an address the same day the mail of its row for „bitte anders gratulieren“, clearing its warning (ruling R26)', async () => {
 		const c = await setUpDateRuleClub({ activeSince: DAY });
 		const id = await insertMember(c.db, '1', { birthDate: BORN, email: null });
 		await runAt(c.db, ONE_AT_NIGHT);
@@ -450,7 +450,8 @@ describe('the date rules step', () => {
 		});
 		await expect(wavesOf(c.db, c.occasion.id)).resolves.toStrictEqual([`${DAY} 1`]);
 		const row = only(await c.db.select().from(dateRuleMails));
-		expect(row).toMatchObject({ reason: null, reportedAt, state: 'mail' });
+		// A warning named the case without address; the mail's own end is a new case.
+		expect(row).toMatchObject({ reason: null, reportedAt: null, state: 'mail' });
 	});
 
 	it('gives no mail for a row for „bitte anders gratulieren“ of an earlier day', async () => {

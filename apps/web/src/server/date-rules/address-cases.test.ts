@@ -24,6 +24,7 @@ import { insertWave } from '@/server/waves/testing';
 import { addressCases, addressReasonOf, warnAddressCases } from './address-cases';
 import type { AddressCase, AddressCaseReason } from './address-cases';
 import { previewMarkerKey } from './preview-marker';
+import { createDateRulesStep } from './step';
 import { dateRuleOccasion, insertMember, setUpDateRuleClub } from './testing';
 import type { DateRuleClub } from './testing';
 
@@ -31,6 +32,8 @@ import type { DateRuleClub } from './testing';
 const DAY = '2026-12-03';
 /** 06:00 on `DAY` in Berlin. */
 const ON_THE_DAY = new Date('2026-12-03T05:00:00Z');
+/** 00:30 on `DAY` in Berlin: the first run of the date rules that day. */
+const NIGHT = new Date('2026-12-02T23:30:00Z');
 /** The Sunday whose preview listed `DAY`. */
 const SUNDAY = '2026-11-29';
 const MINUTE_MS = 60_000;
@@ -477,6 +480,61 @@ describe(warnAddressCases, () => {
 		]);
 		expect(JSON.stringify(mailer.sent.map(({ content }) => content))).not.toContain('@');
 	});
+
+	it.each([
+		[
+			'refused',
+			{ lastErrorCode: 'graph.recipient', status: 'failed' },
+			'E-Mail-Adresse vom Anbieter abgelehnt',
+		],
+		[
+			'bounced',
+			{ lastErrorCode: 'bounce.hard', status: 'bounced' },
+			'Mail kam als unzustellbar zurück',
+		],
+	] as const)(
+		'warns once more about a case that got its mail the same day and was then %s (ruling R26)',
+		async (_ending, ended, reason) => {
+			const c = await setUpDateRuleClub({ activeSince: DAY });
+			await responsible(c.db, c.membersAreaId, {
+				email: 'eva@example.org',
+				locale: 'de',
+				name: 'Eva',
+			});
+			const id = await insertMember(c.db, '1', {
+				birthDate: '1986-12-03',
+				email: null,
+				firstName: 'Dora',
+				lastName: 'Beispiel',
+			});
+			const runDays = async (at: Date): Promise<unknown> =>
+				createDateRulesStep({ now: () => at }).run(tickAt(c.db, at));
+			const mailer = new CapturingMailer();
+			// At night the member has no address: a case, warned about in the morning.
+			await runDays(NIGHT);
+			await warnAddressCases(tickAt(c.db, ON_THE_DAY), mailer);
+			// The address comes the same morning: the next run gives the member its mail.
+			await c.db.update(contacts).set({ email: 'dora@example.org' }).where(eq(contacts.id, id));
+			await runDays(minutesAfter(ON_THE_DAY, 60));
+			// While the mail waits in the outbox, nobody is warned.
+			await warnAddressCases(tickAt(c.db, minutesAfter(ON_THE_DAY, 75)), mailer);
+			const whileWaiting = mailer.sent.length;
+			const entry = c.db
+				.select({ id: dateRuleMails.entryId })
+				.from(dateRuleMails)
+				.where(eq(dateRuleMails.contactKey, 'nr:1'));
+			await c.db.update(outboxEntries).set(ended).where(inArray(outboxEntries.id, entry));
+			await warnAddressCases(tickAt(c.db, minutesAfter(ON_THE_DAY, 120)), mailer);
+			await warnAddressCases(tickAt(c.db, minutesAfter(ON_THE_DAY, 180)), mailer);
+			expect({ lines: caseLines(mailer.sent), whileWaiting }).toStrictEqual({
+				lines: [
+					['Dora Beispiel – Geburtstage am 03.12.2026: keine E-Mail-Adresse'],
+					[`Dora Beispiel – Geburtstage am 03.12.2026: ${reason}`],
+				],
+				whileWaiting: 1,
+			});
+		},
+	);
 
 	it('marks a member the Sunday preview named without warning again', async () => {
 		const c = await setUpResponsibles();
