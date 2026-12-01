@@ -512,26 +512,27 @@ export async function areaResponsibles(db: Db, areaId: string): Promise<Recipien
 ### Task 12: Sonntags-Vorschau
 
 **Files:**
-- Create: `apps/web/src/server/date-rules/preview-mail.ts`, `notices.ts` (Schritt `dateRuleNotices`, ruft die Teile auf)
-- Modify: `apps/web/src/server/system-state.ts` (`StateKey`: `` `date_rule_preview:${string}` ``), `apps/web/src/server/tick/steps.ts`, `apps/web/src/server/audit/audit.ts` (`date_rules.preview_sent`), `apps/web/src/i18n/de.ts`, `en.ts`
+- Create: `apps/web/src/server/date-rules/preview-mail.ts`, `preview-content.ts` (Inhalt der Mail), `notices.ts` (Schritt `dateRuleNotices`, Name `date-rule-notices`, ruft die Teile auf), `apps/web/src/server/mail/notice-delivery.ts` (gemeinsame Zustellung `deliverNotice` mit `WARNING_RETRY_MS`, auch für `warnings.ts` und `stale-import.ts`)
+- Modify: `apps/web/src/server/system-state.ts` (`StateKey`: `` `date_rule_preview:${string}` ``, `'date_rule_preview_retry'`), `apps/web/src/server/tick/steps.ts`, `apps/web/src/server/audit/audit.ts` (`date_rules.preview_sent`), `apps/web/src/i18n/de.ts`, `en.ts`
 - Test: `apps/web/src/server/date-rules/preview-mail.test.ts`, `notices.test.ts`
 
 **Interfaces:**
-- Consumes: Task 5 (`upcomingForArea`), Task 11 (`areaResponsibles`), `getImportFreshness`, `tickMailer`, Muster `claim → send → log → giveBack` aus `warnings.ts`.
+- Consumes: Task 5 (`upcomingDetails`: wie `upcomingForArea`, dazu Kontaktschlüssel und Grund, nur auf dem Server), Task 11 (`areaResponsibles`), `getImportFreshness`, `tickMailer`, `deliverNotice` (`claim → send → log → giveBack`, aus `warnings.ts` herausgelöst).
 - Produces:
 
 ```ts
-export interface PreviewMarker { readonly named: readonly string[] }   // `${occasionId}|${contactKey}|${year}` der als „bitte anders gratulieren“ Genannten
-export async function sendSundayPreviews(ctx: TickContext, mailer: SystemMailer): Promise<void>
-export function previewMail(input: Readonly<{ locale: Locale; areaName: string; mails: readonly UpcomingMail[]; stale: boolean; link: string }>): Pick<SystemMail, 'subject' | 'content'>
-export function createDateRuleNoticesStep(deps?: Readonly<{ mailer?: (ctx: TickContext) => SystemMailer }>): TickStep   // name 'dateRuleNotices'
+export interface PreviewMarker { readonly named: readonly string[] }   // `${occasionId}|${contactKey}|${year}` der als „bitte anders gratulieren“ Genannten; seit Task 13 in preview-marker.ts
+export async function sendSundayPreviews(ctx: TickContext, mailer: SystemMailer): Promise<{ moreWork: boolean }>
+// preview-content.ts; PreviewItem = Pick<UpcomingDetail, 'day' | 'name' | 'occasionName' | 'reason' | 'state' | 'years'>
+export function previewMail(input: Readonly<{ locale: Locale; name: string; areaName: string; week: UpcomingRange; mails: readonly PreviewItem[] | Readonly<{ problem: 'field' }>; stale: boolean; link: string }>): Pick<SystemMail, 'subject' | 'content'>
+export function createDateRuleNoticesStep(deps?: Readonly<{ mailer?: (ctx: TickContext) => SystemMailer; parts?: readonly NoticePart[] }>): TickStep   // name 'date-rule-notices'; ein Teil liefert { moreWork }
 ```
 
 - [ ] **Step 1: Write the failing tests**
   - Sonntag `2026-11-29T08:05+01:00`: pro Bereich mit eingeschaltetem Datumsregel-Anlass eine Mail an jeden Zuständigen in seiner Sprache mit den Mails `2026-11-30` bis `2026-12-06`, gestoppte gekennzeichnet, Abschnitt „bitte anders gratulieren“, Knopf zur Startseite (`APP_URL`); Marker `date_rule_preview:<areaId>:2026-11-29` mit den Genannten; Protokoll mit `{ mails, otherwise }` ohne Namen.
   - Zweiter Lauf am Sonntag: nichts. Sonntag 07:50: nichts. Montag: nichts (keine Nachlieferung). Woche ohne Mails: Marker gesetzt, keine Mail.
   - Alter Import (`getImportFreshness(…).stale`): Mail enthält den Hinweis.
-  - Ohne Systemabsender (`MailerNotConfiguredError`): Marker zurückgegeben, Wiederholung nach `WARNING_RETRY_MS`; Protokoll-Fehler: Marker zurückgegeben.
+  - Ohne Systemabsender (`MailerNotConfiguredError`): Marker zurückgegeben, Wiederholung nach `WARNING_RETRY_MS` (Wartezeit pro Bereich unter `date_rule_preview_retry`); Protokoll-Fehler: Marker zurückgegeben.
   - Feld des Bereichs nicht sichtbar: keine Jahre in der Mail, stattdessen der Hinweis auf das Problem.
 - [ ] **Step 2: Run** → FAIL
 - [ ] **Step 3: Implement** – `previewMail` als `SystemMailContent` (Überschrift, ein Absatz pro Tag mit Zeilen „Name – Anlass, 40 Jahre“, Absatz „Bitte anders gratulieren“, Knopf); `dateRuleNotices` als letzter Tick-Schritt.
@@ -543,8 +544,8 @@ export function createDateRuleNoticesStep(deps?: Readonly<{ mailer?: (ctx: TickC
 ### Task 13: Warnungen an die Zuständigen
 
 **Files:**
-- Create: `apps/web/src/server/date-rules/address-cases.ts`
-- Modify: `apps/web/src/server/date-rules/notices.ts`, `apps/web/src/server/audit/audit.ts` (`date_rules.problem_warned`, `date_rules.missed_warned`, `date_rules.address_warned`), `apps/web/src/i18n/de.ts`, `en.ts`, `apps/web/src/components/sending/overview-texts.ts` (falls ein neuer Code entsteht)
+- Create: `apps/web/src/server/date-rules/day-warnings.ts` (blockierte und verpasste Tage), `warning-content.ts` (Inhalt der drei Warnungen), `preview-marker.ts` (Marker der Vorschau, rein, gegen einen Import-Zyklus aus `preview-mail.ts` herausgelöst)
+- Modify: `apps/web/src/server/date-rules/address-cases.ts` (in Task 12 mit `addressReasonOf` angelegt), `apps/web/src/server/date-rules/notices.ts`, `apps/web/src/server/mail/notice-delivery.ts` (`deliverEach`, `waitInMap`), `apps/web/src/server/system-state.ts` (`'date_rule_warning_retry'`), `apps/web/src/server/audit/audit.ts` (`date_rules.problem_warned`, `date_rules.missed_warned`, `date_rules.address_warned`), `apps/web/src/i18n/de.ts`, `en.ts`, `apps/web/src/components/sending/overview-texts.ts` (falls ein neuer Code entsteht)
 - Test: `apps/web/src/server/date-rules/address-cases.test.ts`, `notices.test.ts` (Ergänzungen)
 
 **Interfaces:**
@@ -554,17 +555,18 @@ export function createDateRuleNoticesStep(deps?: Readonly<{ mailer?: (ctx: TickC
 ```ts
 export const ADDRESS_FAILURE_CODES: readonly string[]   // ['graph.recipient', 'mime.address', 'resend.rejected']
 export type AddressCaseReason = 'noEmail' | 'invalidEmail' | 'rejected' | 'bounced'
-export interface AddressCase { readonly rowId: string; readonly areaId: string; readonly occasionName: string; readonly contactId: string | null; readonly name: string; readonly day: string; readonly reason: AddressCaseReason; readonly reportedAt: Date | null }
+export interface AddressCase { readonly rowId: string; readonly areaId: string; readonly occasionId: string; readonly occasionName: string; readonly contactId: string | null; readonly name: string; readonly day: string; readonly reason: AddressCaseReason; readonly reportedAt: Date | null }
 export async function addressCases(db: Db, where: Readonly<{ areaId?: string; since?: string; unreported?: boolean }>): Promise<AddressCase[]>
-export async function warnAddressCases(ctx: TickContext, mailer: SystemMailer): Promise<void>
-export async function warnBlockedDays(ctx: TickContext, mailer: SystemMailer): Promise<void>
-export async function warnMissedDays(ctx: TickContext, mailer: SystemMailer): Promise<void>
+export async function warnAddressCases(ctx: TickContext, mailer: SystemMailer): Promise<{ moreWork: boolean }>
+// day-warnings.ts
+export async function warnBlockedDays(ctx: TickContext, mailer: SystemMailer): Promise<{ moreWork: boolean }>
+export async function warnMissedDays(ctx: TickContext, mailer: SystemMailer): Promise<{ moreWork: boolean }>
 ```
 
 - `addressCases`: Merkbuch-Zeilen `noAddress` (Grund aus `reason`) und Zeilen `mail`, deren Eintrag `skipped` mit `noEmail`/`invalidEmail`, `failed` mit einem Code aus `ADDRESS_FAILURE_CODES` oder `bounced` ist.
-- `warnAddressCases`: ungemeldete Fälle pro Bereich; Fälle, die der Marker des letzten Sonntags nennt, nur als gemeldet markieren; sonst eine Mail pro Bereich und Lauf an `areaResponsibles` mit Namen, Anlass, Tag und Grund; danach `reported_at` setzen (Merker zuerst wie bei der Tageszusammenfassung: `reported_at` in einer Anweisung beanspruchen, bei Fehlschlag zurücksetzen).
-- `warnBlockedDays`: `date_rule_days` `blocked` mit `warned_at` null → eine Mail an die Zuständigen pro Anlass und Tag (Grund als Text), bei `missingBrand` zusätzlich an `activeAdmins`; `warned_at` setzen.
-- `warnMissedDays`: `missed` mit `warned_at` null → eine Mail pro Anlass mit der Zahl der betroffenen Mitglieder (über `membersOn` je Tag, außer `excluded`) und Link zur Startseite.
+- `warnAddressCases`: ungemeldete Fälle pro Bereich, auch archivierter Anlässe (Entscheidung R23); Fälle `noEmail`/`invalidEmail`, die der Marker des Sonntags ihrer Woche nennt (`previewSundayOf`), nur als gemeldet markieren, Ablehnung und Rückläufer trotzdem melden (Entscheidung R20); Fälle eines Anlasses, dessen Bereich das Feld der Regel nicht mehr sieht, nur als gemeldet markieren, ohne Mail und auch später nie, wenn das Feld zurückkommt (Entscheidung R22); sonst eine Mail pro Bereich und Lauf an `areaResponsibles` mit Namen, Anlass, Tag und Grund; danach `reported_at` setzen (Merker zuerst wie bei der Tageszusammenfassung: `reported_at` in einer Anweisung beanspruchen, bei Fehlschlag zurücksetzen).
+- `warnBlockedDays`: `date_rule_days` `blocked` mit `warned_at` null, nicht archivierter Anlässe (Entscheidung R23) → eine Mail an die Zuständigen pro Anlass und Tag (Grund als Text), bei `missingBrand` zusätzlich an `activeAdmins`; `warned_at` setzen.
+- `warnMissedDays`: `missed` mit `warned_at` null, nicht archivierter Anlässe (Entscheidung R23) → eine Mail pro Anlass mit der Zahl der betroffenen Mitglieder (`unhandledMembers`: `membersOn` je Tag außer `excluded` und ohne Zeile im Merkbuch für Anlass und Jahr, Entscheidung R11) und Link zur Startseite; ein Tag ohne solche Mitglieder wird nur als gewarnt markiert, ohne Mail und Protokoll (Entscheidung R21); sieht der Bereich das Feld nicht, ohne Zahl.
 
 - [ ] **Step 1: Write the failing tests**
   - Fall am Tag ohne Adresse, nicht am Sonntag genannt → eine Warnung mit Namen; am Sonntag genannt → keine Warnung, aber `reported_at` gesetzt.
@@ -583,7 +585,8 @@ export async function warnMissedDays(ctx: TickContext, mailer: SystemMailer): Pr
 
 **Files:**
 - Create: `apps/web/src/server/dashboard/operations.ts`, `areas.ts`
-- Test: `apps/web/src/server/dashboard/operations.test.ts`, `areas.test.ts`
+- Modify (Entscheidung R16): `apps/web/src/server/date-rules/upcoming.ts`, `stop.ts`, `candidates.ts`
+- Test: `apps/web/src/server/dashboard/operations.test.ts`, `areas.test.ts`, `apps/web/src/server/date-rules/upcoming.test.ts`, `stop.test.ts`
 
 **Interfaces:**
 - Consumes: `getLastTick`, `sendingNotice`, `getImportFreshness`, `getImportState(db, 'partner')` (`lastConfirmedAt`), `hasSystemSender`, `listBounces`/`bounceCount`-Muster, Tasks 5, 6, 13.
@@ -600,13 +603,13 @@ export interface OperationsOverview {
   readonly noSystemSender: boolean
   readonly imports: Readonly<{ members: ImportFreshness; partners: Readonly<{ lastImportAt: string | null }> }>
 }
-export async function operationsOverview(db: Db, env: Env, now: Date): Promise<OperationsOverview>
+export async function operationsOverview(db: Db, actor: Principal, env: Env, now: Date): Promise<OperationsOverview>   // nur Admins (assertAdmin)
 // areas.ts (pro Bereich ab read)
 export interface AreaDashboard {
   readonly areaId: string; readonly name: string; readonly canSend: boolean
   readonly automatic: Readonly<{
     upcoming: readonly UpcomingMail[] | { problem: 'field' }
-    otherwise: readonly (UpcomingMail | AddressCase)[]   // kommende 7 Tage und letzte 7 Tage
+    otherwise: readonly OtherwiseCase[]   // kommende 7 Tage und letzte 7 Tage; OtherwiseCase = Pick<AddressCase, 'contactId' | 'day' | 'name' | 'occasionId' | 'occasionName' | 'reason'>, mit Grund, ohne Kontaktschlüssel
     missed: readonly Readonly<{ occasionName: string; day: string; name: string; years: number }>[]   // letzte 30 Tage
     problems: readonly Readonly<{ occasionName: string; day: string; problem: DayProblem }>[]
   }> | null   // null ohne Anlass mit Datumsregel
@@ -615,8 +618,11 @@ export interface AreaDashboard {
 export async function areaDashboards(db: Db, actor: Principal, now: Date): Promise<AreaDashboard[]>
 ```
 
+- **Entscheidung R16:** Eine Mail, die das Merkbuch geplant hat (Zeile `mail`, Eintrag `planned`), geht raus, auch wenn die Regel das Mitglied nicht mehr findet (Gruppe oder Datum geändert). Die kommenden Mails (`upcomingDetails`) führen sie deshalb mit Tag und Jahren der Zeile (ohne ausgeschlossene oder gelöschte Mitglieder), und `dueDayOf` nimmt ihren Tag zum Stoppen an (`plannedDayOf`), solange der Bereich das Feld sieht.
+
 - [ ] **Step 1: Write the failing tests**
-  - `operationsOverview`: letzter Lauf vor 61 Minuten → `stale: true`; nie → `at: null, stale: true`; Schritt mit Fehler → in `failedSteps`; Zählungen des Postausgangs (fällig = `planned` mit `not_before ≤ now`); `heartbeat` aus `env.heartbeatUrl`; enthält keine Adresse und keinen Namen (JSON-Prüfung).
+  - `operationsOverview`: Nicht-Admin → `ForbiddenError`; letzter Lauf vor 61 Minuten → `stale: true`; nie → `at: null, stale: true`; Schritt mit Fehler → in `failedSteps`; Zählungen des Postausgangs (fällig = `planned` mit `not_before ≤ now`); `heartbeat` aus `env.heartbeatUrl`; enthält keine Adresse und keinen Namen (JSON-Prüfung).
+  - Entscheidung R16: geplante Mail nach Gruppenwechsel erscheint in den kommenden Mails und lässt sich stoppen.
   - `areaDashboards`: nur Bereiche mit Recht; Admin ohne Bereichsrecht → leer; Bereich ohne Datumsregel-Anlass → `automatic: null`; Feld nicht sichtbar → `upcoming: { problem: 'field' }` und keine Jahre in `missed`/`otherwise`; „bitte anders gratulieren“ enthält Kommende ohne Adresse und Adress-Fälle der letzten 7 Tage; `missed` nur 30 Tage; `canSend` nach Stufe.
 - [ ] **Step 2: Run** → FAIL
 - [ ] **Step 3: Implement** – je Bereich nacheinander, `loadContactAccess` vor allem anderen und nie in einer Transaktion.
@@ -628,20 +634,20 @@ export async function areaDashboards(db: Db, actor: Principal, now: Date): Promi
 ### Task 15: Startseite als Dashboard
 
 **Files:**
-- Modify: `apps/web/src/routes/index.tsx`, `apps/web/src/i18n/de.ts`, `en.ts`
-- Create: `apps/web/src/components/dashboard/operations-section.tsx`, `area-section.tsx`, `dashboard-texts.ts`
-- Test: `apps/web/src/components/dashboard/dashboard-texts.test.ts`
+- Modify: `apps/web/src/routes/index.tsx`, `apps/web/src/components/occasions/upcoming-list.tsx` (`withOccasion`), `upcoming-texts.ts`, `apps/web/src/i18n/de.ts`, `en.ts`
+- Create: `apps/web/src/components/dashboard/operations-section.tsx`, `area-section.tsx`, `dashboard-parts.tsx`, `dashboard-texts.ts`
+- Test: `apps/web/src/components/dashboard/dashboard-texts.test.ts`, `apps/web/src/components/occasions/upcoming-texts.test.ts`
 
 **Interfaces:**
 - Consumes: Task 14, Task 8 (`upcoming-list.tsx`, Stoppen/Freigeben), Task 13.
-- Produces: `loadHome` liefert `{ areas, brandSetup, operations: OperationsOverview | null, dashboards: AreaDashboard[] }`.
+- Produces: `loadHome` liefert `{ areas, brandSetup, now, operations: OperationsOverview | null, dashboards: AreaDashboard[] }` (`now`: der Zeitpunkt, zu dem die Daten gelesen wurden). `UpcomingList` bekommt `withOccasion`: Auf der Startseite nennt die Tabelle den Anlass jeder Mail (als Link), und die Knöpfe heißen „Mail „{Anlass}“ an {Name} am {Tag} stoppen“ bzw. „… freigeben“; die Seite des Anlasses bleibt ohne.
 
 - [ ] **Step 1: Write the failing test** – `dashboard-texts.ts`: Text für das Alter des letzten Laufs („vor 5 Minuten“, „noch nie“), für Problem-Codes (`field`, `compile`, `missingBrand`, `senderNotReleased`) und Gründe (`noEmail`, `invalidEmail`, `rejected`, `bounced`), de und en.
 - [ ] **Step 2: Run** → FAIL
 - [ ] **Step 3: Implement**
   - Betriebs-Abschnitt (Admins): letzter Lauf (Störung deutlich, mit Hinweis auf die Heartbeat-URL, wenn keine gesetzt ist), Postausgang, Anbindungen, fehlender Systemabsender, Alter der Importe, Link „Absender“; die bisherigen Hinweise der Startseite gehen darin auf.
-  - Pro Bereich: kommende Mails (`upcoming-list.tsx`), „bitte anders gratulieren“, „verpasst“, „Probleme“, „Versand“ mit Link zur Versandübersicht; leere Listen sagen „nichts“. Überschriften pro Abschnitt, Tabellen mit Spaltenköpfen.
-  - Nach Stoppen/Freigeben `router.invalidate()` nur für die Startseite (Loader neu); die Navigation bleibt.
+  - Pro Bereich: kommende Mails (`upcoming-list.tsx` mit `withOccasion`), „bitte anders gratulieren“, „verpasst“, „Probleme“, „Versand“ mit Link zur Versandübersicht; leere Listen sagen „nichts“. Überschriften pro Abschnitt, Tabellen mit Spaltenköpfen.
+  - Nach Stoppen/Freigeben `router.invalidate({ filter: (match) => match.routeId === '/' })`: nur der Loader der Startseite läuft neu, der Rahmen (`loadFrame`) nicht; die Navigation bleibt.
 - [ ] **Step 4: Run** – `vp test`, `vp check` → grün
 - [ ] **Step 5: Commit** – `feat(dashboard): turn the start page into a dashboard`
 
