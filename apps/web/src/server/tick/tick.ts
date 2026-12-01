@@ -73,6 +73,13 @@ interface RunTickDeps {
 	 * hands the same budget to every tick it chains.
 	 */
 	subrequests?: SubrequestBudget | null;
+	/**
+	 * Whether the report goes to `last_tick`, the last run the dashboard shows (ruling R24). Default
+	 * true: the cron ticks and the ticks run by hand. The kick of the outbox (`kickRun`) passes
+	 * false: it is no run of the scheduler, so it must not hide a scheduler that stopped or the
+	 * failed steps of its last tick.
+	 */
+	record?: boolean;
 }
 
 /** 4 minutes, so a tick ends well within a 5-minute function limit (Vercel's default duration). */
@@ -216,14 +223,15 @@ async function pingHeartbeat(url: string | null, fetchFn: typeof fetch): Promise
 }
 
 /**
- * Runs the steps within the budget and stores the report under `last_tick`.
+ * Runs the steps within the budget and stores the report under `last_tick`, unless the run asks
+ * not to (`record: false`).
  *
  * @param deps The database, the environment, the steps and the clock.
  * @param budgetMs The time budget of the steps.
  * @returns The report.
  */
 async function completeTick(deps: Readonly<RunTickDeps>, budgetMs: number): Promise<CompletedTick> {
-	const { db, env, now = () => new Date(), steps, storage } = deps;
+	const { db, env, now = () => new Date(), record = true, steps, storage } = deps;
 	const subrequests =
 		deps.subrequests === undefined ? invocationBudget(platformName()) : deps.subrequests;
 	const startedAt = now();
@@ -236,7 +244,7 @@ async function completeTick(deps: Readonly<RunTickDeps>, budgetMs: number): Prom
 		status: 'completed',
 		steps: outcome.steps,
 	};
-	await setState(db, 'last_tick', report);
+	if (record) await setState(db, 'last_tick', report);
 	return report;
 }
 
@@ -262,7 +270,8 @@ async function completeTickAndRelease(
 
 /**
  * Runs one tick: takes the lock, runs the steps within the budget, stores the report under
- * `last_tick`, releases the lock (also on failure) and then pings the heartbeat.
+ * `last_tick` (unless `record` is false), releases the lock (also on failure) and then pings the
+ * heartbeat.
  *
  * @param deps The database, the environment, the steps and optional overrides for tests.
  * @returns The report, or `{ status: 'locked' }` while another run holds the lock.

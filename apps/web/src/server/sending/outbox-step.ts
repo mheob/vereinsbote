@@ -1012,7 +1012,8 @@ interface KickRunDeps {
  * The run that `kickOutbox` keeps alive after the response: a tick with the budget
  * `KICK_BUDGET_MS` on a database it opens when it starts and ends when it is done, never the
  * request's. It takes the tick lock like every tick, so a tick that runs already sends instead. It
- * does not ping the heartbeat: the monitor watches the scheduler, and a kick is none of its runs.
+ * neither pings the heartbeat nor stores its report under `last_tick` (ruling R24): the monitor
+ * and the dashboard watch the scheduler, and a kick is none of its runs.
  *
  * @param deps The environment, the storage, the steps, the database and the budget.
  * @returns The run.
@@ -1025,6 +1026,7 @@ function kickRun(deps: KickRunDeps): () => Promise<TickReport> {
 				budgetMs: KICK_BUDGET_MS,
 				db,
 				env: { ...deps.env, heartbeatUrl: null },
+				record: false,
 				steps: deps.steps,
 				storage: deps.storage,
 				subrequests: deps.subrequests,

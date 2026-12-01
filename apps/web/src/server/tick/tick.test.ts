@@ -123,6 +123,21 @@ describe(runTick, () => {
 		await expect(getLastTick(db)).resolves.toStrictEqual(report);
 	});
 
+	it('runs the steps without storing a report when the run is no tick of its own (ruling R24)', async () => {
+		const db = await createTestDb();
+		const last = await tick({ db, env, steps: [step('a', noWork)] });
+		const work = vi.fn<TickStep['run']>().mockResolvedValue({ moreWork: false });
+		const report = await tick({ db, env, record: false, steps: [step('kick', work)] });
+		expect(report).toMatchObject({
+			status: 'completed',
+			steps: [{ name: 'kick', outcome: 'done' }],
+		});
+		expect(work).toHaveBeenCalledOnce();
+		await expect(getLastTick(db)).resolves.toStrictEqual(last);
+		// It takes and releases the lock like every tick.
+		await expect(getState(db, 'tick_lock')).resolves.toBeNull();
+	});
+
 	it('hands each step the database, the env, the clock, the deadline and the storage', async () => {
 		const db = await createTestDb();
 		const now = (): Date => new Date(START);

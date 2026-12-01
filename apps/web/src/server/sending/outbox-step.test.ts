@@ -10,6 +10,7 @@ import { SecretDecryptError } from '@/server/crypto/secrets';
 import type { Db, DbHandle } from '@/server/db/client';
 import { mailConnections, outboxEntries, senders } from '@/server/db/schema';
 import { createTestDb } from '@/server/db/test-db';
+import { getLastTick, runTick } from '@/server/tick/tick';
 import type { TickStep } from '@/server/tick/tick';
 import { wavePreparer } from '@/server/waves/preparer';
 import { resendUncertain, stopWave } from '@/server/waves/stop';
@@ -1627,6 +1628,25 @@ describe(kickRun, () => {
 		}));
 		expect(seen).toStrictEqual([{ db, kickBudget: true, subrequests: kick.subrequests }]);
 		expect(kick.end).toHaveBeenCalledOnce();
+	});
+
+	it('leaves the last run of the ticks as it was: the dashboard shows the scheduler (ruling R24)', async () => {
+		const db = await createTestDb();
+		vi.spyOn(console, 'error').mockReturnValue();
+		// The last tick of the scheduler, with a failed step.
+		const failing = vi.fn<TickStep['run']>().mockRejectedValue(new Error('kaputt'));
+		const lastTick = await runTick({
+			db,
+			env: testEnv(),
+			steps: [{ name: 'graph-bounces', run: failing }],
+			storage: null,
+		});
+		const kick = recordingKick(db);
+		await expect(kick.run()).resolves.toMatchObject({ status: 'completed' });
+		expect(kick.step).toHaveBeenCalledOnce();
+		await expect(getLastTick(db)).resolves.toStrictEqual(lastTick);
+		expect(lastTick).toMatchObject({ steps: [{ name: 'graph-bounces', outcome: 'error' }] });
+		vi.restoreAllMocks();
 	});
 
 	it('pings no heartbeat: only the ticks report to the monitor', async () => {

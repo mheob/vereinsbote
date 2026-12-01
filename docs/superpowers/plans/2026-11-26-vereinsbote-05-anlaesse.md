@@ -622,6 +622,7 @@ export async function areaDashboards(db: Db, actor: Principal, now: Date): Promi
 ```
 
 - **Entscheidung R16:** Eine Mail, die das Merkbuch geplant hat (Zeile `mail`, Eintrag `planned`), geht raus, auch wenn die Regel das Mitglied nicht mehr findet (Gruppe oder Datum geändert). Die kommenden Mails (`upcomingDetails`) führen sie deshalb mit Tag und Jahren der Zeile (ohne ausgeschlossene oder gelöschte Mitglieder), und `dueDayOf` nimmt ihren Tag zum Stoppen an (`plannedDayOf`), solange der Bereich das Feld sieht.
+- **Entscheidung R24:** Der letzte Lauf ist `last_tick`, und den schreiben nur die Läufe der Zeitsteuerung (Cron) und die von Hand gestarteten (`POST /api/tick`). Der Kick „sofort“ (`kickRun`) nimmt die Sperre wie jeder Lauf, schreibt `last_tick` aber nicht (`runTick` mit `record: false`), damit er eine stehende Zeitsteuerung und die fehlgeschlagenen Schritte ihres letzten Laufs nicht verdeckt.
 
 - [ ] **Step 1: Write the failing tests**
   - `operationsOverview`: Nicht-Admin → `ForbiddenError`; letzter Lauf vor 61 Minuten → `stale: true`; nie → `at: null, stale: true`; Schritt mit Fehler → in `failedSteps`; Zählungen des Postausgangs (fällig = `planned` mit `not_before ≤ now`); `heartbeat` aus `env.heartbeatUrl`; enthält keine Adresse und keinen Namen (JSON-Prüfung).
