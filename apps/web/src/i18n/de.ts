@@ -331,6 +331,8 @@ export const de = {
 		'Störung: Die Zeitsteuerung ist noch nie gelaufen. Automatische Mails und der Postausgang warten, bis sie läuft.',
 	'dashboard.upcoming.caption': 'Kommende automatische Mails in „{area}“',
 	'dashboard.upcoming.heading': 'Kommende automatische Mails',
+	'dashboard.upcoming.hidden':
+		'Die Mails von {occasions} zeigt diese Liste nicht, weil der Bereich das Datumsfeld ihrer Regel nicht mehr sieht. Ein Admin kann das in den Kontakt-Einstellungen ändern.',
 	'editor.addBlock': 'Baustein hinzufügen',
 	'editor.addBlockLeft': 'Baustein links hinzufügen',
 	'editor.addBlockRight': 'Baustein rechts hinzufügen',
@@ -950,13 +952,15 @@ export const de = {
 	'mail.system.dateMissed.textOne':
 		'der Anlass „{occasion}“ im Bereich „{area}“ hat seine Mails vom {day} nicht verschickt, und die Zeit zum Nachholen ist vorbei.',
 	'mail.system.datePreview.button': 'Zur Startseite',
-	'mail.system.datePreview.field':
-		'der Bereich „{area}“ sieht das Datumsfeld seiner Datumsregeln nicht mehr. Bis ein Admin das ändert, gehen dort keine automatischen Mails raus, und diese Vorschau kann keine nennen.',
 	'mail.system.datePreview.heading': 'Die automatischen Mails der kommenden Woche',
+	'mail.system.datePreview.hidden':
+		'Die Mails von {occasions} nennt diese Vorschau nicht, weil der Bereich das Datumsfeld ihrer Regel nicht mehr sieht. Ein Admin kann das in den Kontakt-Einstellungen ändern.',
 	'mail.system.datePreview.intro':
 		'im Bereich „{area}“ gehen in der kommenden Woche ({from} bis {to}) diese automatischen Mails raus:',
 	'mail.system.datePreview.introNone':
 		'im Bereich „{area}“ geht in der kommenden Woche ({from} bis {to}) keine automatische Mail raus.',
+	'mail.system.datePreview.introNoneListed':
+		'im Bereich „{area}“ nennt diese Vorschau für die kommende Woche ({from} bis {to}) keine automatische Mail.',
 	'mail.system.datePreview.line': '{name} – {occasion}, {years}',
 	'mail.system.datePreview.lineMarked': '{line} ({mark})',
 	'mail.system.datePreview.mark.notSent': 'nicht verschickt',
@@ -1207,7 +1211,7 @@ export const de = {
 	'occasions.upcomingCaption': 'Kommende Mails von „{name}“',
 	'occasions.upcomingEmpty': 'In diesen Tagen kommt keine Mail.',
 	'occasions.upcomingField':
-		'Der Bereich sieht das Datumsfeld der Mitglieder nicht mehr. Bis ein Admin das ändert, entstehen keine Mails.',
+		'Der Bereich sieht das Datumsfeld dieser Regel nicht mehr. Bis ein Admin das ändert, legt dieser Anlass keine Mails an.',
 	'occasions.upcomingHeading': 'Kommende Mails',
 	'occasions.upcomingIntro': 'Heute und die nächsten {days} Tage.',
 	'occasions.upcomingOff':

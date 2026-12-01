@@ -21,6 +21,7 @@ import {
 	OTHERWISE_PAST_DAYS,
 	UPCOMING_DAYS,
 } from '@/server/date-rules/limits';
+import type { HiddenOccasion } from '@/server/date-rules/upcoming';
 
 import { DashboardPart, LineList } from './dashboard-parts';
 import { areaSendingLines, problemText, reasonText } from './dashboard-texts';
@@ -288,8 +289,26 @@ function ProblemsPart({
 }
 
 /**
+ * The note on the occasions whose field the area no longer sees (ruling R25): the list leaves out
+ * their mails, and an admin can change that; nothing without such occasions.
+ *
+ * @param props The props.
+ * @param props.hidden The occasions.
+ * @returns The note, or nothing.
+ */
+function HiddenOccasionsNote({
+	hidden,
+}: Readonly<{ hidden: readonly HiddenOccasion[] }>): ReactNode {
+	const t = useT();
+	if (hidden.length === 0) return null;
+	const occasions = hidden.map(({ name }) => t('occasions.quoted', { name })).join(', ');
+	return <p className="max-w-2xl">{t('dashboard.upcoming.hidden', { occasions })}</p>;
+}
+
+/**
  * The automatic mails of an area: the coming ones with stopping and releasing for whoever may send
- * there, „bitte anders gratulieren“, the missed members and the problems.
+ * there (and the occasions whose field the area no longer sees by name), „bitte anders
+ * gratulieren“, the missed members and the problems.
  *
  * @param props The props.
  * @param props.announce Announces the result of a stop or a release in the page's live region.
@@ -318,15 +337,14 @@ function AutomaticParts({
 		<>
 			<DashboardPart heading={t('dashboard.upcoming.heading')}>
 				<p>{t('occasions.upcomingIntro', { days: UPCOMING_DAYS })}</p>
-				{'problem' in upcoming ? (
-					<p className="max-w-2xl">{t('occasions.upcomingField')}</p>
-				) : (
+				<HiddenOccasionsNote hidden={upcoming.hidden} />
+				{'problem' in upcoming ? null : (
 					<UpcomingList
 						announce={announce}
 						canSend={canSend}
 						emptyText={t('dashboard.nothing')}
 						label={t('dashboard.upcoming.caption', { area })}
-						mails={upcoming}
+						mails={upcoming.mails}
 						onChanged={onChanged}
 						withOccasion
 					/>

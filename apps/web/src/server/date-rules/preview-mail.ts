@@ -32,7 +32,7 @@ import type { PreviewMarker } from './preview-marker';
 import { areaResponsibles } from './responsibles';
 import { addDays } from './rule';
 import { upcomingDetails } from './upcoming';
-import type { UpcomingDetail, UpcomingRange } from './upcoming';
+import type { HiddenOccasion, UpcomingDetail, UpcomingRange } from './upcoming';
 
 /** From this time on Sunday, on the club's clock, the preview goes out. */
 const PREVIEW_TIME = '08:00';
@@ -79,8 +79,14 @@ interface PreviewRun {
 	readonly link: string;
 }
 
-/** The coming mails of an area's week, or the problem that keeps them back. */
-type WeekMails = readonly UpcomingDetail[] | Readonly<{ problem: 'field' }>;
+/**
+ * The coming mails of an area's week, of the occasions whose field the area sees, and the
+ * occasions whose field it no longer sees (ruling R25).
+ */
+interface WeekMails {
+	readonly mails: readonly UpcomingDetail[];
+	readonly hidden: readonly HiddenOccasion[];
+}
 
 /**
  * The wait of an area's preview that reached nobody, in `date_rule_preview_retry`.
@@ -109,26 +115,37 @@ async function isDue(run: Readonly<PreviewRun>, areaId: string): Promise<boolean
 /**
  * The marker of a preview: the members it names as „bitte anders gratulieren“.
  *
- * @param mails The coming mails of the week, or the problem.
- * @returns The marker; it names nobody when the list is kept back.
+ * @param week The coming mails of the week.
+ * @returns The marker.
  */
-function markerOf(mails: WeekMails): PreviewMarker {
-	if ('problem' in mails) return { named: [] };
-	const otherwise = mails.filter(({ state }) => state === 'noAddress');
+function markerOf(week: Readonly<WeekMails>): PreviewMarker {
+	const otherwise = week.mails.filter(({ state }) => state === 'noAddress');
 	return { named: otherwise.map((mail) => namedKey(mail)) };
 }
 
 /**
- * What the activity log says about a preview: the numbers of its mails and of its cases without
- * address, or the problem that kept the list back. Never a name.
+ * What the activity log says about a preview: the numbers of its mails, of its cases without
+ * address and of the occasions whose mails it could not list. Never a name.
  *
- * @param mails The coming mails of the week, or the problem.
+ * @param week The coming mails of the week.
  * @returns The details.
  */
-function previewDetails(mails: WeekMails): Readonly<Record<string, unknown>> {
-	if ('problem' in mails) return { mails: 0, otherwise: 0, problem: mails.problem };
-	const otherwise = mails.filter(({ state }) => state === 'noAddress').length;
-	return { mails: mails.length - otherwise, otherwise };
+function previewDetails(week: Readonly<WeekMails>): Readonly<Record<string, unknown>> {
+	const otherwise = week.mails.filter(({ state }) => state === 'noAddress').length;
+	return { hidden: week.hidden.length, mails: week.mails.length - otherwise, otherwise };
+}
+
+/**
+ * The coming mails of an area's week: of the occasions whose field the area sees, and the others
+ * by name (ruling R25).
+ *
+ * @param run The run.
+ * @param areaId The area.
+ * @returns The week.
+ */
+async function weekOf(run: Readonly<PreviewRun>, areaId: string): Promise<WeekMails> {
+	const upcoming = await upcomingDetails(run.ctx.db, areaId, run.week);
+	return { hidden: upcoming.hidden, mails: 'problem' in upcoming ? [] : upcoming.mails };
 }
 
 /**
@@ -138,26 +155,27 @@ function previewDetails(mails: WeekMails): Readonly<Record<string, unknown>> {
  *
  * @param run The run.
  * @param area The area.
- * @param mails The coming mails of the week, or the problem; not an empty list.
+ * @param week The coming mails of the week; not empty, or with an occasion it cannot list.
  */
 async function deliverPreview(
 	run: Readonly<PreviewRun>,
 	area: Readonly<PreviewArea>,
-	mails: WeekMails,
+	week: Readonly<WeekMails>,
 ): Promise<void> {
 	const { db } = run.ctx;
 	const key = previewMarkerKey(area.id, run.sunday);
 	const recipients = await areaResponsibles(db, area.id);
 	const { stale } = await getImportFreshness(db, run.now);
-	const { link, week } = run;
+	const { link } = run;
+	const hidden = week.hidden.map(({ name }) => name);
 	await deliverNotice(db, {
 		audit: {
 			action: 'date_rules.preview_sent',
-			details: previewDetails(mails),
+			details: previewDetails(week),
 			target: `area:${area.id}`,
 		},
 		claim: async () => {
-			await setState(db, key, markerOf(mails));
+			await setState(db, key, markerOf(week));
 			return true;
 		},
 		giveBack: async () => clearState(db, key),
@@ -165,12 +183,13 @@ async function deliverPreview(
 		mail: (recipient) => ({
 			...previewMail({
 				areaName: area.name,
+				hidden,
 				link,
 				locale: recipient.locale,
-				mails,
+				mails: week.mails,
 				name: recipient.name,
 				stale,
-				week,
+				week: run.week,
 			}),
 			locale: recipient.locale,
 			to: recipient.email,
@@ -183,19 +202,19 @@ async function deliverPreview(
 
 /**
  * Sends the preview of one area, unless it went out or waits for its next try. A week without
- * mails is marked and sends nothing.
+ * mails is marked and sends nothing, unless the preview cannot list an occasion (ruling R25).
  *
  * @param run The run.
  * @param area The area.
  */
 async function previewArea(run: Readonly<PreviewRun>, area: Readonly<PreviewArea>): Promise<void> {
 	if (!(await isDue(run, area.id))) return;
-	const mails = await upcomingDetails(run.ctx.db, area.id, run.week);
-	if ('problem' in mails || mails.length > 0) {
-		await deliverPreview(run, area, mails);
+	const week = await weekOf(run, area.id);
+	if (week.mails.length > 0 || week.hidden.length > 0) {
+		await deliverPreview(run, area, week);
 		return;
 	}
-	await setState(run.ctx.db, previewMarkerKey(area.id, run.sunday), markerOf(mails));
+	await setState(run.ctx.db, previewMarkerKey(area.id, run.sunday), markerOf(week));
 }
 
 /**

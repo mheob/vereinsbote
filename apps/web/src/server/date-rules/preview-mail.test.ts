@@ -370,7 +370,7 @@ describe(sendSundayPreviews, () => {
 		await expect(markerKeys(c.db)).resolves.toStrictEqual([]);
 	});
 
-	it('names the field problem instead of the years when the area no longer sees the field', async () => {
+	it('names the occasion instead of the years when the area no longer sees its field', async () => {
 		const c = await setUpWeek();
 		await setFieldAreas(c.db, c.admin, {
 			areaIds: [c.partnersAreaId],
@@ -382,11 +382,58 @@ describe(sendSundayPreviews, () => {
 		expect(mailer.sent).toHaveLength(3);
 		const text = JSON.stringify(mailer.sent.map(({ content }) => content));
 		expect(text).not.toMatch(/Jahre|years|Erika|Dora/u);
-		expect(mailer.sent[0]?.content.paragraphs[1]).toContain('sieht das Datumsfeld');
+		expect(mailer.sent[0]?.content.paragraphs.slice(1)).toStrictEqual([
+			'im Bereich „Mitglieder“ nennt diese Vorschau für die kommende Woche (30.11.2026 bis 06.12.2026) keine automatische Mail.',
+			'Die Mails von „Geburtstage“ nennt diese Vorschau nicht, weil der Bereich das Datumsfeld ihrer Regel nicht mehr sieht. Ein Admin kann das in den Kontakt-Einstellungen ändern.',
+		]);
 		const key = previewMarkerKey(c.membersAreaId, SUNDAY_DAY);
 		await expect(getState<PreviewMarker>(c.db, key)).resolves.toStrictEqual({ named: [] });
 		await expect(previewEntries(c.db)).resolves.toMatchObject([
-			{ details: { mails: 0, otherwise: 0, problem: 'field', sent: 3 } },
+			{ details: { hidden: 1, mails: 0, otherwise: 0, sent: 3 } },
+		]);
+	});
+
+	it('lists the mails of an occasion whose field the area sees beside one it no longer sees (ruling R25)', async () => {
+		const c = await setUpWeek();
+		const entries = await dateRuleOccasion(c, 'Eintritte', {
+			rule: { field: 'entryDate', start: null, step: null, values: [25] },
+		});
+		await insertMember(c.db, '10', {
+			email: null,
+			entryDate: '2001-12-04',
+			firstName: 'Greta',
+			lastName: 'Eintritt',
+		});
+		await insertMember(c.db, '11', {
+			entryDate: '2001-12-01',
+			firstName: 'Hugo',
+			lastName: 'Eintritt',
+		});
+		await setFieldAreas(c.db, c.admin, {
+			areaIds: [c.partnersAreaId],
+			fieldKey: 'birthDate',
+			kind: 'member',
+		});
+		const mailer = new CapturingMailer();
+		await sendSundayPreviews(tickAt(c.db, SUNDAY), mailer);
+		expect(mailer.sent[0]?.content.paragraphs).toStrictEqual([
+			'Hallo Eva,',
+			'im Bereich „Mitglieder“ gehen in der kommenden Woche (30.11.2026 bis 06.12.2026) diese automatischen Mails raus:',
+			'Dienstag, 1. Dezember 2026\nHugo Eintritt – Eintritte, 25 Jahre',
+			[
+				'Bitte anders gratulieren – diese Mitglieder bekommen keine Mail, weil ihre E-Mail-Adresse fehlt oder nicht funktioniert:',
+				'Greta Eintritt – Eintritte am 04.12.2026, 25 Jahre: keine E-Mail-Adresse',
+			].join('\n'),
+			'Die Mails von „Geburtstage“ nennt diese Vorschau nicht, weil der Bereich das Datumsfeld ihrer Regel nicht mehr sieht. Ein Admin kann das in den Kontakt-Einstellungen ändern.',
+		]);
+		const text = JSON.stringify(mailer.sent.map(({ content }) => content));
+		expect(text).not.toMatch(/Erika|Anna|Clara|Dora|Emil|Bernd|40 Jahre|40 years/u);
+		const key = previewMarkerKey(c.membersAreaId, SUNDAY_DAY);
+		await expect(getState<PreviewMarker>(c.db, key)).resolves.toStrictEqual({
+			named: [`${entries.id}|nr:10|2026`],
+		});
+		await expect(previewEntries(c.db)).resolves.toMatchObject([
+			{ details: { hidden: 1, mails: 1, otherwise: 1, sent: 3 } },
 		]);
 	});
 });

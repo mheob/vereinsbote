@@ -419,10 +419,13 @@ describe(stopDateRuleMail, () => {
 			.where(inArray(contacts.id, [leftChoir, hidden, sending]));
 		await setEntryStatus(c, 'nr:3', 'sending');
 		const shown = upcomingMails(c.db, c.sender, c.membersAreaId, { days: 1, from: DAY });
-		await expect(shown).resolves.toMatchObject([
-			{ name: 'Erika', state: 'coming' },
-			{ name: 'Hanna', state: 'coming' },
-		]);
+		await expect(shown).resolves.toMatchObject({
+			hidden: [],
+			mails: [
+				{ name: 'Erika', state: 'coming' },
+				{ name: 'Hanna', state: 'coming' },
+			],
+		});
 		await expect(stop(c, inputFor(c, leftChoir), MORNING)).resolves.toBe('cancelled');
 		// Only a planned mail: one on its way is not due any more.
 		await expect(stop(c, inputFor(c, sending), MORNING)).resolves.toStrictEqual(NOT_DUE);

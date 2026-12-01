@@ -31,6 +31,7 @@ describe(previewMail, () => {
 	it('lists the mails by day, marks the stopped ones and names the cases without address', () => {
 		const mail = previewMail({
 			areaName: 'Mitglieder',
+			hidden: [],
 			link: LINK,
 			locale: 'de',
 			mails: [
@@ -69,6 +70,7 @@ describe(previewMail, () => {
 	it('speaks English to an English recipient and greets the notice address without a name', () => {
 		const mail = previewMail({
 			areaName: 'Mitglieder',
+			hidden: [],
 			link: LINK,
 			locale: 'en',
 			mails: [
@@ -103,6 +105,7 @@ describe(previewMail, () => {
 	it('says so when only cases without address are coming', () => {
 		const mail = previewMail({
 			areaName: 'Mitglieder',
+			hidden: [],
 			link: LINK,
 			locale: 'de',
 			mails: [item('2026-12-03', 'Dora Beispiel', { reason: 'noEmail', state: 'noAddress' })],
@@ -116,19 +119,44 @@ describe(previewMail, () => {
 		expect(mail.content.paragraphs).toHaveLength(3);
 	});
 
-	it('names the field problem instead of a list, without years', () => {
+	it('names the occasions whose field the area no longer sees and lists the others (ruling R25)', () => {
 		const mail = previewMail({
 			areaName: 'Mitglieder',
+			hidden: ['Geburtstage', 'Jubiläen'],
 			link: LINK,
 			locale: 'de',
-			mails: { problem: 'field' },
+			mails: [item('2026-11-30', 'Anna Beispiel', { occasionName: 'Eintritte', years: 25 })],
 			name: 'Eva',
 			stale: false,
 			week: WEEK,
 		});
 		expect(mail.content.paragraphs).toStrictEqual([
 			'Hallo Eva,',
-			'der Bereich „Mitglieder“ sieht das Datumsfeld seiner Datumsregeln nicht mehr. Bis ein Admin das ändert, gehen dort keine automatischen Mails raus, und diese Vorschau kann keine nennen.',
+			'im Bereich „Mitglieder“ gehen in der kommenden Woche (30.11.2026 bis 06.12.2026) diese automatischen Mails raus:',
+			'Montag, 30. November 2026\nAnna Beispiel – Eintritte, 25 Jahre',
+			'Die Mails von „Geburtstage“, „Jubiläen“ nennt diese Vorschau nicht, weil der Bereich das Datumsfeld ihrer Regel nicht mehr sieht. Ein Admin kann das in den Kontakt-Einstellungen ändern.',
+		]);
+	});
+
+	it('claims no week without mails while it cannot list an occasion, in either language', () => {
+		const input = {
+			areaName: 'Mitglieder',
+			hidden: ['Geburtstage'],
+			link: LINK,
+			mails: [],
+			name: 'Eva',
+			stale: false,
+			week: WEEK,
+		} as const;
+		expect(previewMail({ ...input, locale: 'de' }).content.paragraphs).toStrictEqual([
+			'Hallo Eva,',
+			'im Bereich „Mitglieder“ nennt diese Vorschau für die kommende Woche (30.11.2026 bis 06.12.2026) keine automatische Mail.',
+			'Die Mails von „Geburtstage“ nennt diese Vorschau nicht, weil der Bereich das Datumsfeld ihrer Regel nicht mehr sieht. Ein Admin kann das in den Kontakt-Einstellungen ändern.',
+		]);
+		expect(previewMail({ ...input, locale: 'en' }).content.paragraphs).toStrictEqual([
+			'Hello Eva,',
+			'this preview lists no automatic mail of the area “Mitglieder” for the coming week (Nov 30, 2026 to Dec 6, 2026).',
+			'This preview does not list the mails of “Geburtstage” because the area no longer sees the date field of their rule. An admin can change that in the contact settings.',
 		]);
 	});
 });

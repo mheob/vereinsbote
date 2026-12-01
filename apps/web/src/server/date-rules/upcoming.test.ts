@@ -18,7 +18,7 @@ import { insertWave } from '@/server/waves/testing';
 import { dateRuleOccasion, insertMember, setUpDateRuleClub } from './testing';
 import type { DateRuleClub } from './testing';
 import { comingDays, upcomingDetails, upcomingForArea, upcomingMails } from './upcoming';
-import type { UpcomingDetail, UpcomingMail } from './upcoming';
+import type { Upcoming, UpcomingDetail, UpcomingMail } from './upcoming';
 
 /** From 2026-03-10 eight days on, to 2026-03-17. */
 const RANGE = { days: 8, from: '2026-03-10' } as const;
@@ -36,19 +36,32 @@ type Logged =
 	| Readonly<{ state: 'noAddress' }>
 	| Readonly<{ state: 'stopped' }>;
 
-/** What `upcomingForArea`, `upcomingDetails` and `upcomingMails` give. */
-type Upcoming<Mail = UpcomingMail> = Readonly<{ problem: 'field' }> | readonly Mail[];
+/** No occasion of the area is hidden, and none of them has a coming mail. */
+const NOTHING = { hidden: [], mails: [] } as const;
 
 /**
  * The list of coming mails, which a test expects.
  *
- * @param upcoming What `upcomingForArea` or `upcomingDetails` gave.
+ * @param upcoming What `upcomingForArea`, `upcomingDetails` or `upcomingMails` gave.
  * @returns The mails.
  * @throws {Error} When it named a problem instead.
  */
 function listOf<Mail = UpcomingMail>(upcoming: Upcoming<Mail>): readonly Mail[] {
 	if ('problem' in upcoming) throw new Error('The coming mails have a problem.');
-	return upcoming;
+	return upcoming.mails;
+}
+
+/**
+ * Takes the members' birth date away from "Mitglieder": only "Finanzen" sees it now.
+ *
+ * @param c The club.
+ */
+async function hideBirthDate(c: DateRuleClub): Promise<void> {
+	await setFieldAreas(c.db, c.admin, {
+		areaIds: [c.partnersAreaId],
+		fieldKey: 'birthDate',
+		kind: 'member',
+	});
 }
 
 /**
@@ -57,7 +70,7 @@ function listOf<Mail = UpcomingMail>(upcoming: Upcoming<Mail>): readonly Mail[] 
  * @param upcoming What `upcomingForArea` gave.
  * @returns One line per mail, in its order.
  */
-function lines(upcoming: Upcoming): string[] {
+function lines(upcoming: Upcoming<UpcomingMail>): string[] {
 	return listOf(upcoming).map(
 		({ day, name, occasionName, state }) => `${day} ${occasionName} ${name} ${state}`,
 	);
@@ -177,7 +190,7 @@ describe(upcomingForArea, () => {
 			occasionName: 'Geburtstage',
 			state: 'coming',
 		} as const;
-		const mails = await upcomingForArea(c.db, c.membersAreaId, RANGE);
+		const mails = listOf(await upcomingForArea(c.db, c.membersAreaId, RANGE));
 		expect(mails).toStrictEqual<UpcomingMail[]>([
 			{
 				contactId: clara,
@@ -357,12 +370,9 @@ describe(upcomingForArea, () => {
 			`${DAY} Geburtstage Mitglied 5 coming`,
 		]);
 		// Behind the field gate like every other mail.
-		await setFieldAreas(c.db, c.admin, {
-			areaIds: [c.partnersAreaId],
-			fieldKey: 'birthDate',
-			kind: 'member',
-		});
+		await hideBirthDate(c);
 		await expect(upcomingDetails(c.db, c.membersAreaId, RANGE)).resolves.toStrictEqual({
+			hidden: [{ id: c.occasion.id, name: 'Geburtstage' }],
 			problem: 'field',
 		});
 	});
@@ -370,45 +380,83 @@ describe(upcomingForArea, () => {
 	it('lists one occasion of the area, also while it is switched off', async () => {
 		const c = await setUpDateRuleClub({ activeSince: null });
 		await insertMember(c.db, '1', { birthDate: BORN, firstName: 'Erika' });
-		await expect(upcomingForArea(c.db, c.membersAreaId, RANGE)).resolves.toStrictEqual([]);
+		await expect(upcomingForArea(c.db, c.membersAreaId, RANGE)).resolves.toStrictEqual(NOTHING);
 		const one = upcomingForArea(c.db, c.membersAreaId, RANGE, c.occasion.id);
 		await expect(one.then(lines)).resolves.toStrictEqual([`${DAY} Geburtstage Erika coming`]);
 		// Not in another area, not a manual occasion, not an archived one.
 		const elsewhere = upcomingForArea(c.db, c.partnersAreaId, RANGE, c.occasion.id);
-		await expect(elsewhere).resolves.toStrictEqual([]);
+		await expect(elsewhere).resolves.toStrictEqual(NOTHING);
 		const manualId = await insertOccasion(c.db, c.admin, c.membersAreaId);
 		const manual = upcomingForArea(c.db, c.membersAreaId, RANGE, manualId);
-		await expect(manual).resolves.toStrictEqual([]);
+		await expect(manual).resolves.toStrictEqual(NOTHING);
 		await c.db
 			.update(occasions)
 			.set({ archivedAt: new Date() })
 			.where(eq(occasions.id, c.occasion.id));
 		const archived = upcomingForArea(c.db, c.membersAreaId, RANGE, c.occasion.id);
-		await expect(archived).resolves.toStrictEqual([]);
+		await expect(archived).resolves.toStrictEqual(NOTHING);
 	});
 
 	it('gives nothing for an empty range', async () => {
 		const c = await setUpDateRuleClub();
 		await insertMember(c.db, '1', { birthDate: BORN });
 		const empty = upcomingForArea(c.db, c.membersAreaId, { days: 0, from: DAY });
-		await expect(empty).resolves.toStrictEqual([]);
+		await expect(empty).resolves.toStrictEqual(NOTHING);
 		const one = upcomingForArea(c.db, c.membersAreaId, { days: 1, from: DAY });
-		await expect(one).resolves.toHaveLength(1);
+		await expect(one.then(lines)).resolves.toHaveLength(1);
 	});
 
-	it('names the field problem when the area no longer sees the field', async () => {
+	it('names the field problem when the area sees the field of none of its occasions', async () => {
 		const c = await setUpDateRuleClub();
 		await insertMember(c.db, '1', { birthDate: BORN });
-		await setFieldAreas(c.db, c.admin, {
-			areaIds: [c.partnersAreaId],
-			fieldKey: 'birthDate',
-			kind: 'member',
+		await hideBirthDate(c);
+		const problem = { hidden: [{ id: c.occasion.id, name: 'Geburtstage' }], problem: 'field' };
+		await expect(upcomingForArea(c.db, c.membersAreaId, RANGE)).resolves.toStrictEqual(problem);
+		const one = upcomingForArea(c.db, c.membersAreaId, RANGE, c.occasion.id);
+		await expect(one).resolves.toStrictEqual(problem);
+	});
+
+	it('lists the mails of the occasions whose field the area sees and names the others (ruling R25)', async () => {
+		const c = await setUpDateRuleClub();
+		const entries = await dateRuleOccasion(c, 'Eintritte', {
+			rule: { field: 'entryDate', start: null, step: null, values: [25] },
 		});
-		await expect(upcomingForArea(c.db, c.membersAreaId, RANGE)).resolves.toStrictEqual({
+		const erika = await insertMember(c.db, '1', {
+			birthDate: BORN,
+			entryDate: '2001-03-12',
+			firstName: 'Erika',
+		});
+		// A mail of the birthdays the logbook planned: behind the field gate as well (ruling R16).
+		await logPlanned(c, '2');
+		await hideBirthDate(c);
+		const upcoming = await upcomingForArea(c.db, c.membersAreaId, RANGE);
+		expect(upcoming).toStrictEqual<Upcoming<UpcomingMail>>({
+			hidden: [{ id: c.occasion.id, name: 'Geburtstage' }],
+			mails: [
+				{
+					contactId: erika,
+					day: DAY,
+					name: 'Erika',
+					occasionId: entries.id,
+					occasionName: 'Eintritte',
+					state: 'coming',
+					year: 2026,
+					years: 25,
+				},
+			],
+		});
+		// Each occasion on its own: the hidden one names the problem, the other lists its mails.
+		const hidden = upcomingForArea(c.db, c.membersAreaId, RANGE, c.occasion.id);
+		await expect(hidden).resolves.toStrictEqual({
+			hidden: [{ id: c.occasion.id, name: 'Geburtstage' }],
 			problem: 'field',
 		});
-		const one = upcomingForArea(c.db, c.membersAreaId, RANGE, c.occasion.id);
-		await expect(one).resolves.toStrictEqual({ problem: 'field' });
+		const seen = upcomingForArea(c.db, c.membersAreaId, RANGE, entries.id);
+		await expect(seen.then(lines)).resolves.toStrictEqual([`${DAY} Eintritte Erika coming`]);
+		// The details as well, for the Sunday preview and the dashboard.
+		const details = await upcomingDetails(c.db, c.membersAreaId, RANGE);
+		expect(details).toMatchObject({ hidden: [{ id: c.occasion.id, name: 'Geburtstage' }] });
+		expect(listOf(details).map(({ contactKey }) => contactKey)).toStrictEqual(['nr:1']);
 	});
 });
 
@@ -480,12 +528,9 @@ describe(upcomingDetails, () => {
 	it('names the field problem when the area no longer sees the field', async () => {
 		const c = await setUpDateRuleClub();
 		await insertMember(c.db, '1', { birthDate: BORN });
-		await setFieldAreas(c.db, c.admin, {
-			areaIds: [c.partnersAreaId],
-			fieldKey: 'birthDate',
-			kind: 'member',
-		});
+		await hideBirthDate(c);
 		await expect(upcomingDetails(c.db, c.membersAreaId, RANGE)).resolves.toStrictEqual({
+			hidden: [{ id: c.occasion.id, name: 'Geburtstage' }],
 			problem: 'field',
 		});
 	});
@@ -509,12 +554,9 @@ describe(upcomingMails, () => {
 
 	it('names the field problem to a reader', async () => {
 		const c = await setUpDateRuleClub();
-		await setFieldAreas(c.db, c.admin, {
-			areaIds: [c.partnersAreaId],
-			fieldKey: 'birthDate',
-			kind: 'member',
-		});
+		await hideBirthDate(c);
 		await expect(upcomingMails(c.db, c.reader, c.membersAreaId, RANGE)).resolves.toStrictEqual({
+			hidden: [{ id: c.occasion.id, name: 'Geburtstage' }],
 			problem: 'field',
 		});
 	});

@@ -153,7 +153,7 @@ async function automaticOf(c: DateRuleClub): Promise<NonNullable<AreaDashboard['
  */
 function linesOf(upcoming: NonNullable<AreaDashboard['automatic']>['upcoming']): string[] {
 	if ('problem' in upcoming) throw new Error('The coming mails have a problem.');
-	return upcoming.map(({ day, name, state }) => `${day} ${name} ${state}`);
+	return upcoming.mails.map(({ day, name, state }) => `${day} ${name} ${state}`);
 }
 
 /**
@@ -329,12 +329,13 @@ describe(areaDashboards, () => {
 		]);
 	});
 
-	it('tells no years and no days of a field the area no longer sees', async () => {
+	it('tells no years and no days of a field the area no longer sees, and names its occasion (ruling R25)', async () => {
 		const c = await setUpDateRuleClub();
 		const entries = await dateRuleOccasion(c, 'Eintritte', {
 			rule: { field: 'entryDate', start: null, step: null, values: [25] },
 		});
 		await insertMember(c.db, '1', { birthDate: '1986-03-14', firstName: 'Anna' });
+		await insertMember(c.db, '5', { entryDate: '2001-03-13', firstName: 'Paul' });
 		await writeDays(c, c.occasion.id, [
 			{ day: '2026-03-05', status: 'missed' },
 			{ day: TODAY, problem: 'field', status: 'blocked' },
@@ -360,8 +361,10 @@ describe(areaDashboards, () => {
 		expect(automatic).toMatchObject({
 			missed: [],
 			problems: [{ day: TODAY, occasionName: 'Geburtstage', problem: 'field' }],
-			upcoming: { problem: 'field' },
+			upcoming: { hidden: [{ id: c.occasion.id, name: 'Geburtstage' }] },
 		});
+		// The occasion on the entry date, which the area still sees, keeps its coming mails.
+		expect(linesOf(automatic.upcoming)).toStrictEqual(['2026-03-13 Paul coming']);
 		// The occasion on the entry date, which the area still sees, keeps its case.
 		expect(automatic.otherwise.map(({ day, name }) => `${day} ${name}`)).toStrictEqual([
 			'2026-03-09 Otto',
@@ -370,6 +373,21 @@ describe(areaDashboards, () => {
 		for (const hidden of ['Anna', 'Mia', 'Clara', '2026-03-05', '2026-03-08', '2026-03-14']) {
 			expect(json).not.toContain(hidden);
 		}
+	});
+
+	it('names the field problem when the area sees the field of none of its occasions', async () => {
+		const c = await setUpDateRuleClub();
+		await insertMember(c.db, '1', { birthDate: '1986-03-14', firstName: 'Anna' });
+		await setFieldAreas(c.db, c.admin, {
+			areaIds: [c.partnersAreaId],
+			fieldKey: 'birthDate',
+			kind: 'member',
+		});
+		const { upcoming } = await automaticOf(c);
+		expect(upcoming).toStrictEqual({
+			hidden: [{ id: c.occasion.id, name: 'Geburtstage' }],
+			problem: 'field',
+		});
 	});
 
 	it('counts the uncertain and failed entries and the bounce marks of the area', async () => {

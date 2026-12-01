@@ -293,20 +293,22 @@ export async function membersOn(db: Db, occasion: Readonly<OccasionRecord>, day:
 // upcoming.ts
 export type UpcomingState = 'coming' | 'sent' | 'stopped' | 'noAddress' | 'notSent'   // Entscheidung R8
 export interface UpcomingMail { readonly occasionId: string; readonly occasionName: string; readonly contactId: string; readonly name: string; readonly day: string; readonly year: number; readonly years: number; readonly state: UpcomingState }
-export async function upcomingForArea(db: Db, areaId: string, range: Readonly<{ from: string; days: number }>, occasionId?: string): Promise<UpcomingMail[] | { problem: 'field' }>   // ohne Benutzer (Sonntags-Vorschau)
-export async function upcomingMails(db: Db, actor: Principal, areaId: string, range: Readonly<{ from: string; days: number }>, occasionId?: string): Promise<UpcomingMail[] | { problem: 'field' }>   // `read` im Bereich, dann upcomingForArea
+export type HiddenOccasion = Readonly<{ id: string; name: string }>   // Entscheidung R25
+export type Upcoming<Mail> = Readonly<{ mails: readonly Mail[]; hidden: readonly HiddenOccasion[] }> | Readonly<{ problem: 'field'; hidden: readonly HiddenOccasion[] }>   // Entscheidung R25
+export async function upcomingForArea(db: Db, areaId: string, range: Readonly<{ from: string; days: number }>, occasionId?: string): Promise<Upcoming<UpcomingMail>>   // ohne Benutzer (Sonntags-Vorschau)
+export async function upcomingMails(db: Db, actor: Principal, areaId: string, range: Readonly<{ from: string; days: number }>, occasionId?: string): Promise<Upcoming<UpcomingMail>>   // `read` im Bereich, dann upcomingForArea
 ```
 
 `membersOn`: Mitglieder (`kind = 'member'`), deren Feld Monat/Tag aus `monthDaysOf(day)` hat (SQL `to_char(<feld>, 'MM-DD') in (…)`), in der Gruppe des Anlasses (`filterConditions({ group })`), mit den Markierungen von `rowsWithMarks` (Sperre, Rückläufer der aktuellen Adresse, Widersprüche für Anlass und Bereich); dann rein: `years = anniversaryOn`, nur `ruleMatches`; `decision` per `exclusionOf`: `noEmail`/`invalidEmail` → `noAddress`, andere Gründe → `excluded`, sonst `mail`. `rowsWithMarks` wird dafür exportiert (oder eine gemeinsame Hilfsfunktion daraus).
 
-`upcomingMails`: braucht `read` im Bereich; Feld nicht mehr sichtbar → `{ problem: 'field' }`; für jeden eingeschalteten Anlass des Bereichs (bzw. den einen) und jeden Tag `from … from + days − 1` die Kandidaten außer `excluded`, verbunden mit dem Merkbuch und dem Status des Eintrags (Entscheidung R8): Zeile `stopped` → `stopped`; Zeile `mail` mit Eintrag `cancelled` (auch durch „Welle stoppen“) → `stopped`; Zeile `mail` mit Eintrag `sent`/`bounced` → `sent`; Zeile `mail` mit Eintrag `skipped` (`noEmail`/`invalidEmail`) oder `failed` mit Adress-Code (`graph.recipient`, `mime.address`, `resend.rejected`, `address-cases.ts`) → `noAddress`; Zeile `mail` mit Eintrag `planned`/`sending`, aber das Mitglied hat keine brauchbare Adresse mehr → `noAddress`, sonst `coming`; Zeile `mail` mit Eintrag `failed` (anderer Code) oder `uncertain` oder ohne Eintrag (gelöscht) → `notSent`; Zeile `noAddress` → `noAddress`; ohne Zeile: Kandidat `noAddress` → `noAddress`, sonst `coming`. Namen über `displayName` (Basisfelder); geordnet nach Tag, Anlass, Name (`compareCodePoints`).
+`upcomingMails`: braucht `read` im Bereich; das Feld wird je Anlass geprüft (Entscheidung R25, wie der Schritt nur den Anlass blockiert): die Mails eines Anlasses, dessen Feld der Bereich nicht mehr sieht, fehlen, der Anlass steht stattdessen in `hidden`; sieht der Bereich das Feld keines abgedeckten Anlasses → `{ problem: 'field', hidden }` (so behält die Seite des einen Anlasses ihr Verhalten); für jeden eingeschalteten Anlass des Bereichs (bzw. den einen) und jeden Tag `from … from + days − 1` die Kandidaten außer `excluded`, verbunden mit dem Merkbuch und dem Status des Eintrags (Entscheidung R8): Zeile `stopped` → `stopped`; Zeile `mail` mit Eintrag `cancelled` (auch durch „Welle stoppen“) → `stopped`; Zeile `mail` mit Eintrag `sent`/`bounced` → `sent`; Zeile `mail` mit Eintrag `skipped` (`noEmail`/`invalidEmail`) oder `failed` mit Adress-Code (`graph.recipient`, `mime.address`, `resend.rejected`, `address-cases.ts`) → `noAddress`; Zeile `mail` mit Eintrag `planned`/`sending`, aber das Mitglied hat keine brauchbare Adresse mehr → `noAddress`, sonst `coming`; Zeile `mail` mit Eintrag `failed` (anderer Code) oder `uncertain` oder ohne Eintrag (gelöscht) → `notSent`; Zeile `noAddress` → `noAddress`; ohne Zeile: Kandidat `noAddress` → `noAddress`, sonst `coming`. Namen über `displayName` (Basisfelder); geordnet nach Tag, Anlass, Name (`compareCodePoints`).
 
 - [ ] **Step 1: Write the failing tests** (PGlite)
   - Mitglied geboren `1986-03-12`, Regel ab 30 alle 10: `membersOn(…, '2026-03-12')` → eine `mail` mit `years: 40`; am `2026-03-13` keiner; Mitglied geboren `1991-03-12` (35) nicht.
   - 29.-Februar-Kind erscheint am `2026-02-28`, nicht am `2028-02-28`, aber am `2028-02-29`.
   - Gruppe: nur Mitglieder der Gruppe; Partner nie.
   - Ohne Adresse → `noAddress`; Adresse mit Rückläufer-Markierung → `noAddress` (`invalidEmail`); Sperre, Austritt erreicht, Widerspruch für Anlass oder Bereich → `excluded`.
-  - `upcomingMails` ohne `read` → `ForbiddenError`; liefert keinen ausgeschlossenen Kontakt und kein Geburtsdatum (JSON-Prüfung der Antwort auf `1986`); ein gestopptes Merkbuch-Mitglied → `stopped`; Feld nicht sichtbar → `{ problem: 'field' }`.
+  - `upcomingMails` ohne `read` → `ForbiddenError`; liefert keinen ausgeschlossenen Kontakt und kein Geburtsdatum (JSON-Prüfung der Antwort auf `1986`); ein gestopptes Merkbuch-Mitglied → `stopped`; Feld nicht sichtbar → `{ problem: 'field', hidden }`; zwei Anlässe, einer mit verborgenem Feld → die Mails des anderen und der verborgene in `hidden` (Entscheidung R25).
 - [ ] **Step 2: Run** – `vp test run apps/web/src/server/date-rules` → FAIL
 - [ ] **Step 3: Implement** wie oben
 - [ ] **Step 4: Run** → PASS
@@ -419,7 +421,7 @@ export function dateRuleFailure(error: unknown): DateRuleFailure | null   // gon
 export async function automaticPreviewValues(db: Db, actor: Principal, occasionId: string, contactId: string, today: string): Promise<Record<string, string>>  // previewValues + occasionValues(nextAnniversary)
 // test-mail.ts: TestMailInput.attachmentIds bleibt; bei trigger 'dateRule' muss es [] sein, die Werte bekommen occasionValues(nextAnniversary)
 // functions/date-rules.ts
-export const loadUpcoming            // GET { areaId, occasionId? } → { mails: UpcomingMail[] } | { problem: 'field' }
+export const loadUpcoming            // GET { areaId, occasionId? } → Upcoming<UpcomingMail> (Entscheidung R25)
 export const submitStopDateRuleMail  // POST StopInput → { ok: true; result } | DateRuleFailure
 export const submitReleaseDateRuleMail
 // failures.ts: stopDateRuleMailResult / releaseDateRuleMailResult – ein Jahr außer Reichweite (vor dem Vereinsjahr oder nach dem nächsten) ist `notDue`, bevor etwas gelesen wird; zod nimmt `year` als ganze Zahl 1–9999
@@ -524,7 +526,7 @@ export async function areaResponsibles(db: Db, areaId: string): Promise<Recipien
 export interface PreviewMarker { readonly named: readonly string[] }   // `${occasionId}|${contactKey}|${year}` der als „bitte anders gratulieren“ Genannten; seit Task 13 in preview-marker.ts
 export async function sendSundayPreviews(ctx: TickContext, mailer: SystemMailer): Promise<{ moreWork: boolean }>
 // preview-content.ts; PreviewItem = Pick<UpcomingDetail, 'day' | 'name' | 'occasionName' | 'reason' | 'state' | 'years'>
-export function previewMail(input: Readonly<{ locale: Locale; name: string; areaName: string; week: UpcomingRange; mails: readonly PreviewItem[] | Readonly<{ problem: 'field' }>; stale: boolean; link: string }>): Pick<SystemMail, 'subject' | 'content'>
+export function previewMail(input: Readonly<{ locale: Locale; name: string; areaName: string; week: UpcomingRange; mails: readonly PreviewItem[]; hidden: readonly string[]; stale: boolean; link: string }>): Pick<SystemMail, 'subject' | 'content'>   // hidden: Namen der Anlässe, deren Feld der Bereich nicht mehr sieht (Entscheidung R25)
 export function createDateRuleNoticesStep(deps?: Readonly<{ mailer?: (ctx: TickContext) => SystemMailer; parts?: readonly NoticePart[] }>): TickStep   // name 'date-rule-notices'; ein Teil liefert { moreWork }
 ```
 
@@ -534,6 +536,7 @@ export function createDateRuleNoticesStep(deps?: Readonly<{ mailer?: (ctx: TickC
   - Alter Import (`getImportFreshness(…).stale`): Mail enthält den Hinweis.
   - Ohne Systemabsender (`MailerNotConfiguredError`): Marker zurückgegeben, Wiederholung nach `WARNING_RETRY_MS` (Wartezeit pro Bereich unter `date_rule_preview_retry`); Protokoll-Fehler: Marker zurückgegeben.
   - Feld des Bereichs nicht sichtbar: keine Jahre in der Mail, stattdessen der Hinweis auf das Problem.
+  - Entscheidung R25: Die Vorschau prüft das Feld je Anlass. Sie listet die Mails der Anlässe, deren Feld der Bereich sieht, nennt die anderen Anlässe mit Namen („Die Mails von „…“ nennt diese Vorschau nicht …“) und behauptet nie, dass keine Mail rausgeht; das Protokoll zählt `{ mails, otherwise, hidden }`. Eine Woche ohne Mails geht nur raus, wenn ein Anlass verborgen ist.
 - [ ] **Step 2: Run** → FAIL
 - [ ] **Step 3: Implement** – `previewMail` als `SystemMailContent` (Überschrift, ein Absatz pro Tag mit Zeilen „Name – Anlass, 40 Jahre“, Absatz „Bitte anders gratulieren“, Knopf); `dateRuleNotices` als letzter Tick-Schritt.
 - [ ] **Step 4: Run** → PASS
@@ -608,7 +611,7 @@ export async function operationsOverview(db: Db, actor: Principal, env: Env, now
 export interface AreaDashboard {
   readonly areaId: string; readonly name: string; readonly canSend: boolean
   readonly automatic: Readonly<{
-    upcoming: readonly UpcomingMail[] | { problem: 'field' }
+    upcoming: Upcoming<UpcomingMail>   // Entscheidung R25
     otherwise: readonly OtherwiseCase[]   // kommende 7 Tage und letzte 7 Tage; OtherwiseCase = Pick<AddressCase, 'contactId' | 'day' | 'name' | 'occasionId' | 'occasionName' | 'reason'>, mit Grund, ohne Kontaktschlüssel
     missed: readonly Readonly<{ occasionName: string; day: string; name: string; years: number }>[]   // letzte 30 Tage
     problems: readonly Readonly<{ occasionName: string; day: string; problem: DayProblem }>[]
@@ -623,7 +626,7 @@ export async function areaDashboards(db: Db, actor: Principal, now: Date): Promi
 - [ ] **Step 1: Write the failing tests**
   - `operationsOverview`: Nicht-Admin → `ForbiddenError`; letzter Lauf vor 61 Minuten → `stale: true`; nie → `at: null, stale: true`; Schritt mit Fehler → in `failedSteps`; Zählungen des Postausgangs (fällig = `planned` mit `not_before ≤ now`); `heartbeat` aus `env.heartbeatUrl`; enthält keine Adresse und keinen Namen (JSON-Prüfung).
   - Entscheidung R16: geplante Mail nach Gruppenwechsel erscheint in den kommenden Mails und lässt sich stoppen.
-  - `areaDashboards`: nur Bereiche mit Recht; Admin ohne Bereichsrecht → leer; Bereich ohne Datumsregel-Anlass → `automatic: null`; Feld nicht sichtbar → `upcoming: { problem: 'field' }` und keine Jahre in `missed`/`otherwise`; „bitte anders gratulieren“ enthält Kommende ohne Adresse und Adress-Fälle der letzten 7 Tage; `missed` nur 30 Tage; `canSend` nach Stufe.
+  - `areaDashboards`: nur Bereiche mit Recht; Admin ohne Bereichsrecht → leer; Bereich ohne Datumsregel-Anlass → `automatic: null`; Feld nicht sichtbar → `upcoming: { problem: 'field', hidden }` und keine Jahre in `missed`/`otherwise`; zwei Anlässe, einer mit verborgenem Feld → die kommenden Mails des anderen und der verborgene in `hidden`, über der Liste genannt (Entscheidung R25); „bitte anders gratulieren“ enthält Kommende ohne Adresse und Adress-Fälle der letzten 7 Tage; `missed` nur 30 Tage; `canSend` nach Stufe.
 - [ ] **Step 2: Run** → FAIL
 - [ ] **Step 3: Implement** – je Bereich nacheinander, `loadContactAccess` vor allem anderen und nie in einer Transaktion.
 - [ ] **Step 4: Run** → PASS

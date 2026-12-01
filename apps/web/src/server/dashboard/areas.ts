@@ -8,9 +8,10 @@
  *
  * Names come from base fields only, which `read` in any area shows; no contact key leaves here
  * (ruling R19). The years and the days of a rule's field appear only while the area sees that
- * field (Design 6.3, 12; ruling R22): the coming mails name the problem instead, and the missed
- * members and the cases of such an occasion are left out. The contact access is loaded before
- * anything else, and the areas are read one after another, never inside a transaction.
+ * field (Design 6.3, 12; rulings R22, R25): the coming mails name such an occasion instead of its
+ * mails (and the problem when the area sees the field of none), and the missed members and the
+ * cases of such an occasion are left out. The contact access is loaded before anything else, and
+ * the areas are read one after another, never inside a transaction.
  */
 import { and, count, eq, gte, inArray, sql } from 'drizzle-orm';
 
@@ -27,7 +28,7 @@ import { CATCH_UP_DAYS, MISSED_DAYS, OTHERWISE_PAST_DAYS } from '@/server/date-r
 import type { DateField } from '@/server/date-rules/limits';
 import { addDays } from '@/server/date-rules/rule';
 import { comingDays, toUpcoming, upcomingDetails } from '@/server/date-rules/upcoming';
-import type { UpcomingDetail, UpcomingMail } from '@/server/date-rules/upcoming';
+import type { Upcoming, UpcomingDetail, UpcomingMail } from '@/server/date-rules/upcoming';
 import type { Db } from '@/server/db/client';
 import { dateRuleDays, outboxEntries, waves } from '@/server/db/schema';
 import { areaSeesField, liveDateRuleOccasions } from '@/server/occasions/occasions';
@@ -52,8 +53,11 @@ type BlockedDay = Readonly<{ occasionName: string; day: string; problem: DayProb
 
 /** The automatic mails of an area. */
 type AutomaticPart = Readonly<{
-	/** Today and the next seven days; the problem when the area no longer sees a rule's field. */
-	upcoming: readonly UpcomingMail[] | Readonly<{ problem: 'field' }>;
+	/**
+	 * Today and the next seven days, and the occasions whose field the area no longer sees; the
+	 * problem instead of the mails when it sees the field of none (ruling R25).
+	 */
+	upcoming: Upcoming<UpcomingMail>;
 	/** „Bitte anders gratulieren“: the next seven days and the last seven days, by day. */
 	otherwise: readonly OtherwiseCase[];
 	/** The members of the missed days of the last 30 days, by day. */
@@ -126,7 +130,7 @@ function comingCases(details: readonly UpcomingDetail[]): OtherwiseCase[] {
  *
  * @param db The database.
  * @param areaId The area.
- * @param coming The coming mails with their reasons; none when the area no longer sees a field.
+ * @param coming The coming mails with their reasons, of the occasions whose field the area sees.
  * @param today The club's day.
  * @returns The cases, by day, occasion and name.
  */
@@ -307,12 +311,15 @@ async function automaticOf(
 ): Promise<AutomaticPart> {
 	const today = todayInClubZone(now);
 	const details = await upcomingDetails(db, areaId, comingDays(now));
-	const coming = 'problem' in details ? [] : details;
+	const coming = 'problem' in details ? [] : details.mails;
 	return {
 		missed: await missedOf(db, await seenOccasions(db, live), today),
 		otherwise: await otherwiseOf(db, areaId, coming, today),
 		problems: await problemsOf(db, live, today),
-		upcoming: 'problem' in details ? details : details.map((detail) => toUpcoming(detail)),
+		upcoming:
+			'problem' in details
+				? details
+				: { hidden: details.hidden, mails: details.mails.map((detail) => toUpcoming(detail)) },
 	};
 }
 

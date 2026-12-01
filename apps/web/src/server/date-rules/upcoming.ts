@@ -3,11 +3,13 @@
  * `membersOn` finds, without those who want or may get no mail, joined with the logbook, and the
  * mails the logbook planned for a day of the range whose members the rule no longer finds (a
  * changed group or date, ruling R16): they go out unless a person stops them. Each names the member
- * by base fields only and gives the years, never the date of the field; an area that no longer
- * sees the field gets no list at all (Design 6.3). Without a user for the Sunday preview
- * (`upcomingDetails`, with the contact key and the reason a member is a case without address, for
- * the server only; `upcomingForArea` without them), with `read` in the area for the pages
- * (`upcomingMails`).
+ * by base fields only and gives the years, never the date of the field. The field is gated per
+ * occasion (Design 6.3, ruling R25): the mails of an occasion whose field its area no longer sees
+ * are left out and the occasion is named instead, as the step blocks that occasion only; when the
+ * area sees the field of none of the occasions, the list names the problem. Without a user for the
+ * Sunday preview (`upcomingDetails`, with the contact key and the reason a member is a case
+ * without address, for the server only; `upcomingForArea` without them), with `read` in the area
+ * for the pages (`upcomingMails`).
  */
 import { parseDate } from '@internationalized/date';
 import { and, eq, gte, inArray, lt } from 'drizzle-orm';
@@ -62,6 +64,27 @@ interface UpcomingDetail extends UpcomingMail {
 	readonly contactKey: string;
 	/** Why the member gets no mail; null unless the state is `noAddress`. */
 	readonly reason: AddressReason | null;
+}
+
+/**
+ * An occasion whose rule's field its area no longer sees (Design 6.3, ruling R25): its mails are
+ * not listed, and the list names it instead. Occasion names are no contact data.
+ */
+type HiddenOccasion = Readonly<{ id: string; name: string }>;
+
+/**
+ * The coming mails of an area or of one occasion (ruling R25): the mails of the covered occasions
+ * whose field the area sees, and the covered occasions whose field it no longer sees, by name;
+ * when it sees the field of none of them, the field problem instead of a list.
+ */
+type Upcoming<Mail> =
+	| Readonly<{ mails: readonly Mail[]; hidden: readonly HiddenOccasion[] }>
+	| Readonly<{ problem: 'field'; hidden: readonly HiddenOccasion[] }>;
+
+/** The covered occasions of a list, split by whether their area sees the field of their rule. */
+interface Covered {
+	readonly seen: readonly Readonly<OccasionRecord>[];
+	readonly hidden: readonly HiddenOccasion[];
 }
 
 /** The state of a coming mail and, for `noAddress`, its reason. */
@@ -270,26 +293,49 @@ function fieldsOf(occasions: readonly Readonly<OccasionRecord>[]): DateField[] {
 }
 
 /**
+ * Orders hidden occasions by name; the ids keep equal names apart.
+ *
+ * @param a An occasion.
+ * @param b Another occasion.
+ * @returns The order.
+ */
+function byName(a: HiddenOccasion, b: HiddenOccasion): number {
+	return compareCodePoints(a.name, b.name) || compareCodePoints(a.id, b.id);
+}
+
+/**
  * The occasions a list covers: the switched-on, live occasions with a date rule of the area, or
- * only the given one, also while it is off. Runs queries in parallel: never inside a transaction.
+ * only the given one, also while it is off; split by whether the area sees the field of each
+ * one's rule (ruling R25). Runs queries in parallel: never inside a transaction.
  *
  * @param db The database.
  * @param areaId The area.
  * @param occasionId Only this occasion of the area, when given.
- * @returns The occasions, or null when the area no longer sees the field of one of them.
+ * @returns The occasions whose field the area sees, and the others by name.
  */
 async function coveredOccasions(
 	db: Db,
 	areaId: string,
 	occasionId: string | undefined,
-): Promise<OccasionRecord[] | null> {
+): Promise<Covered> {
 	const live = await liveDateRuleOccasions(db, areaId, occasionId);
 	const covered = live.filter(
 		(occasion) => occasionId !== undefined || occasion.activeSince !== null,
 	);
 	const fields = fieldsOf(covered);
-	const seen = await Promise.all(fields.map(async (field) => areaSeesField(db, areaId, field)));
-	return seen.every(Boolean) ? covered : null;
+	const sight = await Promise.all(
+		fields.map(async (field) => [field, await areaSeesField(db, areaId, field)] as const),
+	);
+	const seenFields = new Set(sight.flatMap(([field, sees]) => (sees ? [field] : [])));
+	const isSeen = ({ dateRule }: Readonly<OccasionRecord>): boolean =>
+		dateRule !== null && seenFields.has(dateRule.field);
+	return {
+		hidden: covered
+			.filter((occasion) => !isSeen(occasion))
+			.map(({ id, name }) => ({ id, name }))
+			.toSorted(byName),
+		seen: covered.filter((occasion) => isSeen(occasion)),
+	};
 }
 
 /**
@@ -500,18 +546,20 @@ function toUpcoming(detail: UpcomingDetail): UpcomingMail {
 /**
  * The coming mails of an area with what only the server needs (the Sunday preview, the dashboard):
  * for every switched-on, live occasion with a date rule of the area, or only the given one (also
- * while it is off), and every day of the range, the members of the day who get a mail or are a
- * case for „bitte anders gratulieren“, with their state from the logbook, their contact key and
- * the reason of a case without address; and the mails the logbook planned for a day of the range
- * whose members the rule no longer finds (ruling R16), with the day and the years of the logbook.
- * Never for the browser. Runs queries in parallel: never inside a transaction.
+ * while it is off), whose field the area sees, and every day of the range, the members of the day
+ * who get a mail or are a case for „bitte anders gratulieren“, with their state from the logbook,
+ * their contact key and the reason of a case without address; and the mails the logbook planned
+ * for a day of the range whose members the rule no longer finds (ruling R16), with the day and the
+ * years of the logbook. The occasions whose field the area no longer sees are named instead of
+ * their mails (ruling R25). Never for the browser. Runs queries in parallel: never inside a
+ * transaction.
  *
  * @param db The database.
  * @param areaId The area.
  * @param range The days.
  * @param occasionId Only this occasion of the area, when given.
- * @returns The mails by day, occasion and name; `{ problem: 'field' }` when the area no longer sees
- *   the field of one of the occasions.
+ * @returns The mails by day, occasion and name, and the hidden occasions by name; the field
+ *   problem instead of the mails when the area sees the field of none of the occasions.
  */
 // oxlint-disable-next-line max-params -- the parameters of `upcomingForArea`
 async function upcomingDetails(
@@ -519,13 +567,14 @@ async function upcomingDetails(
 	areaId: string,
 	range: UpcomingRange,
 	occasionId?: string,
-): Promise<UpcomingDetail[] | { problem: 'field' }> {
-	const covered = await coveredOccasions(db, areaId, occasionId);
-	if (covered === null) return { problem: 'field' };
-	const found = await membersOfRange(db, covered, range);
+): Promise<Upcoming<UpcomingDetail>> {
+	const { hidden, seen } = await coveredOccasions(db, areaId, occasionId);
+	if (seen.length === 0 && hidden.length > 0) return { hidden, problem: 'field' };
+	const found = await membersOfRange(db, seen, range);
 	const logbook = await logbookOf(db, found);
-	const planned = await plannedDetails(db, covered, range, found);
-	return [...found.map((one) => toDetail(one, logbook)), ...planned].toSorted(byDayOccasionName);
+	const planned = await plannedDetails(db, seen, range, found);
+	const details = [...found.map((one) => toDetail(one, logbook)), ...planned];
+	return { hidden, mails: details.toSorted(byDayOccasionName) };
 }
 
 /**
@@ -536,8 +585,8 @@ async function upcomingDetails(
  * @param areaId The area.
  * @param range The days.
  * @param occasionId Only this occasion of the area, when given.
- * @returns The mails by day, occasion and name; `{ problem: 'field' }` when the area no longer sees
- *   the field of one of the occasions.
+ * @returns The mails by day, occasion and name, and the hidden occasions by name; the field
+ *   problem instead of the mails when the area sees the field of none of the occasions.
  */
 // oxlint-disable-next-line max-params -- the plan's interface fixes these parameters
 async function upcomingForArea(
@@ -545,15 +594,16 @@ async function upcomingForArea(
 	areaId: string,
 	range: UpcomingRange,
 	occasionId?: string,
-): Promise<UpcomingMail[] | { problem: 'field' }> {
+): Promise<Upcoming<UpcomingMail>> {
 	const details = await upcomingDetails(db, areaId, range, occasionId);
-	return 'problem' in details ? details : details.map((detail) => toUpcoming(detail));
+	if ('problem' in details) return details;
+	return { hidden: details.hidden, mails: details.mails.map((detail) => toUpcoming(detail)) };
 }
 
 /**
  * The coming mails of an area for a user with `read` in it (the occasion page, the dashboard).
- * Names come from base fields, which `read` in any area shows; the years from a field the area
- * sees, or no list at all. Never inside a transaction.
+ * Names come from base fields, which `read` in any area shows; the years only from a field the
+ * area sees (ruling R25). Never inside a transaction.
  *
  * @param db The database.
  * @param actor Who asks; needs `read` in the area.
@@ -570,10 +620,17 @@ async function upcomingMails(
 	areaId: string,
 	range: UpcomingRange,
 	occasionId?: string,
-): Promise<UpcomingMail[] | { problem: 'field' }> {
+): Promise<Upcoming<UpcomingMail>> {
 	assertArea(actor, areaId, 'read');
 	return upcomingForArea(db, areaId, range, occasionId);
 }
 
 export { comingDays, toUpcoming, upcomingDetails, upcomingForArea, upcomingMails };
-export type { UpcomingDetail, UpcomingMail, UpcomingRange, UpcomingState };
+export type {
+	HiddenOccasion,
+	Upcoming,
+	UpcomingDetail,
+	UpcomingMail,
+	UpcomingRange,
+	UpcomingState,
+};

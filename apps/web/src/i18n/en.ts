@@ -329,6 +329,8 @@ export const en: Record<keyof typeof de, string> = {
 		'Disturbance: the scheduler has never run. Automatic mails and the outbox wait until it runs.',
 	'dashboard.upcoming.caption': 'Coming automatic mails in “{area}”',
 	'dashboard.upcoming.heading': 'Coming automatic mails',
+	'dashboard.upcoming.hidden':
+		'This list does not show the mails of {occasions} because the area no longer sees the date field of their rule. An admin can change that in the contact settings.',
 	'editor.addBlock': 'Add block',
 	'editor.addBlockLeft': 'Add block on the left',
 	'editor.addBlockRight': 'Add block on the right',
@@ -931,13 +933,15 @@ export const en: Record<keyof typeof de, string> = {
 	'mail.system.dateMissed.textOne':
 		'the occasion “{occasion}” in the area “{area}” did not send its mails of {day}, and the time to catch them up has passed.',
 	'mail.system.datePreview.button': 'Open the start page',
-	'mail.system.datePreview.field':
-		'the area “{area}” no longer sees the date field of its date rules. Until an admin changes that, no automatic mails go out there, and this preview cannot list any.',
 	'mail.system.datePreview.heading': 'The coming week’s automatic mails',
+	'mail.system.datePreview.hidden':
+		'This preview does not list the mails of {occasions} because the area no longer sees the date field of their rule. An admin can change that in the contact settings.',
 	'mail.system.datePreview.intro':
 		'these automatic mails go out in the area “{area}” in the coming week ({from} to {to}):',
 	'mail.system.datePreview.introNone':
 		'no automatic mail goes out in the area “{area}” in the coming week ({from} to {to}).',
+	'mail.system.datePreview.introNoneListed':
+		'this preview lists no automatic mail of the area “{area}” for the coming week ({from} to {to}).',
 	'mail.system.datePreview.line': '{name} – {occasion}, {years}',
 	'mail.system.datePreview.lineMarked': '{line} ({mark})',
 	'mail.system.datePreview.mark.notSent': 'not sent',
@@ -1181,7 +1185,7 @@ export const en: Record<keyof typeof de, string> = {
 	'occasions.upcomingCaption': 'Coming mails of “{name}”',
 	'occasions.upcomingEmpty': 'No mail is coming in these days.',
 	'occasions.upcomingField':
-		'The area no longer sees the members’ date field. Until an admin changes that, no mails are created.',
+		'The area no longer sees the date field of this rule. Until an admin changes that, this occasion creates no mails.',
 	'occasions.upcomingHeading': 'Coming mails',
 	'occasions.upcomingIntro': 'Today and the next {days} days.',
 	'occasions.upcomingOff':
