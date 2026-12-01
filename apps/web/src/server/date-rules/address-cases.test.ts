@@ -3,12 +3,14 @@ import { afterEach, describe, expect, it, vi } from 'vite-plus/test';
 
 import type { Locale } from '@/i18n/locale';
 import { setAreaNoticeEmail } from '@/server/areas/areas';
+import { setFieldAreas } from '@/server/contacts/settings';
 import type { Db } from '@/server/db/client';
 import {
 	areaMemberships,
 	auditLog,
 	contacts,
 	dateRuleMails,
+	occasions,
 	outboxEntries,
 } from '@/server/db/schema';
 import type { SystemMail } from '@/server/mail/system-mailer';
@@ -178,6 +180,45 @@ async function bounce(db: Db, rowId: string): Promise<void> {
 }
 
 /**
+ * Takes the members' birth date away from "Mitglieder": only "Partner" sees it now.
+ *
+ * @param c The club.
+ */
+async function hideBirthDate(c: DateRuleClub): Promise<void> {
+	await setFieldAreas(c.db, c.admin, {
+		areaIds: [c.partnersAreaId],
+		fieldKey: 'birthDate',
+		kind: 'member',
+	});
+}
+
+/**
+ * The club of the tests with a second occasion („Jubiläen“, by entry date), a bounce of its
+ * birthdays (Frida) and a refused recipient of the entry anniversaries (Emil).
+ *
+ * @returns The club and the logbook rows of Frida and Emil.
+ */
+async function setUpTwoFields(): Promise<{ c: DateRuleClub; frida: string; emil: string }> {
+	const c = await setUpResponsibles();
+	const jubilee = await dateRuleOccasion(c, 'Jubiläen', { rule: { field: 'entryDate' } });
+	const frida = await logCase(c, {
+		firstName: 'Frida',
+		logged: { code: 'bounce.hard', entry: 'bounced', state: 'mail' },
+		number: '1',
+	});
+	const emil = await logCase(
+		c,
+		{
+			firstName: 'Emil',
+			logged: { code: 'graph.recipient', entry: 'failed', state: 'mail' },
+			number: '2',
+		},
+		{ occasionId: jubilee.id },
+	);
+	return { c, emil: emil.rowId, frida: frida.rowId };
+}
+
+/**
  * When the logbook rows were reported.
  *
  * @param db The database.
@@ -321,6 +362,17 @@ describe(addressCases, () => {
 			fresh.rowId,
 		]);
 		await expect(ids({ unreported: true })).resolves.toStrictEqual([old.rowId, fresh.rowId]);
+	});
+
+	it('leaves out the cases of an occasion whose area no longer sees the field of its rule', async () => {
+		const { c, emil, frida } = await setUpTwoFields();
+		const before = await addressCases(c.db, {});
+		await hideBirthDate(c);
+		const after = await addressCases(c.db, {});
+		expect({
+			after: after.map(({ rowId }) => rowId),
+			before: before.map(({ rowId }) => rowId),
+		}).toStrictEqual({ after: [emil], before: [frida, emil] });
 	});
 
 	it('names a member that is gone neither by name nor by id', async () => {
@@ -497,6 +549,54 @@ describe(warnAddressCases, () => {
 		await expect(reportedAt(c.db, [dora.rowId])).resolves.toStrictEqual([null]);
 		expect(errors.mock.calls).toStrictEqual([
 			['date rule address warning failed', c.membersAreaId, 'Error (cause: 42P01)'],
+		]);
+	});
+
+	it('stamps a case of a field the area no longer sees without a warning or a log entry', async () => {
+		const c = await setUpResponsibles();
+		const frida = await logCase(c, {
+			firstName: 'Frida',
+			logged: { code: 'bounce.hard', entry: 'bounced', state: 'mail' },
+			number: '1',
+		});
+		await hideBirthDate(c);
+		const mailer = new CapturingMailer();
+		await warnAddressCases(tickAt(c.db, ON_THE_DAY), mailer);
+		expect(mailer.sent).toStrictEqual([]);
+		await expect(reportedAt(c.db, [frida.rowId])).resolves.toStrictEqual([ON_THE_DAY]);
+		await expect(warningEntries(c.db)).resolves.toStrictEqual([]);
+	});
+
+	it('still warns in the same run about a case whose field the area sees', async () => {
+		const { c, emil, frida } = await setUpTwoFields();
+		await hideBirthDate(c);
+		const mailer = new CapturingMailer();
+		await warnAddressCases(tickAt(c.db, ON_THE_DAY), mailer);
+		const eva = mailer.sent.filter(({ to }) => to === 'eva@example.org');
+		expect(caseLines(eva)).toStrictEqual([
+			['Emil Beispiel – Jubiläen am 03.12.2026: E-Mail-Adresse vom Anbieter abgelehnt'],
+		]);
+		await expect(reportedAt(c.db, [frida, emil])).resolves.toStrictEqual([ON_THE_DAY, ON_THE_DAY]);
+		await expect(warningEntries(c.db)).resolves.toMatchObject([{ details: { cases: 1, sent: 3 } }]);
+	});
+
+	it('still warns about a case of an archived occasion', async () => {
+		const c = await setUpResponsibles();
+		const archived = await dateRuleOccasion(c, 'Archiviert');
+		await logCase(
+			c,
+			{ firstName: 'Dora', logged: { reason: 'noEmail', state: 'noAddress' }, number: '1' },
+			{ occasionId: archived.id },
+		);
+		await c.db
+			.update(occasions)
+			.set({ archivedAt: ON_THE_DAY })
+			.where(eq(occasions.id, archived.id));
+		const mailer = new CapturingMailer();
+		await warnAddressCases(tickAt(c.db, ON_THE_DAY), mailer);
+		const eva = mailer.sent.filter(({ to }) => to === 'eva@example.org');
+		expect(caseLines(eva)).toStrictEqual([
+			['Dora Beispiel – Archiviert am 03.12.2026: keine E-Mail-Adresse'],
 		]);
 	});
 

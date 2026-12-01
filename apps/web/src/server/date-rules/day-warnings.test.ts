@@ -306,21 +306,29 @@ describe(warnBlockedDays, () => {
 		expect(mailer.sent[4]?.content.paragraphs[1]).toContain('„Jubiläen“');
 	});
 
-	it('keeps quiet about days warned, done or missed and about archived occasions', async () => {
+	it('keeps quiet about days warned, done or missed', async () => {
 		const c = await setUpResponsibles();
-		const archived = await dateRuleOccasion(c, 'Archiviert');
-		await c.db.update(occasions).set({ archivedAt: NOW }).where(eq(occasions.id, archived.id));
 		await writeDays(c.db, c.occasion.id, [
 			{ day: '2026-11-20', status: 'missed' },
 			{ day: '2026-12-01', status: 'done' },
 			{ day: '2026-12-02', problem: 'compile', status: 'blocked', warnedAt: NOW },
 		]);
-		await writeDays(c.db, archived.id, [
-			{ day: '2026-12-03', problem: 'compile', status: 'blocked' },
-		]);
 		const mailer = new CapturingMailer();
 		await warnBlockedDays(tickAt(c.db, NOW), mailer);
 		expect(mailer.sent).toStrictEqual([]);
+	});
+
+	it('warns about no blocked day of an archived occasion', async () => {
+		const c = await setUpResponsibles();
+		const archived = await dateRuleOccasion(c, 'Archiviert');
+		await writeDays(c.db, archived.id, [
+			{ day: '2026-12-03', problem: 'compile', status: 'blocked' },
+		]);
+		await c.db.update(occasions).set({ archivedAt: NOW }).where(eq(occasions.id, archived.id));
+		const mailer = new CapturingMailer();
+		await warnBlockedDays(tickAt(c.db, NOW), mailer);
+		expect(mailer.sent).toStrictEqual([]);
+		await expect(warned(c.db, archived.id)).resolves.toStrictEqual(['2026-12-03 -']);
 	});
 
 	it('sends nothing without responsibles and keeps the day until somebody can be told', async () => {
@@ -477,18 +485,28 @@ describe(warnMissedDays, () => {
 		]);
 	});
 
-	it('keeps quiet about days warned and about archived occasions', async () => {
+	it('keeps quiet about days warned and days not missed', async () => {
 		const c = await setUpResponsibles();
-		const archived = await dateRuleOccasion(c, 'Archiviert');
-		await c.db.update(occasions).set({ archivedAt: NOW }).where(eq(occasions.id, archived.id));
+		await insertMembers(c);
 		await writeDays(c.db, c.occasion.id, [
 			{ day: '2026-11-20', status: 'missed', warnedAt: NOW },
-			{ day: '2026-12-02', problem: 'compile', status: 'blocked' },
+			{ day: '2026-11-22', problem: 'compile', status: 'blocked' },
 		]);
-		await writeDays(c.db, archived.id, [{ day: '2026-11-20', status: 'missed' }]);
 		const mailer = new CapturingMailer();
 		await warnMissedDays(tickAt(c.db, NOW), mailer);
 		expect(mailer.sent).toStrictEqual([]);
+	});
+
+	it('warns about no missed day of an archived occasion', async () => {
+		const c = await setUpResponsibles();
+		await insertMember(c.db, '1', { birthDate: '1986-11-20', firstName: 'Anna' });
+		const archived = await dateRuleOccasion(c, 'Archiviert');
+		await writeDays(c.db, archived.id, [{ day: '2026-11-20', status: 'missed' }]);
+		await c.db.update(occasions).set({ archivedAt: NOW }).where(eq(occasions.id, archived.id));
+		const mailer = new CapturingMailer();
+		await warnMissedDays(tickAt(c.db, NOW), mailer);
+		expect(mailer.sent).toStrictEqual([]);
+		await expect(warned(c.db, archived.id)).resolves.toStrictEqual(['2026-11-20 -']);
 	});
 
 	it('sends nothing without responsibles and keeps the days', async () => {

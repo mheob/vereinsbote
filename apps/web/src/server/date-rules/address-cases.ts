@@ -13,8 +13,11 @@
  * reached nobody, as the admins' digest stamps its entries. A case without address (none, or one
  * marked invalid) that the Sunday preview of its week named as „bitte anders gratulieren“ is only
  * stamped; a refusal or a bounce is warned about even then, since the preview could not know it
- * (Design 9.4: after the day for bounces and later refusals). Names appear in the mail only; the
- * activity log and the logs carry ids, counts and codes.
+ * (Design 9.4: after the day for bounces and later refusals). A case of an occasion whose area no
+ * longer sees the field of its rule is only stamped too, and `addressCases` leaves it out: its
+ * day is the field's day and month (Design 6.3; ruling R22, the warning about the blocked day
+ * names the problem). Names appear in the mail only; the activity log and the logs carry ids,
+ * counts and codes.
  */
 import { and, eq, gte, inArray, isNull, or } from 'drizzle-orm';
 
@@ -25,9 +28,11 @@ import { areas, contacts, dateRuleMails, occasions, outboxEntries } from '@/serv
 import { deliverEach, deliverNotice, waitInMap } from '@/server/mail/notice-delivery';
 import type { NoticeWait } from '@/server/mail/notice-delivery';
 import type { SystemMailer } from '@/server/mail/system-mailer';
+import { areaSeesField } from '@/server/occasions/occasions';
 import { getState } from '@/server/system-state';
 import type { TickContext } from '@/server/tick/tick';
 
+import type { DateField } from './limits';
 import { namedKey, previewMarkerKey, previewSundayOf } from './preview-marker';
 import type { PreviewMarker } from './preview-marker';
 import { areaResponsibles } from './responsibles';
@@ -75,11 +80,15 @@ interface AddressCase {
 	readonly reportedAt: Date | null;
 }
 
-/** A case with what only the server needs: its area's name and the key of its logbook row. */
+/**
+ * A case with what only the server needs: its area's name, the key of its logbook row, and whether
+ * the area still sees the field of the occasion's rule.
+ */
 interface CaseDetail extends AddressCase {
 	readonly areaName: string;
 	readonly contactKey: string;
 	readonly year: number;
+	readonly fieldSeen: boolean;
 }
 
 /** Which cases a list holds; without a condition every case. */
@@ -196,8 +205,31 @@ function byDayOccasionName(a: Readonly<AddressCase>, b: Readonly<AddressCase>): 
 }
 
 /**
+ * The fields the areas of occasions still see, as `${areaId}|${field}`.
+ *
+ * @param db The database.
+ * @param rows The areas and the fields of the occasions' rules.
+ * @returns The pairs the areas see.
+ */
+async function seenFields(
+	db: Db,
+	rows: readonly Readonly<{ areaId: string; dateField: DateField | null }>[],
+): Promise<ReadonlySet<string>> {
+	const pairs = new Map<string, { areaId: string; field: DateField }>();
+	for (const { areaId, dateField } of rows) {
+		if (dateField !== null) pairs.set(`${areaId}|${dateField}`, { areaId, field: dateField });
+	}
+	const seen = new Set<string>();
+	for (const [key, { areaId, field }] of pairs) {
+		// oxlint-disable-next-line no-await-in-loop -- one check per area and field, one after another
+		if (await areaSeesField(db, areaId, field)) seen.add(key);
+	}
+	return seen;
+}
+
+/**
  * The cases with what only the server needs, by day, occasion and name. The member is found by its
- * contact key, as the logbook keys it.
+ * contact key, as the logbook keys it. Runs queries in parallel: never inside a transaction.
  *
  * @param db The database.
  * @param where Which cases.
@@ -211,6 +243,7 @@ async function caseDetails(db: Db, where: Readonly<CaseFilter>): Promise<CaseDet
 			contactId: contacts.id,
 			contactKey: dateRuleMails.contactKey,
 			customerNumber: contacts.customerNumber,
+			dateField: occasions.dateField,
 			day: dateRuleMails.occasionDate,
 			email: contacts.email,
 			entryCode: outboxEntries.lastErrorCode,
@@ -243,6 +276,7 @@ async function caseDetails(db: Db, where: Readonly<CaseFilter>): Promise<CaseDet
 				where.unreported === true ? isNull(dateRuleMails.reportedAt) : undefined,
 			),
 		);
+	const seen = await seenFields(db, rows);
 	return rows
 		.flatMap((row): CaseDetail[] => {
 			const reason = caseReasonOf(row);
@@ -254,6 +288,7 @@ async function caseDetails(db: Db, where: Readonly<CaseFilter>): Promise<CaseDet
 					contactId: row.contactId,
 					contactKey: row.contactKey,
 					day: row.day,
+					fieldSeen: seen.has(`${row.areaId}|${row.dateField}`),
 					name: row.contactId === null ? '' : displayName(row).primary,
 					occasionId: row.occasionId,
 					occasionName: row.occasionName,
@@ -270,8 +305,10 @@ async function caseDetails(db: Db, where: Readonly<CaseFilter>): Promise<CaseDet
 /**
  * The members who got no automatic mail because of their address (Design 9.4), by day, occasion
  * and name, each with the reason and whether a warning named it. Names come from base fields
- * only. It has no authorization of its own: the tick calls it, and the pages check the user's
- * access to the area first.
+ * only. The cases of an occasion whose area no longer sees the field of its rule are left out:
+ * their day is the field's day and month (Design 6.3). It has no authorization of its own: the
+ * tick calls it, and the pages check the user's access to the area first. Never inside a
+ * transaction.
  *
  * @param db The database.
  * @param where Only one area's cases, only those from a day on, only those no warning named.
@@ -279,8 +316,14 @@ async function caseDetails(db: Db, where: Readonly<CaseFilter>): Promise<CaseDet
  */
 async function addressCases(db: Db, where: Readonly<CaseFilter>): Promise<AddressCase[]> {
 	const details = await caseDetails(db, where);
-	return details.map(
-		({ areaName: _areaName, contactKey: _contactKey, year: _year, ...one }): AddressCase => one,
+	return details.flatMap(
+		({
+			areaName: _areaName,
+			contactKey: _contactKey,
+			fieldSeen,
+			year: _year,
+			...one
+		}): AddressCase[] => (fieldSeen ? [one] : []),
 	);
 }
 
@@ -370,20 +413,23 @@ async function releaseReported(
 }
 
 /**
- * Stamps the cases of an area the Sunday preview of their week named, without a warning.
+ * Stamps the cases of an area that no warning names, without one: those of an occasion whose area
+ * no longer sees the field of its rule (ruling R22) and those the Sunday preview of their week
+ * named.
  *
  * @param run The run.
  * @param area The area and its cases no warning named.
  * @returns The other cases: those a warning has to name.
  */
-async function stampNamed(
+async function stampSilent(
 	run: Readonly<WarningRun>,
 	area: Readonly<AreaCases>,
 ): Promise<CaseDetail[]> {
 	const named = await namedOnSunday(run.ctx.db, area);
-	const told = area.cases.filter(({ rowId }) => named.has(rowId));
-	await stampReported(run.ctx.db, told, run.now);
-	return area.cases.filter(({ rowId }) => !named.has(rowId));
+	const silent = ({ fieldSeen, rowId }: Readonly<CaseDetail>): boolean =>
+		!fieldSeen || named.has(rowId);
+	await stampReported(run.ctx.db, area.cases.filter(silent), run.now);
+	return area.cases.filter((one) => !silent(one));
 }
 
 /**
@@ -403,7 +449,8 @@ function retryWait(run: Readonly<WarningRun>, areaId: string): NoticeWait {
 
 /**
  * Warns the responsibles of an area about its cases (`deliverNotice`), unless an earlier try still
- * waits. The cases the Sunday preview named are stamped only. The responsibles are read before the
+ * waits. The cases of a field the area no longer sees and those the Sunday preview named are
+ * stamped only. The responsibles are read before the
  * other cases are claimed (stamped in one statement), so a failing read claims nothing; a warning
  * that reached nobody takes the stamps back.
  *
@@ -414,7 +461,7 @@ async function warnArea(run: Readonly<WarningRun>, area: Readonly<AreaCases>): P
 	const { db } = run.ctx;
 	const wait = retryWait(run, area.areaId);
 	if (await wait.isWaiting()) return;
-	const cases = await stampNamed(run, area);
+	const cases = await stampSilent(run, area);
 	if (cases.length === 0) return;
 	const recipients = await areaResponsibles(db, area.areaId);
 	await deliverNotice(db, {
