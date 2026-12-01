@@ -874,7 +874,6 @@ export const de = {
 	'mail.system.dateMissed.heading': 'Automatische Mails verpasst',
 	'mail.system.dateMissed.members':
 		'{members} Mitglieder haben deshalb keine Mail bekommen. Die Startseite zeigt, wen es betrifft.',
-	'mail.system.dateMissed.membersNone': 'Kein Mitglied war davon betroffen.',
 	'mail.system.dateMissed.membersOne':
 		'1 Mitglied hat deshalb keine Mail bekommen. Die Startseite zeigt, wen es betrifft.',
 	'mail.system.dateMissed.subject': 'Automatische Mails von „{occasion}“ verpasst',

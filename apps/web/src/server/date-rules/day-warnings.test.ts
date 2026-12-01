@@ -196,23 +196,22 @@ async function setUpBlockedDays(): Promise<DateRuleClub> {
 }
 
 /**
- * The club with Eva, the members of `insertMembers`, the missed days 2026-11-20 and 2026-11-22
- * (the second blocked before it aged out) of its birthdays around a done day, and a missed day of a
- * second occasion („Jubiläen“) without members.
+ * The club with Eva, the members of `insertMembers`, and the missed days of its birthdays: 2026-11-20
+ * and 2026-11-22 (the second blocked before it aged out) around a done day, and 2026-11-23, when
+ * nobody missed a mail.
  *
  * @returns The club.
  */
 async function setUpMissedDays(): Promise<DateRuleClub> {
 	const c = await setUpResponsibles();
 	await insertMembers(c);
-	const other = await dateRuleOccasion(c, 'Jubiläen');
 	await writeDays(c.db, c.occasion.id, [
 		{ day: '2026-11-20', status: 'missed' },
 		{ day: '2026-11-21', status: 'done' },
 		// A blocked day that aged out keeps its problem.
 		{ day: '2026-11-22', problem: 'compile', status: 'missed' },
+		{ day: '2026-11-23', status: 'missed' },
 	]);
-	await writeDays(c.db, other.id, [{ day: '2026-11-25', status: 'missed' }]);
 	return c;
 }
 
@@ -386,7 +385,7 @@ describe(warnMissedDays, () => {
 		vi.restoreAllMocks();
 	});
 
-	it('warns once per occasion with the number of members who got no mail', async () => {
+	it('warns once per occasion with the number of members who got no mail, without the days nobody missed', async () => {
 		const c = await setUpMissedDays();
 		const mailer = new CapturingMailer();
 		const first = await warnMissedDays(tickAt(c.db, NOW), mailer);
@@ -396,8 +395,6 @@ describe(warnMissedDays, () => {
 			sent: [
 				'eva@example.org Automatische Mails von „Geburtstage“ verpasst',
 				'hinweise@example.org Automatische Mails von „Geburtstage“ verpasst',
-				'eva@example.org Automatische Mails von „Jubiläen“ verpasst',
-				'hinweise@example.org Automatische Mails von „Jubiläen“ verpasst',
 			],
 		});
 		expect(mailer.sent[0]?.content).toStrictEqual({
@@ -409,7 +406,6 @@ describe(warnMissedDays, () => {
 				'3 Mitglieder haben deshalb keine Mail bekommen. Die Startseite zeigt, wen es betrifft.',
 			],
 		});
-		expect(mailer.sent[2]?.content.paragraphs[2]).toBe('Kein Mitglied war davon betroffen.');
 	});
 
 	it('marks the missed days warned and logs the numbers without names or days', async () => {
@@ -419,6 +415,7 @@ describe(warnMissedDays, () => {
 			`2026-11-20 ${NOW.toISOString()}`,
 			'2026-11-21 -',
 			`2026-11-22 ${NOW.toISOString()}`,
+			`2026-11-23 ${NOW.toISOString()}`,
 		]);
 		const entries = await entriesOf(c.db, 'date_rules.missed_warned');
 		expect(entries).toMatchObject([
@@ -427,11 +424,38 @@ describe(warnMissedDays, () => {
 				details: { days: 2, failed: 0, members: 3, sent: 2 },
 				target: `occasion:${c.occasion.id}`,
 			},
-			{ details: { days: 1, members: 0 } },
 		]);
 		expect(JSON.stringify(entries.map(({ details, target }) => [details, target]))).not.toMatch(
 			/Anna|Bernd|Dora|@|2026-11/u,
 		);
+	});
+
+	it('sends nothing for missed days nobody missed a mail on, marks them warned and logs nothing', async () => {
+		const c = await setUpResponsibles();
+		const emil = await insertMember(c.db, '1', { birthDate: '1986-11-24', firstName: 'Emil' });
+		// Emil was handled: his row of the year is in the logbook.
+		await c.db.insert(dateRuleMails).values({
+			contactId: emil,
+			contactKey: 'nr:1',
+			occasionDate: '2026-11-24',
+			occasionId: c.occasion.id,
+			state: 'stopped',
+			year: 2026,
+			years: 40,
+		});
+		await writeDays(c.db, c.occasion.id, [
+			{ day: '2026-11-23', status: 'missed' },
+			{ day: '2026-11-24', status: 'missed' },
+		]);
+		const mailer = new CapturingMailer();
+		await warnMissedDays(tickAt(c.db, NOW), mailer);
+		await warnMissedDays(tickAt(c.db, minutesAfter(NOW, 15)), mailer);
+		expect(mailer.sent).toStrictEqual([]);
+		await expect(warned(c.db, c.occasion.id)).resolves.toStrictEqual([
+			`2026-11-23 ${NOW.toISOString()}`,
+			`2026-11-24 ${NOW.toISOString()}`,
+		]);
+		await expect(entriesOf(c.db, 'date_rules.missed_warned')).resolves.toStrictEqual([]);
 	});
 
 	it('gives no number when the area no longer sees the field of the rule', async () => {
@@ -469,6 +493,7 @@ describe(warnMissedDays, () => {
 
 	it('sends nothing without responsibles and keeps the days', async () => {
 		const c = await setUpDateRuleClub();
+		await insertMember(c.db, '1', { birthDate: '1986-11-20', firstName: 'Anna' });
 		await writeDays(c.db, c.occasion.id, [{ day: '2026-11-20', status: 'missed' }]);
 		const mailer = new CapturingMailer();
 		await warnMissedDays(tickAt(c.db, NOW), mailer);

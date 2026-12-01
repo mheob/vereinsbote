@@ -46,7 +46,10 @@ interface MissedWarningInput extends WarningInput {
 	readonly occasionName: string;
 	/** The missed days, `YYYY-MM-DD`, oldest first; at least one. */
 	readonly days: readonly string[];
-	/** The members who got no mail; null when the area no longer sees the field of the rule. */
+	/**
+	 * The members who got no mail, at least one; null when the area no longer sees the field of the
+	 * rule.
+	 */
 	readonly members: number | null;
 }
 
@@ -161,7 +164,6 @@ function missedDaysText(input: Readonly<MissedWarningInput>): string {
  */
 function missedMembersText(locale: Locale, members: number | null): string {
 	if (members === null) return translate(locale, 'mail.system.dateMissed.field');
-	if (members === 0) return translate(locale, 'mail.system.dateMissed.membersNone');
 	if (members === 1) return translate(locale, 'mail.system.dateMissed.membersOne');
 	return translate(locale, 'mail.system.dateMissed.members', { members });
 }

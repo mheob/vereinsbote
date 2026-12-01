@@ -107,19 +107,17 @@ describe(missedWarningMail, () => {
 		]);
 	});
 
-	it('says when no member was concerned, and gives no number without the field', () => {
-		const input = {
+	it('gives no number when the area no longer sees the field', () => {
+		const mail = missedWarningMail({
 			areaName: 'Mitglieder',
 			days: ['2026-11-25'],
 			link: LINK,
 			locale: 'de',
+			members: null,
 			name: 'Eva',
 			occasionName: 'Geburtstage',
-		} as const;
-		expect(missedWarningMail({ ...input, members: 0 }).content.paragraphs[2]).toBe(
-			'Kein Mitglied war davon betroffen.',
-		);
-		expect(missedWarningMail({ ...input, members: null }).content.paragraphs[2]).toBe(
+		});
+		expect(mail.content.paragraphs[2]).toBe(
 			'Der Bereich sieht das Datumsfeld des Anlasses nicht mehr; deshalb nennt diese Mail keine Zahl.',
 		);
 	});

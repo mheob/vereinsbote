@@ -186,6 +186,8 @@ describe(createDateRuleNoticesStep, () => {
 			{ day: '2026-11-20', occasionId: c.occasion.id, status: 'missed' },
 			{ day: '2026-11-28', occasionId: c.occasion.id, problem: 'compile', status: 'blocked' },
 		]);
+		// Anna's day was missed.
+		await insertMember(c.db, '3', { birthDate: '1986-11-20', firstName: 'Anna' });
 		const dora = await insertMember(c.db, '2', { birthDate: '1986-11-29', email: null });
 		await c.db.insert(dateRuleMails).values({
 			contactId: dora,

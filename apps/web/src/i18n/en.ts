@@ -855,7 +855,6 @@ export const en: Record<keyof typeof de, string> = {
 	'mail.system.dateMissed.heading': 'Automatic mails missed',
 	'mail.system.dateMissed.members':
 		'{members} members got no mail because of this. The start page shows whom it concerns.',
-	'mail.system.dateMissed.membersNone': 'No member was concerned.',
 	'mail.system.dateMissed.membersOne':
 		'1 member got no mail because of this. The start page shows whom it concerns.',
 	'mail.system.dateMissed.subject': 'Automatic mails of “{occasion}” missed',

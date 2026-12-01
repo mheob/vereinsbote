@@ -6,7 +6,10 @@
  * brand. Under ruling R9 a lasting problem blocks one day after another, and each gets its own
  * warning. The days an occasion missed (older than the catch-up window and never done; a blocked
  * day that aged out keeps its problem and is warned about again as missed): once per occasion and
- * run, with the number of members who got no mail (ruling R11) and a button to the start page.
+ * run, with the number of members who got no mail (ruling R11) and a button to the start page. A
+ * missed day on which no member missed a mail is only marked warned, without a mail or a log
+ * entry (ruling R21); when the area no longer sees the field the number is unknown, and every day
+ * is warned about without it.
  *
  * Each warning goes through `deliverNotice`: its recipients are read first, then it claims its
  * days (`warned_at`) in one statement, so it goes out once; one that reached nobody gives them
@@ -324,33 +327,75 @@ async function unhandledOn(
 	return keys.filter((key) => !handled.has(key)).length;
 }
 
-/**
- * How many members got no mail on missed days; none is told when the area no longer sees the
- * field of the rule, so the number tells nothing about it (Design 6.3).
- *
- * @param db The database.
- * @param occasion The occasion, with its date rule.
- * @param days The missed days.
- * @returns The number, or null when the area does not see the field.
- */
-async function missedMembers(
-	db: Db,
-	occasion: Readonly<OccasionRecord>,
-	days: readonly string[],
-): Promise<number | null> {
-	const rule = occasion.dateRule;
-	if (rule === null || !(await areaSeesField(db, occasion.areaId, rule.field))) return null;
-	let members = 0;
-	for (const day of days) {
-		// oxlint-disable-next-line no-await-in-loop -- one short query per day, one after another
-		members += await unhandledOn(db, occasion, day);
-	}
-	return members;
+/** What a warning says about the missed days of an occasion. */
+interface MissedCount {
+	/** The days it names: those with members who got no mail, or every day when that is unknown. */
+	readonly days: readonly string[];
+	/** The members who got no mail on them; null when the area no longer sees the field. */
+	readonly members: number | null;
+	/** The days on which no member missed a mail: marked warned without a warning (ruling R21). */
+	readonly quiet: readonly string[];
 }
 
 /**
- * Warns about the missed days of an occasion (`deliverNotice`), unless an earlier try still waits
- * or the occasion is no longer live.
+ * How many members got no mail on each missed day. The number is not told when the area no longer
+ * sees the field of the rule, so it tells nothing about the field (Design 6.3).
+ *
+ * @param db The database.
+ * @param occasion The occasion, with its date rule.
+ * @param days The missed days, oldest first.
+ * @returns The days with members and their number, and the days without; every day and no number
+ *   when the area does not see the field.
+ */
+async function countMissed(
+	db: Db,
+	occasion: Readonly<OccasionRecord>,
+	days: readonly string[],
+): Promise<MissedCount> {
+	const rule = occasion.dateRule;
+	if (rule === null || !(await areaSeesField(db, occasion.areaId, rule.field))) {
+		return { days, members: null, quiet: [] };
+	}
+	const counted: { day: string; members: number }[] = [];
+	for (const day of days) {
+		// oxlint-disable-next-line no-await-in-loop -- one short query per day, one after another
+		counted.push({ day, members: await unhandledOn(db, occasion, day) });
+	}
+	const named = counted.filter(({ members }) => members > 0);
+	return {
+		days: named.map(({ day }) => day),
+		members: named.reduce((sum, { members }) => sum + members, 0),
+		quiet: counted.filter(({ members }) => members === 0).map(({ day }) => day),
+	};
+}
+
+/**
+ * Counts the members of an occasion's missed days and marks the days on which nobody missed a
+ * mail warned, without a warning or a log entry.
+ *
+ * @param run The run.
+ * @param missed The occasion and its days.
+ * @returns What the warning says, or null when the occasion is no longer live.
+ */
+async function countAndMarkQuiet(
+	run: Readonly<WarningRun>,
+	missed: Readonly<MissedOccasion>,
+): Promise<MissedCount | null> {
+	const { db } = run.ctx;
+	const { occasionId } = missed;
+	const [occasion] = await liveDateRuleOccasions(db, missed.areaId, occasionId);
+	if (occasion === undefined) return null;
+	const counted = await countMissed(db, occasion, missed.days);
+	if (counted.quiet.length > 0) {
+		await claimDays(run, 'missed', { days: counted.quiet, occasionId });
+	}
+	return counted;
+}
+
+/**
+ * Warns about the missed days of an occasion on which members got no mail (`deliverNotice`),
+ * unless an earlier try still waits or the occasion is no longer live; the days nobody missed a
+ * mail on are only marked warned.
  *
  * @param run The run.
  * @param missed The occasion and its days.
@@ -360,12 +405,12 @@ async function warnMissedOccasion(
 	missed: Readonly<MissedOccasion>,
 ): Promise<void> {
 	const { db } = run.ctx;
-	const { days, occasionId } = missed;
+	const { occasionId } = missed;
 	const wait = retryWait(run, `missed:${occasionId}`);
 	if (await wait.isWaiting()) return;
-	const [occasion] = await liveDateRuleOccasions(db, missed.areaId, occasionId);
-	if (occasion === undefined) return;
-	const members = await missedMembers(db, occasion, days);
+	const counted = await countAndMarkQuiet(run, missed);
+	if (counted === null || counted.days.length === 0) return;
+	const { days, members } = counted;
 	const recipients = await areaResponsibles(db, missed.areaId);
 	await deliverNotice(db, {
 		audit: {
@@ -398,7 +443,8 @@ async function warnMissedOccasion(
 
 /**
  * Warns the responsibles about the days occasions missed (Design 8.3, 9.5): one mail per occasion
- * and run with its missed days no warning named yet and the number of members who got no mail.
+ * and run with its missed days no warning named yet and the number of members who got no mail; a
+ * day on which nobody missed a mail is only marked warned (ruling R21).
  * Not past the tick's deadline; the occasions left follow with the next run. A failing warning
  * does not stop the others.
  *
