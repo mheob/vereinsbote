@@ -294,7 +294,7 @@ Three scanners look at the code and the dependencies. None needs a secret except
   - `@vitest/coverage-v8` must have the version of Vitest that Vite+ bundles. It is part of the `vite-plus toolchain` Renovate group and of `pnpm check:vite-plus`.
 - **Snyk** checks the pull requests through its GitHub integration; there is no Snyk CLI or token in CI.
   - Setup by the owner: import the repository in Snyk. Its PR check then reports new vulnerabilities in the lockfile.
-  - `.snyk` is the policy file. Ignore only a finding that no released version fixes, with a reason and an expiry date, so it gets reviewed again. Otherwise update the dependency.
+  - `.snyk` is the policy file, one next to each manifest Snyk tests (the root `.snyk` for `package.json`, `apps/web/.snyk` for `apps/web/package.json`). Ignore only a finding that no released version fixes, with a reason and an expiry date, so it gets reviewed again. Otherwise update the dependency.
 
 ## Releases
 
