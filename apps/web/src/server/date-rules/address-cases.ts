@@ -41,7 +41,7 @@ import { areaResponsibles } from './responsibles';
 import { addressWarningMail } from './warning-content';
 
 /** The codes of a skipped entry whose member has no address or one marked invalid. */
-const ADDRESS_SKIP_CODES: readonly string[] = ['noEmail', 'invalidEmail'];
+const ADDRESS_SKIP_CODES: ReadonlySet<string> = new Set(['noEmail', 'invalidEmail']);
 
 /**
  * The codes of a failed entry whose recipient was refused. Automatic mails have no attachments,
@@ -133,7 +133,7 @@ const NAMED_REASONS: ReadonlySet<AddressCaseReason> = new Set(['invalidEmail', '
  * @returns True for `noEmail` and `invalidEmail`.
  */
 function isAddressSkip(code: string): code is 'invalidEmail' | 'noEmail' {
-	return ADDRESS_SKIP_CODES.includes(code);
+	return ADDRESS_SKIP_CODES.has(code);
 }
 
 /**
