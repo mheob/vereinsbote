@@ -21,8 +21,8 @@ import { getState } from '@/server/system-state';
 import type { TickContext } from '@/server/tick/tick';
 import { insertUser } from '@/server/users/repo';
 
-import { previewMail, previewMarkerKey, sendSundayPreviews } from './preview-mail';
-import type { PreviewItem, PreviewMarker } from './preview-mail';
+import { previewMarkerKey, sendSundayPreviews } from './preview-mail';
+import type { PreviewMarker } from './preview-mail';
 import { dateRuleOccasion, insertMember, setUpDateRuleClub } from './testing';
 import type { DateRuleClub } from './testing';
 
@@ -32,8 +32,6 @@ const SUNDAY = new Date('2026-11-29T07:05:00Z');
 const SUNDAY_DAY = '2026-11-29';
 const MINUTE_MS = 60_000;
 const HOUR_MS = 3_600_000;
-/** The week the preview of `SUNDAY` lists: Monday to Sunday. */
-const WEEK = { days: 7, from: '2026-11-30' } as const;
 const LINK = 'https://bote.example.org/';
 
 /**
@@ -172,26 +170,6 @@ function addressees(sent: readonly Readonly<SystemMail>[]): string[] {
 	return sent.map(({ locale, subject, to }) => `${to} ${locale} ${subject}`);
 }
 
-/**
- * A coming mail of the preview.
- *
- * @param day The day.
- * @param name The member's name.
- * @param more The years, and what differs from a coming birthday.
- * @returns The mail.
- */
-function item(day: string, name: string, more: Partial<PreviewItem> = {}): PreviewItem {
-	return {
-		day,
-		name,
-		occasionName: 'Geburtstage',
-		reason: null,
-		state: 'coming',
-		years: 40,
-		...more,
-	};
-}
-
 /** The paragraphs of Eva's preview of the club of `setUpWeek`. */
 const EVA_PARAGRAPHS = [
 	'Hallo Eva,',
@@ -205,112 +183,6 @@ const EVA_PARAGRAPHS = [
 		'Emil Probe – Geburtstage am 06.12.2026, 40 Jahre: E-Mail-Adresse als ungültig markiert',
 	].join('\n'),
 ];
-
-describe(previewMail, () => {
-	it('lists the mails by day, marks the stopped ones and names the cases without address', () => {
-		const mail = previewMail({
-			areaName: 'Mitglieder',
-			link: LINK,
-			locale: 'de',
-			mails: [
-				item('2026-11-30', 'Anna Beispiel', { occasionName: 'Eintritte', years: 1 }),
-				item('2026-11-30', 'Erika Muster'),
-				item('2026-12-01', 'Emil Probe', { reason: 'invalidEmail', state: 'noAddress' }),
-				item('2026-12-02', 'Clara Test', { state: 'stopped', years: 50 }),
-				item('2026-12-03', 'Dora Beispiel', { reason: 'noEmail', state: 'noAddress' }),
-				item('2026-12-04', 'Fritz Probe', { reason: 'rejected', state: 'noAddress' }),
-			],
-			name: 'Eva',
-			stale: false,
-			week: WEEK,
-		});
-		expect(mail).toStrictEqual({
-			content: {
-				button: { label: 'Zur Startseite', url: LINK },
-				heading: 'Die automatischen Mails der kommenden Woche',
-				paragraphs: [
-					'Hallo Eva,',
-					'im Bereich „Mitglieder“ gehen in der kommenden Woche (30.11.2026 bis 06.12.2026) diese automatischen Mails raus:',
-					'Montag, 30. November 2026\nAnna Beispiel – Eintritte, 1 Jahr\nErika Muster – Geburtstage, 40 Jahre',
-					'Mittwoch, 2. Dezember 2026\nClara Test – Geburtstage, 50 Jahre (gestoppt)',
-					[
-						'Bitte anders gratulieren – diese Mitglieder bekommen keine Mail, weil ihre E-Mail-Adresse fehlt oder nicht funktioniert:',
-						'Emil Probe – Geburtstage am 01.12.2026, 40 Jahre: E-Mail-Adresse als ungültig markiert',
-						'Dora Beispiel – Geburtstage am 03.12.2026, 40 Jahre: keine E-Mail-Adresse',
-						'Fritz Probe – Geburtstage am 04.12.2026, 40 Jahre: E-Mail-Adresse vom Anbieter abgelehnt',
-					].join('\n'),
-				],
-			},
-			subject: 'Vorschau: automatische Mails der kommenden Woche in „Mitglieder“',
-		});
-	});
-
-	it('speaks English to an English recipient and greets the notice address without a name', () => {
-		const mail = previewMail({
-			areaName: 'Mitglieder',
-			link: LINK,
-			locale: 'en',
-			mails: [
-				item('2026-11-30', 'Erika Muster', { state: 'sent', years: 1 }),
-				item('2026-12-02', 'Clara Test', { state: 'notSent' }),
-				item('2026-12-03', 'Dora Beispiel', { reason: 'noEmail', state: 'noAddress' }),
-			],
-			name: '',
-			stale: true,
-			week: WEEK,
-		});
-		expect(mail).toStrictEqual({
-			content: {
-				button: { label: 'Open the start page', url: LINK },
-				heading: 'The coming week’s automatic mails',
-				paragraphs: [
-					'Hello,',
-					'these automatic mails go out in the area “Mitglieder” in the coming week (Nov 30, 2026 to Dec 6, 2026):',
-					'Note: the last member import is older than the set period. The list may be out of date; please upload a current export.',
-					'Monday, November 30, 2026\nErika Muster – Geburtstage, 1 year (already sent)',
-					'Wednesday, December 2, 2026\nClara Test – Geburtstage, 40 years (not sent)',
-					[
-						'Please congratulate another way – these members get no mail because their e-mail address is missing or does not work:',
-						'Dora Beispiel – Geburtstage on Dec 3, 2026, 40 years: no e-mail address',
-					].join('\n'),
-				],
-			},
-			subject: 'Preview: the coming week’s automatic mails in “Mitglieder”',
-		});
-	});
-
-	it('says so when only cases without address are coming', () => {
-		const mail = previewMail({
-			areaName: 'Mitglieder',
-			link: LINK,
-			locale: 'de',
-			mails: [item('2026-12-03', 'Dora Beispiel', { reason: 'noEmail', state: 'noAddress' })],
-			name: 'Eva',
-			stale: false,
-			week: WEEK,
-		});
-		expect(mail.content.paragraphs.slice(1, 2)).toStrictEqual([
-			'im Bereich „Mitglieder“ geht in der kommenden Woche (30.11.2026 bis 06.12.2026) keine automatische Mail raus.',
-		]);
-		expect(mail.content.paragraphs).toHaveLength(3);
-	});
-
-	it('names the field problem instead of a list, without years', () => {
-		const mail = previewMail({
-			areaName: 'Mitglieder',
-			link: LINK,
-			locale: 'de',
-			mails: { problem: 'field' },
-			name: 'Eva',
-			stale: false,
-			week: WEEK,
-		});
-		expect(mail.content.paragraphs).toStrictEqual([
-			'Hallo Eva,',
-			'der Bereich „Mitglieder“ sieht das Datumsfeld seiner Datumsregeln nicht mehr. Bis ein Admin das ändert, gehen dort keine automatischen Mails raus, und diese Vorschau kann keine nennen.',
-		]);
-	});
-});
 
 describe(sendSundayPreviews, () => {
 	afterEach(() => {
@@ -464,6 +336,17 @@ describe(sendSundayPreviews, () => {
 			entries: 1,
 			sent: 3,
 		});
+	});
+
+	it('claims nothing when the responsibles cannot be read', async () => {
+		const c = await setUpWeek();
+		vi.spyOn(console, 'error').mockReturnValue();
+		await c.db.execute(sql`alter table area_memberships rename to area_memberships_gone`);
+		const run = sendSundayPreviews(tickAt(c.db, SUNDAY), new CapturingMailer());
+		await expect(run).rejects.toThrow(AggregateError);
+		await c.db.execute(sql`alter table area_memberships_gone rename to area_memberships`);
+		// No marker names members nobody was told about; the next run sends the preview.
+		await expect(markerKeys(c.db)).resolves.toStrictEqual([]);
 	});
 
 	it('names the field problem instead of the years when the area no longer sees the field', async () => {

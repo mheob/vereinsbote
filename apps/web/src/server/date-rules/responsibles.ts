@@ -1,9 +1,9 @@
 import { and, eq, sql } from 'drizzle-orm';
 
 import { normalizeEmail } from '@/server/auth/email';
-import type { Recipient } from '@/server/contacts/stale-import';
 import type { Db } from '@/server/db/client';
 import { areaMemberships, areas, user } from '@/server/db/schema';
+import type { Recipient } from '@/server/mail/notice-delivery';
 
 /**
  * Who gets the preview and the warnings of an area: every active user with `send` in it, each in

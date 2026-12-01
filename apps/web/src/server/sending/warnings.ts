@@ -7,9 +7,10 @@
  * in their language. A mail names the connection, the area, the sender and the numbers, never a
  * recipient or a secret.
  *
- * Every warning follows the order of the stale-data warning: the marker in `system_state` is set
- * first, so two runs never send it twice, then the mails go, then the activity log. When the log
- * entry fails, the marker is given back and the next tick warns again.
+ * Every warning goes through `deliverNotice`, like the stale-data warning: the admins are read,
+ * the marker in `system_state` is set, so two runs never send it twice, then the mails go, then
+ * the activity log. When the log entry fails, the marker is given back and the next tick warns
+ * again.
  *
  * Before the warnings the step checks the system sender's Graph token (`checkSystemSender`), so a
  * revoked or rotated secret shows as a disturbance even when no mail went through the sender.
@@ -18,7 +19,6 @@ import { and, eq, inArray, isNull } from 'drizzle-orm';
 
 import type { Locale } from '@/i18n/locale';
 import { translate } from '@/i18n/translate';
-import { writeAudit } from '@/server/audit/audit';
 import type { AuditAction } from '@/server/audit/audit';
 import { compareCodePoints } from '@/server/compare-code-points';
 import {
@@ -27,12 +27,13 @@ import {
 	formatClubDate,
 	todayInClubZone,
 } from '@/server/contacts/calendar';
-import { WARNING_RETRY_MS, activeAdmins, tickMailer } from '@/server/contacts/stale-import';
-import type { Recipient } from '@/server/contacts/stale-import';
+import { activeAdmins, tickMailer } from '@/server/contacts/stale-import';
 import { deriveSecretsKey } from '@/server/crypto/secrets';
 import type { Db } from '@/server/db/client';
 import { areas, mailConnections, outboxEntries, senders, waves } from '@/server/db/schema';
 import { errorLabel } from '@/server/error-label';
+import { deliverNotice, waitInMap } from '@/server/mail/notice-delivery';
+import type { NoticeWait, Recipient } from '@/server/mail/notice-delivery';
 import type { SystemMail, SystemMailer } from '@/server/mail/system-mailer';
 import { clearState, getState, setState } from '@/server/system-state';
 import type { StateKey } from '@/server/system-state';
@@ -142,36 +143,19 @@ interface Notice {
 }
 
 /**
- * Mails every admin; a failure is counted and logged by its code only, never by address.
+ * The wait of a warning that reached nobody, in `sending_warning_retry`.
  *
- * @param run The mailer.
- * @param recipients Who gets it.
- * @param mail What each one gets.
- * @returns How many mails went out, how many failed and the code of the last failure.
+ * @param run The run; the wait starts and is judged from its instant.
+ * @param retryKey The warning.
+ * @returns The wait.
  */
-async function mailAll(
+function retryWait(
 	// oxlint-disable-next-line typescript/prefer-readonly-parameter-types -- see Run
-	run: Readonly<Pick<Run, 'mailer'>>,
-	recipients: readonly Readonly<Recipient>[],
-	mail: Notice['mail'],
-): Promise<{ sent: number; failed: number; error?: string }> {
-	const outcome: { sent: number; failed: number; error?: string } = { failed: 0, sent: 0 };
-	for (const recipient of recipients) {
-		try {
-			// oxlint-disable-next-line no-await-in-loop -- one mail after the other, a failure must not stop the rest
-			await run.mailer.send(mail(recipient));
-			outcome.sent += 1;
-		} catch (error) {
-			outcome.failed += 1;
-			outcome.error = errorLabel(error);
-			// oxlint-disable-next-line no-console -- the code only, never the address
-			console.error('sending warning failed', outcome.error);
-		}
-	}
-	return outcome;
+	run: Readonly<Run>,
+	retryKey: string,
+): NoticeWait {
+	return waitInMap(run.ctx.db, { map: 'sending_warning_retry', now: run.now, retryKey });
 }
-
-type RetryMap = Record<string, string>;
 
 /**
  * Whether a warning that nobody received still waits for its next try.
@@ -185,32 +169,7 @@ async function isWaiting(
 	run: Readonly<Run>,
 	retryKey: string,
 ): Promise<boolean> {
-	const retry = await getState<RetryMap>(run.ctx.db, 'sending_warning_retry');
-	const until = retry?.[retryKey];
-	return until !== undefined && Date.parse(until) > run.now.getTime();
-}
-
-/**
- * Sets or clears the wait of a warning.
- *
- * @param run The run.
- * @param retryKey The warning.
- * @param waits True to wait an hour from now, false to forget the wait.
- */
-async function setWaiting(
-	// oxlint-disable-next-line typescript/prefer-readonly-parameter-types -- see Run
-	run: Readonly<Run>,
-	retryKey: string,
-	waits: boolean,
-): Promise<void> {
-	const { db } = run.ctx;
-	const retry = (await getState<RetryMap>(db, 'sending_warning_retry')) ?? {};
-	const { [retryKey]: earlier, ...rest } = retry;
-	if (!waits && earlier === undefined) return;
-	const next = waits
-		? { ...rest, [retryKey]: new Date(run.now.getTime() + WARNING_RETRY_MS).toISOString() }
-		: rest;
-	await setState(db, 'sending_warning_retry', next);
+	return retryWait(run, retryKey).isWaiting();
 }
 
 /**
@@ -227,59 +186,37 @@ async function giveBack(db: Db, notice: Readonly<Notice>): Promise<void> {
 }
 
 /**
- * Writes the activity log entry of a warning; when that fails the claim goes back and the error
- * goes on.
- *
- * @param db The database.
- * @param notice The warning.
- * @param outcome What the mails came to.
- */
-async function logNotice(
-	db: Db,
-	notice: Readonly<Notice>,
-	outcome: Readonly<Record<string, unknown>>,
-): Promise<void> {
-	try {
-		await writeAudit(db, {
-			action: notice.action,
-			actorUserId: null,
-			details: { ...notice.details, ...outcome },
-			target: notice.target,
-		});
-	} catch (error) {
-		// Without its log entry the warning does not count: the next tick tries again.
-		await giveBack(db, notice);
-		throw error;
-	}
-}
-
-/**
- * Claims a warning, sends it and logs it. The claim relies on the tick lock: one run at a time
- * takes the marker. A warning that reached nobody (every mail failed, no active admin, no way to
- * send) gives the claim back and waits an hour; it writes no log entry. One that reached some
- * admins stays claimed, so no admin gets it twice. A log entry that fails gives the claim back
- * and throws.
+ * Claims a warning, sends it to the admins and logs it (`deliverNotice`). The claim relies on the
+ * tick lock: one run at a time takes the marker. A warning that reached nobody (every mail failed,
+ * no active admin, no way to send) gives the claim back and waits an hour; it writes no log entry.
+ * One that reached some admins stays claimed, so no admin gets it twice. A log entry that fails
+ * gives the claim back and throws.
  *
  * @param run The run.
  * @param notice The warning.
+ * @param admins The active admins, read before anything is claimed.
  * @returns True when the warning stays claimed.
  */
 async function deliver(
 	// oxlint-disable-next-line typescript/prefer-readonly-parameter-types -- see Run
 	run: Readonly<Run>,
 	notice: Readonly<Notice>,
+	admins: readonly Readonly<Recipient>[],
 ): Promise<boolean> {
 	const { db } = run.ctx;
-	await setState(db, notice.key, notice.next);
-	const outcome = await mailAll(run, await run.admins(), notice.mail);
-	if (outcome.sent === 0) {
-		await giveBack(db, notice);
-		await setWaiting(run, notice.retryKey, true);
-		return false;
-	}
-	await logNotice(db, notice, outcome);
-	await setWaiting(run, notice.retryKey, false);
-	return true;
+	return deliverNotice(db, {
+		audit: { action: notice.action, details: notice.details, target: notice.target },
+		claim: async () => {
+			await setState(db, notice.key, notice.next);
+			return true;
+		},
+		giveBack: async () => giveBack(db, notice),
+		logLabel: 'sending warning failed',
+		mail: notice.mail,
+		mailer: run.mailer,
+		recipients: admins,
+		wait: retryWait(run, notice.retryKey),
+	});
 }
 
 /**
@@ -416,16 +353,20 @@ async function warnOne<Value extends number | string>(
 	const texts = (locale: Locale): ReturnType<Watch<Value>['texts']> =>
 		watch.texts({ connection, locale, today }, value);
 	const claimed = await attempt(async () =>
-		deliver(run, {
-			action: watch.action,
-			details: watch.details(connection, value),
-			key: watch.key,
-			mail: connectionMail(run, watch, texts, connection),
-			next,
-			previous: marker,
-			retryKey,
-			target: `connection:${connection.id}`,
-		}),
+		deliver(
+			run,
+			{
+				action: watch.action,
+				details: watch.details(connection, value),
+				key: watch.key,
+				mail: connectionMail(run, watch, texts, connection),
+				next,
+				previous: marker,
+				retryKey,
+				target: `connection:${connection.id}`,
+			},
+			await run.admins(),
+		),
 	);
 	return claimed === true ? next : marker;
 }
@@ -771,22 +712,28 @@ async function sendDigest(
 	const stored = await getState<DigestMarker>(db, 'sending_digest_day');
 	const today = todayInClubZone(run.now);
 	if (stored?.day === today || (await isWaiting(run, 'digest'))) return;
+	// The admins first: a failing read must not leave entries claimed that no digest reports.
+	const admins = await run.admins();
 	const rows = await claimProblems(db, run.now);
 	if (rows.length === 0) return;
-	await deliver(run, {
-		action: 'sending.digest_sent',
-		details: {
-			failedEntries: rows.reduce((sum, row) => sum + row.failed, 0),
-			senders: new Set(rows.map(({ email }) => email)).size,
-			uncertainEntries: rows.reduce((sum, row) => sum + row.uncertain, 0),
+	await deliver(
+		run,
+		{
+			action: 'sending.digest_sent',
+			details: {
+				failedEntries: rows.reduce((sum, row) => sum + row.failed, 0),
+				senders: new Set(rows.map(({ email }) => email)).size,
+				uncertainEntries: rows.reduce((sum, row) => sum + row.uncertain, 0),
+			},
+			key: 'sending_digest_day',
+			mail: digestMail(rows, new URL('/admin/sending', run.ctx.env.appUrl).toString()),
+			next: { day: today },
+			previous: stored,
+			retryKey: 'digest',
+			undo: async () => releaseProblems(db, run.now),
 		},
-		key: 'sending_digest_day',
-		mail: digestMail(rows, new URL('/admin/sending', run.ctx.env.appUrl).toString()),
-		next: { day: today },
-		previous: stored,
-		retryKey: 'digest',
-		undo: async () => releaseProblems(db, run.now),
-	});
+		admins,
+	);
 }
 
 const defaultFetch: typeof fetch = async (input, init) => fetch(input, init);
