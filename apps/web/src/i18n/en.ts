@@ -837,6 +837,30 @@ export const en: Record<keyof typeof de, string> = {
 	'mail.social.whatsapp': 'WhatsApp',
 	'mail.social.x': 'X',
 	'mail.social.youtube': 'YouTube',
+	'mail.system.datePreview.button': 'Open the start page',
+	'mail.system.datePreview.field':
+		'the area “{area}” no longer sees the date field of its date rules. Until an admin changes that, no automatic mails go out there, and this preview cannot list any.',
+	'mail.system.datePreview.heading': 'The coming week’s automatic mails',
+	'mail.system.datePreview.intro':
+		'these automatic mails go out in the area “{area}” in the coming week ({from} to {to}):',
+	'mail.system.datePreview.introNone':
+		'no automatic mail goes out in the area “{area}” in the coming week ({from} to {to}).',
+	'mail.system.datePreview.line': '{name} – {occasion}, {years}',
+	'mail.system.datePreview.lineMarked': '{line} ({mark})',
+	'mail.system.datePreview.mark.notSent': 'not sent',
+	'mail.system.datePreview.mark.sent': 'already sent',
+	'mail.system.datePreview.mark.stopped': 'stopped',
+	'mail.system.datePreview.otherwise':
+		'Please congratulate another way – these members get no mail because their e-mail address is missing or does not work:',
+	'mail.system.datePreview.otherwiseLine': '{name} – {occasion} on {day}, {years}: {reason}',
+	'mail.system.datePreview.reason.invalidEmail': 'e-mail address marked invalid',
+	'mail.system.datePreview.reason.noEmail': 'no e-mail address',
+	'mail.system.datePreview.reason.rejected': 'e-mail address refused by the provider',
+	'mail.system.datePreview.stale':
+		'Note: the last member import is older than the set period. The list may be out of date; please upload a current export.',
+	'mail.system.datePreview.subject': 'Preview: the coming week’s automatic mails in “{area}”',
+	'mail.system.datePreview.years': '{years} years',
+	'mail.system.datePreview.yearsOne': '1 year',
 	'mail.system.greeting': 'Hello {name},',
 	'mail.system.greetingWithoutName': 'Hello,',
 	'mail.system.invite.button': 'Go to sign-in',

@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vite-plus/test';
 import { kickSteps, tickSteps } from './steps';
 
 describe('the steps of a tick', () => {
-	it('runs the steps in the order of the plan (date rules, sending, bounces, deletions, warnings)', () => {
+	it('runs the steps in the order of the plan (date rules, sending, bounces, deletions, warnings, notices)', () => {
 		expect(tickSteps.map((step) => step.name)).toStrictEqual([
 			'prune-auth-records',
 			'date-rules',
@@ -12,6 +12,7 @@ describe('the steps of a tick', () => {
 			'attachment-cleanup',
 			'stale-import-warning',
 			'sending-warnings',
+			'date-rule-notices',
 		]);
 	});
 

@@ -4,6 +4,13 @@ import type { Db } from './db/client';
 import { systemState } from './db/schema';
 
 type StateKey =
+	/**
+	 * The Sunday preview of an area (`date_rule_preview:<areaId>:<Sunday>`, `preview-mail.ts`): sent
+	 * or claimed, with the members it named as „bitte anders gratulieren“.
+	 */
+	| `date_rule_preview:${string}`
+	/** When a Sunday preview that reached nobody may be tried again, by area. */
+	| 'date_rule_preview_retry'
 	/** Where the next bounce check of a Graph sender starts (`graph-step.ts`). */
 	| `graph_bounces_since:${string}`
 	| 'last_tick'

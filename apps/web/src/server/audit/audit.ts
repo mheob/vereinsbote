@@ -17,6 +17,7 @@ type AuditAction =
 	| 'contact.unsubscribed'
 	| 'contact.unsuppressed'
 	| 'contacts.settings_changed'
+	| 'date_rules.preview_sent'
 	| 'layout.created'
 	| 'layout.deleted'
 	| 'layout.updated'

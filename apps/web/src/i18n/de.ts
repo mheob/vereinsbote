@@ -857,6 +857,30 @@ export const de = {
 	'mail.social.whatsapp': 'WhatsApp',
 	'mail.social.x': 'X',
 	'mail.social.youtube': 'YouTube',
+	'mail.system.datePreview.button': 'Zur Startseite',
+	'mail.system.datePreview.field':
+		'der Bereich „{area}“ sieht das Datumsfeld seiner Datumsregeln nicht mehr. Bis ein Admin das ändert, gehen dort keine automatischen Mails raus, und diese Vorschau kann keine nennen.',
+	'mail.system.datePreview.heading': 'Die automatischen Mails der kommenden Woche',
+	'mail.system.datePreview.intro':
+		'im Bereich „{area}“ gehen in der kommenden Woche ({from} bis {to}) diese automatischen Mails raus:',
+	'mail.system.datePreview.introNone':
+		'im Bereich „{area}“ geht in der kommenden Woche ({from} bis {to}) keine automatische Mail raus.',
+	'mail.system.datePreview.line': '{name} – {occasion}, {years}',
+	'mail.system.datePreview.lineMarked': '{line} ({mark})',
+	'mail.system.datePreview.mark.notSent': 'nicht verschickt',
+	'mail.system.datePreview.mark.sent': 'schon verschickt',
+	'mail.system.datePreview.mark.stopped': 'gestoppt',
+	'mail.system.datePreview.otherwise':
+		'Bitte anders gratulieren – diese Mitglieder bekommen keine Mail, weil ihre E-Mail-Adresse fehlt oder nicht funktioniert:',
+	'mail.system.datePreview.otherwiseLine': '{name} – {occasion} am {day}, {years}: {reason}',
+	'mail.system.datePreview.reason.invalidEmail': 'E-Mail-Adresse als ungültig markiert',
+	'mail.system.datePreview.reason.noEmail': 'keine E-Mail-Adresse',
+	'mail.system.datePreview.reason.rejected': 'E-Mail-Adresse vom Anbieter abgelehnt',
+	'mail.system.datePreview.stale':
+		'Achtung: Der letzte Mitglieder-Import ist älter als die eingestellte Frist. Die Liste kann veraltet sein; bitte lade einen aktuellen Export hoch.',
+	'mail.system.datePreview.subject': 'Vorschau: automatische Mails der kommenden Woche in „{area}“',
+	'mail.system.datePreview.years': '{years} Jahre',
+	'mail.system.datePreview.yearsOne': '1 Jahr',
 	'mail.system.greeting': 'Hallo {name},',
 	'mail.system.greetingWithoutName': 'Hallo,',
 	'mail.system.invite.button': 'Zur Anmeldung',

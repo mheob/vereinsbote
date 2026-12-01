@@ -3,7 +3,9 @@
  * `membersOn` finds, without those who want or may get no mail, joined with the logbook. Each names
  * the member by base fields only and gives the years, never the date of the field; an area that no
  * longer sees the field gets no list at all (Design 6.3). Without a user for the Sunday preview
- * (`upcomingForArea`), with `read` in the area for the pages (`upcomingMails`).
+ * (`upcomingDetails`, with the contact key and the reason a member is a case without address, for
+ * the server only; `upcomingForArea` without them), with `read` in the area for the pages
+ * (`upcomingMails`).
  */
 import { parseDate } from '@internationalized/date';
 import { and, eq, inArray } from 'drizzle-orm';
@@ -18,7 +20,8 @@ import type { OccasionRecord } from '@/server/occasions/occasions';
 import { assertArea } from '@/server/permissions/principal';
 import type { Principal } from '@/server/permissions/principal';
 
-import { endedForAddress } from './address-cases';
+import { addressReasonOf } from './address-cases';
+import type { AddressReason } from './address-cases';
 import { membersOn } from './candidates';
 import type { Candidate } from './candidates';
 import { UPCOMING_DAYS } from './limits';
@@ -48,12 +51,28 @@ interface UpcomingMail {
 	readonly state: UpcomingState;
 }
 
+/**
+ * A coming mail with what only the server needs (ruling R19): the member's contact key, the key of
+ * the logbook and of the Sunday preview's marker, and why a `noAddress` member gets no mail
+ * („bitte anders gratulieren“, Design 9.4). Never for the browser: the pages get `UpcomingMail`.
+ */
+interface UpcomingDetail extends UpcomingMail {
+	readonly contactKey: string;
+	/** Why the member gets no mail; null unless the state is `noAddress`. */
+	readonly reason: AddressReason | null;
+}
+
+/** The state of a coming mail and, for `noAddress`, its reason. */
+type Standing = Pick<UpcomingDetail, 'reason' | 'state'>;
+
 /** The days from `from` on (`from` included), `days` of them. */
 type UpcomingRange = Readonly<{ from: string; days: number }>;
 
 /** What the logbook holds about a member: the row's state and the status of its outbox entry. */
 interface Logged {
 	readonly state: (typeof dateRuleMails.$inferSelect)['state'];
+	/** Why a `noAddress` row has no address; null for the other rows. */
+	readonly reason: (typeof dateRuleMails.$inferSelect)['reason'];
 	/** Null when the entry is gone. */
 	readonly entryStatus: (typeof outboxEntries.$inferSelect)['status'] | null;
 	/** The code the entry ended with, if any. */
@@ -109,34 +128,58 @@ function comingDays(now: Date): UpcomingRange {
 }
 
 /**
- * The state of a mail the logbook holds with its entry (ruling R8). An open entry follows the
- * decision of the day (the member may have lost its address since); an ended one tells how it
- * ended, and a gone one sends nothing either.
+ * The address reason of a member the day finds without a usable address.
  *
- * @param decision The decision of the day.
- * @param logged The logbook row of a mail.
- * @returns The state.
+ * @param candidate The member of the day; its decision is `noAddress`.
+ * @returns Why: none at all, or one marked invalid.
  */
-function mailState(decision: Candidate['decision'], logged: Logged): UpcomingState {
-	const { entryCode, entryStatus } = logged;
-	if (OPEN_STATUSES.has(entryStatus)) return decision === 'noAddress' ? 'noAddress' : 'coming';
-	if (entryStatus === 'cancelled') return 'stopped';
-	if (SENT_STATUSES.has(entryStatus)) return 'sent';
-	if (entryStatus !== null && endedForAddress(entryStatus, entryCode)) return 'noAddress';
-	return 'notSent';
+function dayReason(candidate: Candidate): AddressReason {
+	return candidate.reason === 'invalidEmail' ? 'invalidEmail' : 'noEmail';
 }
 
 /**
- * The state of a coming mail. A row of the logbook decides first (a stop, a case without
+ * The standing of a member by the decision of the day alone.
+ *
+ * @param candidate The member of the day.
+ * @returns `noAddress` with its reason, or `coming`.
+ */
+function dayStanding(candidate: Candidate): Standing {
+	return candidate.decision === 'noAddress'
+		? { reason: dayReason(candidate), state: 'noAddress' }
+		: { reason: null, state: 'coming' };
+}
+
+/**
+ * The standing of a mail the logbook holds with its entry (ruling R8). An open entry follows the
+ * decision of the day (the member may have lost its address since); an ended one tells how it
+ * ended, and a gone one sends nothing either.
+ *
+ * @param candidate The member of the day.
+ * @param logged The logbook row of a mail.
+ * @returns The state, and the reason of a `noAddress` one.
+ */
+function mailStanding(candidate: Candidate, logged: Logged): Standing {
+	const { entryCode, entryStatus } = logged;
+	if (OPEN_STATUSES.has(entryStatus)) return dayStanding(candidate);
+	if (entryStatus === 'cancelled') return { reason: null, state: 'stopped' };
+	if (SENT_STATUSES.has(entryStatus)) return { reason: null, state: 'sent' };
+	const reason = entryStatus === null ? null : addressReasonOf(entryStatus, entryCode);
+	return reason === null ? { reason, state: 'notSent' } : { reason, state: 'noAddress' };
+}
+
+/**
+ * The standing of a coming mail. A row of the logbook decides first (a stop, a case without
  * address, a mail and how its entry stands); without one the decision of the day does.
  *
- * @param decision The decision of the day.
+ * @param candidate The member of the day.
  * @param logged The member's row in the logbook of the year, if any.
- * @returns The state.
+ * @returns The state, and the reason of a `noAddress` one.
  */
-function stateOf(decision: Candidate['decision'], logged: Logged | undefined): UpcomingState {
-	if (logged === undefined) return decision === 'noAddress' ? 'noAddress' : 'coming';
-	return logged.state === 'mail' ? mailState(decision, logged) : logged.state;
+function standingOf(candidate: Candidate, logged: Logged | undefined): Standing {
+	if (logged === undefined) return dayStanding(candidate);
+	if (logged.state === 'mail') return mailStanding(candidate, logged);
+	if (logged.state === 'stopped') return { reason: null, state: 'stopped' };
+	return { reason: logged.reason ?? 'noEmail', state: 'noAddress' };
 }
 
 /**
@@ -157,6 +200,7 @@ async function logbookOf(db: Db, found: readonly Found[]): Promise<Map<string, L
 			entryCode: outboxEntries.lastErrorCode,
 			entryStatus: outboxEntries.status,
 			occasionId: dateRuleMails.occasionId,
+			reason: dateRuleMails.reason,
 			state: dateRuleMails.state,
 			year: dateRuleMails.year,
 		})
@@ -170,9 +214,9 @@ async function logbookOf(db: Db, found: readonly Found[]): Promise<Map<string, L
 			),
 		);
 	return new Map(
-		rows.map(({ contactKey, entryCode, entryStatus, occasionId, state, year }) => [
+		rows.map(({ contactKey, entryCode, entryStatus, occasionId, reason, state, year }) => [
 			logbookKey(occasionId, year, contactKey),
-			{ entryCode, entryStatus, state },
+			{ entryCode, entryStatus, reason, state },
 		]),
 	);
 }
@@ -260,31 +304,69 @@ async function membersOfRange(
  *
  * @param found The member, its occasion and its day.
  * @param logbook The logbook rows by `logbookKey`.
- * @returns The mail, with base fields and the years only.
+ * @returns The mail, with base fields, the years, the contact key and the reason only.
  */
-function toUpcoming(found: Found, logbook: ReadonlyMap<string, Logged>): UpcomingMail {
+function toDetail(found: Found, logbook: ReadonlyMap<string, Logged>): UpcomingDetail {
 	const { candidate, day, occasion } = found;
 	const { contact } = candidate.row;
 	const year = parseDate(day).year;
 	const logged = logbook.get(logbookKey(occasion.id, year, contact.contactKey));
 	return {
 		contactId: contact.id,
+		contactKey: contact.contactKey,
 		day,
 		name: displayName(contact).primary,
 		occasionId: occasion.id,
 		occasionName: occasion.name,
-		state: stateOf(candidate.decision, logged),
+		...standingOf(candidate, logged),
 		year,
 		years: candidate.years,
 	};
 }
 
 /**
- * The coming mails of an area, without a user (the Sunday preview): for every switched-on, live
- * occasion with a date rule of the area, or only the given one (also while it is off), and every
- * day of the range, the members of the day who get a mail or are a case for „bitte anders
- * gratulieren“, with their state from the logbook. Runs queries in parallel: never inside a
- * transaction.
+ * A coming mail without what only the server needs.
+ *
+ * @param detail The mail with its contact key and reason.
+ * @returns The mail as the pages get it.
+ */
+function toUpcoming(detail: UpcomingDetail): UpcomingMail {
+	const { contactKey: _contactKey, reason: _reason, ...mail } = detail;
+	return mail;
+}
+
+/**
+ * The coming mails of an area with what only the server needs (the Sunday preview, the warnings):
+ * for every switched-on, live occasion with a date rule of the area, or only the given one (also
+ * while it is off), and every day of the range, the members of the day who get a mail or are a
+ * case for „bitte anders gratulieren“, with their state from the logbook, their contact key and
+ * the reason of a case without address. Never for the browser. Runs queries in parallel: never
+ * inside a transaction.
+ *
+ * @param db The database.
+ * @param areaId The area.
+ * @param range The days.
+ * @param occasionId Only this occasion of the area, when given.
+ * @returns The mails by day, occasion and name; `{ problem: 'field' }` when the area no longer sees
+ *   the field of one of the occasions.
+ */
+// oxlint-disable-next-line max-params -- the parameters of `upcomingForArea`
+async function upcomingDetails(
+	db: Db,
+	areaId: string,
+	range: UpcomingRange,
+	occasionId?: string,
+): Promise<UpcomingDetail[] | { problem: 'field' }> {
+	const covered = await coveredOccasions(db, areaId, occasionId);
+	if (covered === null) return { problem: 'field' };
+	const found = await membersOfRange(db, covered, range);
+	const logbook = await logbookOf(db, found);
+	return found.map((one) => toDetail(one, logbook)).toSorted(byDayOccasionName);
+}
+
+/**
+ * The coming mails of an area, without a user: what `upcomingDetails` gives, without the contact
+ * key and the reason. Runs queries in parallel: never inside a transaction.
  *
  * @param db The database.
  * @param areaId The area.
@@ -300,11 +382,8 @@ async function upcomingForArea(
 	range: UpcomingRange,
 	occasionId?: string,
 ): Promise<UpcomingMail[] | { problem: 'field' }> {
-	const covered = await coveredOccasions(db, areaId, occasionId);
-	if (covered === null) return { problem: 'field' };
-	const found = await membersOfRange(db, covered, range);
-	const logbook = await logbookOf(db, found);
-	return found.map((one) => toUpcoming(one, logbook)).toSorted(byDayOccasionName);
+	const details = await upcomingDetails(db, areaId, range, occasionId);
+	return 'problem' in details ? details : details.map((detail) => toUpcoming(detail));
 }
 
 /**
@@ -332,5 +411,5 @@ async function upcomingMails(
 	return upcomingForArea(db, areaId, range, occasionId);
 }
 
-export { comingDays, upcomingForArea, upcomingMails };
-export type { UpcomingMail, UpcomingRange, UpcomingState };
+export { comingDays, upcomingDetails, upcomingForArea, upcomingMails };
+export type { UpcomingDetail, UpcomingMail, UpcomingRange, UpcomingState };
