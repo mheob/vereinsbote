@@ -2,18 +2,39 @@ import { like, sql } from 'drizzle-orm';
 import { afterEach, describe, expect, it, vi } from 'vite-plus/test';
 
 import type { Db } from '@/server/db/client';
-import { areaMemberships, systemState } from '@/server/db/schema';
+import { areaMemberships, dateRuleDays, dateRuleMails, systemState } from '@/server/db/schema';
 import { CapturingMailer } from '@/server/mail/testing';
 import { testEnv } from '@/server/sending/testing';
 import { runTick } from '@/server/tick/tick';
+import type { TickContext } from '@/server/tick/tick';
 import { insertUser } from '@/server/users/repo';
 
 import { createDateRuleNoticesStep, dateRuleNotices } from './notices';
+import type { NoticePart } from './notices';
 import { insertMember, setUpDateRuleClub } from './testing';
 import type { DateRuleClub } from './testing';
 
 /** 08:05 on Sunday, 2026-11-29, in Berlin. */
 const SUNDAY = new Date('2026-11-29T07:05:00Z');
+const MINUTE_MS = 60_000;
+
+/**
+ * The context of a tick at `SUNDAY` with a minute of time budget, on a clock the test moves.
+ *
+ * @param db The database.
+ * @param clock The clock.
+ * @returns The context.
+ */
+function tickOn(db: Db, clock: () => Date): TickContext {
+	return {
+		db,
+		deadline: SUNDAY.getTime() + MINUTE_MS,
+		env: testEnv(),
+		now: clock,
+		storage: null,
+		subrequests: null,
+	};
+}
 
 /**
  * A club with one responsible and a birthday in the week after `SUNDAY`.
@@ -110,5 +131,85 @@ describe(createDateRuleNoticesStep, () => {
 			'tick step failed',
 		]);
 		expect(JSON.stringify(errors.mock.calls)).not.toContain('@');
+	});
+
+	it('runs the parts one after another and asks for more work when one left some', async () => {
+		const c = await setUpClubWithWeek();
+		const ran: string[] = [];
+		const part =
+			(name: string, moreWork: boolean): NoticePart =>
+			async () => {
+				ran.push(name);
+				await Promise.resolve();
+				return { moreWork };
+			};
+		const step = createDateRuleNoticesStep({
+			mailer: () => new CapturingMailer(),
+			parts: [part('first', true), part('second', false)],
+		});
+		await expect(step.run(tickOn(c.db, () => SUNDAY))).resolves.toStrictEqual({ moreWork: true });
+		const quiet = createDateRuleNoticesStep({
+			mailer: () => new CapturingMailer(),
+			parts: [part('third', false)],
+		});
+		await expect(quiet.run(tickOn(c.db, () => SUNDAY))).resolves.toStrictEqual({ moreWork: false });
+		expect(ran).toStrictEqual(['first', 'second', 'third']);
+	});
+
+	it('checks the deadline between the parts', async () => {
+		const c = await setUpClubWithWeek();
+		let now = SUNDAY;
+		const ran: string[] = [];
+		const step = createDateRuleNoticesStep({
+			mailer: () => new CapturingMailer(),
+			parts: [
+				async () => {
+					ran.push('slow');
+					now = new Date(SUNDAY.getTime() + MINUTE_MS);
+					await Promise.resolve();
+					return { moreWork: false };
+				},
+				async () => {
+					ran.push('late');
+					await Promise.resolve();
+					return { moreWork: false };
+				},
+			],
+		});
+		await expect(step.run(tickOn(c.db, () => now))).resolves.toStrictEqual({ moreWork: true });
+		expect(ran).toStrictEqual(['slow']);
+	});
+
+	it('sends the preview, then the warnings about blocked days, missed days and addresses', async () => {
+		const c = await setUpClubWithWeek();
+		await c.db.insert(dateRuleDays).values([
+			{ day: '2026-11-20', occasionId: c.occasion.id, status: 'missed' },
+			{ day: '2026-11-28', occasionId: c.occasion.id, problem: 'compile', status: 'blocked' },
+		]);
+		const dora = await insertMember(c.db, '2', { birthDate: '1986-11-29', email: null });
+		await c.db.insert(dateRuleMails).values({
+			contactId: dora,
+			contactKey: 'nr:2',
+			occasionDate: '2026-11-29',
+			occasionId: c.occasion.id,
+			reason: 'noEmail',
+			state: 'noAddress',
+			year: 2026,
+			years: 40,
+		});
+		const mailer = new CapturingMailer();
+		await runTick({
+			db: c.db,
+			env: testEnv(),
+			now: () => SUNDAY,
+			steps: [createDateRuleNoticesStep({ mailer: () => mailer })],
+			storage: null,
+		});
+		expect(mailer.sent.map(({ subject, to }) => `${to} ${subject}`)).toStrictEqual([
+			'eva@example.org Vorschau: automatische Mails der kommenden Woche in „Mitglieder“',
+			'eva@example.org Der Anlass „Geburtstage“ konnte nicht verschickt werden',
+			'eva@example.org Automatische Mails von „Geburtstage“ verpasst',
+			'eva@example.org Bitte anders gratulieren: Mitglieder in „Mitglieder“ ohne Mail',
+		]);
 	});
 });

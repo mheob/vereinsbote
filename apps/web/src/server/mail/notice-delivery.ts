@@ -7,14 +7,16 @@
  * gives its claim back and waits an hour, without a log entry. One that reached somebody stays
  * claimed, so nobody gets it twice; when its log entry fails, the claim goes back and the error
  * goes on, so the next run sends it again. A failed mail is logged by its code, never by address.
+ * A run delivers its notices one after another, none past the tick's deadline (`deliverEach`).
  */
 import type { Locale } from '@/i18n/locale';
 import { writeAudit } from '@/server/audit/audit';
 import type { AuditAction } from '@/server/audit/audit';
 import type { Db } from '@/server/db/client';
-import { errorLabel } from '@/server/error-label';
+import { errorLabel, errorLabelWithCause } from '@/server/error-label';
 import { getState, setState } from '@/server/system-state';
 import type { StateKey } from '@/server/system-state';
+import type { TickContext } from '@/server/tick/tick';
 
 import type { SystemMail, SystemMailer } from './system-mailer';
 
@@ -50,7 +52,8 @@ type WaitMap = Record<string, string>;
 
 /**
  * A wait kept in a map under one key of `system_state`, next to the waits of the other notices of
- * its kind (e.g. `sending_warning_retry`, by warning).
+ * its kind (e.g. `sending_warning_retry`, by warning). Writing the map forgets the waits that
+ * ended, so it holds no more than the notices of the last hour.
  *
  * @param db The database.
  * @param at Where the wait is kept and when the run is.
@@ -68,7 +71,14 @@ function waitInMap(
 		const waits = (await getState<WaitMap>(db, map)) ?? {};
 		const { [retryKey]: earlier, ...rest } = waits;
 		if (until === null && earlier === undefined) return;
-		await setState(db, map, until === null ? rest : { ...rest, [retryKey]: until.toISOString() });
+		const running = Object.fromEntries(
+			Object.entries(rest).filter(([, end]) => Date.parse(end) > now.getTime()),
+		);
+		await setState(
+			db,
+			map,
+			until === null ? running : { ...running, [retryKey]: until.toISOString() },
+		);
 	};
 	return {
 		clear: async () => setEnd(null),
@@ -177,5 +187,67 @@ async function deliverNotice(db: Db, notice: Readonly<Notice>): Promise<boolean>
 	return true;
 }
 
-export { WARNING_RETRY_MS, deliverNotice, waitInMap };
-export type { Notice, NoticeWait, Recipient, SendOutcome };
+/** How a run delivers each of its notices. */
+interface EachNotice<Item> {
+	/** Delivers the notice of an item, e.g. with `deliverNotice`. */
+	readonly deliver: (item: Item) => Promise<void>;
+	/** What the log names an item by when it fails: an id, never a name or an address. */
+	readonly idOf: (item: Item) => string;
+	/** What the log calls a failed item. */
+	readonly label: string;
+}
+
+/**
+ * Delivers the notice of one item; a failure is logged by the item's id and its codes and
+ * returned.
+ *
+ * @param each How the notice is delivered and logged.
+ * @param item The item.
+ * @returns The failure, or null.
+ */
+async function tryNotice<Item>(
+	each: Readonly<EachNotice<Item>>,
+	item: Item,
+): Promise<Readonly<{ error: unknown }> | null> {
+	try {
+		await each.deliver(item);
+		return null;
+	} catch (error) {
+		// oxlint-disable-next-line no-console -- the id and the codes only
+		console.error(each.label, each.idOf(item), errorLabelWithCause(error));
+		return { error };
+	}
+}
+
+/**
+ * Delivers the notices of a run one after another, none past the tick's deadline; those left
+ * follow with the next run. A failing one is logged by its id and codes and does not stop the
+ * others; the failures are thrown together at the end.
+ *
+ * @param ctx The tick's clock and deadline.
+ * @param items What the notices are about, in order.
+ * @param each How each is delivered and logged.
+ * @returns Whether the deadline left notices.
+ * @throws {AggregateError} When notices failed.
+ */
+async function deliverEach<Item>(
+	ctx: Readonly<Pick<TickContext, 'deadline' | 'now'>>,
+	items: readonly Item[],
+	each: Readonly<EachNotice<Item>>,
+): Promise<{ moreWork: boolean }> {
+	const failures: unknown[] = [];
+	const settle = (moreWork: boolean): { moreWork: boolean } => {
+		if (failures.length > 0) throw new AggregateError(failures, `${each.label}.`);
+		return { moreWork };
+	};
+	for (const item of items) {
+		if (ctx.now().getTime() >= ctx.deadline) return settle(true);
+		// oxlint-disable-next-line no-await-in-loop -- one notice after another, within the deadline
+		const failure = await tryNotice(each, item);
+		if (failure !== null) failures.push(failure.error);
+	}
+	return settle(false);
+}
+
+export { WARNING_RETRY_MS, deliverEach, deliverNotice, waitInMap };
+export type { EachNotice, Notice, NoticeWait, Recipient, SendOutcome };

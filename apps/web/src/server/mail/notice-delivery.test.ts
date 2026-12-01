@@ -6,7 +6,7 @@ import { auditLog } from '@/server/db/schema';
 import { createTestDb } from '@/server/db/test-db';
 import { getState } from '@/server/system-state';
 
-import { WARNING_RETRY_MS, deliverNotice, waitInMap } from './notice-delivery';
+import { WARNING_RETRY_MS, deliverEach, deliverNotice, waitInMap } from './notice-delivery';
 import type { Notice, Recipient } from './notice-delivery';
 import type { SystemMailer } from './system-mailer';
 import { CapturingMailer } from './testing';
@@ -90,6 +90,20 @@ function refusingMailer(): CapturingMailer {
 	return mailer;
 }
 
+/**
+ * A clock that moves a millisecond on with every reading.
+ *
+ * @returns The clock.
+ */
+function tickingClock(): () => Date {
+	let at = NOW.getTime();
+	return () => {
+		const now = new Date(at);
+		at += 1;
+		return now;
+	};
+}
+
 describe(deliverNotice, () => {
 	afterEach(() => {
 		vi.restoreAllMocks();
@@ -171,5 +185,90 @@ describe(waitInMap, () => {
 		expect(waits).toStrictEqual({ afterAnHour: false, before: false, withinTheHour: true });
 		const end = new Date(NOW.getTime() + WARNING_RETRY_MS).toISOString();
 		await expect(getState(db, 'sending_warning_retry')).resolves.toStrictEqual({ b: end });
+	});
+
+	it('forgets the waits that ended when it writes the map', async () => {
+		const db = await createTestDb();
+		const anHourLater = new Date(NOW.getTime() + WARNING_RETRY_MS);
+		await waitInMap(db, { map: 'sending_warning_retry', now: NOW, retryKey: 'a' }).start();
+		await waitInMap(db, { map: 'sending_warning_retry', now: NOW, retryKey: 'b' }).start();
+		await waitInMap(db, { map: 'sending_warning_retry', now: anHourLater, retryKey: 'c' }).start();
+		const end = new Date(anHourLater.getTime() + WARNING_RETRY_MS).toISOString();
+		await expect(getState(db, 'sending_warning_retry')).resolves.toStrictEqual({ c: end });
+	});
+});
+
+describe(deliverEach, () => {
+	afterEach(() => {
+		vi.restoreAllMocks();
+	});
+
+	it('delivers the items one after another and leaves no work', async () => {
+		const delivered: string[] = [];
+		const result = await deliverEach(
+			{ deadline: NOW.getTime() + 60_000, now: tickingClock() },
+			['a', 'b'],
+			{
+				deliver: async (item) => {
+					delivered.push(item);
+					await Promise.resolve();
+				},
+				idOf: (item) => item,
+				label: 'test notice failed',
+			},
+		);
+		expect({ delivered, result }).toStrictEqual({
+			delivered: ['a', 'b'],
+			result: { moreWork: false },
+		});
+	});
+
+	it('starts none past the deadline and asks for more work', async () => {
+		const delivered: string[] = [];
+		// The clock reads NOW before the first item and a millisecond later before the second.
+		const result = await deliverEach(
+			{ deadline: NOW.getTime() + 1, now: tickingClock() },
+			['a', 'b'],
+			{
+				deliver: async (item) => {
+					delivered.push(item);
+					await Promise.resolve();
+				},
+				idOf: (item) => item,
+				label: 'test notice failed',
+			},
+		);
+		expect({ delivered, result }).toStrictEqual({ delivered: ['a'], result: { moreWork: true } });
+	});
+
+	it('goes on after a failure, logs its id and codes and throws the failures together', async () => {
+		const errors = vi.spyOn(console, 'error').mockReturnValue();
+		const delivered: string[] = [];
+		const items = [
+			{
+				id: 'a',
+				run: async (): Promise<void> => {
+					await Promise.resolve();
+					throw Object.assign(new Error('eva@example.org'), { code: 'x.failed' });
+				},
+			},
+			{
+				id: 'b',
+				run: async (): Promise<void> => {
+					await Promise.resolve();
+					delivered.push('b');
+				},
+			},
+		];
+		const run = deliverEach({ deadline: NOW.getTime() + 60_000, now: tickingClock() }, items, {
+			deliver: async (item) => item.run(),
+			idOf: ({ id }) => `id-${id}`,
+			label: 'test notice failed',
+		});
+		await expect(run).rejects.toThrow(AggregateError);
+		expect({ delivered, errors: errors.mock.calls }).toStrictEqual({
+			delivered: ['b'],
+			errors: [['test notice failed', 'id-a', 'x.failed']],
+		});
 	});
 });

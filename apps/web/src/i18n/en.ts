@@ -837,6 +837,32 @@ export const en: Record<keyof typeof de, string> = {
 	'mail.social.whatsapp': 'WhatsApp',
 	'mail.social.x': 'X',
 	'mail.social.youtube': 'YouTube',
+	'mail.system.dateAddress.button': 'Open the start page',
+	'mail.system.dateAddress.contactGone': 'Deleted member',
+	'mail.system.dateAddress.heading': 'Please congratulate another way',
+	'mail.system.dateAddress.intro':
+		'in the area “{area}”, these members did not get their automatic mail because their e-mail address is missing or does not work. Please congratulate them another way:',
+	'mail.system.dateAddress.line': '{name} – {occasion} on {day}: {reason}',
+	'mail.system.dateAddress.reason.bounced': 'the mail came back as undeliverable',
+	'mail.system.dateAddress.reason.invalidEmail': 'e-mail address marked invalid',
+	'mail.system.dateAddress.reason.noEmail': 'no e-mail address',
+	'mail.system.dateAddress.reason.rejected': 'e-mail address refused by the provider',
+	'mail.system.dateAddress.subject':
+		'Please congratulate another way: members in “{area}” without a mail',
+	'mail.system.dateMissed.button': 'Open the start page',
+	'mail.system.dateMissed.field':
+		'The area no longer sees the date field of the occasion, so this mail gives no number.',
+	'mail.system.dateMissed.heading': 'Automatic mails missed',
+	'mail.system.dateMissed.members':
+		'{members} members got no mail because of this. The start page shows whom it concerns.',
+	'mail.system.dateMissed.membersNone': 'No member was concerned.',
+	'mail.system.dateMissed.membersOne':
+		'1 member got no mail because of this. The start page shows whom it concerns.',
+	'mail.system.dateMissed.subject': 'Automatic mails of “{occasion}” missed',
+	'mail.system.dateMissed.text':
+		'the occasion “{occasion}” in the area “{area}” did not send its mails on {days} days between {from} and {to}, and the time to catch them up has passed.',
+	'mail.system.dateMissed.textOne':
+		'the occasion “{occasion}” in the area “{area}” did not send its mails of {day}, and the time to catch them up has passed.',
 	'mail.system.datePreview.button': 'Open the start page',
 	'mail.system.datePreview.field':
 		'the area “{area}” no longer sees the date field of its date rules. Until an admin changes that, no automatic mails go out there, and this preview cannot list any.',
@@ -861,6 +887,22 @@ export const en: Record<keyof typeof de, string> = {
 	'mail.system.datePreview.subject': 'Preview: the coming week’s automatic mails in “{area}”',
 	'mail.system.datePreview.years': '{years} years',
 	'mail.system.datePreview.yearsOne': '1 year',
+	'mail.system.dateProblem.button': 'Open the start page',
+	'mail.system.dateProblem.heading': 'An occasion could not be sent',
+	'mail.system.dateProblem.reason.compile':
+		'the template cannot be put together. Please check it in the editor.',
+	'mail.system.dateProblem.reason.field':
+		'the area no longer sees the date field of the rule. An admin can change that in the contact settings.',
+	'mail.system.dateProblem.reason.missingBrand':
+		'the brand lacks a required value the template needs. An admin can enter it on the “Brand” page.',
+	'mail.system.dateProblem.reason.senderNotReleased':
+		'the sender is no longer released to the area.',
+	'mail.system.dateProblem.reason.unknown': 'an unknown error occurred.',
+	'mail.system.dateProblem.retry':
+		'Once that is fixed, the scheduler catches the day up – up to {days} days later.',
+	'mail.system.dateProblem.subject': 'The occasion “{occasion}” could not be sent',
+	'mail.system.dateProblem.text':
+		'the occasion “{occasion}” in the area “{area}” could not send its mails of {day}: {reason}',
 	'mail.system.greeting': 'Hello {name},',
 	'mail.system.greetingWithoutName': 'Hello,',
 	'mail.system.invite.button': 'Go to sign-in',

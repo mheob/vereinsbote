@@ -857,6 +857,31 @@ export const de = {
 	'mail.social.whatsapp': 'WhatsApp',
 	'mail.social.x': 'X',
 	'mail.social.youtube': 'YouTube',
+	'mail.system.dateAddress.button': 'Zur Startseite',
+	'mail.system.dateAddress.contactGone': 'Gelöschtes Mitglied',
+	'mail.system.dateAddress.heading': 'Bitte anders gratulieren',
+	'mail.system.dateAddress.intro':
+		'im Bereich „{area}“ haben diese Mitglieder ihre automatische Mail nicht bekommen, weil ihre E-Mail-Adresse fehlt oder nicht funktioniert. Bitte gratuliere ihnen auf anderem Weg:',
+	'mail.system.dateAddress.line': '{name} – {occasion} am {day}: {reason}',
+	'mail.system.dateAddress.reason.bounced': 'Mail kam als unzustellbar zurück',
+	'mail.system.dateAddress.reason.invalidEmail': 'E-Mail-Adresse als ungültig markiert',
+	'mail.system.dateAddress.reason.noEmail': 'keine E-Mail-Adresse',
+	'mail.system.dateAddress.reason.rejected': 'E-Mail-Adresse vom Anbieter abgelehnt',
+	'mail.system.dateAddress.subject': 'Bitte anders gratulieren: Mitglieder in „{area}“ ohne Mail',
+	'mail.system.dateMissed.button': 'Zur Startseite',
+	'mail.system.dateMissed.field':
+		'Der Bereich sieht das Datumsfeld des Anlasses nicht mehr; deshalb nennt diese Mail keine Zahl.',
+	'mail.system.dateMissed.heading': 'Automatische Mails verpasst',
+	'mail.system.dateMissed.members':
+		'{members} Mitglieder haben deshalb keine Mail bekommen. Die Startseite zeigt, wen es betrifft.',
+	'mail.system.dateMissed.membersNone': 'Kein Mitglied war davon betroffen.',
+	'mail.system.dateMissed.membersOne':
+		'1 Mitglied hat deshalb keine Mail bekommen. Die Startseite zeigt, wen es betrifft.',
+	'mail.system.dateMissed.subject': 'Automatische Mails von „{occasion}“ verpasst',
+	'mail.system.dateMissed.text':
+		'der Anlass „{occasion}“ im Bereich „{area}“ hat seine Mails an {days} Tagen zwischen dem {from} und dem {to} nicht verschickt, und die Zeit zum Nachholen ist vorbei.',
+	'mail.system.dateMissed.textOne':
+		'der Anlass „{occasion}“ im Bereich „{area}“ hat seine Mails vom {day} nicht verschickt, und die Zeit zum Nachholen ist vorbei.',
 	'mail.system.datePreview.button': 'Zur Startseite',
 	'mail.system.datePreview.field':
 		'der Bereich „{area}“ sieht das Datumsfeld seiner Datumsregeln nicht mehr. Bis ein Admin das ändert, gehen dort keine automatischen Mails raus, und diese Vorschau kann keine nennen.',
@@ -881,6 +906,22 @@ export const de = {
 	'mail.system.datePreview.subject': 'Vorschau: automatische Mails der kommenden Woche in „{area}“',
 	'mail.system.datePreview.years': '{years} Jahre',
 	'mail.system.datePreview.yearsOne': '1 Jahr',
+	'mail.system.dateProblem.button': 'Zur Startseite',
+	'mail.system.dateProblem.heading': 'Ein Anlass konnte nicht verschickt werden',
+	'mail.system.dateProblem.reason.compile':
+		'Die Vorlage lässt sich nicht zusammensetzen. Bitte prüfe sie im Editor.',
+	'mail.system.dateProblem.reason.field':
+		'Der Bereich sieht das Datumsfeld der Regel nicht mehr. Ein Admin kann das in den Kontakt-Einstellungen ändern.',
+	'mail.system.dateProblem.reason.missingBrand':
+		'Im CD fehlt ein Pflichtwert, den die Vorlage braucht. Ein Admin kann ihn auf der Seite „CD“ eintragen.',
+	'mail.system.dateProblem.reason.senderNotReleased':
+		'Der Absender ist für den Bereich nicht mehr freigegeben.',
+	'mail.system.dateProblem.reason.unknown': 'Ein unbekannter Fehler ist aufgetreten.',
+	'mail.system.dateProblem.retry':
+		'Sobald das behoben ist, holt die Zeitsteuerung den Tag nach – bis zu {days} Tage später.',
+	'mail.system.dateProblem.subject': 'Der Anlass „{occasion}“ konnte nicht verschickt werden',
+	'mail.system.dateProblem.text':
+		'der Anlass „{occasion}“ im Bereich „{area}“ konnte seine Mails vom {day} nicht verschicken: {reason}',
 	'mail.system.greeting': 'Hallo {name},',
 	'mail.system.greetingWithoutName': 'Hallo,',
 	'mail.system.invite.button': 'Zur Anmeldung',

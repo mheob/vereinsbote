@@ -19,16 +19,16 @@ import { todayInClubZone } from '@/server/contacts/calendar';
 import { getImportFreshness } from '@/server/contacts/stale-import';
 import type { Db } from '@/server/db/client';
 import { areas, occasions } from '@/server/db/schema';
-import { errorLabelWithCause } from '@/server/error-label';
-import { deliverNotice, waitInMap } from '@/server/mail/notice-delivery';
+import { deliverEach, deliverNotice, waitInMap } from '@/server/mail/notice-delivery';
 import type { NoticeWait } from '@/server/mail/notice-delivery';
 import type { SystemMailer } from '@/server/mail/system-mailer';
 import { clearState, getState, setState } from '@/server/system-state';
-import type { StateKey } from '@/server/system-state';
 import type { TickContext } from '@/server/tick/tick';
 
 import { clubInstant, isSundayInClubZone } from './clock';
 import { previewMail } from './preview-content';
+import { namedKey, previewMarkerKey } from './preview-marker';
+import type { PreviewMarker } from './preview-marker';
 import { areaResponsibles } from './responsibles';
 import { addDays } from './rule';
 import { upcomingDetails } from './upcoming';
@@ -38,38 +38,6 @@ import type { UpcomingDetail, UpcomingRange } from './upcoming';
 const PREVIEW_TIME = '08:00';
 /** The days the preview lists: Monday to Sunday of the coming week. */
 const PREVIEW_DAYS = 7;
-
-/**
- * The marker of a Sunday preview: the members it named as „bitte anders gratulieren“, each as
- * `${occasionId}|${contactKey}|${year}` (`namedKey`), so the warnings name them no second time.
- */
-interface PreviewMarker {
-	readonly named: readonly string[];
-}
-
-/**
- * The key of an area's preview of a Sunday in `system_state`.
- *
- * @param areaId The area.
- * @param sunday The Sunday, `YYYY-MM-DD`.
- * @returns `date_rule_preview:<areaId>:<sunday>`.
- */
-function previewMarkerKey(areaId: string, sunday: string): StateKey {
-	return `date_rule_preview:${areaId}:${sunday}`;
-}
-
-/**
- * How the marker names a member of „bitte anders gratulieren“: like the logbook, by occasion,
- * contact key and year.
- *
- * @param mail The coming mail.
- * @returns `${occasionId}|${contactKey}|${year}`.
- */
-function namedKey(
-	mail: Readonly<Pick<UpcomingDetail, 'contactKey' | 'occasionId' | 'year'>>,
-): string {
-	return `${mail.occasionId}|${mail.contactKey}|${mail.year}`;
-}
 
 /** An area with a switched-on, live occasion with a date rule. */
 interface PreviewArea {
@@ -231,27 +199,6 @@ async function previewArea(run: Readonly<PreviewRun>, area: Readonly<PreviewArea
 }
 
 /**
- * Sends the preview of one area; a failure is logged by the area's id and its codes and returned.
- *
- * @param run The run.
- * @param area The area.
- * @returns The failure, or null.
- */
-async function tryPreview(
-	run: Readonly<PreviewRun>,
-	area: Readonly<PreviewArea>,
-): Promise<Readonly<{ error: unknown }> | null> {
-	try {
-		await previewArea(run, area);
-		return null;
-	} catch (error) {
-		// oxlint-disable-next-line no-console -- the codes and the area's id only
-		console.error('date rule preview failed', area.id, errorLabelWithCause(error));
-		return { error };
-	}
-}
-
-/**
  * Whether an instant is Sunday from 08:00 on, on the club's clock.
  *
  * @param now The instant.
@@ -289,43 +236,29 @@ function runOf(
 }
 
 /**
- * Sends the preview of every area that gets one, one after another, not past the tick's deadline;
- * the areas left follow with the next run. A failing area does not stop the others.
- *
- * @param run The run.
- * @returns The failures.
- */
-async function previewAll(run: Readonly<PreviewRun>): Promise<unknown[]> {
-	const failures: unknown[] = [];
-	for (const area of await previewAreas(run.ctx.db)) {
-		if (run.ctx.now().getTime() >= run.ctx.deadline) break;
-		// oxlint-disable-next-line no-await-in-loop -- one area after another, within the deadline
-		const failure = await tryPreview(run, area);
-		if (failure !== null) failures.push(failure.error);
-	}
-	return failures;
-}
-
-/**
  * Sends the Sunday previews (Design 9.3): on Sunday from 08:00 on the club's clock, once per area
  * with a switched-on occasion with a date rule, the coming mails of Monday to Sunday to the area's
  * responsibles. Not past the tick's deadline; the areas left follow with the next run. A failing
- * area does not stop the others.
+ * area does not stop the others: it is logged by its id and codes (`deliverEach`).
  *
  * @param ctx The tick.
  * @param mailer The system mailer.
+ * @returns Whether the deadline left areas.
  * @throws {AggregateError} When previews failed; their markers are given back.
  */
 async function sendSundayPreviews(
 	ctx: TickContext,
 	// oxlint-disable-next-line typescript/prefer-readonly-parameter-types -- the mailer is a behavior, not data
 	mailer: SystemMailer,
-): Promise<void> {
+): Promise<{ moreWork: boolean }> {
 	const now = ctx.now();
-	if (!isPreviewTime(now)) return;
-	const failures = await previewAll(runOf(ctx, mailer, now));
-	if (failures.length > 0) throw new AggregateError(failures, 'A Sunday preview failed.');
+	if (!isPreviewTime(now)) return { moreWork: false };
+	const run = runOf(ctx, mailer, now);
+	return deliverEach(ctx, await previewAreas(ctx.db), {
+		deliver: async (area) => previewArea(run, area),
+		idOf: ({ id }) => id,
+		label: 'date rule preview failed',
+	});
 }
 
-export { namedKey, previewMarkerKey, sendSundayPreviews };
-export type { PreviewMarker };
+export { sendSundayPreviews };

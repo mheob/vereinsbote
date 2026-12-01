@@ -11,6 +11,11 @@ type StateKey =
 	| `date_rule_preview:${string}`
 	/** When a Sunday preview that reached nobody may be tried again, by area. */
 	| 'date_rule_preview_retry'
+	/**
+	 * When a warning of the date rules to the responsibles that reached nobody may be tried again, by
+	 * warning (`problem:<occasionId>:<day>`, `missed:<occasionId>`, `address:<areaId>`).
+	 */
+	| 'date_rule_warning_retry'
 	/** Where the next bounce check of a Graph sender starts (`graph-step.ts`). */
 	| `graph_bounces_since:${string}`
 	| 'last_tick'

@@ -21,8 +21,9 @@ import { getState } from '@/server/system-state';
 import type { TickContext } from '@/server/tick/tick';
 import { insertUser } from '@/server/users/repo';
 
-import { previewMarkerKey, sendSundayPreviews } from './preview-mail';
-import type { PreviewMarker } from './preview-mail';
+import { sendSundayPreviews } from './preview-mail';
+import { previewMarkerKey } from './preview-marker';
+import type { PreviewMarker } from './preview-marker';
 import { dateRuleOccasion, insertMember, setUpDateRuleClub } from './testing';
 import type { DateRuleClub } from './testing';
 
@@ -244,9 +245,29 @@ describe(sendSundayPreviews, () => {
 	it('sends nothing before 08:00 and nothing on Monday', async () => {
 		const c = await setUpWeek();
 		const mailer = new CapturingMailer();
-		await sendSundayPreviews(tickAt(c.db, minutesAfter(SUNDAY, -15)), mailer);
+		const early = await sendSundayPreviews(tickAt(c.db, minutesAfter(SUNDAY, -15)), mailer);
 		// The Sunday passed without a tick: no catching up on Monday.
-		await sendSundayPreviews(tickAt(c.db, minutesAfter(SUNDAY, 24 * 60)), mailer);
+		const monday = await sendSundayPreviews(tickAt(c.db, minutesAfter(SUNDAY, 24 * 60)), mailer);
+		expect({ early, monday }).toStrictEqual({
+			early: { moreWork: false },
+			monday: { moreWork: false },
+		});
+		expect(mailer.sent).toStrictEqual([]);
+		await expect(markerKeys(c.db)).resolves.toStrictEqual([]);
+	});
+
+	it('reports no work left once every area had its preview', async () => {
+		const c = await setUpWeek();
+		await expect(
+			sendSundayPreviews(tickAt(c.db, SUNDAY), new CapturingMailer()),
+		).resolves.toStrictEqual({ moreWork: false });
+	});
+
+	it('starts no preview past the deadline and asks for more work', async () => {
+		const c = await setUpWeek();
+		const mailer = new CapturingMailer();
+		const ctx = { ...tickAt(c.db, SUNDAY), deadline: SUNDAY.getTime() };
+		await expect(sendSundayPreviews(ctx, mailer)).resolves.toStrictEqual({ moreWork: true });
 		expect(mailer.sent).toStrictEqual([]);
 		await expect(markerKeys(c.db)).resolves.toStrictEqual([]);
 	});
