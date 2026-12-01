@@ -525,7 +525,11 @@ export async function areaResponsibles(db: Db, areaId: string): Promise<Recipien
 ```ts
 export interface PreviewMarker { readonly named: readonly string[] }   // `${occasionId}|${contactKey}|${year}` der als „bitte anders gratulieren“ Genannten; seit Task 13 in preview-marker.ts
 export async function sendSundayPreviews(ctx: TickContext, mailer: SystemMailer): Promise<{ moreWork: boolean }>
-// preview-content.ts; PreviewItem = Pick<UpcomingDetail, 'day' | 'name' | 'occasionName' | 'reason' | 'state' | 'years'>
+// preview-content.ts; PreviewItem = Pick<UpcomingDetail, 'day' | 'noticeName' | 'occasionName' | 'reason' | 'state' | 'years'>
+// notice-name.ts (Entscheidung R27): Vorschau und Adress-Warnungen nennen ein Mitglied beim Namen der Person, sonst der Organisation, sonst „Mitglied 123“ (übersetzt), nie bei der Adresse; die Seiten behalten `displayName`
+export type NoticeName = Readonly<{ name: string }> | Readonly<{ memberNumber: string }>
+export function noticeNameOf(parts: Pick<NameParts, 'firstName' | 'lastName' | 'memberNumber' | 'organization'>): NoticeName
+export function noticeNameText(locale: Locale, noticeName: NoticeName): string
 export function previewMail(input: Readonly<{ locale: Locale; name: string; areaName: string; week: UpcomingRange; mails: readonly PreviewItem[]; hidden: readonly string[]; stale: boolean; link: string }>): Pick<SystemMail, 'subject' | 'content'>   // hidden: Namen der Anlässe, deren Feld der Bereich nicht mehr sieht (Entscheidung R25)
 export function createDateRuleNoticesStep(deps?: Readonly<{ mailer?: (ctx: TickContext) => SystemMailer; parts?: readonly NoticePart[] }>): TickStep   // name 'date-rule-notices'; ein Teil liefert { moreWork }
 ```
@@ -567,7 +571,7 @@ export async function warnMissedDays(ctx: TickContext, mailer: SystemMailer): Pr
 ```
 
 - `addressCases`: Merkbuch-Zeilen `noAddress` (Grund aus `reason`) und Zeilen `mail`, deren Eintrag `skipped` mit `noEmail`/`invalidEmail`, `failed` mit einem Code aus `ADDRESS_FAILURE_CODES` oder `bounced` ist.
-- `warnAddressCases`: ungemeldete Fälle pro Bereich, auch archivierter Anlässe (Entscheidung R23); Fälle `noEmail`/`invalidEmail`, die der Marker des Sonntags ihrer Woche nennt (`previewSundayOf`), nur als gemeldet markieren, Ablehnung und Rückläufer trotzdem melden (Entscheidung R20); Fälle eines Anlasses, dessen Bereich das Feld der Regel nicht mehr sieht, nur als gemeldet markieren, ohne Mail und auch später nie, wenn das Feld zurückkommt (Entscheidung R22); sonst eine Mail pro Bereich und Lauf an `areaResponsibles` mit Namen, Anlass, Tag und Grund; danach `reported_at` setzen (Merker zuerst wie bei der Tageszusammenfassung: `reported_at` in einer Anweisung beanspruchen, bei Fehlschlag zurücksetzen).
+- `warnAddressCases`: ungemeldete Fälle pro Bereich, auch archivierter Anlässe (Entscheidung R23); Fälle `noEmail`/`invalidEmail`, die der Marker des Sonntags ihrer Woche nennt (`previewSundayOf`), nur als gemeldet markieren, Ablehnung und Rückläufer trotzdem melden (Entscheidung R20); Fälle eines Anlasses, dessen Bereich das Feld der Regel nicht mehr sieht, nur als gemeldet markieren, ohne Mail und auch später nie, wenn das Feld zurückkommt (Entscheidung R22); sonst eine Mail pro Bereich und Lauf an `areaResponsibles` mit Namen (`noticeNameOf`: Person, sonst Organisation, sonst Mitgliedsnummer, nie die Adresse; Entscheidung R27), Anlass, Tag und Grund; danach `reported_at` setzen (Merker zuerst wie bei der Tageszusammenfassung: `reported_at` in einer Anweisung beanspruchen, bei Fehlschlag zurücksetzen).
 - `warnBlockedDays`: `date_rule_days` `blocked` mit `warned_at` null, nicht archivierter Anlässe (Entscheidung R23) → eine Mail an die Zuständigen pro Anlass und Tag (Grund als Text), bei `missingBrand` zusätzlich an `activeAdmins`; `warned_at` setzen.
 - `warnMissedDays`: `missed` mit `warned_at` null, nicht archivierter Anlässe (Entscheidung R23) → eine Mail pro Anlass mit der Zahl der betroffenen Mitglieder (`unhandledMembers`: `membersOn` je Tag außer `excluded` und ohne Zeile im Merkbuch für Anlass und Jahr, Entscheidung R11) und Link zur Startseite; ein Tag ohne solche Mitglieder wird nur als gewarnt markiert, ohne Mail und Protokoll (Entscheidung R21); sieht der Bereich das Feld nicht, ohne Zahl.
 

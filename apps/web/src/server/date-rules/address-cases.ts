@@ -33,6 +33,8 @@ import { getState } from '@/server/system-state';
 import type { TickContext } from '@/server/tick/tick';
 
 import type { DateField } from './limits';
+import { noticeNameOf } from './notice-name';
+import type { NoticeName } from './notice-name';
 import { namedKey, previewMarkerKey, previewSundayOf } from './preview-marker';
 import type { PreviewMarker } from './preview-marker';
 import { areaResponsibles } from './responsibles';
@@ -81,14 +83,17 @@ interface AddressCase {
 }
 
 /**
- * A case with what only the server needs: its area's name, the key of its logbook row, and whether
- * the area still sees the field of the occasion's rule.
+ * A case with what only the server needs: its area's name, the key of its logbook row, whether
+ * the area still sees the field of the occasion's rule, and what the warning names the member by
+ * (ruling R27: never the address).
  */
 interface CaseDetail extends AddressCase {
 	readonly areaName: string;
 	readonly contactKey: string;
 	readonly year: number;
 	readonly fieldSeen: boolean;
+	/** The member in the warning: by name, else by member number; null when the member is gone. */
+	readonly noticeName: NoticeName | null;
 }
 
 /** Which cases a list holds; without a condition every case. */
@@ -290,6 +295,7 @@ async function caseDetails(db: Db, where: Readonly<CaseFilter>): Promise<CaseDet
 					day: row.day,
 					fieldSeen: seen.has(`${row.areaId}|${row.dateField}`),
 					name: row.contactId === null ? '' : displayName(row).primary,
+					noticeName: row.contactId === null ? null : noticeNameOf(row),
 					occasionId: row.occasionId,
 					occasionName: row.occasionName,
 					reason,
@@ -321,6 +327,7 @@ async function addressCases(db: Db, where: Readonly<CaseFilter>): Promise<Addres
 			areaName: _areaName,
 			contactKey: _contactKey,
 			fieldSeen,
+			noticeName: _noticeName,
 			year: _year,
 			...one
 		}): AddressCase[] => (fieldSeen ? [one] : []),

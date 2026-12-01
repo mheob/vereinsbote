@@ -1006,6 +1006,7 @@ export const de = {
 	'mail.system.login.subject': 'Dein Anmeldelink für den Vereinsbote',
 	'mail.system.login.text': 'hier ist dein Anmeldelink für den Vereinsbote.',
 	'mail.system.login.validity': 'Der Link ist 15 Minuten gültig und funktioniert einmal.',
+	'mail.system.memberByNumber': 'Mitglied {number}',
 	'mail.system.sendingDigest.areaLine':
 		'{area} – {sender}: {failed} fehlgeschlagen, {uncertain} unklar',
 	'mail.system.sendingDigest.button': 'Absender ansehen',

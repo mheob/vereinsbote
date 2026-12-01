@@ -107,7 +107,8 @@ async function setUpResponsibles(): Promise<DateRuleClub> {
  * @param c The club.
  * @param member The member's number, first name and row.
  * @param member.number The member number; its contact key is `nr:<number>`.
- * @param member.firstName The first name.
+ * @param member.firstName The first name, with the last name „Beispiel“; without it the member has
+ *   no name.
  * @param member.logged The row, and for a mail the status and code of its entry.
  * @param at The occasion (the club's birthdays by default) and the day (`DAY` by default).
  * @param at.occasionId The occasion.
@@ -116,7 +117,7 @@ async function setUpResponsibles(): Promise<DateRuleClub> {
  */
 async function logCase(
 	c: DateRuleClub,
-	member: Readonly<{ number: string; firstName: string; logged: Logged }>,
+	member: Readonly<{ number: string; firstName?: string; logged: Logged }>,
 	at: Readonly<{ occasionId?: string; day?: string }> = {},
 ): Promise<{ contactId: string; rowId: string }> {
 	const { logged } = member;
@@ -124,8 +125,9 @@ async function logCase(
 	const day = at.day ?? DAY;
 	const contactId = await insertMember(c.db, member.number, {
 		birthDate: '1986-12-03',
-		firstName: member.firstName,
-		lastName: 'Beispiel',
+		...(member.firstName === undefined
+			? {}
+			: { firstName: member.firstName, lastName: 'Beispiel' }),
 	});
 	let entryId: string | null = null;
 	if (logged.state === 'mail') {
@@ -448,6 +450,32 @@ describe(warnAddressCases, () => {
 		expect(JSON.stringify(entries.map(({ details, target }) => [details, target]))).not.toMatch(
 			/Dora|Emil|Beispiel|@|2026-12-03/u,
 		);
+	});
+
+	it('names a member without a name by the member number, never by the address (ruling R27)', async () => {
+		const c = await setUpResponsibles();
+		await logCase(c, {
+			logged: { code: 'graph.recipient', entry: 'failed', state: 'mail' },
+			number: '7',
+		});
+		await logCase(c, { logged: { reason: 'noEmail', state: 'noAddress' }, number: '8' });
+		const mailer = new CapturingMailer();
+		await warnAddressCases(tickAt(c.db, ON_THE_DAY), mailer);
+		expect(caseLines(mailer.sent)).toStrictEqual([
+			[
+				'Mitglied 7 – Geburtstage am 03.12.2026: E-Mail-Adresse vom Anbieter abgelehnt',
+				'Mitglied 8 – Geburtstage am 03.12.2026: keine E-Mail-Adresse',
+			],
+			[
+				'Member 7 – Geburtstage on Dec 3, 2026: e-mail address refused by the provider',
+				'Member 8 – Geburtstage on Dec 3, 2026: no e-mail address',
+			],
+			[
+				'Mitglied 7 – Geburtstage am 03.12.2026: E-Mail-Adresse vom Anbieter abgelehnt',
+				'Mitglied 8 – Geburtstage am 03.12.2026: keine E-Mail-Adresse',
+			],
+		]);
+		expect(JSON.stringify(mailer.sent.map(({ content }) => content))).not.toContain('@');
 	});
 
 	it('marks a member the Sunday preview named without warning again', async () => {

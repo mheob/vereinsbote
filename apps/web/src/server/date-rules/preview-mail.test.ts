@@ -272,6 +272,37 @@ describe(sendSundayPreviews, () => {
 		await expect(markerKeys(c.db)).resolves.toStrictEqual([]);
 	});
 
+	it('names a member without a name by the member number, never by the address (ruling R27)', async () => {
+		const c = await setUpDateRuleClub();
+		await responsible(c.db, c.membersAreaId, {
+			email: 'eva@example.org',
+			locale: 'de',
+			name: 'Eva',
+		});
+		await responsible(c.db, c.membersAreaId, {
+			email: 'zoe@example.org',
+			locale: 'en',
+			name: 'Zoe',
+		});
+		// Neither has a name or an organization; the first has an address, the second none.
+		await insertMember(c.db, '12', { birthDate: '1986-11-30' });
+		await insertMember(c.db, '13', { birthDate: '1986-12-02', email: null });
+		const mailer = new CapturingMailer();
+		await sendSundayPreviews(tickAt(c.db, SUNDAY), mailer);
+		const [eva, zoe] = mailer.sent;
+		expect(eva?.content.paragraphs.slice(2)).toStrictEqual([
+			'Montag, 30. November 2026\nMitglied 12 – Geburtstage, 40 Jahre',
+			[
+				'Bitte anders gratulieren – diese Mitglieder bekommen keine Mail, weil ihre E-Mail-Adresse fehlt oder nicht funktioniert:',
+				'Mitglied 13 – Geburtstage am 02.12.2026, 40 Jahre: keine E-Mail-Adresse',
+			].join('\n'),
+		]);
+		expect(zoe?.content.paragraphs[2]).toBe(
+			'Monday, November 30, 2026\nMember 12 – Geburtstage, 40 years',
+		);
+		expect(JSON.stringify(mailer.sent.map(({ content }) => content))).not.toContain('@');
+	});
+
 	it('marks a week without mails and sends nothing', async () => {
 		const c = await setUpDateRuleClub();
 		await responsible(c.db, c.membersAreaId, {

@@ -30,6 +30,8 @@ import { loggedMembersOn, membersOn } from './candidates';
 import type { Candidate, Decided } from './candidates';
 import { UPCOMING_DAYS } from './limits';
 import type { DateField } from './limits';
+import { noticeNameOf } from './notice-name';
+import type { NoticeName } from './notice-name';
 import { addDays } from './rule';
 
 /**
@@ -57,13 +59,16 @@ interface UpcomingMail {
 
 /**
  * A coming mail with what only the server needs (ruling R19): the member's contact key, the key of
- * the logbook and of the Sunday preview's marker, and why a `noAddress` member gets no mail
- * („bitte anders gratulieren“, Design 9.4). Never for the browser: the pages get `UpcomingMail`.
+ * the logbook and of the Sunday preview's marker, why a `noAddress` member gets no mail („bitte
+ * anders gratulieren“, Design 9.4), and what the Sunday preview names the member by (ruling R27:
+ * never the address). Never for the browser: the pages get `UpcomingMail`.
  */
 interface UpcomingDetail extends UpcomingMail {
 	readonly contactKey: string;
 	/** Why the member gets no mail; null unless the state is `noAddress`. */
 	readonly reason: AddressReason | null;
+	/** The member in a notice mail: by name, else by member number. */
+	readonly noticeName: NoticeName;
 }
 
 /**
@@ -369,7 +374,8 @@ async function membersOfRange(
  *
  * @param found The member, its occasion and its day.
  * @param logbook The logbook rows by `logbookKey`.
- * @returns The mail, with base fields, the years, the contact key and the reason only.
+ * @returns The mail, with base fields, the years, the contact key, the reason and the notice name
+ *   only.
  */
 function toDetail(found: Found, logbook: ReadonlyMap<string, Logged>): UpcomingDetail {
 	const { candidate, day, occasion } = found;
@@ -381,6 +387,7 @@ function toDetail(found: Found, logbook: ReadonlyMap<string, Logged>): UpcomingD
 		contactKey: contact.contactKey,
 		day,
 		name: displayName(contact).primary,
+		noticeName: noticeNameOf(contact),
 		occasionId: occasion.id,
 		occasionName: occasion.name,
 		...standingOf(candidate, logged),
@@ -478,6 +485,7 @@ function plannedDetail(planned: PlannedRow, member: Decided): UpcomingDetail {
 		contactKey: planned.contactKey,
 		day: planned.day,
 		name: displayName(contact).primary,
+		noticeName: noticeNameOf(contact),
 		occasionId: planned.occasion.id,
 		occasionName: planned.occasion.name,
 		...dayStanding(member),
@@ -535,11 +543,11 @@ async function plannedDetails(
 /**
  * A coming mail without what only the server needs.
  *
- * @param detail The mail with its contact key and reason.
+ * @param detail The mail with its contact key, reason and notice name.
  * @returns The mail as the pages get it.
  */
 function toUpcoming(detail: UpcomingDetail): UpcomingMail {
-	const { contactKey: _contactKey, reason: _reason, ...mail } = detail;
+	const { contactKey: _contactKey, noticeName: _noticeName, reason: _reason, ...mail } = detail;
 	return mail;
 }
 
@@ -579,7 +587,7 @@ async function upcomingDetails(
 
 /**
  * The coming mails of an area, without a user: what `upcomingDetails` gives, without the contact
- * key and the reason. Runs queries in parallel: never inside a transaction.
+ * key, the reason and the notice name. Runs queries in parallel: never inside a transaction.
  *
  * @param db The database.
  * @param areaId The area.

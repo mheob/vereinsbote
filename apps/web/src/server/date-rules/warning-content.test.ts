@@ -147,18 +147,30 @@ describe(addressWarningMail, () => {
 			cases: [
 				{
 					day: '2026-12-03',
-					name: 'Dora Beispiel',
+					noticeName: { name: 'Dora Beispiel' },
 					occasionName: 'Geburtstage',
 					reason: 'noEmail',
 				},
 				{
 					day: '2026-12-03',
-					name: 'Emil Probe',
+					noticeName: { name: 'Emil Probe' },
 					occasionName: 'Geburtstage',
 					reason: 'invalidEmail',
 				},
-				{ day: '2026-12-04', name: 'Frida Muster', occasionName: 'Jubiläen', reason: 'rejected' },
-				{ day: '2026-12-04', name: '', occasionName: 'Jubiläen', reason: 'bounced' },
+				{
+					day: '2026-12-04',
+					noticeName: { name: 'Frida Muster' },
+					occasionName: 'Jubiläen',
+					reason: 'rejected',
+				},
+				// Without a name the member number, never the address (ruling R27).
+				{
+					day: '2026-12-04',
+					noticeName: { memberNumber: '7' },
+					occasionName: 'Jubiläen',
+					reason: 'rejected',
+				},
+				{ day: '2026-12-04', noticeName: null, occasionName: 'Jubiläen', reason: 'bounced' },
 			],
 			link: LINK,
 			locale: 'de',
@@ -175,6 +187,7 @@ describe(addressWarningMail, () => {
 						'Dora Beispiel – Geburtstage am 03.12.2026: keine E-Mail-Adresse',
 						'Emil Probe – Geburtstage am 03.12.2026: E-Mail-Adresse als ungültig markiert',
 						'Frida Muster – Jubiläen am 04.12.2026: E-Mail-Adresse vom Anbieter abgelehnt',
+						'Mitglied 7 – Jubiläen am 04.12.2026: E-Mail-Adresse vom Anbieter abgelehnt',
 						'Gelöschtes Mitglied – Jubiläen am 04.12.2026: Mail kam als unzustellbar zurück',
 					].join('\n'),
 				],
@@ -189,9 +202,15 @@ describe(addressWarningMail, () => {
 			cases: [
 				{
 					day: '2026-12-03',
-					name: 'Dora Beispiel',
+					noticeName: { name: 'Dora Beispiel' },
 					occasionName: 'Geburtstage',
 					reason: 'bounced',
+				},
+				{
+					day: '2026-12-03',
+					noticeName: { memberNumber: '7' },
+					occasionName: 'Geburtstage',
+					reason: 'noEmail',
 				},
 			],
 			link: LINK,
@@ -203,7 +222,10 @@ describe(addressWarningMail, () => {
 		);
 		expect(mail.content.paragraphs.slice(0, 1)).toStrictEqual(['Hello,']);
 		expect(mail.content.paragraphs[2]).toBe(
-			'Dora Beispiel – Geburtstage on Dec 3, 2026: the mail came back as undeliverable',
+			[
+				'Dora Beispiel – Geburtstage on Dec 3, 2026: the mail came back as undeliverable',
+				'Member 7 – Geburtstage on Dec 3, 2026: no e-mail address',
+			].join('\n'),
 		);
 	});
 });

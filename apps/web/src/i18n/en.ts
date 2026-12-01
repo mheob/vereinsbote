@@ -987,6 +987,7 @@ export const en: Record<keyof typeof de, string> = {
 	'mail.system.login.subject': 'Your sign-in link for Vereinsbote',
 	'mail.system.login.text': 'here is your sign-in link for Vereinsbote.',
 	'mail.system.login.validity': 'The link is valid for 15 minutes and works once.',
+	'mail.system.memberByNumber': 'Member {number}',
 	'mail.system.sendingDigest.areaLine': '{area} – {sender}: {failed} failed, {uncertain} unclear',
 	'mail.system.sendingDigest.button': 'View the senders',
 	'mail.system.sendingDigest.heading': 'New problems in the outbox',

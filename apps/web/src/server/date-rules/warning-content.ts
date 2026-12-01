@@ -15,6 +15,8 @@ import type { SystemMail } from '@/server/mail/system-mailer';
 import type { AddressCase, AddressCaseReason } from './address-cases';
 import type { DayProblem } from './compile';
 import { CATCH_UP_DAYS } from './limits';
+import { noticeNameText } from './notice-name';
+import type { NoticeName } from './notice-name';
 
 /** The index of the last item, for `Array#at`. */
 const LAST = -1;
@@ -55,9 +57,12 @@ interface MissedWarningInput extends WarningInput {
 
 /** The members of an area who got no mail because of their address. */
 interface AddressWarningInput extends WarningInput {
-	/** The cases, in their order; a member that is gone has an empty name. */
+	/**
+	 * The cases, in their order, each member by its notice name (ruling R27: never the address);
+	 * null for a member that is gone.
+	 */
 	readonly cases: readonly Readonly<
-		Pick<AddressCase, 'day' | 'name' | 'occasionName' | 'reason'>
+		Pick<AddressCase, 'day' | 'occasionName' | 'reason'> & { noticeName: NoticeName | null }
 	>[];
 }
 
@@ -195,7 +200,8 @@ function missedWarningMail(input: Readonly<MissedWarningInput>): WarningMail {
 
 /**
  * The warning about the members who got no mail because of their address: a line per member with
- * the occasion, the day and the reason (Design 9.4). The years are no part of it.
+ * the occasion, the day and the reason (Design 9.4). A member is named by its notice name, never by
+ * its address (ruling R27). The years are no part of it.
  *
  * @param input The recipient, the area and the cases.
  * @returns The subject and the content.
@@ -206,7 +212,10 @@ function addressWarningMail(input: Readonly<AddressWarningInput>): WarningMail {
 	const lines = input.cases.map((one) =>
 		translate(locale, 'mail.system.dateAddress.line', {
 			day: formatCalendarDate(one.day, locale),
-			name: one.name === '' ? translate(locale, 'mail.system.dateAddress.contactGone') : one.name,
+			name:
+				one.noticeName === null
+					? translate(locale, 'mail.system.dateAddress.contactGone')
+					: noticeNameText(locale, one.noticeName),
 			occasion: one.occasionName,
 			reason: translate(locale, REASON_KEYS[one.reason]),
 		}),

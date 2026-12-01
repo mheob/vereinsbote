@@ -3,7 +3,8 @@
  * the coming mails of the week by day (stopped ones marked), a paragraph „Bitte anders
  * gratulieren“ with the reasons, the occasions whose field the area no longer sees by name
  * instead of their mails (ruling R25), the hint about old member data and a button to the start
- * page. Pure; `preview-mail.ts` sends it.
+ * page. A member is named by its notice name, never by its address (ruling R27). Pure;
+ * `preview-mail.ts` sends it.
  */
 import { intlLocale } from '@/i18n/locale';
 import type { Locale } from '@/i18n/locale';
@@ -13,13 +14,14 @@ import { formatCalendarDate } from '@/server/contacts/calendar';
 import type { SystemMail } from '@/server/mail/system-mailer';
 
 import type { AddressReason } from './address-cases';
+import { noticeNameText } from './notice-name';
 import { addDays } from './rule';
 import type { UpcomingDetail, UpcomingRange, UpcomingState } from './upcoming';
 
-/** What the preview mail shows of a coming mail. */
+/** What the preview mail shows of a coming mail: the member by its notice name (ruling R27). */
 type PreviewItem = Pick<
 	UpcomingDetail,
-	'day' | 'name' | 'occasionName' | 'reason' | 'state' | 'years'
+	'day' | 'noticeName' | 'occasionName' | 'reason' | 'state' | 'years'
 >;
 
 /** What a preview mail says, to one recipient. */
@@ -79,7 +81,7 @@ function yearsText(locale: Locale, years: number): string {
  */
 function mailLine(locale: Locale, item: Readonly<PreviewItem>): string {
 	const line = translate(locale, 'mail.system.datePreview.line', {
-		name: item.name,
+		name: noticeNameText(locale, item.noticeName),
 		occasion: item.occasionName,
 		years: yearsText(locale, item.years),
 	});
@@ -131,7 +133,7 @@ function otherwiseParagraphs(locale: Locale, items: readonly Readonly<PreviewIte
 	const lines = items.map((item) =>
 		translate(locale, 'mail.system.datePreview.otherwiseLine', {
 			day: formatCalendarDate(item.day, locale),
-			name: item.name,
+			name: noticeNameText(locale, item.noticeName),
 			occasion: item.occasionName,
 			reason: translate(locale, REASON_KEYS[item.reason ?? 'noEmail']),
 			years: yearsText(locale, item.years),

@@ -18,7 +18,7 @@ const LINK = 'https://bote.example.org/';
 function item(day: string, name: string, more: Partial<PreviewItem> = {}): PreviewItem {
 	return {
 		day,
-		name,
+		noticeName: { name },
 		occasionName: 'Geburtstage',
 		reason: null,
 		state: 'coming',
@@ -100,6 +100,32 @@ describe(previewMail, () => {
 			},
 			subject: 'Preview: the coming week’s automatic mails in “Mitglieder”',
 		});
+	});
+
+	it('names a member without a name by the member number, never by the address (ruling R27)', () => {
+		const nameless = { noticeName: { memberNumber: '7' } } as const;
+		const input = {
+			areaName: 'Mitglieder',
+			hidden: [],
+			link: LINK,
+			mails: [
+				item('2026-11-30', '', nameless),
+				item('2026-12-03', '', { ...nameless, reason: 'noEmail', state: 'noAddress' }),
+			],
+			name: 'Eva',
+			stale: false,
+			week: WEEK,
+		} as const;
+		expect(previewMail({ ...input, locale: 'de' }).content.paragraphs.slice(2)).toStrictEqual([
+			'Montag, 30. November 2026\nMitglied 7 – Geburtstage, 40 Jahre',
+			[
+				'Bitte anders gratulieren – diese Mitglieder bekommen keine Mail, weil ihre E-Mail-Adresse fehlt oder nicht funktioniert:',
+				'Mitglied 7 – Geburtstage am 03.12.2026, 40 Jahre: keine E-Mail-Adresse',
+			].join('\n'),
+		]);
+		expect(previewMail({ ...input, locale: 'en' }).content.paragraphs[2]).toBe(
+			'Monday, November 30, 2026\nMember 7 – Geburtstage, 40 years',
+		);
 	});
 
 	it('says so when only cases without address are coming', () => {
