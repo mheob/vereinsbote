@@ -3,7 +3,9 @@
  * a day, with the marks of the waves and the decision. The tick step, the Sunday preview and the
  * dashboard all ask this one function, and stopping asks `memberOn`, the same query for one contact,
  * so they agree with each other and with the wave preparer, which checks every mail again by the
- * same marks and reasons (`exclusionOf`).
+ * same marks and reasons (`exclusionOf`). A mail the logbook planned already stays the member's
+ * also when the rule no longer finds it (ruling R16): `loggedMembersOn` decides about its member
+ * by the same marks, without the rule's conditions.
  *
  * The month and day of the field are filtered in SQL; the years and the rule are checked on the
  * rows (`anniversaryOn`, `ruleMatches`). The exit date counts as on the day: a member whose exit
@@ -42,6 +44,9 @@ interface Candidate {
 	 */
 	readonly reason: ExclusionReason | null;
 }
+
+/** A member with its marks and the decision of a day, without the years of a rule. */
+type Decided = Pick<Candidate, 'decision' | 'reason' | 'row'>;
 
 /** The marks `exclusionOf` reads, without the contact. */
 type Marks = Omit<SelectedRow, 'contact'>;
@@ -186,5 +191,36 @@ async function memberOn(
 	return row === undefined ? null : candidateOf(row, rule, day);
 }
 
-export { memberOn, membersOn };
-export type { Candidate, Decision };
+/**
+ * Members by contact key with their marks and the decision of a day, without the rule's conditions
+ * (its field, its years, its group): for the mails the logbook planned already, whose members
+ * `membersOn` may no longer find after a change of their group or their date (ruling R16). Such a
+ * mail still goes out, and the wave preparer checks it again by the same marks. One query; it may
+ * run inside a transaction.
+ *
+ * @param db The database or a transaction.
+ * @param occasion The occasion: its id and its area.
+ * @param logged The members' contact keys and the day of their mails, `YYYY-MM-DD`.
+ * @returns The members that still exist, in no particular order.
+ */
+async function loggedMembersOn(
+	db: Db,
+	occasion: Readonly<Pick<OccasionRecord, 'areaId' | 'id'>>,
+	logged: Readonly<{ contactKeys: readonly string[]; day: string }>,
+): Promise<Decided[]> {
+	const { contactKeys, day } = logged;
+	if (contactKeys.length === 0) return [];
+	const rows = await rowsWithMarks(
+		db,
+		occasion,
+		and(eq(contacts.kind, 'member'), inArray(contacts.contactKey, [...contactKeys])),
+	);
+	return rows.map((row) => {
+		const { contact, ...marks } = row;
+		const { decision, reason } = decide(contact, marks, day);
+		return { decision, reason, row };
+	});
+}
+
+export { loggedMembersOn, memberOn, membersOn };
+export type { Candidate, Decided, Decision };

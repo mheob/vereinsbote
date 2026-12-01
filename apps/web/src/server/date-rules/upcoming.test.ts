@@ -306,6 +306,67 @@ describe(upcomingForArea, () => {
 		]);
 	});
 
+	it('lists a planned mail whose member the rule no longer finds, as the logbook planned it (ruling R16)', async () => {
+		const c = await setUpDateRuleClub({ rule: { group: 'Chor' } });
+		const planned = { entry: 'planned', state: 'mail' } as const;
+		// The wave was made while the members sang in the choir; they left it since.
+		const leftChoir: [string, Readonly<{ email?: null }>][] = [
+			['1', {}],
+			['2', { email: null }],
+			['3', {}],
+		];
+		for (const [n, values] of leftChoir) {
+			// oxlint-disable-next-line no-await-in-loop -- one member after another
+			const contactId = await insertMember(c.db, n, { ...named(n), ...values });
+			// oxlint-disable-next-line no-await-in-loop -- see above
+			await log(c, n, contactId, planned);
+		}
+		// Suppressed since: the outbox will skip the mail, so it does not come.
+		await c.db.insert(contactSuppressions).values({ contactKey: 'nr:3', kind: 'member' });
+		// The birth date was corrected to a day after the range: the logbook keeps the years.
+		const corrected = await insertMember(c.db, '4', {
+			...named('4'),
+			birthDate: '1990-05-01',
+			groups: ['Chor'],
+		});
+		await log(c, '4', corrected, planned);
+		// Still in the choir: the rule finds the member, listed once.
+		const singer = await insertMember(c.db, '5', { ...named('5'), groups: ['Chor'] });
+		await log(c, '5', singer, planned);
+		// Only a planned mail: a sent one of a member who left is not listed.
+		const sent = await insertMember(c.db, '6', named('6'));
+		await log(c, '6', sent, { entry: 'sent', state: 'mail' });
+		const details = listOf(await upcomingDetails(c.db, c.membersAreaId, RANGE));
+		expect(
+			details.map(
+				({ contactKey, day, name, reason, state, year, years }) =>
+					`${day} ${contactKey} ${name} ${state} ${String(reason)} ${year} ${years}`,
+			),
+		).toStrictEqual([
+			`${DAY} nr:1 Mitglied 1 coming null 2026 40`,
+			`${DAY} nr:2 Mitglied 2 noAddress noEmail 2026 40`,
+			`${DAY} nr:4 Mitglied 4 coming null 2026 40`,
+			`${DAY} nr:5 Mitglied 5 coming null 2026 40`,
+		]);
+		await expect(
+			upcomingMails(c.db, c.reader, c.membersAreaId, RANGE).then(lines),
+		).resolves.toStrictEqual([
+			`${DAY} Geburtstage Mitglied 1 coming`,
+			`${DAY} Geburtstage Mitglied 2 noAddress`,
+			`${DAY} Geburtstage Mitglied 4 coming`,
+			`${DAY} Geburtstage Mitglied 5 coming`,
+		]);
+		// Behind the field gate like every other mail.
+		await setFieldAreas(c.db, c.admin, {
+			areaIds: [c.partnersAreaId],
+			fieldKey: 'birthDate',
+			kind: 'member',
+		});
+		await expect(upcomingDetails(c.db, c.membersAreaId, RANGE)).resolves.toStrictEqual({
+			problem: 'field',
+		});
+	});
+
 	it('lists one occasion of the area, also while it is switched off', async () => {
 		const c = await setUpDateRuleClub({ activeSince: null });
 		await insertMember(c.db, '1', { birthDate: BORN, firstName: 'Erika' });

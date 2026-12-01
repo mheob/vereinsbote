@@ -1,6 +1,6 @@
 import { randomUUID } from 'node:crypto';
 
-import { and, asc, eq, like } from 'drizzle-orm';
+import { and, asc, eq, inArray, like } from 'drizzle-orm';
 import { describe, expect, it } from 'vite-plus/test';
 
 import { setFieldAreas } from '@/server/contacts/settings';
@@ -25,7 +25,8 @@ import type { DayOutcome } from './step';
 import { releaseDateRuleMail, stopDateRuleMail } from './stop';
 import type { StopInput } from './stop';
 import { insertMember, setUpDateRuleClub } from './testing';
-import type { DateRuleClub } from './testing';
+import type { DateRuleClub, OccasionOptions } from './testing';
+import { upcomingMails } from './upcoming';
 
 /** The day the tests' birthdays fall on, a Wednesday. */
 const DAY = '2026-03-11';
@@ -70,10 +71,11 @@ interface StopState {
 /**
  * A club with its switched-on birthdays and a user with `send` in "Mitglieder".
  *
+ * @param options Changes to the rule of the birthdays.
  * @returns The club.
  */
-async function stopClub(): Promise<StopClub> {
-	const c = await setUpDateRuleClub();
+async function stopClub(options: OccasionOptions = {}): Promise<StopClub> {
+	const c = await setUpDateRuleClub(options);
 	return { ...c, sender: await userWith(c.db, { [c.membersAreaId]: 'send' }) };
 }
 
@@ -402,6 +404,40 @@ describe(stopDateRuleMail, () => {
 		// Until the end of its day.
 		await expect(stop(c, inputFor(c, due), LATE_EVENING)).resolves.toBe('stopped');
 		await expect(logbookOf(c)).resolves.toStrictEqual(['nr:1 stopped - -']);
+	});
+
+	it('stops a planned mail whose member left the group after the wave was made (ruling R16)', async () => {
+		const c = await stopClub({ rule: { group: 'Chor' } });
+		const singer = { birthDate: BORN, groups: ['Chor'] };
+		const leftChoir = await insertMember(c.db, '1', { ...singer, firstName: 'Erika' });
+		const hidden = await insertMember(c.db, '2', { ...singer, firstName: 'Hanna' });
+		const sending = await insertMember(c.db, '3', { ...singer, firstName: 'Paul' });
+		await runAt(c, NIGHT);
+		await c.db
+			.update(contacts)
+			.set({ groups: [] })
+			.where(inArray(contacts.id, [leftChoir, hidden, sending]));
+		await setEntryStatus(c, 'nr:3', 'sending');
+		const shown = upcomingMails(c.db, c.sender, c.membersAreaId, { days: 1, from: DAY });
+		await expect(shown).resolves.toMatchObject([
+			{ name: 'Erika', state: 'coming' },
+			{ name: 'Hanna', state: 'coming' },
+		]);
+		await expect(stop(c, inputFor(c, leftChoir), MORNING)).resolves.toBe('cancelled');
+		// Only a planned mail: one on its way is not due any more.
+		await expect(stop(c, inputFor(c, sending), MORNING)).resolves.toStrictEqual(NOT_DUE);
+		// Behind the field gate like every other stop.
+		await setFieldAreas(c.db, c.admin, {
+			areaIds: [c.partnersAreaId],
+			fieldKey: 'birthDate',
+			kind: 'member',
+		});
+		await expect(stop(c, inputFor(c, hidden), MORNING)).resolves.toStrictEqual(NOT_DUE);
+		await expect(stateOf(c)).resolves.toStrictEqual({
+			logbook: ['nr:1 stopped - cancelled', 'nr:2 mail - planned', 'nr:3 mail - sending'],
+			logged: ['occasion.mail_stopped member:1'],
+			waves: [['nr:1 cancelled', 'nr:2 planned', 'nr:3 sending']],
+		});
 	});
 
 	it('refuses a stop once the area no longer sees the field of the rule, and writes nothing', async () => {

@@ -1,14 +1,16 @@
 /*
  * The coming mails of the occasions with a date rule (Design 9.1): per day of a range, the members
- * `membersOn` finds, without those who want or may get no mail, joined with the logbook. Each names
- * the member by base fields only and gives the years, never the date of the field; an area that no
- * longer sees the field gets no list at all (Design 6.3). Without a user for the Sunday preview
+ * `membersOn` finds, without those who want or may get no mail, joined with the logbook, and the
+ * mails the logbook planned for a day of the range whose members the rule no longer finds (a
+ * changed group or date, ruling R16): they go out unless a person stops them. Each names the member
+ * by base fields only and gives the years, never the date of the field; an area that no longer
+ * sees the field gets no list at all (Design 6.3). Without a user for the Sunday preview
  * (`upcomingDetails`, with the contact key and the reason a member is a case without address, for
  * the server only; `upcomingForArea` without them), with `read` in the area for the pages
  * (`upcomingMails`).
  */
 import { parseDate } from '@internationalized/date';
-import { and, eq, inArray } from 'drizzle-orm';
+import { and, eq, gte, inArray, lt } from 'drizzle-orm';
 
 import { compareCodePoints } from '@/server/compare-code-points';
 import { todayInClubZone } from '@/server/contacts/calendar';
@@ -22,8 +24,8 @@ import type { Principal } from '@/server/permissions/principal';
 
 import { addressReasonOf } from './address-cases';
 import type { AddressReason } from './address-cases';
-import { membersOn } from './candidates';
-import type { Candidate } from './candidates';
+import { loggedMembersOn, membersOn } from './candidates';
+import type { Candidate, Decided } from './candidates';
 import { UPCOMING_DAYS } from './limits';
 import type { DateField } from './limits';
 import { addDays } from './rule';
@@ -86,6 +88,23 @@ interface Found {
 	readonly candidate: Candidate;
 }
 
+/** A mail the logbook planned for a day of the range, as its row records it (ruling R16). */
+interface PlannedRow {
+	readonly occasion: Readonly<OccasionRecord>;
+	readonly contactKey: string;
+	/** The occasion's date of the mail, `YYYY-MM-DD`. */
+	readonly day: string;
+	readonly year: number;
+	readonly years: number;
+}
+
+/** The planned mails of one occasion and day. */
+interface PlannedDay {
+	readonly occasion: Readonly<OccasionRecord>;
+	readonly day: string;
+	readonly rows: readonly PlannedRow[];
+}
+
 /** The statuses of an entry whose mail went out; a hard bounce went out as well. */
 const SENT_STATUSES: ReadonlySet<Logged['entryStatus']> = new Set(['bounced', 'sent']);
 /** The statuses of an entry the outbox has not finished yet. */
@@ -133,7 +152,7 @@ function comingDays(now: Date): UpcomingRange {
  * @param candidate The member of the day; its decision is `noAddress`.
  * @returns Why: none at all, or one marked invalid.
  */
-function dayReason(candidate: Candidate): AddressReason {
+function dayReason(candidate: Readonly<Pick<Decided, 'reason'>>): AddressReason {
 	return candidate.reason === 'invalidEmail' ? 'invalidEmail' : 'noEmail';
 }
 
@@ -143,7 +162,7 @@ function dayReason(candidate: Candidate): AddressReason {
  * @param candidate The member of the day.
  * @returns `noAddress` with its reason, or `coming`.
  */
-function dayStanding(candidate: Candidate): Standing {
+function dayStanding(candidate: Readonly<Pick<Decided, 'decision' | 'reason'>>): Standing {
 	return candidate.decision === 'noAddress'
 		? { reason: dayReason(candidate), state: 'noAddress' }
 		: { reason: null, state: 'coming' };
@@ -325,6 +344,149 @@ function toDetail(found: Found, logbook: ReadonlyMap<string, Logged>): UpcomingD
 }
 
 /**
+ * The mails the logbook planned for the days of a range: rows of a mail whose entry waits in the
+ * outbox as planned.
+ *
+ * @param db The database.
+ * @param covered The occasions.
+ * @param range The days.
+ * @returns The rows, in no particular order.
+ */
+async function plannedRows(
+	db: Db,
+	covered: readonly Readonly<OccasionRecord>[],
+	range: UpcomingRange,
+): Promise<PlannedRow[]> {
+	if (covered.length === 0) return [];
+	const byId = new Map(covered.map((occasion) => [occasion.id, occasion]));
+	const occasionIds = [...byId.keys()];
+	const end = addDays(range.from, range.days);
+	const rows = await db
+		.select({
+			contactKey: dateRuleMails.contactKey,
+			day: dateRuleMails.occasionDate,
+			occasionId: dateRuleMails.occasionId,
+			year: dateRuleMails.year,
+			years: dateRuleMails.years,
+		})
+		.from(dateRuleMails)
+		.innerJoin(outboxEntries, eq(outboxEntries.id, dateRuleMails.entryId))
+		.where(
+			and(
+				inArray(dateRuleMails.occasionId, occasionIds),
+				eq(dateRuleMails.state, 'mail'),
+				eq(outboxEntries.status, 'planned'),
+				gte(dateRuleMails.occasionDate, range.from),
+				lt(dateRuleMails.occasionDate, end),
+			),
+		);
+	return rows.flatMap(({ occasionId, ...row }) => {
+		const occasion = byId.get(occasionId);
+		return occasion === undefined ? [] : [{ ...row, occasion }];
+	});
+}
+
+/**
+ * The key of the logbook row a member found on a day would have.
+ *
+ * @param found The member, its occasion and its day.
+ * @returns The key.
+ */
+function foundKey(found: Found): string {
+	const { candidate, day, occasion } = found;
+	return logbookKey(occasion.id, parseDate(day).year, candidate.row.contact.contactKey);
+}
+
+/**
+ * The planned mails whose members the days did not find, by occasion and day.
+ *
+ * @param rows The planned mails.
+ * @param found The members the days found.
+ * @returns One group per occasion and day.
+ */
+function unfoundByDay(rows: readonly PlannedRow[], found: readonly Found[]): PlannedDay[] {
+	const seen = new Set(found.map((one) => foundKey(one)));
+	const byDay = new Map<string, PlannedDay>();
+	for (const row of rows) {
+		const key = `${row.occasion.id}|${row.day}`;
+		const group = byDay.get(key) ?? { day: row.day, occasion: row.occasion, rows: [] };
+		if (!seen.has(logbookKey(row.occasion.id, row.year, row.contactKey))) {
+			byDay.set(key, { ...group, rows: [...group.rows, row] });
+		}
+	}
+	return [...byDay.values()];
+}
+
+/**
+ * A planned mail as a coming mail: the member by its current base fields, the day and the years of
+ * the logbook, the state by the decision of its day (ruling R8: an open entry follows it).
+ *
+ * @param planned The logbook row.
+ * @param member The member with its marks and the decision of the day.
+ * @returns The mail.
+ */
+function plannedDetail(planned: PlannedRow, member: Decided): UpcomingDetail {
+	const { contact } = member.row;
+	return {
+		contactId: contact.id,
+		contactKey: planned.contactKey,
+		day: planned.day,
+		name: displayName(contact).primary,
+		occasionId: planned.occasion.id,
+		occasionName: planned.occasion.name,
+		...dayStanding(member),
+		year: planned.year,
+		years: planned.years,
+	};
+}
+
+/**
+ * The planned mails of one occasion and day as coming mails. A member who may get no mail now
+ * (the outbox will skip it) or is gone is left out, as `membersOfRange` leaves such members out.
+ *
+ * @param db The database.
+ * @param planned The occasion, the day and the logbook rows.
+ * @returns The mails, in the order of the rows.
+ */
+async function plannedDetailsOf(db: Db, planned: PlannedDay): Promise<UpcomingDetail[]> {
+	const { day, occasion, rows } = planned;
+	const contactKeys = rows.map(({ contactKey }) => contactKey);
+	const members = await loggedMembersOn(db, occasion, { contactKeys, day });
+	const byKey = new Map(members.map((member) => [member.row.contact.contactKey, member]));
+	return rows.flatMap((row) => {
+		const member = byKey.get(row.contactKey);
+		return member === undefined || member.decision === 'excluded'
+			? []
+			: [plannedDetail(row, member)];
+	});
+}
+
+/**
+ * The planned mails of the range whose members the days did not find (ruling R16): the rule no
+ * longer names them after a change of their group or date, yet their mails go out.
+ *
+ * @param db The database.
+ * @param covered The occasions.
+ * @param range The days.
+ * @param found The members the days found.
+ * @returns The mails, in no particular order.
+ */
+// oxlint-disable-next-line max-params -- the parts of `upcomingDetails` this adds to
+async function plannedDetails(
+	db: Db,
+	covered: readonly Readonly<OccasionRecord>[],
+	range: UpcomingRange,
+	found: readonly Found[],
+): Promise<UpcomingDetail[]> {
+	const details: UpcomingDetail[] = [];
+	for (const planned of unfoundByDay(await plannedRows(db, covered, range), found)) {
+		// oxlint-disable-next-line no-await-in-loop -- one short query per occasion and day, one after another
+		details.push(...(await plannedDetailsOf(db, planned)));
+	}
+	return details;
+}
+
+/**
  * A coming mail without what only the server needs.
  *
  * @param detail The mail with its contact key and reason.
@@ -336,12 +498,13 @@ function toUpcoming(detail: UpcomingDetail): UpcomingMail {
 }
 
 /**
- * The coming mails of an area with what only the server needs (the Sunday preview, the warnings):
+ * The coming mails of an area with what only the server needs (the Sunday preview, the dashboard):
  * for every switched-on, live occasion with a date rule of the area, or only the given one (also
  * while it is off), and every day of the range, the members of the day who get a mail or are a
  * case for „bitte anders gratulieren“, with their state from the logbook, their contact key and
- * the reason of a case without address. Never for the browser. Runs queries in parallel: never
- * inside a transaction.
+ * the reason of a case without address; and the mails the logbook planned for a day of the range
+ * whose members the rule no longer finds (ruling R16), with the day and the years of the logbook.
+ * Never for the browser. Runs queries in parallel: never inside a transaction.
  *
  * @param db The database.
  * @param areaId The area.
@@ -361,7 +524,8 @@ async function upcomingDetails(
 	if (covered === null) return { problem: 'field' };
 	const found = await membersOfRange(db, covered, range);
 	const logbook = await logbookOf(db, found);
-	return found.map((one) => toDetail(one, logbook)).toSorted(byDayOccasionName);
+	const planned = await plannedDetails(db, covered, range, found);
+	return [...found.map((one) => toDetail(one, logbook)), ...planned].toSorted(byDayOccasionName);
 }
 
 /**
