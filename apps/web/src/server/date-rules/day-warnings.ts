@@ -32,6 +32,7 @@ import type { OccasionRecord } from '@/server/occasions/occasions';
 import type { TickContext } from '@/server/tick/tick';
 
 import { membersOn } from './candidates';
+import type { Candidate } from './candidates';
 import { areaResponsibles } from './responsibles';
 import { missedWarningMail, problemWarningMail } from './warning-content';
 
@@ -292,26 +293,25 @@ async function missedOccasions(db: Db): Promise<MissedOccasion[]> {
 }
 
 /**
- * How many members of a day got no mail: those `membersOn` finds for a mail or „bitte anders
+ * The members of a day who got no mail: those `membersOn` finds for a mail or „bitte anders
  * gratulieren“ who have no row in the logbook of the year (ruling R11). A day done early and
  * blocked later can age out while its mails went out; members with a row (a mail, a stop, a case
- * without address) were handled.
+ * without address) were handled. The warnings count them, the dashboard lists them.
  *
  * @param db The database.
- * @param occasion The occasion.
+ * @param occasion The occasion; it must have a date rule.
  * @param day The day.
- * @returns The number of members.
+ * @returns The members, in no particular order.
  */
-async function unhandledOn(
+async function unhandledMembers(
 	db: Db,
 	occasion: Readonly<OccasionRecord>,
 	day: string,
-): Promise<number> {
+): Promise<Candidate[]> {
 	const due = await membersOn(db, occasion, day);
-	const keys = due.flatMap(({ decision, row }) =>
-		decision === 'excluded' ? [] : [row.contact.contactKey],
-	);
-	if (keys.length === 0) return 0;
+	const unexcluded = due.filter(({ decision }) => decision !== 'excluded');
+	const keys = unexcluded.map(({ row }) => row.contact.contactKey);
+	if (keys.length === 0) return [];
 	const { year } = parseDate(day);
 	const logged = await db
 		.select({ contactKey: dateRuleMails.contactKey })
@@ -324,7 +324,7 @@ async function unhandledOn(
 			),
 		);
 	const handled = new Set(logged.map(({ contactKey }) => contactKey));
-	return keys.filter((key) => !handled.has(key)).length;
+	return unexcluded.filter(({ row }) => !handled.has(row.contact.contactKey));
 }
 
 /** What a warning says about the missed days of an occasion. */
@@ -359,7 +359,8 @@ async function countMissed(
 	const counted: { day: string; members: number }[] = [];
 	for (const day of days) {
 		// oxlint-disable-next-line no-await-in-loop -- one short query per day, one after another
-		counted.push({ day, members: await unhandledOn(db, occasion, day) });
+		const members = await unhandledMembers(db, occasion, day);
+		counted.push({ day, members: members.length });
 	}
 	const named = counted.filter(({ members }) => members > 0);
 	return {
@@ -466,4 +467,4 @@ async function warnMissedDays(
 	});
 }
 
-export { warnBlockedDays, warnMissedDays };
+export { unhandledMembers, warnBlockedDays, warnMissedDays };

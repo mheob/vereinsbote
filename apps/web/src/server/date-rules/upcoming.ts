@@ -575,5 +575,5 @@ async function upcomingMails(
 	return upcomingForArea(db, areaId, range, occasionId);
 }
 
-export { comingDays, upcomingDetails, upcomingForArea, upcomingMails };
+export { comingDays, toUpcoming, upcomingDetails, upcomingForArea, upcomingMails };
 export type { UpcomingDetail, UpcomingMail, UpcomingRange, UpcomingState };
