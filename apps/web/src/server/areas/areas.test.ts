@@ -8,7 +8,16 @@ import { ForbiddenError, loadPrincipal } from '@/server/permissions/principal';
 import type { Principal } from '@/server/permissions/principal';
 import { insertUser } from '@/server/users/repo';
 
-import { AreaExistsError, AreaNameInvalidError, createArea, listAreas, renameArea } from './areas';
+import {
+	AreaExistsError,
+	AreaNameInvalidError,
+	AreaNoticeEmailInvalidError,
+	areaNoticeEmails,
+	createArea,
+	listAreas,
+	renameArea,
+	setAreaNoticeEmail,
+} from './areas';
 
 async function principalOf(db: Db, id: string): Promise<Principal> {
 	const found = await loadPrincipal(db, id);
@@ -151,5 +160,58 @@ describe(listAreas, () => {
 			{ id: finance, level: null, name: 'finanzen' },
 			{ id: members, level: 'edit', name: 'Mitglieder' },
 		]);
+	});
+});
+
+describe(setAreaNoticeEmail, () => {
+	it('stores the normalized address, lists it for admins and logs only that it is set', async () => {
+		const db = await createTestDb();
+		const a = await admin(db);
+		const { areaId } = await createArea(db, a, 'Finanzen');
+		await setAreaNoticeEmail(db, a, areaId, '  Hinweise@Example.org ');
+		await expect(areaNoticeEmails(db, a)).resolves.toStrictEqual({
+			[areaId]: 'hinweise@example.org',
+		});
+		const entry = await lastAudit(db);
+		expect(entry).toMatchObject({
+			action: 'area.notice_email_changed',
+			details: { set: true },
+			target: `area:${areaId}`,
+		});
+		expect(JSON.stringify(entry?.details)).not.toContain('example.org');
+	});
+
+	it('clears the address with null or an empty string', async () => {
+		const db = await createTestDb();
+		const a = await admin(db);
+		const { areaId } = await createArea(db, a, 'Finanzen');
+		await setAreaNoticeEmail(db, a, areaId, 'hinweise@example.org');
+		await setAreaNoticeEmail(db, a, areaId, '   ');
+		await expect(areaNoticeEmails(db, a)).resolves.toStrictEqual({});
+		await expect(lastAudit(db)).resolves.toMatchObject({
+			action: 'area.notice_email_changed',
+			details: { set: false },
+		});
+	});
+
+	it('refuses an address that is no address and changes nothing', async () => {
+		const db = await createTestDb();
+		const a = await admin(db);
+		const { areaId } = await createArea(db, a, 'Finanzen');
+		await expect(setAreaNoticeEmail(db, a, areaId, 'kein-at')).rejects.toBeInstanceOf(
+			AreaNoticeEmailInvalidError,
+		);
+		await expect(areaNoticeEmails(db, a)).resolves.toStrictEqual({});
+	});
+
+	it('is for admins only', async () => {
+		const db = await createTestDb();
+		const a = await admin(db);
+		const { areaId } = await createArea(db, a, 'Finanzen');
+		const k = await principalOf(db, await kim(db));
+		await expect(setAreaNoticeEmail(db, k, areaId, 'x@example.org')).rejects.toBeInstanceOf(
+			ForbiddenError,
+		);
+		await expect(areaNoticeEmails(db, k)).rejects.toBeInstanceOf(ForbiddenError);
 	});
 });

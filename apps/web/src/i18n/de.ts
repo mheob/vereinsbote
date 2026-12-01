@@ -25,6 +25,13 @@ export const de = {
 	'areas.nameLabel': 'Name',
 	'areas.newNameColumn': 'Neuer Name',
 	'areas.newNameLabel': 'Neuer Name für {area}',
+	'areas.noticeEmailColumn': 'Adresse für Hinweise (optional)',
+	'areas.noticeEmailHint':
+		'Diese Adresse bekommt die Vorschau und Warnungen des Bereichs, mit Namen.',
+	'areas.noticeEmailInvalid': 'Bitte gib eine gültige E-Mail-Adresse ein.',
+	'areas.noticeEmailLabel': 'Adresse für Hinweise (optional) für {area}',
+	'areas.noticeSaved': 'Die Adresse für Hinweise von {area} wurde gespeichert.',
+	'areas.noticeSubmit': 'Speichern',
 	'areas.renameSubmit': 'Umbenennen',
 	'areas.renamed': '{from} heißt jetzt {to}.',
 	'areas.tableCaption': 'Alle Bereiche',

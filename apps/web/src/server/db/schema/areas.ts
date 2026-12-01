@@ -20,6 +20,8 @@ export const areas = pgTable(
 		createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
 		id: uuid('id').primaryKey().defaultRandom(),
 		name: text('name').notNull(),
+		/** Where the preview and warnings of the area go besides its responsible users; admin-set. */
+		noticeEmail: text('notice_email'),
 	},
 	(table) => [uniqueIndex('areas_name_lower_idx').on(sql`lower(${table.name})`)],
 );
