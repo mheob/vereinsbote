@@ -60,7 +60,7 @@ interface OperationsOverview {
 	/** No sender sends the system mails: login links and invitations do not go out. */
 	readonly noSystemSender: boolean;
 	readonly imports: Readonly<{
-		members: ImportFreshness;
+		members: Readonly<ImportFreshness>;
 		/** When the last partner import was confirmed, ISO 8601; null before the first one. */
 		partners: Readonly<{ lastImportAt: string | null }>;
 	}>;

@@ -23,7 +23,7 @@ import { addressCases } from '@/server/date-rules/address-cases';
 import type { AddressCase } from '@/server/date-rules/address-cases';
 import type { DayProblem } from '@/server/date-rules/compile';
 import { unhandledMembers } from '@/server/date-rules/day-warnings';
-import { CATCH_UP_DAYS } from '@/server/date-rules/limits';
+import { CATCH_UP_DAYS, MISSED_DAYS, OTHERWISE_PAST_DAYS } from '@/server/date-rules/limits';
 import type { DateField } from '@/server/date-rules/limits';
 import { addDays } from '@/server/date-rules/rule';
 import { comingDays, toUpcoming, upcomingDetails } from '@/server/date-rules/upcoming';
@@ -35,11 +35,6 @@ import type { OccasionRecord } from '@/server/occasions/occasions';
 import { canAccessArea } from '@/server/permissions/principal';
 import type { Principal } from '@/server/permissions/principal';
 import { bounceCountIn } from '@/server/waves/overview';
-
-/** „Bitte anders gratulieren“ lists the cases of this many days before today (Design 10.2). */
-const OTHERWISE_PAST_DAYS = 7;
-/** The missed days of this many days before today are listed (Design 10.2). */
-const MISSED_DAYS = 30;
 
 /**
  * A member of „bitte anders gratulieren“: a coming mail without a usable address, or a case of the

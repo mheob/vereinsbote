@@ -2,7 +2,12 @@ import { describe, expect, it } from 'vite-plus/test';
 
 import { translate } from '@/i18n/translate';
 
-import { mailActionMessage, mailActionOf, upcomingStateKey } from './upcoming-texts';
+import {
+	mailActionAriaKey,
+	mailActionMessage,
+	mailActionOf,
+	upcomingStateKey,
+} from './upcoming-texts';
 
 describe(upcomingStateKey, () => {
 	it('names every state in both languages', () => {
@@ -25,6 +30,24 @@ describe(mailActionOf, () => {
 		for (const state of ['noAddress', 'notSent', 'sent'] as const) {
 			expect(mailActionOf(state)).toBeNull();
 		}
+	});
+});
+
+describe(mailActionAriaKey, () => {
+	it('names the member and the day, and the occasion where the list spans several', () => {
+		const params = { day: '12.03.2027', name: 'Erika Muster', occasion: 'Geburtstag' };
+		expect(translate('de', mailActionAriaKey('stop', false), params)).toBe(
+			'Mail an Erika Muster am 12.03.2027 stoppen',
+		);
+		expect(translate('de', mailActionAriaKey('release', false), params)).toBe(
+			'Mail an Erika Muster am 12.03.2027 freigeben',
+		);
+		expect(translate('de', mailActionAriaKey('stop', true), params)).toBe(
+			'Mail „Geburtstag“ an Erika Muster am 12.03.2027 stoppen',
+		);
+		expect(translate('en', mailActionAriaKey('release', true), params)).toBe(
+			'Release the mail “Geburtstag” to Erika Muster on 12.03.2027',
+		);
 	});
 });
 
