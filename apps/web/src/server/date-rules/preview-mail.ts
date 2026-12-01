@@ -26,6 +26,7 @@ import { clearState, getState, setState } from '@/server/system-state';
 import type { TickContext } from '@/server/tick/tick';
 
 import { clubInstant, isSundayInClubZone } from './clock';
+import { PREVIEW_TIME } from './limits';
 import { previewMail } from './preview-content';
 import { namedKey, previewMarkerKey } from './preview-marker';
 import type { PreviewMarker } from './preview-marker';
@@ -34,8 +35,6 @@ import { addDays } from './rule';
 import { upcomingDetails } from './upcoming';
 import type { HiddenOccasion, UpcomingDetail, UpcomingRange } from './upcoming';
 
-/** From this time on Sunday, on the club's clock, the preview goes out. */
-const PREVIEW_TIME = '08:00';
 /** The days the preview lists: Monday to Sunday of the coming week. */
 const PREVIEW_DAYS = 7;
 
