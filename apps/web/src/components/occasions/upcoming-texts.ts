@@ -52,6 +52,22 @@ function mailActionOf(state: UpcomingState): MailAction | null {
 }
 
 /**
+ * The accessible name of a row's button: the member and the day (`{name}`, `{day}`), and the
+ * occasion (`{occasion}`) where the list spans several, so that two mails of one member and day
+ * keep apart.
+ *
+ * @param action What the button does.
+ * @param withOccasion Whether the list names the occasion of each mail.
+ * @returns The key of the name.
+ */
+function mailActionAriaKey(action: MailAction, withOccasion: boolean): MessageKey {
+	if (withOccasion) {
+		return action === 'stop' ? 'upcoming.stopOccasionAria' : 'upcoming.releaseOccasionAria';
+	}
+	return action === 'stop' ? 'upcoming.stopAria' : 'upcoming.releaseAria';
+}
+
+/**
  * The text of a refused stop or release.
  *
  * @param action What was refused.
@@ -89,5 +105,5 @@ function mailActionMessage(
 	return { message: { key, params: { name } }, tone: 'status' };
 }
 
-export { mailActionMessage, mailActionOf, upcomingStateKey };
+export { mailActionAriaKey, mailActionMessage, mailActionOf, upcomingStateKey };
 export type { ActionMessage, MailAction };

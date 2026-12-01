@@ -27,6 +27,12 @@ export const en: Record<keyof typeof de, string> = {
 	'areas.nameLabel': 'Name',
 	'areas.newNameColumn': 'New name',
 	'areas.newNameLabel': 'New name for {area}',
+	'areas.noticeEmailColumn': 'Address for notices (optional)',
+	'areas.noticeEmailHint': 'This address gets the preview and warnings of the area, with names.',
+	'areas.noticeEmailInvalid': 'Please enter a valid e-mail address.',
+	'areas.noticeEmailLabel': 'Address for notices (optional) for {area}',
+	'areas.noticeSaved': 'The notice address of {area} has been saved.',
+	'areas.noticeSubmit': 'Save',
 	'areas.renameSubmit': 'Rename',
 	'areas.renamed': '{from} is now called {to}.',
 	'areas.tableCaption': 'All areas',
@@ -253,6 +259,78 @@ export const en: Record<keyof typeof de, string> = {
 	'contacts.tagsColumn': 'Tags',
 	'contacts.title': 'Contacts',
 	'contacts.withoutEmail': 'Without email',
+	'dashboard.age.days': '{count} days ago',
+	'dashboard.age.daysOne': '1 day ago',
+	'dashboard.age.hours': '{count} hours ago',
+	'dashboard.age.hoursOne': '1 hour ago',
+	'dashboard.age.justNow': 'just now',
+	'dashboard.age.minutes': '{count} minutes ago',
+	'dashboard.age.minutesOne': '1 minute ago',
+	'dashboard.age.never': 'never',
+	'dashboard.connections.heading': 'Connections',
+	'dashboard.connections.link': 'View the connections and senders',
+	'dashboard.connections.ok':
+		'No connection is disturbed, and no secret expires within the next 30 days.',
+	'dashboard.contactGone': 'Deleted member',
+	'dashboard.imports.fresh': '{age} (limit: {weeks} weeks)',
+	'dashboard.imports.heading': 'Imports',
+	'dashboard.imports.members': 'Members',
+	'dashboard.imports.partners': 'Partners',
+	'dashboard.imports.stale': '{age} – older than the limit of {weeks} weeks',
+	'dashboard.missed.caption': 'Missed mails in “{area}”',
+	'dashboard.missed.heading': 'Missed',
+	'dashboard.missed.intro':
+		'Members whose mail did not go out on a missed day of the last {days} days.',
+	'dashboard.nothing': 'Nothing.',
+	'dashboard.operations.heading': 'Operations',
+	'dashboard.otherwise.caption': 'Please congratulate another way in “{area}”',
+	'dashboard.otherwise.heading': 'Please congratulate another way',
+	'dashboard.otherwise.intro':
+		'Members without a usable e-mail address: they get no automatic mail. The last {past} and the next {days} days.',
+	'dashboard.outbox.bounced': 'Bounced (last 30 days)',
+	'dashboard.outbox.failed': 'Failed',
+	'dashboard.outbox.heading': 'Outbox',
+	'dashboard.outbox.planned': 'Planned',
+	'dashboard.outbox.plannedCount': '{count}, of which due: {due}',
+	'dashboard.outbox.sending': 'Sending',
+	'dashboard.outbox.uncertain': 'Uncertain',
+	'dashboard.problem.compile':
+		'The template cannot be put together. Please check it in the editor.',
+	'dashboard.problem.field':
+		'The area no longer sees the date field of the rule. An admin can change that in the contact settings.',
+	'dashboard.problem.missingBrand':
+		'The brand lacks a required value the template needs. An admin can enter it on the “Brand” page.',
+	'dashboard.problem.senderNotReleased': 'The sender is no longer released to the area.',
+	'dashboard.problem.unknown': 'Unknown problem ({code}).',
+	'dashboard.problemColumn': 'Problem',
+	'dashboard.problems.caption': 'Problems in “{area}”',
+	'dashboard.problems.heading': 'Problems',
+	'dashboard.problems.intro':
+		'Occasions that could not send their mails. Once that is fixed, the scheduler catches the day up – up to {days} days later.',
+	'dashboard.reason.bounced': 'The mail came back as undeliverable',
+	'dashboard.reason.invalidEmail': 'E-mail address marked invalid',
+	'dashboard.reason.noEmail': 'No e-mail address',
+	'dashboard.reason.rejected': 'E-mail address refused by the provider',
+	'dashboard.reasonColumn': 'Reason',
+	'dashboard.sending.bounces': 'Bounce marks',
+	'dashboard.sending.failed': 'Failed entries',
+	'dashboard.sending.heading': 'Sending',
+	'dashboard.sending.link': 'Go to the sending overview',
+	'dashboard.sending.uncertain': 'Uncertain entries',
+	'dashboard.tick.failedSteps': 'Steps that failed in the last run:',
+	'dashboard.tick.heading': 'Scheduler',
+	'dashboard.tick.last': 'Last run: {age}',
+	'dashboard.tick.lastAt': 'Last run: {age} ({at})',
+	'dashboard.tick.noHeartbeat':
+		'No heartbeat URL is set (HEARTBEAT_URL). With one, a monitoring service reports when the scheduler stops running – even when this page does not load.',
+	'dashboard.tick.stale':
+		'Disturbance: the last run is more than an hour ago. Automatic mails and the outbox wait until the scheduler runs again.',
+	'dashboard.tick.staleNever':
+		'Disturbance: the scheduler has never run. Automatic mails and the outbox wait until it runs.',
+	'dashboard.upcoming.caption': 'Coming automatic mails in “{area}”',
+	'dashboard.upcoming.heading': 'Coming automatic mails',
+	'dashboard.upcoming.hidden':
+		'This list does not show the mails of {occasions} because the area no longer sees the date field of their rule. An admin can change that in the contact settings.',
 	'editor.addBlock': 'Add block',
 	'editor.addBlockLeft': 'Add block on the left',
 	'editor.addBlockRight': 'Add block on the right',
@@ -456,8 +534,6 @@ export const en: Record<keyof typeof de, string> = {
 		'No sender for system mails yet: sign-in links and invitations go out only once one is set.',
 	'home.noSystemSenderLink': 'Set the sender for system mails',
 	'home.sendingDisturbed': 'At least one connection is disturbed: nothing is sent through it.',
-	'home.sendingHeading': 'Sending',
-	'home.sendingLink': 'View the connections',
 	'home.sendingSecretExpiring':
 		'The secret of at least one connection expires in less than 30 days.',
 	'home.setupBrand': 'Set up the brand',
@@ -831,6 +907,73 @@ export const en: Record<keyof typeof de, string> = {
 	'mail.social.whatsapp': 'WhatsApp',
 	'mail.social.x': 'X',
 	'mail.social.youtube': 'YouTube',
+	'mail.system.dateAddress.button': 'Open the start page',
+	'mail.system.dateAddress.contactGone': 'Deleted member',
+	'mail.system.dateAddress.heading': 'Please congratulate another way',
+	'mail.system.dateAddress.intro':
+		'in the area “{area}”, these members did not get their automatic mail because their e-mail address is missing or does not work. Please congratulate them another way:',
+	'mail.system.dateAddress.line': '{name} – {occasion} on {day}: {reason}',
+	'mail.system.dateAddress.reason.bounced': 'the mail came back as undeliverable',
+	'mail.system.dateAddress.reason.invalidEmail': 'e-mail address marked invalid',
+	'mail.system.dateAddress.reason.noEmail': 'no e-mail address',
+	'mail.system.dateAddress.reason.rejected': 'e-mail address refused by the provider',
+	'mail.system.dateAddress.subject':
+		'Please congratulate another way: members in “{area}” without a mail',
+	'mail.system.dateMissed.button': 'Open the start page',
+	'mail.system.dateMissed.field':
+		'The area no longer sees the date field of the occasion, so this mail gives no number.',
+	'mail.system.dateMissed.heading': 'Automatic mails missed',
+	'mail.system.dateMissed.members':
+		'{members} members got no mail because of this. The start page shows whom it concerns.',
+	'mail.system.dateMissed.membersOne':
+		'1 member got no mail because of this. The start page shows whom it concerns.',
+	'mail.system.dateMissed.subject': 'Automatic mails of “{occasion}” missed',
+	'mail.system.dateMissed.text':
+		'the occasion “{occasion}” in the area “{area}” did not send its mails on {days} days between {from} and {to}, and the time to catch them up has passed.',
+	'mail.system.dateMissed.textOne':
+		'the occasion “{occasion}” in the area “{area}” did not send its mails of {day}, and the time to catch them up has passed.',
+	'mail.system.datePreview.button': 'Open the start page',
+	'mail.system.datePreview.heading': 'The coming week’s automatic mails',
+	'mail.system.datePreview.hidden':
+		'This preview does not list the mails of {occasions} because the area no longer sees the date field of their rule. An admin can change that in the contact settings.',
+	'mail.system.datePreview.intro':
+		'these automatic mails go out in the area “{area}” in the coming week ({from} to {to}):',
+	'mail.system.datePreview.introNone':
+		'no automatic mail goes out in the area “{area}” in the coming week ({from} to {to}).',
+	'mail.system.datePreview.introNoneListed':
+		'this preview lists no automatic mail of the area “{area}” for the coming week ({from} to {to}).',
+	'mail.system.datePreview.line': '{name} – {occasion}, {years}',
+	'mail.system.datePreview.lineMarked': '{line} ({mark})',
+	'mail.system.datePreview.mark.notSent': 'not sent',
+	'mail.system.datePreview.mark.sent': 'already sent',
+	'mail.system.datePreview.mark.stopped': 'stopped',
+	'mail.system.datePreview.otherwise':
+		'Please congratulate another way – these members get no mail because their e-mail address is missing or does not work:',
+	'mail.system.datePreview.otherwiseLine': '{name} – {occasion} on {day}, {years}: {reason}',
+	'mail.system.datePreview.reason.invalidEmail': 'e-mail address marked invalid',
+	'mail.system.datePreview.reason.noEmail': 'no e-mail address',
+	'mail.system.datePreview.reason.rejected': 'e-mail address refused by the provider',
+	'mail.system.datePreview.stale':
+		'Note: the last member import is older than the set period. The list may be out of date; please upload a current export.',
+	'mail.system.datePreview.subject': 'Preview: the coming week’s automatic mails in “{area}”',
+	'mail.system.datePreview.years': '{years} years',
+	'mail.system.datePreview.yearsOne': '1 year',
+	'mail.system.dateProblem.button': 'Open the start page',
+	'mail.system.dateProblem.heading': 'An occasion could not be sent',
+	'mail.system.dateProblem.reason.compile':
+		'the template cannot be put together. Please check it in the editor.',
+	'mail.system.dateProblem.reason.field':
+		'the area no longer sees the date field of the rule. An admin can change that in the contact settings.',
+	'mail.system.dateProblem.reason.missingBrand':
+		'the brand lacks a required value the template needs. An admin can enter it on the “Brand” page.',
+	'mail.system.dateProblem.reason.senderNotReleased':
+		'the sender is no longer released to the area.',
+	'mail.system.dateProblem.reason.unknown': 'an unknown error occurred.',
+	'mail.system.dateProblem.retry':
+		'Once that is fixed, the scheduler catches the day up – up to {days} days later.',
+	'mail.system.dateProblem.subject': 'The occasion “{occasion}” could not be sent',
+	'mail.system.dateProblem.text':
+		'the occasion “{occasion}” in the area “{area}” could not send its mails of {day}: {reason}',
 	'mail.system.greeting': 'Hello {name},',
 	'mail.system.greetingWithoutName': 'Hello,',
 	'mail.system.invite.button': 'Go to sign-in',
@@ -844,6 +987,7 @@ export const en: Record<keyof typeof de, string> = {
 	'mail.system.login.subject': 'Your sign-in link for Vereinsbote',
 	'mail.system.login.text': 'here is your sign-in link for Vereinsbote.',
 	'mail.system.login.validity': 'The link is valid for 15 minutes and works once.',
+	'mail.system.memberByNumber': 'Member {number}',
 	'mail.system.sendingDigest.areaLine': '{area} – {sender}: {failed} failed, {uncertain} unclear',
 	'mail.system.sendingDigest.button': 'View the senders',
 	'mail.system.sendingDigest.heading': 'New problems in the outbox',
@@ -1042,7 +1186,7 @@ export const en: Record<keyof typeof de, string> = {
 	'occasions.upcomingCaption': 'Coming mails of “{name}”',
 	'occasions.upcomingEmpty': 'No mail is coming in these days.',
 	'occasions.upcomingField':
-		'The area no longer sees the members’ date field. Until an admin changes that, no mails are created.',
+		'The area no longer sees the date field of this rule. Until an admin changes that, this occasion creates no mails.',
 	'occasions.upcomingHeading': 'Coming mails',
 	'occasions.upcomingIntro': 'Today and the next {days} days.',
 	'occasions.upcomingOff':
@@ -1599,8 +1743,10 @@ export const en: Record<keyof typeof de, string> = {
 	'upcoming.failure.stopTooLate':
 		'The mail is already on its way or sent and can no longer be stopped.',
 	'upcoming.memberColumn': 'Member',
+	'upcoming.occasionColumn': 'Occasion',
 	'upcoming.release': 'Release',
 	'upcoming.releaseAria': 'Release the mail to {name} on {day}',
+	'upcoming.releaseOccasionAria': 'Release the mail “{occasion}” to {name} on {day}',
 	'upcoming.released': 'The mail to {name} is released; the next run creates it.',
 	'upcoming.state.coming': 'coming',
 	'upcoming.state.noAddress': 'please congratulate another way',
@@ -1610,6 +1756,7 @@ export const en: Record<keyof typeof de, string> = {
 	'upcoming.stateColumn': 'State',
 	'upcoming.stop': 'Stop',
 	'upcoming.stopAria': 'Stop the mail to {name} on {day}',
+	'upcoming.stopOccasionAria': 'Stop the mail “{occasion}” to {name} on {day}',
 	'upcoming.stopped': 'The mail to {name} is stopped.',
 	'upcoming.yearsColumn': 'Years',
 	'users.actionsColumn': 'Actions',

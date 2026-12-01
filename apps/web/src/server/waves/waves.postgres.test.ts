@@ -71,6 +71,22 @@ async function countsOf(db: Db): Promise<{ waves: number; entries: number; conta
 	return { contacts: contactRows?.n ?? 0, entries: entryRows?.n ?? 0, waves: waveRows?.n ?? 0 };
 }
 
+/**
+ * Handles a promise at once and gives back its refusal, so a rejection that lands while the test
+ * awaits something else is never reported as unhandled.
+ *
+ * @param promise The promise.
+ * @returns The error it rejected with, or `null` when it resolved.
+ */
+async function refusalOf(promise: Promise<unknown>): Promise<unknown> {
+	try {
+		await promise;
+		return null;
+	} catch (error) {
+		return error;
+	}
+}
+
 describe.skipIf(serverUrl === '')('waves on PostgreSQL (skipped without TEST_POSTGRES_URL)', () => {
 	const name = `vereinsbote_test_${randomUUID().replaceAll('-', '')}`;
 	const pgWarnings: string[] = [];
@@ -231,11 +247,14 @@ describe.skipIf(serverUrl === '')('waves on PostgreSQL (skipped without TEST_POS
 				APP_ORIGIN,
 				new Date(),
 			);
+			// Settle the confirmation now: it may reject while the test still awaits the remover, and
+			// a rejection without a handler by then fails the run as unhandled.
+			const outcome = refusalOf(confirming);
 			// The remover holds the row while it deletes the object: the confirmation waits for it.
 			await waitForLockWaiters(one, 1);
 			gate.resolve(null);
 			await removing;
-			await expect(confirming).rejects.toBeInstanceOf(WaveAttachmentsGoneError);
+			await expect(outcome).resolves.toBeInstanceOf(WaveAttachmentsGoneError);
 			await expect(memory.get(`attachments/${flyer.id}`)).resolves.toBeNull();
 			await expect(countsOf(one)).resolves.toStrictEqual(wavesBefore);
 		},

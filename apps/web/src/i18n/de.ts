@@ -25,6 +25,13 @@ export const de = {
 	'areas.nameLabel': 'Name',
 	'areas.newNameColumn': 'Neuer Name',
 	'areas.newNameLabel': 'Neuer Name für {area}',
+	'areas.noticeEmailColumn': 'Adresse für Hinweise (optional)',
+	'areas.noticeEmailHint':
+		'Diese Adresse bekommt die Vorschau und Warnungen des Bereichs, mit Namen.',
+	'areas.noticeEmailInvalid': 'Bitte gib eine gültige E-Mail-Adresse ein.',
+	'areas.noticeEmailLabel': 'Adresse für Hinweise (optional) für {area}',
+	'areas.noticeSaved': 'Die Adresse für Hinweise von {area} wurde gespeichert.',
+	'areas.noticeSubmit': 'Speichern',
 	'areas.renameSubmit': 'Umbenennen',
 	'areas.renamed': '{from} heißt jetzt {to}.',
 	'areas.tableCaption': 'Alle Bereiche',
@@ -254,6 +261,78 @@ export const de = {
 	'contacts.tagsColumn': 'Schlagworte',
 	'contacts.title': 'Kontakte',
 	'contacts.withoutEmail': 'Ohne E-Mail',
+	'dashboard.age.days': 'vor {count} Tagen',
+	'dashboard.age.daysOne': 'vor 1 Tag',
+	'dashboard.age.hours': 'vor {count} Stunden',
+	'dashboard.age.hoursOne': 'vor 1 Stunde',
+	'dashboard.age.justNow': 'gerade eben',
+	'dashboard.age.minutes': 'vor {count} Minuten',
+	'dashboard.age.minutesOne': 'vor 1 Minute',
+	'dashboard.age.never': 'noch nie',
+	'dashboard.connections.heading': 'Anbindungen',
+	'dashboard.connections.link': 'Anbindungen und Absender ansehen',
+	'dashboard.connections.ok':
+		'Keine Anbindung ist gestört, und kein Secret läuft in den nächsten 30 Tagen ab.',
+	'dashboard.contactGone': 'Gelöschtes Mitglied',
+	'dashboard.imports.fresh': '{age} (Frist: {weeks} Wochen)',
+	'dashboard.imports.heading': 'Importe',
+	'dashboard.imports.members': 'Mitglieder',
+	'dashboard.imports.partners': 'Partner',
+	'dashboard.imports.stale': '{age} – älter als die Frist von {weeks} Wochen',
+	'dashboard.missed.caption': 'Verpasste Mails in „{area}“',
+	'dashboard.missed.heading': 'Verpasst',
+	'dashboard.missed.intro':
+		'Mitglieder, deren Mail an einem verpassten Tag der letzten {days} Tage nicht rausging.',
+	'dashboard.nothing': 'Nichts.',
+	'dashboard.operations.heading': 'Betrieb',
+	'dashboard.otherwise.caption': 'Bitte anders gratulieren in „{area}“',
+	'dashboard.otherwise.heading': 'Bitte anders gratulieren',
+	'dashboard.otherwise.intro':
+		'Mitglieder ohne nutzbare E-Mail-Adresse: Sie bekommen keine automatische Mail. Die letzten {past} und die nächsten {days} Tage.',
+	'dashboard.outbox.bounced': 'Zurückgewiesen (letzte 30 Tage)',
+	'dashboard.outbox.failed': 'Fehlgeschlagen',
+	'dashboard.outbox.heading': 'Postausgang',
+	'dashboard.outbox.planned': 'Geplant',
+	'dashboard.outbox.plannedCount': '{count}, davon fällig: {due}',
+	'dashboard.outbox.sending': 'In Versand',
+	'dashboard.outbox.uncertain': 'Unklar',
+	'dashboard.problem.compile':
+		'Die Vorlage lässt sich nicht zusammensetzen. Bitte prüfe sie im Editor.',
+	'dashboard.problem.field':
+		'Der Bereich sieht das Datumsfeld der Regel nicht mehr. Ein Admin kann das in den Kontakt-Einstellungen ändern.',
+	'dashboard.problem.missingBrand':
+		'Im CD fehlt ein Pflichtwert, den die Vorlage braucht. Ein Admin kann ihn auf der Seite „CD“ eintragen.',
+	'dashboard.problem.senderNotReleased': 'Der Absender ist für den Bereich nicht mehr freigegeben.',
+	'dashboard.problem.unknown': 'Unbekanntes Problem ({code}).',
+	'dashboard.problemColumn': 'Problem',
+	'dashboard.problems.caption': 'Probleme in „{area}“',
+	'dashboard.problems.heading': 'Probleme',
+	'dashboard.problems.intro':
+		'Anlässe, die ihre Mails nicht verschicken konnten. Sobald das behoben ist, holt die Zeitsteuerung den Tag nach – bis zu {days} Tage später.',
+	'dashboard.reason.bounced': 'Mail kam als unzustellbar zurück',
+	'dashboard.reason.invalidEmail': 'E-Mail-Adresse als ungültig markiert',
+	'dashboard.reason.noEmail': 'Keine E-Mail-Adresse',
+	'dashboard.reason.rejected': 'E-Mail-Adresse vom Anbieter abgelehnt',
+	'dashboard.reasonColumn': 'Grund',
+	'dashboard.sending.bounces': 'Rückläufer-Markierungen',
+	'dashboard.sending.failed': 'Fehlgeschlagene Einträge',
+	'dashboard.sending.heading': 'Versand',
+	'dashboard.sending.link': 'Zur Versandübersicht',
+	'dashboard.sending.uncertain': 'Unklare Einträge',
+	'dashboard.tick.failedSteps': 'Schritte mit Fehler im letzten Lauf:',
+	'dashboard.tick.heading': 'Zeitsteuerung',
+	'dashboard.tick.last': 'Letzter Lauf: {age}',
+	'dashboard.tick.lastAt': 'Letzter Lauf: {age} ({at})',
+	'dashboard.tick.noHeartbeat':
+		'Es ist keine Heartbeat-URL gesetzt (HEARTBEAT_URL). Mit ihr meldet ein Überwachungsdienst, wenn die Zeitsteuerung nicht mehr läuft – auch dann, wenn diese Seite nicht lädt.',
+	'dashboard.tick.stale':
+		'Störung: Der letzte Lauf ist länger als eine Stunde her. Automatische Mails und der Postausgang warten, bis die Zeitsteuerung wieder läuft.',
+	'dashboard.tick.staleNever':
+		'Störung: Die Zeitsteuerung ist noch nie gelaufen. Automatische Mails und der Postausgang warten, bis sie läuft.',
+	'dashboard.upcoming.caption': 'Kommende automatische Mails in „{area}“',
+	'dashboard.upcoming.heading': 'Kommende automatische Mails',
+	'dashboard.upcoming.hidden':
+		'Die Mails von {occasions} zeigt diese Liste nicht, weil der Bereich das Datumsfeld ihrer Regel nicht mehr sieht. Ein Admin kann das in den Kontakt-Einstellungen ändern.',
 	'editor.addBlock': 'Baustein hinzufügen',
 	'editor.addBlockLeft': 'Baustein links hinzufügen',
 	'editor.addBlockRight': 'Baustein rechts hinzufügen',
@@ -468,8 +547,6 @@ export const de = {
 		'Noch kein Absender für Systemmails: Anmeldelinks und Einladungen gehen erst danach raus.',
 	'home.noSystemSenderLink': 'Absender für Systemmails festlegen',
 	'home.sendingDisturbed': 'Mindestens eine Anbindung ist gestört: Darüber wird nichts versendet.',
-	'home.sendingHeading': 'Versand',
-	'home.sendingLink': 'Anbindungen ansehen',
 	'home.sendingSecretExpiring':
 		'Das Secret mindestens einer Anbindung läuft in weniger als 30 Tagen ab.',
 	'home.setupBrand': 'CD einrichten',
@@ -850,6 +927,72 @@ export const de = {
 	'mail.social.whatsapp': 'WhatsApp',
 	'mail.social.x': 'X',
 	'mail.social.youtube': 'YouTube',
+	'mail.system.dateAddress.button': 'Zur Startseite',
+	'mail.system.dateAddress.contactGone': 'Gelöschtes Mitglied',
+	'mail.system.dateAddress.heading': 'Bitte anders gratulieren',
+	'mail.system.dateAddress.intro':
+		'im Bereich „{area}“ haben diese Mitglieder ihre automatische Mail nicht bekommen, weil ihre E-Mail-Adresse fehlt oder nicht funktioniert. Bitte gratuliere ihnen auf anderem Weg:',
+	'mail.system.dateAddress.line': '{name} – {occasion} am {day}: {reason}',
+	'mail.system.dateAddress.reason.bounced': 'Mail kam als unzustellbar zurück',
+	'mail.system.dateAddress.reason.invalidEmail': 'E-Mail-Adresse als ungültig markiert',
+	'mail.system.dateAddress.reason.noEmail': 'keine E-Mail-Adresse',
+	'mail.system.dateAddress.reason.rejected': 'E-Mail-Adresse vom Anbieter abgelehnt',
+	'mail.system.dateAddress.subject': 'Bitte anders gratulieren: Mitglieder in „{area}“ ohne Mail',
+	'mail.system.dateMissed.button': 'Zur Startseite',
+	'mail.system.dateMissed.field':
+		'Der Bereich sieht das Datumsfeld des Anlasses nicht mehr; deshalb nennt diese Mail keine Zahl.',
+	'mail.system.dateMissed.heading': 'Automatische Mails verpasst',
+	'mail.system.dateMissed.members':
+		'{members} Mitglieder haben deshalb keine Mail bekommen. Die Startseite zeigt, wen es betrifft.',
+	'mail.system.dateMissed.membersOne':
+		'1 Mitglied hat deshalb keine Mail bekommen. Die Startseite zeigt, wen es betrifft.',
+	'mail.system.dateMissed.subject': 'Automatische Mails von „{occasion}“ verpasst',
+	'mail.system.dateMissed.text':
+		'der Anlass „{occasion}“ im Bereich „{area}“ hat seine Mails an {days} Tagen zwischen dem {from} und dem {to} nicht verschickt, und die Zeit zum Nachholen ist vorbei.',
+	'mail.system.dateMissed.textOne':
+		'der Anlass „{occasion}“ im Bereich „{area}“ hat seine Mails vom {day} nicht verschickt, und die Zeit zum Nachholen ist vorbei.',
+	'mail.system.datePreview.button': 'Zur Startseite',
+	'mail.system.datePreview.heading': 'Die automatischen Mails der kommenden Woche',
+	'mail.system.datePreview.hidden':
+		'Die Mails von {occasions} nennt diese Vorschau nicht, weil der Bereich das Datumsfeld ihrer Regel nicht mehr sieht. Ein Admin kann das in den Kontakt-Einstellungen ändern.',
+	'mail.system.datePreview.intro':
+		'im Bereich „{area}“ gehen in der kommenden Woche ({from} bis {to}) diese automatischen Mails raus:',
+	'mail.system.datePreview.introNone':
+		'im Bereich „{area}“ geht in der kommenden Woche ({from} bis {to}) keine automatische Mail raus.',
+	'mail.system.datePreview.introNoneListed':
+		'im Bereich „{area}“ nennt diese Vorschau für die kommende Woche ({from} bis {to}) keine automatische Mail.',
+	'mail.system.datePreview.line': '{name} – {occasion}, {years}',
+	'mail.system.datePreview.lineMarked': '{line} ({mark})',
+	'mail.system.datePreview.mark.notSent': 'nicht verschickt',
+	'mail.system.datePreview.mark.sent': 'schon verschickt',
+	'mail.system.datePreview.mark.stopped': 'gestoppt',
+	'mail.system.datePreview.otherwise':
+		'Bitte anders gratulieren – diese Mitglieder bekommen keine Mail, weil ihre E-Mail-Adresse fehlt oder nicht funktioniert:',
+	'mail.system.datePreview.otherwiseLine': '{name} – {occasion} am {day}, {years}: {reason}',
+	'mail.system.datePreview.reason.invalidEmail': 'E-Mail-Adresse als ungültig markiert',
+	'mail.system.datePreview.reason.noEmail': 'keine E-Mail-Adresse',
+	'mail.system.datePreview.reason.rejected': 'E-Mail-Adresse vom Anbieter abgelehnt',
+	'mail.system.datePreview.stale':
+		'Achtung: Der letzte Mitglieder-Import ist älter als die eingestellte Frist. Die Liste kann veraltet sein; bitte lade einen aktuellen Export hoch.',
+	'mail.system.datePreview.subject': 'Vorschau: automatische Mails der kommenden Woche in „{area}“',
+	'mail.system.datePreview.years': '{years} Jahre',
+	'mail.system.datePreview.yearsOne': '1 Jahr',
+	'mail.system.dateProblem.button': 'Zur Startseite',
+	'mail.system.dateProblem.heading': 'Ein Anlass konnte nicht verschickt werden',
+	'mail.system.dateProblem.reason.compile':
+		'Die Vorlage lässt sich nicht zusammensetzen. Bitte prüfe sie im Editor.',
+	'mail.system.dateProblem.reason.field':
+		'Der Bereich sieht das Datumsfeld der Regel nicht mehr. Ein Admin kann das in den Kontakt-Einstellungen ändern.',
+	'mail.system.dateProblem.reason.missingBrand':
+		'Im CD fehlt ein Pflichtwert, den die Vorlage braucht. Ein Admin kann ihn auf der Seite „CD“ eintragen.',
+	'mail.system.dateProblem.reason.senderNotReleased':
+		'Der Absender ist für den Bereich nicht mehr freigegeben.',
+	'mail.system.dateProblem.reason.unknown': 'Ein unbekannter Fehler ist aufgetreten.',
+	'mail.system.dateProblem.retry':
+		'Sobald das behoben ist, holt die Zeitsteuerung den Tag nach – bis zu {days} Tage später.',
+	'mail.system.dateProblem.subject': 'Der Anlass „{occasion}“ konnte nicht verschickt werden',
+	'mail.system.dateProblem.text':
+		'der Anlass „{occasion}“ im Bereich „{area}“ konnte seine Mails vom {day} nicht verschicken: {reason}',
 	'mail.system.greeting': 'Hallo {name},',
 	'mail.system.greetingWithoutName': 'Hallo,',
 	'mail.system.invite.button': 'Zur Anmeldung',
@@ -863,6 +1006,7 @@ export const de = {
 	'mail.system.login.subject': 'Dein Anmeldelink für den Vereinsbote',
 	'mail.system.login.text': 'hier ist dein Anmeldelink für den Vereinsbote.',
 	'mail.system.login.validity': 'Der Link ist 15 Minuten gültig und funktioniert einmal.',
+	'mail.system.memberByNumber': 'Mitglied {number}',
 	'mail.system.sendingDigest.areaLine':
 		'{area} – {sender}: {failed} fehlgeschlagen, {uncertain} unklar',
 	'mail.system.sendingDigest.button': 'Absender ansehen',
@@ -1068,7 +1212,7 @@ export const de = {
 	'occasions.upcomingCaption': 'Kommende Mails von „{name}“',
 	'occasions.upcomingEmpty': 'In diesen Tagen kommt keine Mail.',
 	'occasions.upcomingField':
-		'Der Bereich sieht das Datumsfeld der Mitglieder nicht mehr. Bis ein Admin das ändert, entstehen keine Mails.',
+		'Der Bereich sieht das Datumsfeld dieser Regel nicht mehr. Bis ein Admin das ändert, legt dieser Anlass keine Mails an.',
 	'occasions.upcomingHeading': 'Kommende Mails',
 	'occasions.upcomingIntro': 'Heute und die nächsten {days} Tage.',
 	'occasions.upcomingOff':
@@ -1641,8 +1785,10 @@ export const de = {
 	'upcoming.failure.stopTooLate':
 		'Die Mail ist schon unterwegs oder verschickt und lässt sich nicht mehr stoppen.',
 	'upcoming.memberColumn': 'Mitglied',
+	'upcoming.occasionColumn': 'Anlass',
 	'upcoming.release': 'Freigeben',
 	'upcoming.releaseAria': 'Mail an {name} am {day} freigeben',
+	'upcoming.releaseOccasionAria': 'Mail „{occasion}“ an {name} am {day} freigeben',
 	'upcoming.released': 'Die Mail an {name} ist freigegeben; der nächste Lauf legt sie an.',
 	'upcoming.state.coming': 'kommt',
 	'upcoming.state.noAddress': 'bitte anders gratulieren',
@@ -1652,6 +1798,7 @@ export const de = {
 	'upcoming.stateColumn': 'Stand',
 	'upcoming.stop': 'Stoppen',
 	'upcoming.stopAria': 'Mail an {name} am {day} stoppen',
+	'upcoming.stopOccasionAria': 'Mail „{occasion}“ an {name} am {day} stoppen',
 	'upcoming.stopped': 'Die Mail an {name} ist gestoppt.',
 	'upcoming.yearsColumn': 'Jahre',
 	'users.actionsColumn': 'Aktionen',

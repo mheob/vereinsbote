@@ -3,10 +3,12 @@
  * with `send` in the occasion's area; the admin role alone gives neither. A stop holds for an
  * occasion, a member and a year. Before the day makes the mail, it records the member's logbook row
  * as stopped, so the day makes none; once the mail waits in the outbox as planned, it cancels that
- * one entry. A mail on its way or ended cannot be stopped any more. Releasing takes a stop back
- * until the end of the occasion's day, as long as no mail went out: it deletes the logbook row, so
- * the next run (today stays open until midnight, Design 8.3) makes the mail in a further wave. A
- * mail whose whole wave was stopped (`stopWave`) is released the same way (ruling R12).
+ * one entry; such a mail can be stopped also when the rule no longer finds its member (a changed
+ * group or date, ruling R16). A mail on its way or ended cannot be stopped any more. Releasing
+ * takes a stop back until the end of the occasion's day, as long as no mail went out: it deletes
+ * the logbook row, so the next run (today stays open until midnight, Design 8.3) makes the mail in
+ * a further wave. A mail whose whole wave was stopped (`stopWave`) is released the same way (ruling
+ * R12).
  *
  * Locks go in one order, as in `stopWave`: the occasion held for share (as the day's transaction
  * `runDay` holds it), then the logbook row, then the entry. The day writes the row before it makes
@@ -16,7 +18,7 @@
  * the year.
  */
 import { CalendarDate, parseDate } from '@internationalized/date';
-import { and, eq, ne } from 'drizzle-orm';
+import { and, eq, gte, ne } from 'drizzle-orm';
 
 import { writeAudit } from '@/server/audit/audit';
 import { todayInClubZone } from '@/server/contacts/calendar';
@@ -27,7 +29,7 @@ import { contacts, dateRuleMails, occasions, outboxEntries } from '@/server/db/s
 import type { ContactRecord } from '@/server/db/schema';
 import { OccasionNotFoundError } from '@/server/occasions/errors';
 import { areaSeesField, getOccasion } from '@/server/occasions/occasions';
-import type { OccasionRecord } from '@/server/occasions/occasions';
+import type { OccasionDateRule, OccasionRecord } from '@/server/occasions/occasions';
 import { assertArea } from '@/server/permissions/principal';
 import type { Principal } from '@/server/permissions/principal';
 
@@ -124,12 +126,71 @@ async function loadMember(db: Db, contactId: string): Promise<StopMember> {
 	return row;
 }
 
+/** The member, the year and today in the club's time zone, of a stop. */
+type DueQuery = Readonly<{ member: StopMember; year: number; today: string }>;
+
+/**
+ * The anniversary of a member's field date in a year, from today on, when `membersOn` finds the
+ * member then (the rule names its years, it is in the group).
+ *
+ * @param db The database.
+ * @param occasion The occasion.
+ * @param rule Its date rule.
+ * @param due The member, the year and today.
+ * @returns The day and the years, or null.
+ */
+// oxlint-disable-next-line max-params -- the occasion's rule beside the parts of `dueDayOf`
+async function anniversaryDayOf(
+	db: Db,
+	occasion: Readonly<OccasionRecord>,
+	rule: Readonly<OccasionDateRule>,
+	due: DueQuery,
+): Promise<DueDay | null> {
+	const { member, today, year } = due;
+	const fieldDate = member[rule.field];
+	if (fieldDate === null) return null;
+	const firstOfYear = new CalendarDate(year, JANUARY, 1).toString();
+	const next = nextAnniversary(fieldDate, firstOfYear > today ? firstOfYear : today);
+	if (next === null || parseDate(next.day).year !== year) return null;
+	const candidate = await memberOn(db, occasion, { contactId: member.id, day: next.day });
+	return candidate === null ? null : { day: next.day, years: candidate.years };
+}
+
+/**
+ * The day of a member's mail of a year that the logbook planned from today on and whose entry
+ * still waits in the outbox as planned (ruling R16): it goes out also when the rule no longer finds
+ * the member (a changed group or date), so it can still be stopped.
+ *
+ * @param db The database.
+ * @param occasionId The occasion.
+ * @param due The member, the year and today.
+ * @returns The day and the years the logbook records, or null without such a mail.
+ */
+async function plannedDayOf(db: Db, occasionId: string, due: DueQuery): Promise<DueDay | null> {
+	const [row] = await db
+		.select({ day: dateRuleMails.occasionDate, years: dateRuleMails.years })
+		.from(dateRuleMails)
+		.innerJoin(outboxEntries, eq(outboxEntries.id, dateRuleMails.entryId))
+		.where(
+			and(
+				eq(dateRuleMails.occasionId, occasionId),
+				eq(dateRuleMails.contactKey, due.member.contactKey),
+				eq(dateRuleMails.year, due.year),
+				eq(dateRuleMails.state, 'mail'),
+				eq(outboxEntries.status, 'planned'),
+				gte(dateRuleMails.occasionDate, due.today),
+			),
+		);
+	return row ?? null;
+}
+
 /**
  * The day of a year on which a member is due, from today on: the anniversary of its field date in
- * that year, when `membersOn` finds it then (the rule names its years, it is in the group). Only
- * while the occasion's area sees the rule's field (Design 6.3): otherwise the answer would tell a
- * user of the area about a field it does not see, so the member counts as not due. Runs queries in
- * parallel: never inside a transaction.
+ * that year, when `membersOn` finds it then (the rule names its years, it is in the group), else
+ * the day of a mail the logbook planned for it that year and that still waits in the outbox
+ * (ruling R16). Only while the occasion's area sees the rule's field (Design 6.3): otherwise the
+ * answer would tell a user of the area about a field it does not see, so the member counts as not
+ * due. Runs queries in parallel: never inside a transaction.
  *
  * @param db The database.
  * @param occasion The occasion.
@@ -140,18 +201,13 @@ async function loadMember(db: Db, contactId: string): Promise<StopMember> {
 async function dueDayOf(
 	db: Db,
 	occasion: Readonly<OccasionRecord>,
-	due: Readonly<{ member: StopMember; year: number; today: string }>,
+	due: DueQuery,
 ): Promise<DueDay | null> {
-	const { member, today, year } = due;
 	const rule = occasion.dateRule;
 	if (rule === null || !(await areaSeesField(db, occasion.areaId, rule.field))) return null;
-	const fieldDate = member[rule.field];
-	if (fieldDate === null) return null;
-	const firstOfYear = new CalendarDate(year, JANUARY, 1).toString();
-	const next = nextAnniversary(fieldDate, firstOfYear > today ? firstOfYear : today);
-	if (next === null || parseDate(next.day).year !== year) return null;
-	const candidate = await memberOn(db, occasion, { contactId: member.id, day: next.day });
-	return candidate === null ? null : { day: next.day, years: candidate.years };
+	return (
+		(await anniversaryDayOf(db, occasion, rule, due)) ?? (await plannedDayOf(db, occasion.id, due))
+	);
 }
 
 /**

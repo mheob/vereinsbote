@@ -6,19 +6,26 @@ import { windows1252 } from './fixtures/partner-export';
 import { expectNoA11yViolations } from './helpers/a11y';
 import { newAdminContext, newUserContext } from './helpers/admin-session';
 import { deleteAllMessages, messageDetails, messagesTo } from './helpers/mailpit';
+import type { ListedMessage } from './helpers/mailpit';
 import { expect, test } from './helpers/test';
 import { runTick } from './helpers/tick';
 
 /*
- * Automatic occasions with a date rule (sub-plan 5a), as the admin and Eva see them: the admin
- * imports invented members whose dates lie relative to the real today, lets „Mitglieder“ see the
- * birth date again (the project `contacts` gave it to „Finanzen“ only), lets Eva send there and
- * releases the Graph sender to it; Eva creates a birthday occasion from the starter, previews it,
- * sends herself a test mail and switches it on. A tick sends the day's mail once; Eva stops and
- * releases a coming mail and opts a member out of the occasion on its page. Runs after the project
- * `sending`, which set the system sender and the Graph sender and saved Eva's session; the club and
- * the admin's session come from `fundament`. The tests build on each other and share the pages of
- * the admin and of Eva. The members stay for later projects.
+ * Automatic occasions with a date rule (sub-plan 5a) and their notices and dashboard (sub-plan 5b),
+ * as the admin and Eva see them: the admin imports invented members whose dates lie relative to
+ * the real today, lets „Mitglieder“ see the birth date again (the project `contacts` gave it to
+ * „Finanzen“ only), lets Eva send there, releases the Graph sender to it and sets the area's notice
+ * address; Eva creates a birthday occasion from the starter, previews it, sends herself a test mail
+ * and switches it on. A tick sends the day's mail once and warns Eva and the notice address once
+ * about the member without an address; Eva stops and releases a coming mail on the occasion's page
+ * and on the start page, and opts a member out of the occasion on its page; the admin's start page
+ * shows the last run without a member's name. Runs after the project `sending`, which set the
+ * system sender and the Graph sender and saved Eva's session; the club and the admin's session
+ * come from `fundament`. The tests build on each other and share the pages of the admin and of
+ * Eva. The members stay for later projects.
+ *
+ * On a Sunday from 08:00 (club time) a tick also sends the Sunday preview to Eva and to the notice
+ * address, so mails to them are always counted by subject.
  */
 test.describe.configure({ mode: 'serial' });
 
@@ -46,6 +53,10 @@ const APP = { cronSecret: E2E_SERVER_ENV.CRON_SECRET, url: E2E_URL };
 const CLUB_ZONE = 'Europe/Berlin';
 const MEMBERS = 'Mitglieder';
 const EVA_ADDRESS = 'eva@verein.test';
+/** The notice address of „Mitglieder“: an invented mailbox of the member office. */
+const NOTICE_ADDRESS = 'mitgliederbuero@example.org';
+/** The subject of the warning about members who got no mail because of their address. */
+const ADDRESS_WARNING = `Bitte anders gratulieren: Mitglieder in „${MEMBERS}“ ohne Mail`;
 /** The Graph sender of the project `sending`. */
 const SENDER_ADDRESS = 'verein@verein.test';
 const SENDER_LABEL = `Sportverein Beispiel <${SENDER_ADDRESS}>`;
@@ -302,6 +313,67 @@ async function countMailsTo(address: string): Promise<number> {
 	return mails.length;
 }
 
+/**
+ * The mails to an address with a subject: other mails to it (the Sunday preview) do not count.
+ *
+ * @param address The recipient.
+ * @param subject The subject.
+ * @returns The mails, oldest first.
+ */
+async function mailsWith(address: string, subject: string): Promise<ListedMessage[]> {
+	const mails = await messagesTo(address);
+	return mails.filter((mail) => mail.subject === subject);
+}
+
+/**
+ * Expects exactly one warning about the members without an address at a recipient, greeting it
+ * and naming B only.
+ *
+ * @param address The recipient.
+ * @param greeting The greeting: with the user's name, or without one for the notice address.
+ */
+async function expectAddressWarning(address: string, greeting: string): Promise<void> {
+	await expect
+		.poll(
+			async () => {
+				const warnings = await mailsWith(address, ADDRESS_WARNING);
+				return warnings.length;
+			},
+			{ message: `one warning to ${address}`, timeout: MAIL_TIMEOUT_MS },
+		)
+		.toBe(1);
+	const [warning] = await mailsWith(address, ADDRESS_WARNING);
+	const { text } = await messageDetails(warning?.id ?? '');
+	expect(text).toContain(greeting);
+	expect(text).toContain(
+		`${nameOf(MEMBER_B)} – ${OCCASION} am ${shownDate(TODAY)}: keine E-Mail-Adresse`,
+	);
+	expect(text).not.toMatch(
+		new RegExp([MEMBER_A, MEMBER_C, MEMBER_D].map((member) => nameOf(member)).join('|'), 'u'),
+	);
+}
+
+/**
+ * Opens the start page and waits until it is shown.
+ *
+ * @param page The user's page.
+ * @param area The name of the user's section of „Mitglieder“: the area and the user's level.
+ * @returns The section and its table of the coming automatic mails.
+ */
+async function openStartPage(
+	// oxlint-disable-next-line typescript/prefer-readonly-parameter-types -- see choose
+	page: Page,
+	area: string,
+): Promise<{ section: Locator; upcoming: Locator }> {
+	await page.goto('/');
+	await expect(page.getByRole('heading', { level: 1, name: 'Deine Bereiche' })).toBeVisible();
+	const section = page.getByRole('region', { exact: true, name: area });
+	const upcoming = section.getByRole('grid', {
+		name: `Kommende automatische Mails in „${MEMBERS}“`,
+	});
+	return { section, upcoming };
+}
+
 // oxlint-disable-next-line max-statements -- one flow through the admin's pages, step by step
 test('an admin prepares members, the birth date and a sender for automatic mails', async () => {
 	test.setTimeout(FLOW_TIMEOUT_MS);
@@ -338,6 +410,35 @@ test('an admin prepares members, the birth date and a sender for automatic mails
 	await expect(admin.getByRole('checkbox', { name: MEMBERS })).toBeChecked();
 	await save.click();
 	await expect(admin.getByText('Gespeichert.', { exact: true })).toBeVisible();
+});
+
+// oxlint-disable-next-line max-statements -- one flow on the areas page, step by step
+test('an admin sets the notice address of the members area', async () => {
+	await admin.goto('/admin/areas');
+	await expect(
+		admin.getByRole('heading', { exact: true, level: 1, name: 'Bereiche' }),
+	).toBeVisible();
+	const field = admin.getByRole('textbox', {
+		name: `Adresse für Hinweise (optional) für ${MEMBERS}`,
+	});
+	// The page says that the mails to this address carry names (Design 9.6).
+	await expect(field).toHaveAccessibleDescription(
+		'Diese Adresse bekommt die Vorschau und Warnungen des Bereichs, mit Namen.',
+	);
+	const save = admin
+		.getByRole('row')
+		.filter({ has: admin.getByRole('rowheader', { exact: true, name: MEMBERS }) })
+		.getByRole('button', { name: 'Speichern' });
+	await expect(save).toBeEnabled();
+	await field.fill(NOTICE_ADDRESS);
+	await save.click();
+	await expect(admin.getByRole('status')).toHaveText(
+		`Die Adresse für Hinweise von ${MEMBERS} wurde gespeichert.`,
+	);
+	await expectNoA11yViolations(admin);
+	// It is stored: the page shows it after a reload.
+	await admin.reload();
+	await expect(field).toHaveValue(NOTICE_ADDRESS);
 });
 
 // oxlint-disable-next-line max-statements -- one flow through the editor's pages, step by step
@@ -459,6 +560,13 @@ test('a tick sends the day’s birthday mail once', async () => {
 	await expect(wave).toContainText('Gesendet: 1');
 });
 
+test('the responsibles are warned once about a member without an address', async () => {
+	// The two runs of the last test found B without an address: one warning to each responsible,
+	// Eva (`send` in „Mitglieder“) in her language with her name, the notice address in German.
+	await expectAddressWarning(EVA_ADDRESS, 'Hallo Eva,');
+	await expectAddressWarning(NOTICE_ADDRESS, 'Hallo,');
+});
+
 // oxlint-disable-next-line max-statements -- one flow on the occasion's page, step by step
 test('a coming mail is stopped and released', async () => {
 	const upcoming = await openOccasion(eva);
@@ -524,4 +632,87 @@ test('an editor opts a member out of the occasion and removes it again', async (
 	await expect(eva.getByRole('status')).toHaveText(`Widerspruch für ${OCCASION} aufgehoben.`);
 	await expect(eva.getByText('Keine Widersprüche für einzelne Anlässe.')).toBeVisible();
 	await expectNoA11yViolations(eva);
+});
+
+// oxlint-disable-next-line max-statements -- one flow on the start page, step by step
+test('an editor sees the coming mails on the start page and stops and releases one', async () => {
+	const { section, upcoming } = await openStartPage(eva, `${MEMBERS} – Versenden`);
+	const day = shownDate(C_DAY);
+	const todayShown = shownDate(TODAY);
+	const forC = `„${OCCASION}“ an ${nameOf(MEMBER_C)} am ${day}`;
+	const stop = upcoming.getByRole('button', { name: `Mail ${forC} stoppen` });
+	await expect(stop).toBeEnabled();
+	// The list spans the area's occasions, so it names the occasion of each mail.
+	await expectMail(upcoming, MEMBER_A, [OCCASION, todayShown, '40', 'schon verschickt', '']);
+	await expectMail(upcoming, MEMBER_B, [
+		OCCASION,
+		todayShown,
+		'40',
+		'bitte anders gratulieren',
+		'',
+	]);
+	await expectMail(upcoming, MEMBER_C, [OCCASION, day, '30', 'kommt', 'Stoppen']);
+	await expect(rowOf(upcoming, MEMBER_D)).toHaveCount(0);
+	// B has no address: the list of whom to congratulate another way names B with the reason.
+	const otherwise = section.getByRole('grid', {
+		name: `Bitte anders gratulieren in „${MEMBERS}“`,
+	});
+	await expect(rowOf(otherwise, MEMBER_B).getByRole('gridcell')).toHaveText([
+		OCCASION,
+		todayShown,
+		'Keine E-Mail-Adresse',
+	]);
+	await expect(otherwise.getByRole('row', { name: /Achterberg|Claasen|Dammann/u })).toHaveCount(0);
+	// The area's sending numbers, with the way to the sending overview.
+	await expect(section.getByRole('heading', { level: 3, name: 'Versand' })).toBeVisible();
+	for (const label of ['Unklare Einträge', 'Fehlgeschlagene Einträge', 'Rückläufer-Markierungen']) {
+		// oxlint-disable-next-line no-await-in-loop -- one label after another
+		await expect(section.getByText(label, { exact: true })).toBeVisible();
+	}
+	await expect(section.getByRole('link', { name: 'Zur Versandübersicht' })).toHaveAttribute(
+		'href',
+		'/sending',
+	);
+	await expectNoA11yViolations(eva);
+
+	await stop.click();
+	await expect(
+		eva.getByText(`Die Mail an ${nameOf(MEMBER_C)} ist gestoppt.`, { exact: true }),
+	).toBeVisible();
+	await expectMail(upcoming, MEMBER_C, [OCCASION, day, '30', 'gestoppt', 'Freigeben']);
+	await expectNoA11yViolations(eva);
+
+	await upcoming.getByRole('button', { name: `Mail ${forC} freigeben` }).click();
+	await expect(
+		eva.getByText(
+			`Die Mail an ${nameOf(MEMBER_C)} ist freigegeben; der nächste Lauf legt sie an.`,
+			{ exact: true },
+		),
+	).toBeVisible();
+	await expectMail(upcoming, MEMBER_C, [OCCASION, day, '30', 'kommt', 'Stoppen']);
+});
+
+// oxlint-disable-next-line max-statements -- the operations section, then the area's section
+test('an admin sees the last run on the start page, without the names of members', async () => {
+	await runTick(APP);
+	const { section, upcoming } = await openStartPage(admin, `${MEMBERS} – Bearbeiten`);
+	const operations = admin.getByRole('region', { exact: true, name: 'Betrieb' });
+	// The tick just ran, and none of its steps failed.
+	await expect(
+		operations.getByText(/^Letzter Lauf: (?:gerade eben|vor 1 Minute) \(/u),
+	).toBeVisible();
+	await expect(operations.getByText(/^Störung:/u)).toHaveCount(0);
+	await expect(operations.getByText('Schritte mit Fehler im letzten Lauf:')).toHaveCount(0);
+	// The admin role gives no area: the operations name no member.
+	await expect(operations).not.toContainText(
+		new RegExp(
+			[MEMBER_A, MEMBER_B, MEMBER_C, MEMBER_D].map(({ lastName }) => lastName).join('|'),
+			'u',
+		),
+	);
+	// The admin edits „Mitglieder“, so its section shows the mails by right, but no button to stop.
+	await expect(section).toBeVisible();
+	await expectMail(upcoming, MEMBER_C, [OCCASION, shownDate(C_DAY), '30', 'kommt']);
+	await expect(upcoming.getByRole('button')).toHaveCount(0);
+	await expectNoA11yViolations(admin);
 });

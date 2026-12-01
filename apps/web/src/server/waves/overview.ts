@@ -606,6 +606,27 @@ async function listBounces(db: Db, actor: Principal, areaId: string): Promise<Bo
 }
 
 /**
+ * The number of bounce marks of some areas (`MARK_AREA`) whose address is still the contact's
+ * current one: what the overviews of those areas list. One query; none without an area. It has no
+ * authorization of its own: the callers pass areas the user reads.
+ *
+ * @param db The database.
+ * @param areaIds The areas.
+ * @returns The number of marked contacts.
+ */
+async function bounceCountIn(db: Db, areaIds: readonly string[]): Promise<number> {
+	if (areaIds.length === 0) return 0;
+	const [row] = await db
+		.select({ total: count() })
+		.from(contactBounces)
+		.innerJoin(contacts, bounceOfContact)
+		.leftJoin(outboxEntries, eq(outboxEntries.id, contactBounces.entryId))
+		.leftJoin(waves, eq(waves.id, outboxEntries.waveId))
+		.where(inArray(MARK_AREA, [...areaIds]));
+	return row?.total ?? 0;
+}
+
+/**
  * The number of bounce marks the user sees in the overview, over every area the user reads: what
  * the navigation shows at „Versand“. One query; none without an area.
  *
@@ -617,15 +638,7 @@ async function bounceCount(db: Db, principal: Principal): Promise<number> {
 	const readable = [...principal.areas]
 		.filter(([, level]) => levelAtLeast(level, 'read'))
 		.map(([areaId]) => areaId);
-	if (readable.length === 0) return 0;
-	const [row] = await db
-		.select({ total: count() })
-		.from(contactBounces)
-		.innerJoin(contacts, bounceOfContact)
-		.leftJoin(outboxEntries, eq(outboxEntries.id, contactBounces.entryId))
-		.leftJoin(waves, eq(waves.id, outboxEntries.waveId))
-		.where(inArray(MARK_AREA, readable));
-	return row?.total ?? 0;
+	return bounceCountIn(db, readable);
 }
 
 /**
@@ -698,6 +711,7 @@ async function wavePage(
 export {
 	areaOverview,
 	bounceCount,
+	bounceCountIn,
 	listBounces,
 	listEntries,
 	listWaves,

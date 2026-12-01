@@ -19,7 +19,12 @@ import { formatCalendarDate } from '@/server/contacts/calendar';
 import { UPCOMING_DAYS } from '@/server/date-rules/limits';
 import type { UpcomingMail } from '@/server/date-rules/upcoming';
 
-import { mailActionMessage, mailActionOf, upcomingStateKey } from './upcoming-texts';
+import {
+	mailActionAriaKey,
+	mailActionMessage,
+	mailActionOf,
+	upcomingStateKey,
+} from './upcoming-texts';
 import type { MailAction } from './upcoming-texts';
 
 const headerCellClass = 'px-3 py-2 text-left font-semibold whitespace-nowrap';
@@ -54,6 +59,22 @@ function MemberLink({ mail }: Readonly<{ mail: UpcomingMail }>): ReactNode {
 }
 
 /**
+ * The occasion of a mail as the link to its page.
+ *
+ * @param props The props.
+ * @param props.mail The mail.
+ * @returns The link.
+ */
+function OccasionLink({ mail }: Readonly<{ mail: UpcomingMail }>): ReactNode {
+	const params = useMemo(() => ({ occasionId: mail.occasionId }), [mail.occasionId]);
+	return (
+		<Link className={linkClass} params={params} to="/occasions/$occasionId">
+			{mail.occasionName}
+		</Link>
+	);
+}
+
+/**
  * The button of a row (Design 9.2): „Stoppen“ for a coming mail, „Freigeben“ for a stopped one.
  * The server checks the right again. After the answer the list loads anew, then the result is
  * announced; a refusal is also shown at the row.
@@ -65,6 +86,8 @@ function MemberLink({ mail }: Readonly<{ mail: UpcomingMail }>): ReactNode {
  * @param props.onChanged Loads the list anew.
  * @param props.refuse Shows a refusal at the row, or clears it.
  * @param props.rowId The row.
+ * @param props.withOccasion Whether the list names the occasion of each mail; the button's name
+ *   then names it too.
  * @returns The button.
  */
 function MailActionButton({
@@ -74,6 +97,7 @@ function MailActionButton({
 	onChanged,
 	refuse,
 	rowId,
+	withOccasion,
 }: Readonly<{
 	action: MailAction;
 	announce: Announce;
@@ -81,6 +105,7 @@ function MailActionButton({
 	onChanged: () => Promise<void>;
 	refuse: Refuse;
 	rowId: string;
+	withOccasion: boolean;
 }>): ReactNode {
 	const t = useT();
 	const locale = useLocale();
@@ -121,9 +146,10 @@ function MailActionButton({
 	const day = formatCalendarDate(mail.day, locale);
 	return (
 		<Button
-			aria-label={t(action === 'stop' ? 'upcoming.stopAria' : 'upcoming.releaseAria', {
+			aria-label={t(mailActionAriaKey(action, withOccasion), {
 				day,
 				name,
+				occasion: mail.occasionName,
 			})}
 			className={secondaryButtonClass}
 			// Pending until hydrated: focusable, but a press does nothing yet.
@@ -137,9 +163,9 @@ function MailActionButton({
 
 /**
  * The coming mails as a table (Design 9.1): the member (base fields) as the link to its page, the
- * day, the years and the state, never the date of the field. Whoever may send in the area stops a
- * coming mail and releases a stopped one (Design 9.2); a refusal stays at its row. Without mails
- * the table says so.
+ * occasion where the list spans several (the dashboard, Design 10.2), the day, the years and the
+ * state, never the date of the field. Whoever may send in the area stops a coming mail and
+ * releases a stopped one (Design 9.2); a refusal stays at its row. Without mails the table says so.
  *
  * @param props The props.
  * @param props.announce Announces results in the page's live region.
@@ -148,6 +174,8 @@ function MailActionButton({
  * @param props.label The table's name.
  * @param props.mails The mails, by day.
  * @param props.onChanged Loads the list anew after a stop or a release.
+ * @param props.withOccasion Whether the table names the occasion of each mail, as the link to its
+ *   page: true where the list spans several occasions.
  * @returns The table.
  */
 export function UpcomingList({
@@ -157,6 +185,7 @@ export function UpcomingList({
 	label,
 	mails,
 	onChanged,
+	withOccasion,
 }: Readonly<{
 	announce: Announce;
 	canSend: boolean;
@@ -164,6 +193,7 @@ export function UpcomingList({
 	label: string;
 	mails: readonly UpcomingMail[];
 	onChanged: () => Promise<void>;
+	withOccasion: boolean;
 }>): ReactNode {
 	const t = useT();
 	const locale = useLocale();
@@ -183,8 +213,8 @@ export function UpcomingList({
 	const renderEmptyState = useCallback(() => <p className="px-3 py-6">{emptyText}</p>, [emptyText]);
 	// What the rows read besides their mail: a change renders them anew.
 	const rowDependencies = useMemo<readonly unknown[]>(
-		() => [announce, canSend, locale, onChanged, refusals, refuse],
-		[announce, canSend, locale, onChanged, refusals, refuse],
+		() => [announce, canSend, locale, onChanged, refusals, refuse, withOccasion],
+		[announce, canSend, locale, onChanged, refusals, refuse, withOccasion],
 	);
 	return (
 		<div className="overflow-x-auto">
@@ -196,6 +226,9 @@ export function UpcomingList({
 					<Column className={headerCellClass} isRowHeader>
 						{t('upcoming.memberColumn')}
 					</Column>
+					{withOccasion ? (
+						<Column className={headerCellClass}>{t('upcoming.occasionColumn')}</Column>
+					) : null}
 					<Column className={headerCellClass}>{t('upcoming.dayColumn')}</Column>
 					<Column className={headerCellClass}>{t('upcoming.yearsColumn')}</Column>
 					<Column className={headerCellClass}>{t('upcoming.stateColumn')}</Column>
@@ -217,6 +250,11 @@ export function UpcomingList({
 								<Cell className={cellClass}>
 									<MemberLink mail={mail} />
 								</Cell>
+								{withOccasion ? (
+									<Cell className={cellClass}>
+										<OccasionLink mail={mail} />
+									</Cell>
+								) : null}
 								<Cell className={cellClass}>{formatCalendarDate(mail.day, locale)}</Cell>
 								<Cell className={cellClass}>{mail.years}</Cell>
 								<Cell className={cellClass}>{t(upcomingStateKey(mail.state))}</Cell>
@@ -230,6 +268,7 @@ export function UpcomingList({
 												onChanged={onChanged}
 												refuse={refuse}
 												rowId={id}
+												withOccasion={withOccasion}
 											/>
 										)}
 										{refusal === undefined ? null : (
@@ -306,6 +345,7 @@ export function OccasionUpcoming({
 					label={t('occasions.upcomingCaption', { name })}
 					mails={upcoming.mails}
 					onChanged={reload}
+					withOccasion={false}
 				/>
 			)}
 		</section>

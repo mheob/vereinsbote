@@ -1,0 +1,16 @@
+# Snyk (https://snyk.io) policy file for apps/web/package.json. Snyk's Git integration reads the
+# policy next to the manifest it tests; the root `.snyk` covers the root package.json.
+# Ignores only for findings that no released version fixes. Each entry names the reason and
+# expires, so it gets reviewed again.
+version: v1.25.1
+ignore:
+  SNYK-JS-PICOMATCH-23050693:
+    - '*':
+        reason: >-
+          Every published picomatch version is affected (4.0.7 is the latest); the fix is merged
+          upstream but not released. picomatch is reached only through build-time plugins
+          (@tanstack/start-plugin-core, router-generator, tinyglobby) that glob the project's own
+          files, and it is in none of the built server bundles. Update once a fixed version ships.
+        expires: 2027-01-01T00:00:00.000Z
+        created: 2026-12-01T00:00:00.000Z
+patch: {}

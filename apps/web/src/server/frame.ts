@@ -2,11 +2,8 @@ import { loadContactAccess } from '@/server/contacts/access';
 import { getContactSettings } from '@/server/contacts/settings';
 import { getImportFreshness } from '@/server/contacts/stale-import';
 import type { Db } from '@/server/db/client';
-import { hasSystemSender } from '@/server/mail/system-mailer';
 import { canAccessArea } from '@/server/permissions/principal';
 import type { Principal } from '@/server/permissions/principal';
-import { sendingNotice } from '@/server/sending/warnings';
-import type { SendingNotice } from '@/server/sending/warnings';
 import { bounceCount } from '@/server/waves/overview';
 
 type FrameNotice =
@@ -31,21 +28,6 @@ interface FrameInfo {
 	}>;
 	/** Only for readers of the members area and for admins. */
 	readonly notice: FrameNotice | null;
-	/** Admins only: no sender sends the system mails, so no login link or invitation goes out. */
-	readonly noSystemSender: boolean;
-	/** Admins only: a secret is about to expire or a connection is disturbed; null when all is well. */
-	readonly sendingNotice: SendingNotice | null;
-}
-
-/**
- * Whether to tell the user that no system sender is chosen: admins only (Design 14).
- *
- * @param db The database.
- * @param principal Who looks at the page.
- * @returns True for an admin while no sender sends the system mails.
- */
-async function lacksSystemSender(db: Db, principal: Principal): Promise<boolean> {
-	return principal.isAdmin && !(await hasSystemSender(db));
 }
 
 /**
@@ -79,20 +61,18 @@ async function frameNotice(
 }
 
 /**
- * Loads the navigation, the data notice and, for admins, the notice about the system sender of
- * the page frame.
+ * Loads the navigation and the data notice of the page frame. The system sender and the
+ * connections are no part of it: the dashboard's operations section shows them to admins.
  *
  * @param db The database.
  * @param principal Who looks at the page.
  * @param now The instant to judge the age of the import at.
- * @returns The links to show and the notices, if any.
+ * @returns The links to show and the data notice, if any.
  */
 async function loadFrameInfo(db: Db, principal: Principal, now: Date): Promise<FrameInfo> {
 	// Not inside a transaction: the access loads its parts in parallel.
-	const [access, noSystemSender, sending, bounces] = await Promise.all([
+	const [access, bounces] = await Promise.all([
 		loadContactAccess(db, principal),
-		lacksSystemSender(db, principal),
-		principal.isAdmin ? sendingNotice(db, now) : null,
 		bounceCount(db, principal),
 	]);
 	const nav = {
@@ -106,7 +86,7 @@ async function loadFrameInfo(db: Db, principal: Principal, now: Date): Promise<F
 		templates: principal.areas.size > 0,
 	};
 	const notice = await frameNotice(db, principal, { canImport: access.canManage.member, now });
-	return { nav, noSystemSender, notice, sendingNotice: sending };
+	return { nav, notice };
 }
 
 export { loadFrameInfo };

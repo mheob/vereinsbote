@@ -3,6 +3,7 @@ import { auditLog } from '@/server/db/schema';
 
 type AuditAction =
 	| 'area.created'
+	| 'area.notice_email_changed'
 	| 'area.renamed'
 	| 'brand.changed'
 	| 'connection.created'
@@ -16,6 +17,10 @@ type AuditAction =
 	| 'contact.unsubscribed'
 	| 'contact.unsuppressed'
 	| 'contacts.settings_changed'
+	| 'date_rules.address_warned'
+	| 'date_rules.missed_warned'
+	| 'date_rules.preview_sent'
+	| 'date_rules.problem_warned'
 	| 'layout.created'
 	| 'layout.deleted'
 	| 'layout.updated'

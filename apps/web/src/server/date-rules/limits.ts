@@ -16,6 +16,10 @@ const MAX_RULE_VALUES = 20;
 const CATCH_UP_DAYS = 3;
 /** Days ahead of today (besides today) the list of coming mails shows. */
 const UPCOMING_DAYS = 7;
+/** Days before today the dashboard lists „bitte anders gratulieren“ for (Design 10.2). */
+const OTHERWISE_PAST_DAYS = 7;
+/** Days before today the dashboard lists the members of missed days for (Design 10.2). */
+const MISSED_DAYS = 30;
 
 /** The time of day (club clock) a rule sends at unless the user picks one. */
 const DEFAULT_SEND_TIME = '08:00';
@@ -29,6 +33,8 @@ export {
 	MAX_RULE_VALUES,
 	MAX_RULE_YEARS,
 	MIN_RULE_YEARS,
+	MISSED_DAYS,
+	OTHERWISE_PAST_DAYS,
 	PREVIEW_TIME,
 	UPCOMING_DAYS,
 };

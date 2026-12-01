@@ -10,20 +10,29 @@ import { z } from 'zod';
 /** Why the server refused an area name: its length, or another area has it. */
 type AreaNameFailure = 'exists' | 'invalid';
 
+/** The notice address was refused because it is no e-mail address. */
+type AreaNoticeResult = Readonly<{ ok: true } | { ok: false; failure: 'invalid' }>;
+
 type AreaNameResult = Readonly<{ ok: true } | { ok: false; failure: AreaNameFailure }>;
 
 const createRequest = z.object({ name: z.string() });
+const noticeRequest = z.object({ areaId: z.uuid(), email: z.string() });
 const renameRequest = z.object({ areaId: z.uuid(), name: z.string() });
 
 /** All areas, by name. */
 const loadAreasPage = createServerFn({ method: 'GET' }).handler(async () => {
-	const [{ requireRequestPrincipal }, { listAreas }] = await Promise.all([
+	const [{ requireRequestPrincipal }, { areaNoticeEmails, listAreas }] = await Promise.all([
 		import('@/platform/request-principal'),
 		import('@/server/areas/areas'),
 	]);
 	const { context, principal } = await requireRequestPrincipal();
-	const areas = await listAreas(context.db, principal);
-	return { areas: areas.map(({ id, name }) => ({ id, name })) };
+	const [areas, noticeEmails] = await Promise.all([
+		listAreas(context.db, principal),
+		areaNoticeEmails(context.db, principal),
+	]);
+	return {
+		areas: areas.map(({ id, name }) => ({ id, name, noticeEmail: noticeEmails[id] ?? '' })),
+	};
 });
 
 /** Creates an area; a refused name comes back with its reason. */
@@ -64,5 +73,24 @@ const submitRenameArea = createServerFn({ method: 'POST' })
 		}
 	});
 
-export { loadAreasPage, submitCreateArea, submitRenameArea };
+/** Sets or clears the notice address of an area; an address that is none comes back as refused. */
+const submitAreaNoticeEmail = createServerFn({ method: 'POST' })
+	.validator(noticeRequest)
+	.handler(async ({ data }): Promise<AreaNoticeResult> => {
+		const [{ requireRequestPrincipal }, areas] = await Promise.all([
+			import('@/platform/request-principal'),
+			import('@/server/areas/areas'),
+		]);
+		const { context, principal } = await requireRequestPrincipal();
+		try {
+			await areas.setAreaNoticeEmail(context.db, principal, data.areaId, data.email);
+			return { ok: true };
+		} catch (error) {
+			if (error instanceof areas.AreaNoticeEmailInvalidError)
+				return { failure: 'invalid', ok: false };
+			throw error;
+		}
+	});
+
+export { loadAreasPage, submitAreaNoticeEmail, submitCreateArea, submitRenameArea };
 export type { AreaNameFailure };

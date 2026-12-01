@@ -328,9 +328,10 @@ async function insertLogbook(tx: Db, write: Readonly<DayWrite>): Promise<NewRow[
 
 /**
  * Gives the mail to the members of today whose row for „bitte anders gratulieren“ the day found
- * with an address now: their row of today turns into a mail row (its reason cleared, whether a
- * warning named it kept). Only today: a past day is never evaluated again (Design 8.3). A stopped
- * row or a mail row never changes.
+ * with an address now: their row of today turns into a mail row, its reason and the stamp of the
+ * warning that named the case cleared (ruling R26: the mail's own end, a refusal or a bounce, is a
+ * new case to warn about; while it waits it is no case). Only today: a past day is never evaluated
+ * again (Design 8.3). A stopped row or a mail row never changes.
  *
  * @param tx The transaction.
  * @param write The day and its members.
@@ -353,7 +354,7 @@ async function upgradeToday(
 	return inChunks(keys, async (chunk) =>
 		tx
 			.update(dateRuleMails)
-			.set({ reason: null, state: 'mail' })
+			.set({ reason: null, reportedAt: null, state: 'mail' })
 			.where(
 				and(
 					eq(dateRuleMails.occasionId, occasion.id),

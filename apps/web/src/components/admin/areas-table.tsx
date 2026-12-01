@@ -1,22 +1,23 @@
 import { useRouter } from '@tanstack/react-router';
 import { useServerFn } from '@tanstack/react-start';
-import { useActionState, useEffect, useId, useRef } from 'react';
+import { useActionState, useCallback, useEffect, useId, useMemo, useRef } from 'react';
 import type { ReactNode } from 'react';
-import { Button, FieldError, Input, TextField } from 'react-aria-components';
+import { Button, FieldError, Input, Text, TextField } from 'react-aria-components';
 
 import type { Announce } from '@/components/announcements';
 import { PostForm } from '@/components/post-form';
 import { inputClass, secondaryButtonClass } from '@/components/styles';
 import { useFormSubmit } from '@/components/use-form-submit';
 import { useHydrated } from '@/components/use-hydrated';
-import { submitRenameArea } from '@/functions/areas';
+import { submitAreaNoticeEmail, submitRenameArea } from '@/functions/areas';
 import { useT } from '@/i18n/use-t';
 import { MAX_AREA_NAME_LENGTH } from '@/server/areas/form';
+import { MAX_EMAIL_LENGTH, isValidUserEmail } from '@/server/users/form';
 
 import { areaNameField, useAreaNameErrors, useAreaNameValidation } from './area-name';
 import type { AreaFormState } from './area-name';
 
-type AreaRow = Readonly<{ id: string; name: string }>;
+type AreaRow = Readonly<{ id: string; name: string; noticeEmail: string }>;
 
 const headerCellClass = 'px-3 py-2 text-left font-semibold';
 
@@ -100,7 +101,93 @@ function RenameForm({
 }
 
 /**
- * One area: its name as row header and its rename form.
+ * The notice address of one area: optional, an empty field clears it. A refused address shows at
+ * its field; the focus stays on the button after a save.
+ *
+ * @param props The props.
+ * @param props.announce Announces the result.
+ * @param props.area The area.
+ * @param props.describedBy The id of the row header.
+ * @returns The form.
+ */
+function NoticeEmailForm({
+	announce,
+	area,
+	describedBy,
+}: Readonly<{ announce: Announce; area: AreaRow; describedBy: string }>): ReactNode {
+	const t = useT();
+	const router = useRouter();
+	const save = useServerFn(submitAreaNoticeEmail);
+	const inputRef = useRef<HTMLInputElement>(null);
+	const buttonRef = useRef<HTMLButtonElement>(null);
+	const hydrated = useHydrated();
+	const [refused, submitForm] = useActionState(
+		async (_previous: boolean, formData: FormData): Promise<boolean> => {
+			const value = formData.get('noticeEmail');
+			const email = typeof value === 'string' ? value.trim() : '';
+			try {
+				const result = await save({ data: { areaId: area.id, email } });
+				if (!result.ok) return true;
+				await router.invalidate();
+				announce(t('areas.noticeSaved', { area: area.name }), 'status');
+				buttonRef.current?.focus();
+			} catch {
+				announce(t('auth.requestFailed'), 'alert');
+			}
+			return false;
+		},
+		false,
+	);
+	const onSubmit = useFormSubmit(submitForm);
+	const validationErrors = useMemo(
+		(): Readonly<Record<string, string>> =>
+			refused ? { noticeEmail: t('areas.noticeEmailInvalid') } : {},
+		[refused, t],
+	);
+	const validate = useCallback(
+		(value: string) =>
+			value === '' || isValidUserEmail(value) ? null : t('areas.noticeEmailInvalid'),
+		[t],
+	);
+	useEffect(() => {
+		if (refused) inputRef.current?.focus();
+	}, [refused]);
+	return (
+		<PostForm
+			className="flex flex-wrap items-start gap-2"
+			onSubmit={onSubmit}
+			validationErrors={validationErrors}
+		>
+			<TextField
+				aria-label={t('areas.noticeEmailLabel', { area: area.name })}
+				className="flex flex-col gap-1"
+				defaultValue={area.noticeEmail}
+				maxLength={MAX_EMAIL_LENGTH}
+				name="noticeEmail"
+				type="email"
+				validate={validate}
+			>
+				<Input className={inputClass} ref={inputRef} />
+				<Text className="text-sm text-gray-700" slot="description">
+					{t('areas.noticeEmailHint')}
+				</Text>
+				<FieldError className="text-sm text-red-700" />
+			</TextField>
+			<Button
+				aria-describedby={describedBy}
+				className={secondaryButtonClass}
+				isPending={!hydrated}
+				ref={buttonRef}
+				type="submit"
+			>
+				{t('areas.noticeSubmit')}
+			</Button>
+		</PostForm>
+	);
+}
+
+/**
+ * One area: its name as row header, its rename form and its notice address.
  *
  * @param props The props.
  * @param props.announce Announces the result.
@@ -119,6 +206,9 @@ function AreaTableRow({
 			</th>
 			<td className="px-3 py-2">
 				<RenameForm announce={announce} area={area} describedBy={headerId} />
+			</td>
+			<td className="px-3 py-2">
+				<NoticeEmailForm announce={announce} area={area} describedBy={headerId} />
 			</td>
 		</tr>
 	);
@@ -150,6 +240,9 @@ export function AreasTable({
 						</th>
 						<th className={headerCellClass} scope="col">
 							{t('areas.newNameColumn')}
+						</th>
+						<th className={headerCellClass} scope="col">
+							{t('areas.noticeEmailColumn')}
 						</th>
 					</tr>
 				</thead>

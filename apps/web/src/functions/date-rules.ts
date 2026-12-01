@@ -8,7 +8,7 @@ import type {
 	StopDateRuleMailResult,
 } from '@/server/date-rules/failures';
 import type { AutomaticPreviewSource } from '@/server/date-rules/preview';
-import type { UpcomingMail } from '@/server/date-rules/upcoming';
+import type { Upcoming, UpcomingMail } from '@/server/date-rules/upcoming';
 import type { Db } from '@/server/db/client';
 import type { OccasionRecord } from '@/server/occasions/occasions';
 import type { Principal } from '@/server/permissions/principal';
@@ -25,8 +25,11 @@ import type { RecipientChoice } from '@/server/waves/recipient-search';
  * refusals come back as results. The search terms go by POST, never into a URL.
  */
 
-/** The coming mails of an area, or that the area no longer sees the field of a rule. */
-type UpcomingResult = Readonly<{ mails: readonly UpcomingMail[] }> | Readonly<{ problem: 'field' }>;
+/**
+ * The coming mails of an area or of one occasion, with the occasions whose field the area no
+ * longer sees; the field problem when it sees the field of none of them (ruling R25).
+ */
+type UpcomingResult = Upcoming<UpcomingMail>;
 
 /** The values the preview shows for a member, or the member or the occasion is gone. */
 type AutomaticPreviewResult =
@@ -79,7 +82,7 @@ const searchRequest = z.object({ occasionId: z.uuid(), term: z.string().max(MAX_
  * @param principal Who asks.
  * @param areaId The area.
  * @param occasionId Only this occasion of the area, when given.
- * @returns The mails, or the field problem.
+ * @returns The mails and the hidden occasions, or the field problem.
  * @throws {ForbiddenError} Without `read` in the area.
  */
 // oxlint-disable-next-line max-params -- the database, the user, the area and the occasion
@@ -90,8 +93,7 @@ async function upcomingOf(
 	occasionId?: string,
 ): Promise<UpcomingResult> {
 	const { comingDays, upcomingMails } = await import('@/server/date-rules/upcoming');
-	const found = await upcomingMails(db, principal, areaId, comingDays(new Date()), occasionId);
-	return 'problem' in found ? found : { mails: found };
+	return upcomingMails(db, principal, areaId, comingDays(new Date()), occasionId);
 }
 
 /**

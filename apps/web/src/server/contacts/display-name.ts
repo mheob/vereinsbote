@@ -41,5 +41,5 @@ function displayName(c: Readonly<NameParts>): DisplayName {
 	return { primary: c.email ?? c.memberNumber ?? c.customerNumber ?? '', secondary: null };
 }
 
-export { displayName };
+export { displayName, personName };
 export type { DisplayName, NameParts };

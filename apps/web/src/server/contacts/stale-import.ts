@@ -1,13 +1,12 @@
 import { and, eq, sql } from 'drizzle-orm';
 
-import type { Locale } from '@/i18n/locale';
 import { translate } from '@/i18n/translate';
-import { writeAudit } from '@/server/audit/audit';
 import type { Db } from '@/server/db/client';
 import { systemState, user } from '@/server/db/schema';
-import { errorLabel } from '@/server/error-label';
+import { WARNING_RETRY_MS, deliverNotice } from '@/server/mail/notice-delivery';
+import type { NoticeWait, Recipient } from '@/server/mail/notice-delivery';
 import { createSystemMailer } from '@/server/mail/system-mailer';
-import type { SystemMailer } from '@/server/mail/system-mailer';
+import type { SystemMail, SystemMailer } from '@/server/mail/system-mailer';
 import { clearState, getState, setState } from '@/server/system-state';
 import type { TickContext, TickStep } from '@/server/tick/tick';
 
@@ -21,8 +20,6 @@ const WEEK_MS = DAYS_PER_WEEK * MS_PER_DAY;
 
 /** The warning goes out at most once in this time. */
 const STALE_WARNING_INTERVAL_MS = WEEK_MS;
-/** A warning nobody received waits this long before the next try (also the sending warnings). */
-const WARNING_RETRY_MS = 3_600_000;
 
 /** When the next try of a warning nobody received may start. */
 interface RetryMarker {
@@ -80,8 +77,8 @@ async function claimWeek(db: Db, now: Date): Promise<boolean> {
 }
 
 /**
- * Gives the week back after the audit entry failed, so the next tick warns again: the earlier
- * claim returns, or the row goes when there was none.
+ * Gives the week back when the warning reached nobody or its audit entry failed, so a later tick
+ * warns again: the earlier claim returns, or the row goes when there was none.
  *
  * @param db The database.
  * @param previous The value the claim replaced, or null.
@@ -90,13 +87,6 @@ async function releaseWeek(db: Db, previous: unknown): Promise<void> {
 	await (previous === null
 		? clearState(db, 'stale_import_warned_at')
 		: setState(db, 'stale_import_warned_at', previous));
-}
-
-/** An active admin who gets the warning. */
-interface Recipient {
-	email: string;
-	locale: Locale;
-	name: string;
 }
 
 /**
@@ -113,31 +103,24 @@ async function activeAdmins(db: Db): Promise<Recipient[]> {
 		.orderBy(user.email);
 }
 
-/** What the mails of one run came to. */
-interface SendOutcome {
-	sent: number;
-	failed: number;
-	error?: string;
-}
-
-/** What every mail of one run shares. */
-interface WarningContext {
-	// oxlint-disable-next-line typescript/prefer-readonly-parameter-types -- the mailer is a behavior, not data
-	mailer: SystemMailer;
-	link: string;
-	lastImportAt: Date;
-}
-
-async function sendWarning(
-	// oxlint-disable-next-line typescript/prefer-readonly-parameter-types -- see WarningContext
-	shared: WarningContext,
+/**
+ * The warning to one admin.
+ *
+ * @param recipient The admin.
+ * @param about The link to the import and the date of the last import.
+ * @param about.link The link to the import.
+ * @param about.lastImportAt When the last member import was confirmed.
+ * @returns The mail.
+ */
+function warningMail(
 	recipient: Readonly<Recipient>,
-): Promise<void> {
+	about: Readonly<{ link: string; lastImportAt: Date }>,
+): SystemMail {
 	const { locale } = recipient;
-	const date = formatClubDate(shared.lastImportAt, locale);
-	await shared.mailer.send({
+	const date = formatClubDate(about.lastImportAt, locale);
+	return {
 		content: {
-			button: { label: translate(locale, 'mail.system.staleImport.button'), url: shared.link },
+			button: { label: translate(locale, 'mail.system.staleImport.button'), url: about.link },
 			heading: translate(locale, 'mail.system.staleImport.heading'),
 			paragraphs: [
 				translate(locale, 'mail.system.greeting', { name: recipient.name }),
@@ -147,60 +130,7 @@ async function sendWarning(
 		locale,
 		subject: translate(locale, 'mail.system.staleImport.subject'),
 		to: recipient.email,
-	});
-}
-
-/**
- * Mails every recipient; a failure is counted and logged by its code only, never by address.
- *
- * @param shared The mailer, the link and the date of the last import.
- * @param recipients Who gets it.
- * @returns How many mails went out, how many failed and the code of the last failure.
- */
-async function sendWarnings(
-	// oxlint-disable-next-line typescript/prefer-readonly-parameter-types -- see WarningContext
-	shared: WarningContext,
-	recipients: readonly Readonly<Recipient>[],
-): Promise<SendOutcome> {
-	const outcome: SendOutcome = { failed: 0, sent: 0 };
-	for (const recipient of recipients) {
-		try {
-			// oxlint-disable-next-line no-await-in-loop -- one mail after the other, a failure must not stop the rest
-			await sendWarning(shared, recipient);
-			outcome.sent += 1;
-		} catch (error) {
-			outcome.failed += 1;
-			outcome.error = errorLabel(error);
-			// oxlint-disable-next-line no-console -- the code only, never the address
-			console.error('stale import warning failed', outcome.error);
-		}
-	}
-	return outcome;
-}
-
-/**
- * Writes the activity log entry of the warning. When that fails, the week is given back and the
- * error goes on: without its log entry the warning does not count, the next tick tries again.
- *
- * @param db The database.
- * @param outcome What the mails came to.
- * @param previous The value the claim of the week replaced, or null.
- */
-async function logWarning(
-	db: Db,
-	outcome: Readonly<SendOutcome>,
-	previous: unknown,
-): Promise<void> {
-	try {
-		await writeAudit(db, {
-			action: 'import.stale_warning',
-			actorUserId: null,
-			details: { ...outcome },
-		});
-	} catch (error) {
-		await releaseWeek(db, previous);
-		throw error;
-	}
+	};
 }
 
 /**
@@ -226,33 +156,26 @@ function tickMailer(ctx: TickContext): SystemMailer {
 }
 
 /**
- * Settles a warning after its mails: one that reached somebody is logged and stays claimed; one
- * that reached nobody gives the week back and waits an hour, without a log entry.
+ * The wait of a warning that reached nobody, in `stale_import_retry_at`.
  *
  * @param db The database.
- * @param outcome What the mails came to.
- * @param claim The value the claim of the week replaced (or null), and the tick's instant.
- * @param claim.previous The value the claim replaced, or null.
- * @param claim.now The tick's instant.
+ * @param now The tick's instant; the wait starts from it.
+ * @returns The wait.
  */
-async function settleWarning(
-	db: Db,
-	outcome: Readonly<SendOutcome>,
-	claim: Readonly<{ previous: unknown; now: Date }>,
-): Promise<void> {
-	if (outcome.sent === 0) {
-		await releaseWeek(db, claim.previous);
-		const at = new Date(claim.now.getTime() + WARNING_RETRY_MS).toISOString();
-		await setState(db, 'stale_import_retry_at', { at });
-		return;
-	}
-	await logWarning(db, outcome, claim.previous);
-	await clearState(db, 'stale_import_retry_at');
+function retryWait(db: Db, now: Date): Pick<NoticeWait, 'clear' | 'start'> {
+	return {
+		clear: async () => clearState(db, 'stale_import_retry_at'),
+		start: async () => {
+			const at = new Date(now.getTime() + WARNING_RETRY_MS).toISOString();
+			await setState(db, 'stale_import_retry_at', { at });
+		},
+	};
 }
 
 /**
  * Builds the tick step that warns the active admins once a week while the member data is old.
- * The week is claimed before sending, so no admin gets it twice. A warning that reached nobody (no
+ * The admins are read, then the week is claimed before sending, so no admin gets it twice
+ * (`deliverNotice`). A warning that reached nobody (no
  * system sender, the provider refused, no active admin) writes no log entry, gives the week back
  * and is tried again an hour later, like the sending warnings.
  *
@@ -271,13 +194,18 @@ function createStaleImportWarningStep(
 				return { moreWork: false };
 			}
 			const previous = await getState<unknown>(ctx.db, 'stale_import_warned_at');
-			if (!(await claimWeek(ctx.db, now))) return { moreWork: false };
 			const link = new URL('/contacts/import/members', ctx.env.appUrl).toString();
-			const outcome = await sendWarnings(
-				{ lastImportAt, link, mailer: createMailer(ctx) },
-				await activeAdmins(ctx.db),
-			);
-			await settleWarning(ctx.db, outcome, { now, previous });
+			const recipients = await activeAdmins(ctx.db);
+			await deliverNotice(ctx.db, {
+				audit: { action: 'import.stale_warning', details: {} },
+				claim: async () => claimWeek(ctx.db, now),
+				giveBack: async () => releaseWeek(ctx.db, previous),
+				logLabel: 'stale import warning failed',
+				mail: (recipient) => warningMail(recipient, { lastImportAt, link }),
+				mailer: createMailer(ctx),
+				recipients,
+				wait: retryWait(ctx.db, now),
+			});
 			return { moreWork: false };
 		},
 	};
@@ -287,11 +215,10 @@ const staleImportWarning = createStaleImportWarningStep();
 
 export {
 	STALE_WARNING_INTERVAL_MS,
-	WARNING_RETRY_MS,
 	activeAdmins,
 	createStaleImportWarningStep,
 	getImportFreshness,
 	staleImportWarning,
 	tickMailer,
 };
-export type { ImportFreshness, Recipient };
+export type { ImportFreshness };
