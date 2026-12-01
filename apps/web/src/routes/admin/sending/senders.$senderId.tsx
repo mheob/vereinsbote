@@ -52,7 +52,8 @@ export const Route = createFileRoute('/admin/sending/senders/$senderId')({
 					state: { sendingNotice: { kind: 'senderDeleted', name: email } },
 					to: '/admin/sending',
 				});
-				// The page frame tells admins when no system sender is left (`loadFrameInfo`).
+				// The sending page tells admins when no system sender is left (`hasSystemSender` in its
+				// loader); load it again so a cached copy cannot hide that.
 				if (wasSystem) await router.invalidate();
 			});
 		}, [email, router, wasSystem]);
