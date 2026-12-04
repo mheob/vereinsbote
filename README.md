@@ -325,7 +325,7 @@ Versions, the changelog, git tags and GitHub Releases come from [Changesets](htt
   - It runs install scripts only for packages listed in `allowBuilds` (`strictDepBuilds`).
   - Transitive dependencies come from the registry only (`blockExoticSubdeps`).
   - Exceptions are listed in the file with their reasons.
-  - `overrides` lift vulnerable transitive versions: drizzle-kit's loader (`@esbuild-kit/core-utils`) pins esbuild 0.18, which has a dev server advisory (fixed in 0.25), and drizzle-kit itself asks for esbuild 0.25, which Snyk rates critical (insecure binary download in `installFromNPM`, fixed in 0.28.1). Both scoped overrides resolve that esbuild to the catalog version. `vite` and `vitest` follow the catalog as well (Vite+).
+  - `overrides` lift vulnerable transitive versions: drizzle-kit's loader (`@esbuild-kit/core-utils`) pins esbuild 0.18, which has a dev server advisory (fixed in 0.25), and drizzle-kit itself asks for esbuild 0.25, which Snyk rates critical (insecure binary download in `installFromNPM`, fixed in 0.28.1). Both scoped overrides resolve that esbuild to the catalog version. `@cloudflare/vite-plugin` and `miniflare` pin ws 8.21 and 8.22, which a peer can drive into memory exhaustion (GHSA-37g9-w4hg-h9qr, fixed in 8.23.0); two scoped overrides lift their ws to the catalog version. `vite` and `vitest` follow the catalog as well (Vite+).
 
 ### Keeping the pins current with Renovate
 
