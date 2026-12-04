@@ -31,11 +31,13 @@ describe(isMailable, () => {
 
 	it('says false for a suppressed contact', () => {
 		const marks = { ...UNMARKED, suppressed: true };
+
 		expect(isMailable({ email: ADDRESS, exitDate: null }, marks, TODAY)).toBe(false);
 	});
 
 	it('says false for a contact whose address is marked invalid (a hard bounce)', () => {
 		const marks = { ...UNMARKED, invalidEmail: true };
+
 		expect(isMailable({ email: ADDRESS, exitDate: null }, marks, TODAY)).toBe(false);
 	});
 });

@@ -84,6 +84,7 @@ describe(handleTickRequest, () => {
 				platform: recordingPlatform(),
 				run,
 			});
+
 			expect(res.status).toBe(401);
 			expect(run).not.toHaveBeenCalled();
 			await expect(res.text()).resolves.toBe('');
@@ -103,6 +104,7 @@ describe(handleTickRequest, () => {
 				platform: recordingPlatform(),
 				run,
 			});
+
 			expect(res.status).toBe(401);
 			expect(run).not.toHaveBeenCalled();
 		});
@@ -114,6 +116,7 @@ describe(handleTickRequest, () => {
 				platform: recordingPlatform(),
 				run,
 			});
+
 			expect(res.status).toBe(401);
 			expect(run).not.toHaveBeenCalled();
 		});
@@ -127,6 +130,7 @@ describe(handleTickRequest, () => {
 				platform: recordingPlatform(),
 				run,
 			});
+
 			expect(res.status).toBe(200);
 			expect(run).toHaveBeenCalledOnce();
 			await expect(res.json()).resolves.toStrictEqual(completed(false));
@@ -138,6 +142,7 @@ describe(handleTickRequest, () => {
 				platform: recordingPlatform(),
 				run: runReturning({ status: 'locked' }),
 			});
+
 			expect(res.status).toBe(200);
 			expect(res.headers.get('content-type')).toContain('application/json');
 			expect(res.headers.get('cache-control')).toBe('no-store');
@@ -151,6 +156,7 @@ describe(handleTickRequest, () => {
 				platform: recordingPlatform(),
 				run,
 			});
+
 			expect(res.status).toBe(405);
 			expect(res.headers.get('allow')).toBe('GET, POST');
 			expect(run).not.toHaveBeenCalled();
@@ -166,9 +172,11 @@ describe(handleTickRequest, () => {
 				platform: recordingPlatform(),
 				run,
 			});
+
 			expect(res.status).toBe(500);
 			await expect(res.text()).resolves.not.toContain('secret');
 			expect(JSON.stringify(log.mock.calls)).not.toContain('secret');
+
 			log.mockRestore();
 		});
 	});
@@ -184,6 +192,7 @@ describe(handleTickRequest, () => {
 				run: runReturning(completed(true)),
 			});
 			await Promise.all(platform.waits);
+
 			expect(res.status).toBe(200);
 			expect(platform.waits).toHaveLength(1);
 			expect(fetchFn).toHaveBeenCalledExactlyOnceWith(
@@ -206,6 +215,7 @@ describe(handleTickRequest, () => {
 			});
 			await Promise.all(platform.waits);
 			const [[, init] = []] = vi.mocked(fetchFn).mock.calls;
+
 			expect(init?.signal).toBeInstanceOf(AbortSignal);
 		});
 
@@ -215,6 +225,7 @@ describe(handleTickRequest, () => {
 			const gate = Promise.withResolvers<TickReport>();
 			const run = vi.fn<() => Promise<TickReport>>().mockReturnValue(gate.promise);
 			const res = await handleTickRequest(authorizedPost('3'), { env, fetchFn, platform, run });
+
 			expect(res.status).toBe(202);
 			await expect(res.json()).resolves.toStrictEqual({ status: 'accepted' });
 			expect(platform.waits).toHaveLength(1);
@@ -227,6 +238,7 @@ describe(handleTickRequest, () => {
 			const run = runReturning(completed(true));
 			await handleTickRequest(authorizedPost('3'), { env, fetchFn, platform, run });
 			await Promise.all(platform.waits);
+
 			expect(run).toHaveBeenCalledOnce();
 			expect(requestedHops(fetchFn)).toStrictEqual(['4']);
 		});
@@ -238,6 +250,7 @@ describe(handleTickRequest, () => {
 			const hop = String(MAX_CHAINED_TICKS);
 			const res = await handleTickRequest(authorizedPost(hop), { env, fetchFn, platform, run });
 			await Promise.all(platform.waits);
+
 			expect(res.status).toBe(202);
 			expect(run).toHaveBeenCalledOnce();
 			expect(fetchFn).not.toHaveBeenCalled();
@@ -250,8 +263,10 @@ describe(handleTickRequest, () => {
 			const run = vi.fn<() => Promise<TickReport>>().mockRejectedValue(new Error('password=x'));
 			await handleTickRequest(authorizedPost('1'), { env, fetchFn, platform, run });
 			await Promise.all(platform.waits);
+
 			expect(log).toHaveBeenCalledWith('tick failed', 'Error');
 			expect(fetchFn).not.toHaveBeenCalled();
+
 			log.mockRestore();
 		});
 
@@ -262,6 +277,7 @@ describe(handleTickRequest, () => {
 				platform: recordingPlatform(),
 				run,
 			});
+
 			expect(res.status).toBe(400);
 			expect(run).not.toHaveBeenCalled();
 		});
@@ -276,9 +292,11 @@ describe(handleTickRequest, () => {
 				platform,
 				run: runReturning(completed(true)),
 			});
+
 			await expect(Promise.all(platform.waits)).resolves.toBeDefined();
 			expect(log).toHaveBeenCalledWith('tick chain failed', 'TypeError');
 			expect(JSON.stringify(log.mock.calls)).not.toContain(CRON_SECRET);
+
 			log.mockRestore();
 		});
 
@@ -293,7 +311,9 @@ describe(handleTickRequest, () => {
 				run: runReturning(completed(true)),
 			});
 			await Promise.all(platform.waits);
+
 			expect(log).toHaveBeenCalledWith('tick chain failed', 'HTTP 503');
+
 			log.mockRestore();
 		});
 
@@ -306,6 +326,7 @@ describe(handleTickRequest, () => {
 				platform,
 				run: runReturning(completed(false)),
 			});
+
 			expect(res.status).toBe(200);
 			expect(platform.waits).toHaveLength(0);
 			expect(fetchFn).not.toHaveBeenCalled();
@@ -320,6 +341,7 @@ describe(handleTickRequest, () => {
 				platform,
 				run: runReturning({ status: 'locked' }),
 			});
+
 			expect(platform.waits).toHaveLength(0);
 			expect(fetchFn).not.toHaveBeenCalled();
 		});
@@ -335,6 +357,7 @@ describe(handleTickRequest, () => {
 				platform,
 				run: runReturning(completed(true)),
 			});
+
 			expect(res.status).toBe(200);
 			expect(platform.waits).toHaveLength(0);
 			expect(fetchFn).not.toHaveBeenCalled();
@@ -344,6 +367,7 @@ describe(handleTickRequest, () => {
 			const platform = recordingPlatform('cloudflare');
 			const run = runReturning(completed(true));
 			const res = await handleTickRequest(authorizedPost('2'), { env, platform, run });
+
 			expect(res.status).toBe(200);
 			expect(run).toHaveBeenCalledOnce();
 			expect(platform.waits).toHaveLength(0);

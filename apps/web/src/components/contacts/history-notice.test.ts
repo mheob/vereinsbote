@@ -23,6 +23,7 @@ describe(clearHistoryNotice, () => {
 			key: 'abc',
 		});
 		clearHistoryNotice(history, 'deletedContact');
+
 		expect(history.state).toStrictEqual({ __TSR_index: 3, __TSR_key: 'abc', key: 'abc' });
 	});
 
@@ -31,6 +32,7 @@ describe(clearHistoryNotice, () => {
 		clearHistoryNotice(history, 'deletedContact');
 		const empty = new FakeHistory(null);
 		clearHistoryNotice(empty, 'partnerSaved');
+
 		expect([history.replaced, empty.replaced]).toStrictEqual([[], []]);
 	});
 });

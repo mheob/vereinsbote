@@ -30,6 +30,7 @@ const anna = contactPlaceholderValues(
 describe(computePreview, () => {
 	it('fills the sample blocks for a contact', async () => {
 		const state = await computePreview(source(), BRAND, ORIGIN, anna);
+
 		expect(state).toHaveProperty('kind', 'ready');
 		expect(state).toHaveProperty('mail.subject', 'Einladung für Anna');
 		expect(JSON.stringify(state)).toContain('Liebe Anna');
@@ -43,6 +44,7 @@ describe(computePreview, () => {
 			ORIGIN,
 			anna,
 		);
+
 		expect(state).toStrictEqual({ brand: true, keys: ['brand.website'], kind: 'missing' });
 	});
 
@@ -55,11 +57,13 @@ describe(computePreview, () => {
 			ORIGIN,
 			values,
 		);
+
 		expect(state).toStrictEqual({ brand: false, keys: ['contact.city'], kind: 'missing' });
 	});
 
 	it('reports a source that cannot be compiled', async () => {
 		const state = await computePreview(source({ subject: '{{broken' }), BRAND, ORIGIN, anna);
+
 		expect(state).toStrictEqual({ kind: 'invalid' });
 	});
 
@@ -71,6 +75,7 @@ describe(computePreview, () => {
 			ORIGIN,
 			anna,
 		);
+
 		expect(state).toHaveProperty('kind', 'ready');
 		expect(JSON.stringify(state)).toContain(
 			`<p><a href='${ORIGIN}/unsubscribe/test'>Abmelden</a></p>`,
@@ -79,12 +84,14 @@ describe(computePreview, () => {
 
 	it('adds no unsubscribe link to a template that does not place it', async () => {
 		const state = await computePreview(source(), BRAND, ORIGIN, anna);
+
 		expect(state).toHaveProperty('kind', 'ready');
 		expect(JSON.stringify(state)).not.toContain('unsubscribe');
 	});
 
 	it('shows the link of an occasion that sends it, also where the template does not place it', async () => {
 		const state = await computePreview(source(), BRAND, ORIGIN, anna, 'with');
+
 		expect(state).toHaveProperty('kind', 'ready');
 		expect(JSON.stringify(state)).toContain(`${ORIGIN}/unsubscribe/test`);
 	});
@@ -92,6 +99,7 @@ describe(computePreview, () => {
 	it('refuses a template that places the link for an occasion that sends none', async () => {
 		const html = `<p><a href='{{unsubscribe.url}}'>Abmelden</a></p>`;
 		const withLink = source({ body: { html, kind: 'html' } });
+
 		await expect(computePreview(withLink, BRAND, ORIGIN, anna, 'without')).resolves.toStrictEqual({
 			kind: 'invalid',
 		});
@@ -117,10 +125,15 @@ describe(schedulePreview, () => {
 		const compute = vi.fn().mockResolvedValue(pending);
 		const publish = vi.fn<(state: PreviewState) => void>();
 		schedulePreview(compute, publish, PREVIEW_DELAY_MS);
+
 		expect(PREVIEW_DELAY_MS).toBe(300);
+
 		await vi.advanceTimersByTimeAsync(299);
+
 		expect(compute).not.toHaveBeenCalled();
+
 		await vi.advanceTimersByTimeAsync(1);
+
 		expect(compute).toHaveBeenCalledOnce();
 		expect(publish).toHaveBeenCalledWith(pending);
 	});
@@ -131,6 +144,7 @@ describe(schedulePreview, () => {
 		const cancel = schedulePreview(compute, publish, 300);
 		cancel();
 		await vi.advanceTimersByTimeAsync(1000);
+
 		expect(compute).not.toHaveBeenCalled();
 		expect(publish).not.toHaveBeenCalled();
 	});
@@ -143,6 +157,7 @@ describe(schedulePreview, () => {
 		cancel();
 		resolve(pending);
 		await vi.advanceTimersByTimeAsync(0);
+
 		expect(publish).not.toHaveBeenCalled();
 	});
 
@@ -150,6 +165,7 @@ describe(schedulePreview, () => {
 		const publish = vi.fn<(state: PreviewState) => void>();
 		schedulePreview(vi.fn().mockRejectedValue(new Error('boom')), publish, 300);
 		await vi.advanceTimersByTimeAsync(300);
+
 		expect(publish).toHaveBeenCalledWith({ kind: 'invalid' });
 	});
 });

@@ -37,7 +37,9 @@ describe(safeFileName, () => {
 	it('falls back to a plain name and cuts long names', () => {
 		expect(safeFileName('...', 'application/pdf')).toBe('Anhang.pdf');
 		expect(safeFileName('', 'image/png')).toBe('Anhang.png');
+
 		const long = safeFileName(`${'a'.repeat(300)}.pdf`, 'application/pdf');
+
 		expect(long).toHaveLength(200);
 		expect(long.endsWith('.pdf')).toBe(true);
 	});

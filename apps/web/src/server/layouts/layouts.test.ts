@@ -88,6 +88,7 @@ describe('global layouts', () => {
 		const setUp = await club();
 		const id = await layoutNamed(setUp, 'Rahmen');
 		const { db, editor } = setUp;
+
 		await expect(listLayouts(db, editor)).rejects.toBeInstanceOf(ForbiddenError);
 		await expect(getLayout(db, editor, id)).rejects.toBeInstanceOf(ForbiddenError);
 		await expect(
@@ -105,10 +106,13 @@ describe('global layouts', () => {
 		const source = '<div><script>alert(1)</script>{{content}}</div>';
 		const id = await layoutNamed(setUp, '  Rahmen  ', source);
 		const [row] = await db.select().from(layouts).where(eq(layouts.id, id));
+
 		expect(row).toMatchObject({ name: 'Rahmen', version: 1 });
 		expect(row?.html).not.toContain('script');
 		expect(row?.html).toContain('{{content}}');
+
 		const listed = await listLayouts(db, admin);
+
 		expect(listed).toHaveLength(1);
 		expect(listed[0]).toMatchObject({ id, name: 'Rahmen', usedBy: 0 });
 	});
@@ -120,6 +124,7 @@ describe('global layouts', () => {
 			.select()
 			.from(auditLog)
 			.where(eq(auditLog.action, 'layout.created'));
+
 		expect(entries.map(({ target }) => target)).toStrictEqual([`layout:${id}`]);
 		expect(JSON.stringify(entries)).not.toContain('Rahmen');
 	});
@@ -132,10 +137,12 @@ describe('global layouts', () => {
 			{ name: 'Rahmen', source: '<div><p>{{contact.birthDate}}</p>{{content}}</div>' },
 			APP_ORIGIN,
 		);
+
 		expect(refused).toStrictEqual({
 			refusals: [{ key: 'contact.birthDate', kind: 'placeholderForbidden' }],
 		});
 		await expect(listLayouts(db, admin)).resolves.toStrictEqual([]);
+
 		const allowed = await createLayout(
 			db,
 			admin,
@@ -145,6 +152,7 @@ describe('global layouts', () => {
 			},
 			APP_ORIGIN,
 		);
+
 		expect(allowed).toHaveProperty('id');
 	});
 
@@ -156,6 +164,7 @@ describe('global layouts', () => {
 			{ name: 'Rahmen', source: '<div>Kein Inhalt</div>' },
 			APP_ORIGIN,
 		);
+
 		expect(refused).toStrictEqual({ refusals: [{ kind: 'contentMissing' }] });
 		await expect(listLayouts(db, admin)).resolves.toStrictEqual([]);
 	});
@@ -164,6 +173,7 @@ describe('global layouts', () => {
 		const setUp = await club();
 		const { admin, db } = setUp;
 		await layoutNamed(setUp, 'Rahmen');
+
 		await expect(
 			createLayout(db, admin, { name: '   ', source: FRAME }, APP_ORIGIN),
 		).rejects.toBeInstanceOf(LayoutNameInvalidError);
@@ -181,6 +191,7 @@ describe('global layouts', () => {
 		await useLayout(setUp, id, 'Eins');
 		await useLayout(setUp, id, 'Zwei');
 		const layout = await getLayout(setUp.db, setUp.admin, id);
+
 		expect(layout).toMatchObject({ id, name: 'Rahmen', usedBy: 2, version: 1 });
 		expect(layout.html).toContain('{{content}}');
 		await expect(getLayout(setUp.db, setUp.admin, UNKNOWN_ID)).rejects.toBeInstanceOf(
@@ -193,15 +204,20 @@ describe('global layouts', () => {
 		const { admin, db } = setUp;
 		const id = await layoutNamed(setUp, 'Rahmen');
 		const next = '<section>{{content}}<p>Fuß</p></section>';
+
 		await expect(replaceLayout(db, admin, id, next, 1, APP_ORIGIN)).resolves.toStrictEqual({
 			version: 2,
 		});
+
 		const [row] = await db.select().from(layouts).where(eq(layouts.id, id));
+
 		expect(row?.html).toContain('Fuß');
 		await expect(replaceLayout(db, admin, id, FRAME, 1, APP_ORIGIN)).rejects.toBeInstanceOf(
 			LayoutChangedError,
 		);
+
 		const entries = await db.select().from(auditLog).where(eq(auditLog.action, 'layout.updated'));
+
 		expect(entries.map(({ target }) => target)).toStrictEqual([`layout:${id}`]);
 	});
 
@@ -210,14 +226,18 @@ describe('global layouts', () => {
 		const { admin, db } = setUp;
 		const id = await layoutNamed(setUp, 'Rahmen');
 		const refused = await replaceLayout(db, admin, id, '<p>ohne Inhalt</p>', 1, APP_ORIGIN);
+
 		expect(refused).toStrictEqual({ refusals: [{ kind: 'contentMissing' }] });
+
 		const [row] = await db.select().from(layouts).where(eq(layouts.id, id));
+
 		expect(row?.version).toBe(1);
 		expect(row?.html).toContain('{{brand.name}}');
 	});
 
 	it('knows no layout to replace that does not exist', async () => {
 		const { admin, db } = await club();
+
 		await expect(replaceLayout(db, admin, UNKNOWN_ID, FRAME, 1, APP_ORIGIN)).rejects.toBeInstanceOf(
 			LayoutNotFoundError,
 		);
@@ -228,8 +248,11 @@ describe('global layouts', () => {
 		const { admin, db } = setUp;
 		const id = await layoutNamed(setUp, 'Rahmen');
 		await deleteLayout(db, admin, id);
+
 		await expect(listLayouts(db, admin)).resolves.toStrictEqual([]);
+
 		const entries = await db.select().from(auditLog).where(eq(auditLog.action, 'layout.deleted'));
+
 		expect(entries.map(({ target }) => target)).toStrictEqual([`layout:${id}`]);
 		await expect(deleteLayout(db, admin, id)).rejects.toBeInstanceOf(LayoutNotFoundError);
 	});
@@ -240,12 +263,15 @@ describe('global layouts', () => {
 		const id = await layoutNamed(setUp, 'Rahmen');
 		await useLayout(setUp, id, 'Eins');
 		await useLayout(setUp, id, 'Zwei');
+
 		await expect(deleteLayout(db, admin, id)).rejects.toMatchObject({
 			name: 'LayoutInUseError',
 			templates: 2,
 		});
 		await expect(deleteLayout(db, admin, id)).rejects.toBeInstanceOf(LayoutInUseError);
+
 		const listed = await listLayouts(db, admin);
+
 		expect(listed[0]?.usedBy).toBe(2);
 	});
 });

@@ -65,8 +65,11 @@ describe('replacing the HTML of a template', () => {
 			1,
 			APP_ORIGIN,
 		);
+
 		expect(saved).toStrictEqual({ version: 2 });
+
 		const record = await getTemplate(db, editor, htmlId);
+
 		expect(record).toMatchObject({ name: 'Brief', preheader: 'Vorschau', subject: 'Betreff' });
 		expect(record.body.kind).toBe('html');
 		expect(JSON.stringify(record.body)).toContain('Neu {{salutation}}');
@@ -75,6 +78,7 @@ describe('replacing the HTML of a template', () => {
 
 	it('refuses an old version and a reader', async () => {
 		const { db, editor, htmlId, reader } = await club();
+
 		await expect(
 			replaceTemplateHtml(db, editor, htmlId, '<p>x</p>', 5, APP_ORIGIN),
 		).rejects.toBeInstanceOf(TemplateChangedError);
@@ -85,6 +89,7 @@ describe('replacing the HTML of a template', () => {
 
 	it('refuses a block template and an unknown template', async () => {
 		const { blocksId, db, editor } = await club();
+
 		await expect(
 			replaceTemplateHtml(db, editor, blocksId, '<p>x</p>', 1, APP_ORIGIN),
 		).rejects.toBeInstanceOf(TemplateNotHtmlError);
@@ -95,10 +100,13 @@ describe('replacing the HTML of a template', () => {
 
 	it('refuses HTML that does not pass the save checks and keeps the old one', async () => {
 		const { db, editor, htmlId } = await club();
+
 		await expect(
 			replaceTemplateHtml(db, editor, htmlId, '<p>{{contact.birthDate}}</p>', 1, APP_ORIGIN),
 		).rejects.toBeInstanceOf(TemplateInvalidError);
+
 		const record = await getTemplate(db, editor, htmlId);
+
 		expect(record.version).toBe(1);
 	});
 });

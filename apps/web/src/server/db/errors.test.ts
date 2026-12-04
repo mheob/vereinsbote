@@ -11,6 +11,7 @@ describe('sQLSTATE checks', () => {
 
 	it('name the violated foreign key', () => {
 		const error = { cause: { code: '23503', constraint: 'a_fk' } };
+
 		expect(isForeignKeyViolationOf(error, 'a_fk')).toBe(true);
 		expect(isForeignKeyViolationOf(error, 'b_fk')).toBe(false);
 		expect(isForeignKeyViolationOf({ code: '23001', constraint: 'a_fk' }, 'a_fk')).toBe(true);

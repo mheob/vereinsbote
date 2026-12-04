@@ -47,6 +47,7 @@ describe(useRecipientValues, () => {
 	it('loads nothing without a contact', () => {
 		const onFailure = vi.fn<(failure: WaveFailure['failure']) => void>();
 		const { result } = renderHook(() => useRecipientValues('o', null, SELECTION, onFailure));
+
 		expect(result.current).toStrictEqual({ status: 'loading' });
 		expect(loadMock).not.toHaveBeenCalled();
 	});
@@ -58,6 +59,7 @@ describe(useRecipientValues, () => {
 		await vi.waitFor(() => {
 			expect(result.current).toStrictEqual({ preview: PREVIEW, status: 'ready' });
 		});
+
 		expect(loadMock).toHaveBeenCalledExactlyOnceWith({
 			data: { contactId: 'a', occasionId: 'o', selection: { ...SELECTION, contactIds: ['a'] } },
 		});
@@ -70,6 +72,7 @@ describe(useRecipientValues, () => {
 		await vi.waitFor(() => {
 			expect(result.current).toStrictEqual({ status: 'failed' });
 		});
+
 		expect(onFailure).toHaveBeenCalledWith('archived');
 	});
 });

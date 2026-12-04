@@ -10,6 +10,7 @@ describe(createTestDb, () => {
 
 	it('opens a migrated, empty database', async () => {
 		first = await createTestDb();
+
 		await expect(first.select({ id: contacts.id }).from(contacts)).resolves.toStrictEqual([]);
 	});
 

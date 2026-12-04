@@ -60,11 +60,14 @@ describe(applySearchResult, () => {
 
 	it('shows the results of a search and announces their number', () => {
 		const one = resultPage(1);
+
 		expect(apply(one, null)).toStrictEqual({
 			announced: ['status contacts.foundOne'],
 			shown: [one],
 		});
+
 		const many = resultPage(45);
+
 		expect(apply(many, null)).toStrictEqual({
 			announced: ['status contacts.found {"total":45}'],
 			shown: [many],
@@ -73,6 +76,7 @@ describe(applySearchResult, () => {
 
 	it('shows a changed page and announces it with the number of pages', () => {
 		const second = resultPage(CONTACTS_PAGE_SIZE * 2 + 1, 2);
+
 		expect(apply(second, 'next')).toStrictEqual({
 			announced: ['status contacts.pageShown {"page":2,"pages":3}'],
 			shown: [second],

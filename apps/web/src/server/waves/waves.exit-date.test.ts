@@ -22,21 +22,26 @@ describe('the exit date in the summary', () => {
 			kind: 'member',
 			memberNumber: '2',
 		});
+
 		await expect(summarizeWave(c.db, c.sender, input, APP_ORIGIN, NOW)).resolves.toMatchObject({
 			excluded: { exited: 1, unavailable: 0 },
 			mails: 1,
 		});
+
 		await setFieldAreas(c.db, c.admin, {
 			areaIds: [c.partnersAreaId],
 			fieldKey: 'exitDate',
 			kind: 'member',
 		});
+
 		await expect(summarizeWave(c.db, c.sender, input, APP_ORIGIN, NOW)).resolves.toMatchObject({
 			excluded: { exited: 0, unavailable: 1 },
 			mails: 1,
 		});
+
 		// The wave itself still leaves the exited member out.
 		const confirmation = { ...input, notBefore: null, requestId: crypto.randomUUID() };
+
 		await expect(confirmWave(c.db, c.sender, confirmation, APP_ORIGIN, NOW)).resolves.toMatchObject(
 			{ mails: 1 },
 		);

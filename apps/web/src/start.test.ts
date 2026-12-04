@@ -69,17 +69,20 @@ describe('the function middleware of the app', () => {
 		const error = await runFailingServerFn(
 			new Error('Failed query: select * from "user"\nparams: anna@verein.de'),
 		);
+
 		expect(error).toBeInstanceOf(ServerFunctionError);
 		expect(JSON.stringify(logged.mock.calls)).not.toContain('anna@verein.de');
 	});
 
 	it('passes a redirect on', async () => {
 		const toLogin = redirect({ to: '/login' });
+
 		await expect(runFailingServerFn(toLogin)).resolves.toBe(toLogin);
 	});
 
 	it('passes a not-found result on', async () => {
 		const missing = notFound();
+
 		await expect(runFailingServerFn(missing)).resolves.toBe(missing);
 	});
 });

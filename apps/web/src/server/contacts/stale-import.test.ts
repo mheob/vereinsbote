@@ -56,12 +56,15 @@ async function tickAt(
 describe(getImportFreshness, () => {
 	it('is not stale without an import, and stale only after the weeks', async () => {
 		const db = await createTestDb();
+
 		await expect(getImportFreshness(db, NOW)).resolves.toStrictEqual({
 			lastImportAt: null,
 			stale: false,
 			weeks: 8,
 		});
+
 		await lastImportedWeeksAgo(db, 8);
+
 		await expect(getImportFreshness(db, NOW)).resolves.toMatchObject({ stale: false });
 		await expect(getImportFreshness(db, daysAfter(NOW, 1))).resolves.toMatchObject({
 			stale: true,
@@ -75,6 +78,7 @@ describe(createStaleImportWarningStep, () => {
 		await setUpClub(db);
 		const mailer = new CapturingMailer();
 		await tickAt(db, NOW, mailer);
+
 		expect(mailer.sent).toStrictEqual([]);
 	});
 
@@ -99,14 +103,17 @@ describe(createStaleImportWarningStep, () => {
 		const mailer = new CapturingMailer();
 
 		await tickAt(db, NOW, mailer);
+
 		expect(mailer.sent.map((mail) => mail.subject).toSorted()).toStrictEqual([
 			'Die Mitgliederdaten im Vereinsbote sind veraltet',
 			'The member data in Vereinsbote is out of date',
 		]);
+
 		for (const mail of mailer.sent) {
 			expect(mail.content.button?.url).toBe('https://bote.example.org/contacts/import/members');
 		}
 		const german = mailer.sent.find((mail) => mail.to === 'admin@example.org');
+
 		expect(german).toMatchObject({
 			content: {
 				button: { label: 'Mitglieder importieren' },
@@ -118,7 +125,9 @@ describe(createStaleImportWarningStep, () => {
 			},
 			locale: 'de',
 		});
+
 		const english = mailer.sent.find((mail) => mail.to === 'en-admin@example.org');
+
 		expect(english).toMatchObject({
 			content: { heading: 'The member data is out of date' },
 			locale: 'en',
@@ -132,8 +141,11 @@ describe(createStaleImportWarningStep, () => {
 		const mailer = new CapturingMailer();
 		await tickAt(db, NOW, mailer);
 		await tickAt(db, daysAfter(NOW, 6), mailer);
+
 		expect(mailer.sent).toHaveLength(1);
+
 		await tickAt(db, daysAfter(NOW, 7), mailer);
+
 		expect(mailer.sent).toHaveLength(2);
 	});
 
@@ -150,7 +162,9 @@ describe(createStaleImportWarningStep, () => {
 		// The real mailer: no system sender and no SMTP in the tests.
 		const step = createStaleImportWarningStep();
 		const report = await runTick({ db, env, now: () => NOW, steps: [step], storage: null });
+
 		expect(report).toMatchObject({ steps: [{ name: 'stale-import-warning', outcome: 'done' }] });
+
 		const claimed = await db
 			.select()
 			.from(systemState)
@@ -160,6 +174,7 @@ describe(createStaleImportWarningStep, () => {
 		await tickAt(db, new Date(NOW.getTime() + HALF_AN_HOUR_MS), mailer);
 		const withinTheHour = mailer.sent.length;
 		await tickAt(db, new Date(NOW.getTime() + HOUR_MS), mailer);
+
 		expect({ claimed, unlogged, withinTheHour }).toStrictEqual({
 			claimed: [],
 			unlogged: [],
@@ -187,6 +202,7 @@ describe(createStaleImportWarningStep, () => {
 			steps: [createStaleImportWarningStep(() => breaking)],
 			storage: null,
 		});
+
 		expect(report).toMatchObject({ steps: [{ name: 'stale-import-warning', outcome: 'error' }] });
 		await expect(
 			db.select().from(systemState).where(eq(systemState.key, 'stale_import_warned_at')),
@@ -195,6 +211,7 @@ describe(createStaleImportWarningStep, () => {
 		await db.execute(sql`alter table audit_log_gone rename to audit_log`);
 		const mailer = new CapturingMailer();
 		await tickAt(db, daysAfter(NOW, 0.1), mailer);
+
 		expect(mailer.sent).toHaveLength(1);
 	});
 
@@ -222,6 +239,7 @@ describe(createStaleImportWarningStep, () => {
 			.select()
 			.from(systemState)
 			.where(eq(systemState.key, 'stale_import_warned_at'));
+
 		expect(after?.value).toStrictEqual(before?.value);
 	});
 
@@ -232,6 +250,7 @@ describe(createStaleImportWarningStep, () => {
 		await recordConfirmedImport(db, 'member', { at: NOW, mapping: null });
 		const mailer = new CapturingMailer();
 		await tickAt(db, NOW, mailer);
+
 		expect(mailer.sent).toStrictEqual([]);
 	});
 
@@ -242,6 +261,7 @@ describe(createStaleImportWarningStep, () => {
 		await lastImportedWeeksAgo(db, 9);
 		const mailer = new CapturingMailer();
 		await tickAt(db, NOW, mailer);
+
 		expect(mailer.sent).toStrictEqual([]);
 	});
 });

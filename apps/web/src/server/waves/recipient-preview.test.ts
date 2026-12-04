@@ -66,6 +66,7 @@ describe(recipientPreview, () => {
 			{ contactId: second, occasionId: c.occasionId, selection: EVERY_MEMBER },
 			NOW,
 		);
+
 		expect(preview).toMatchObject({
 			contactId: first,
 			excluded: null,
@@ -94,6 +95,7 @@ describe(recipientPreview, () => {
 			{ contactId: bernd, occasionId: c.occasionId, selection: EVERY_MEMBER },
 			NOW,
 		);
+
 		expect(preview).toMatchObject({ contactId: bernd, excluded: null, names: ['Bernd'] });
 		expect(preview.values).toHaveProperty(['contact.firstName'], 'Bernd');
 	});
@@ -109,6 +111,7 @@ describe(recipientPreview, () => {
 		await c.db.insert(contactSuppressions).values({ contactKey: 'nr:3', kind: 'member' });
 		const partner = await insertContact(c.db, { email: 'firma@example.org', kind: 'partner' });
 		const input = { occasionId: c.occasionId, selection: EVERY_MEMBER };
+
 		await expect(
 			recipientPreview(c.db, c.sender, { ...input, contactId: suppressed }, NOW),
 		).resolves.toMatchObject({ contactId: suppressed, excluded: 'suppressed', names: [] });
@@ -127,14 +130,17 @@ describe(recipientPreview, () => {
 			memberNumber: '4',
 		});
 		const input = { contactId: exited, occasionId: c.occasionId, selection: EVERY_MEMBER };
+
 		await expect(recipientPreview(c.db, c.sender, input, NOW)).resolves.toMatchObject({
 			excluded: 'exited',
 		});
+
 		await setFieldAreas(c.db, c.admin, {
 			areaIds: [c.partnersAreaId],
 			fieldKey: 'exitDate',
 			kind: 'member',
 		});
+
 		await expect(recipientPreview(c.db, c.sender, input, NOW)).resolves.toMatchObject({
 			excluded: 'unavailable',
 		});
@@ -144,6 +150,7 @@ describe(recipientPreview, () => {
 		const c = await setUpWaveClub();
 		const anna = await insertContact(c.db, { email: 'anna@example.org', kind: 'member' });
 		const input = { contactId: anna, occasionId: c.occasionId, selection: EVERY_MEMBER };
+
 		await expect(
 			recipientPreview(c.db, c.sender, { ...input, contactId: crypto.randomUUID() }, NOW),
 		).rejects.toThrow(ContactNotFoundError);

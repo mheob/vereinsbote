@@ -66,6 +66,7 @@ describe(blockLine, () => {
 	it('shortens long texts', () => {
 		const text = 'Wort '.repeat(30);
 		const result = line({ content: [{ text, type: 'text' }], id: 'h', level: 2, type: 'heading' });
+
 		expect(result).toBe(`editor.blockType.heading: ${'Wort '.repeat(12).trim()} …`);
 	});
 
@@ -78,6 +79,7 @@ describe(blockLine, () => {
 			mediaId: null,
 			type: 'image',
 		} as const;
+
 		expect(line(image)).toBe('editor.blockType.image: editor.summary.noImage');
 		expect(line({ ...image, alt: 'Wappen', mediaId: MEDIA_ID })).toBe(
 			'editor.blockType.image: Wappen',

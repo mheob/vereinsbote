@@ -10,12 +10,14 @@ describe('the neon driver', () => {
 	it('speaks TLS to Neon by default', async () => {
 		const { end } = await openDb(DATABASE_URL, 'neon');
 		await end();
+
 		expect(neonConfig.useSecureWebSocket).toBe(true);
 	});
 
 	it('speaks plain WebSocket to a local Neon proxy, without pipelining', async () => {
 		const { end } = await openDb(DATABASE_URL, 'neon', { devNeonWsProxy: 'localhost:4444/v1' });
 		await end();
+
 		expect({
 			pipelineConnect: neonConfig.pipelineConnect,
 			pipelineTLS: neonConfig.pipelineTLS,

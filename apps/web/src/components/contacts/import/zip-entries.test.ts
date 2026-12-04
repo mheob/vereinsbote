@@ -39,6 +39,7 @@ describe(checkZipEntryCount, () => {
 			'[Content_Types].xml': strToU8('<Types/>'),
 			'xl/workbook.xml': strToU8('<workbook/>'),
 		});
+
 		expect(() => {
 			checkZipEntryCount(archive);
 		}).not.toThrow();
@@ -47,6 +48,7 @@ describe(checkZipEntryCount, () => {
 	it('accepts an archive without entries and leaves bytes without an end record to fflate', () => {
 		// oxlint-disable-next-line node/no-sync -- fflate, not fs
 		const empty = zipSync({});
+
 		expect(() => {
 			checkZipEntryCount(empty);
 		}).not.toThrow();
@@ -77,6 +79,7 @@ describe(checkZipEntryCount, () => {
 		const end = new Uint8Array(22);
 		end.set(strToU8('PK\u0005\u0006'), 0);
 		new DataView(end.buffer).setUint16(8, MAX_UINT16, true);
+
 		expect(() => {
 			checkZipEntryCount(end);
 		}).toThrow(Error);
@@ -93,6 +96,7 @@ describe(checkZipEntryCount, () => {
 		new DataView(commented.buffer).setUint16(end + 20, comment.length, true);
 		const forged = Uint8Array.from(commented);
 		new DataView(forged.buffer).setUint16(end + 8, MAX_UINT16, true);
+
 		expect(() => {
 			checkZipEntryCount(commented);
 		}).not.toThrow();

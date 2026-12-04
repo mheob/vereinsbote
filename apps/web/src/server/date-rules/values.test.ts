@@ -5,6 +5,7 @@ import { occasionValues, SAMPLE_OCCASION_YEARS } from './values';
 describe(occasionValues, () => {
 	it('gives the years and the long German date', () => {
 		const values = occasionValues(40, '2027-03-12');
+
 		expect(values.get('occasion.years')).toBe('40');
 		expect(values.get('occasion.date')).toBe('12. März 2027');
 		expect(values.size).toBe(2);

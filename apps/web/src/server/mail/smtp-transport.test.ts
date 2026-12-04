@@ -48,6 +48,7 @@ describe(smtpTransportOptions, () => {
 describe(openSmtpTransport, () => {
 	it('hands all options to nodemailer', () => {
 		openSmtpTransport('smtp://kim:pw@mail.example.org:587');
+
 		expect(createTransport).toHaveBeenCalledWith({
 			auth: { pass: 'pw', user: 'kim' },
 			host: 'mail.example.org',

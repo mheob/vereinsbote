@@ -56,6 +56,7 @@ describe(previewReadyListener, () => {
 		const port = openPort();
 		const { listener, onPort } = listen();
 		listener({ data: { type: PREVIEW_READY }, origin: 'null', ports: [port], source: frame });
+
 		expect(onPort).toHaveBeenCalledExactlyOnceWith(port);
 	});
 
@@ -64,6 +65,7 @@ describe(previewReadyListener, () => {
 		const { listener, onPort } = listen();
 		listener({ data: { type: PREVIEW_READY }, origin: 'null', ports: [port], source: other });
 		listener({ data: { type: PREVIEW_READY }, origin: 'null', ports: [port], source: null });
+
 		expect(onPort).not.toHaveBeenCalled();
 	});
 
@@ -73,6 +75,7 @@ describe(previewReadyListener, () => {
 		for (const origin of ['https://verein.example', '', 'NULL']) {
 			listener({ data: { type: PREVIEW_READY }, origin, ports: [port], source: frame });
 		}
+
 		expect(onPort).not.toHaveBeenCalled();
 	});
 
@@ -80,6 +83,7 @@ describe(previewReadyListener, () => {
 		const port = openPort();
 		const { listener, onPort } = listen(null);
 		listener({ data: { type: PREVIEW_READY }, origin: 'null', ports: [port], source: null });
+
 		expect(onPort).not.toHaveBeenCalled();
 	});
 
@@ -89,12 +93,14 @@ describe(previewReadyListener, () => {
 		for (const data of [{ type: 'x' }, PREVIEW_READY, null, undefined]) {
 			listener({ data, origin: 'null', ports: [port], source: frame });
 		}
+
 		expect(onPort).not.toHaveBeenCalled();
 	});
 
 	it('refuses a ready message without a port', () => {
 		const { listener, onPort } = listen();
 		listener({ data: { type: PREVIEW_READY }, origin: 'null', ports: [], source: frame });
+
 		expect(onPort).not.toHaveBeenCalled();
 	});
 });

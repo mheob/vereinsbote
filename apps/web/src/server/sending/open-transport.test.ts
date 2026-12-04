@@ -59,6 +59,7 @@ describe(openSenderTransport, () => {
 			fetch: fakeProviders().fetch,
 			now: () => NOW,
 		});
+
 		expect(opened).toMatchObject({
 			connectionId: graphId,
 			dailyLimit: null,
@@ -77,6 +78,7 @@ describe(openSenderTransport, () => {
 			fetch: fakeProviders().fetch,
 			now: () => NOW,
 		});
+
 		expect(opened).toMatchObject({
 			connectionId: resendId,
 			dailyLimit: 100,
@@ -100,12 +102,14 @@ describe(openSenderTransport, () => {
 			fetch: fakeProviders().fetch,
 			now: () => NOW,
 		});
+
 		expect(opened.perMinute).toBe(600);
 		expect(opened.dailyLimit).toBeNull();
 	});
 
 	it('refuses an unknown sender', async () => {
 		const db = await createTestDb();
+
 		await expect(
 			openSenderTransport(db, testEnv(), UNKNOWN_ID, {
 				fetch: fakeProviders().fetch,
@@ -123,11 +127,14 @@ describe(runSelfTest, () => {
 			fetch: restricted.fetch,
 			now: () => NOW,
 		});
+
 		expect(outcome).toStrictEqual({ restriction: 'restricted', testMail: 'sent', token: 'ok' });
+
 		const [stored] = await db
 			.select()
 			.from(mailConnections)
 			.where(eq(mailConnections.id, connectionId));
+
 		expect(stored).toMatchObject({ restriction: 'restricted', restrictionCheckedAt: NOW });
 	});
 
@@ -139,6 +146,7 @@ describe(runSelfTest, () => {
 			now: () => NOW,
 		});
 		const urls = providers.calls.map((call) => call.url);
+
 		expect(urls.some((url) => url.endsWith('/users/verein%40example.org/sendMail'))).toBe(true);
 		expect(urls.some((url) => url.includes('/users/admin%40example.org/messages'))).toBe(true);
 	});
@@ -154,6 +162,7 @@ describe(runSelfTest, () => {
 			.select()
 			.from(mailConnections)
 			.where(eq(mailConnections.id, connectionId));
+
 		expect(outcome.restriction).toBe('readable');
 		expect(
 			readable.calls.some((call) => call.url.includes('/users/other%40example.org/messages')),
@@ -173,6 +182,7 @@ describe(runSelfTest, () => {
 		});
 		const entries = await db.select().from(auditLog);
 		const logged = entries.filter((entry) => entry.action === 'sender.self_tested');
+
 		expect(logged).toHaveLength(1);
 		expect(JSON.stringify(logged)).not.toContain('@');
 		expect(logged[0]?.details).toStrictEqual({
@@ -193,6 +203,7 @@ describe(runSelfTest, () => {
 			.select()
 			.from(mailConnections)
 			.where(eq(mailConnections.id, connectionId));
+
 		expect(outcome).toStrictEqual({ restriction: null, testMail: 'failed', token: 'failed' });
 		expect(refused.calls.some((call) => call.url.endsWith('/sendMail'))).toBe(false);
 		expect(stored?.disturbedSince).toStrictEqual(DISTURBED_SINCE);
@@ -208,6 +219,7 @@ describe(runSelfTest, () => {
 			fetch: fakeProviders({ token: HTTP_UNAUTHORIZED }).fetch,
 			now: () => NOW,
 		});
+
 		await expect(quotaToday(db, `sender:${senderId}`, NOW)).resolves.toMatchObject({ used: 1 });
 	});
 
@@ -221,6 +233,7 @@ describe(runSelfTest, () => {
 			fetch: failing.fetch,
 			now: () => NOW,
 		});
+
 		expect(outcome).toStrictEqual({ restriction: null, testMail: 'failed', token: 'unchecked' });
 	});
 
@@ -235,6 +248,7 @@ describe(runSelfTest, () => {
 			now: () => NOW,
 		});
 		const sent = working.calls.find((call) => call.url.endsWith('/emails'));
+
 		expect(outcome).toStrictEqual({ restriction: null, testMail: 'sent', token: 'unchecked' });
 		expect(sent?.body).toContain('"to":["admin@example.org"]');
 		await expect(quotaToday(db, `connection:${resendId}`, NOW)).resolves.toMatchObject({
@@ -248,6 +262,7 @@ describe(runSelfTest, () => {
 		const editor = await userWith(db, { [membersAreaId]: 'send' });
 		const connectionId = await graphConnection(db, admin);
 		const senderId = await senderOn(db, admin, connectionId, 'verein@example.org');
+
 		await expect(
 			runSelfTest(db, testEnv(), editor, senderId, null, {
 				fetch: fakeProviders().fetch,
@@ -262,6 +277,7 @@ describe(runSelfTest, () => {
 		const connectionId = await graphConnection(db, admin);
 		const senderId = await senderOn(db, admin, connectionId, 'verein@example.org');
 		const deps = { fetch: fakeProviders().fetch, now: () => NOW };
+
 		await expect(runSelfTest(db, testEnv(), admin, UNKNOWN_ID, null, deps)).rejects.toThrow(
 			SenderNotFoundError,
 		);
@@ -290,6 +306,7 @@ describe('restriction warning', () => {
 			.select()
 			.from(mailConnections)
 			.where(eq(mailConnections.id, connectionId));
+
 		expect(stored?.restriction).toBe('readable');
 	});
 
@@ -301,6 +318,7 @@ describe('restriction warning', () => {
 			.select()
 			.from(mailConnections)
 			.where(eq(mailConnections.id, connectionId));
+
 		expect(stored?.restriction).toBe('restricted');
 	});
 });
@@ -316,6 +334,7 @@ describe(checkConnectionCredentials, () => {
 			.select()
 			.from(mailConnections)
 			.where(eq(mailConnections.id, connectionId));
+
 		expect(result).toBe('ok');
 		expect(stored?.disturbedSince).toBeNull();
 	});
@@ -332,6 +351,7 @@ describe(checkConnectionCredentials, () => {
 			.select()
 			.from(mailConnections)
 			.where(eq(mailConnections.id, connectionId));
+
 		expect(result).toBe('failed');
 		expect(stored?.disturbedSince).toStrictEqual(NOW);
 	});
@@ -344,6 +364,7 @@ describe(checkConnectionCredentials, () => {
 			fetch: fakeProviders().fetch,
 			now: () => NOW,
 		});
+
 		expect(result).toBe('unchecked');
 	});
 });
@@ -373,6 +394,7 @@ describe('secrets after an update', () => {
 			fetch: fakeProviders().fetch,
 			now: () => NOW,
 		});
+
 		expect(opened.connectionId).toBe(connectionId);
 	});
 });

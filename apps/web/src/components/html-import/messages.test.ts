@@ -25,6 +25,7 @@ describe(findingGroups, () => {
 			{ kind: 'langAdded' },
 		];
 		const groups = findingGroups(findings, t);
+
 		expect(groups.removed.map(({ text }) => text)).toStrictEqual([
 			'Skripte: 2',
 			'Links und Bilder mit unsicherer Adresse, zum Beispiel javascript: 1',
@@ -39,7 +40,9 @@ describe(findingGroups, () => {
 			'Das HTML ist 150 KB groß. Gmail kürzt Mails ab 102 KB ab.',
 			'Die Sprache fehlte und wurde auf Deutsch gesetzt.',
 		]);
+
 		const keys = [...groups.removed, ...groups.warnings].map(({ key }) => key);
+
 		expect(new Set(keys).size).toBe(keys.length);
 	});
 
@@ -66,6 +69,7 @@ describe(refusalMessages, () => {
 			{ kind: 'privateUse' },
 		];
 		const messages = refusalMessages(refusals, 'template', t).map(({ text }) => text);
+
 		expect(messages).toStrictEqual([
 			'Das HTML ist zu groß (höchstens 500 KB).',
 			'Der Platzhalter „Vorname“ ist in diesem Bereich nicht erlaubt.',
@@ -85,6 +89,7 @@ describe(refusalMessages, () => {
 
 	it('words a foreign image by what the target may show', () => {
 		const refusal: ImportRefusal = { kind: 'mediaForeign', mediaId: 'abc' };
+
 		expect(refusalMessages([refusal], 'globalLayout', t)[0]?.text).toContain('CD');
 		expect(refusalMessages([refusal], 'ownLayout', t)[0]?.text).toContain('Bereichs');
 	});
@@ -95,6 +100,7 @@ describe(refusalMessages, () => {
 			{ kind: 'mediaForeign', mediaId: 'b' },
 		];
 		const [first, second] = refusalMessages(images, 'template', t);
+
 		expect(first?.text).toBe(second?.text);
 		expect(first?.key).not.toBe(second?.key);
 	});

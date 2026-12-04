@@ -21,6 +21,7 @@ describe(fontFamilyCss, () => {
 			...DEFAULT_BRAND,
 			fonts: { ...DEFAULT_BRAND.fonts, textWish: '";}' },
 		});
+
 		expect(result.success).toBe(false);
 	});
 });

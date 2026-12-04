@@ -36,6 +36,7 @@ describe(readImportFile, () => {
 	it('refuses a file above the size limit before reading it', async () => {
 		// Read, the type alone would refuse it.
 		const large = new File([new Uint8Array(MAX_FILE_BYTES + 1)], 'export.xls');
+
 		await expect(readImportFile(large)).resolves.toStrictEqual({
 			message: { key: 'import.fileTooLarge', params: {} },
 			ok: false,
@@ -54,6 +55,7 @@ describe(readImportFile, () => {
 
 	it('names why the reader refused a file', async () => {
 		const other = new File(['Nr.\r\n1\r\n'], 'export.ods');
+
 		await expect(readImportFile(other)).resolves.toStrictEqual({
 			message: { key: 'import.readFailure.unsupportedType', params: {} },
 			ok: false,
@@ -68,6 +70,7 @@ describe(readImportFile, () => {
 		]).toBuffer();
 		const file = new File([Uint8Array.from(workbook)], 'export.xlsx');
 		const sheetNames = ['Deckblatt', 'Mitglieder'];
+
 		await expect(readImportFile(file)).resolves.toMatchObject({
 			ok: true,
 			sheetName: 'Mitglieder',

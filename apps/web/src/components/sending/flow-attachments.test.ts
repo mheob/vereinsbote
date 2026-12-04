@@ -53,11 +53,16 @@ describe(useFlowAttachments, () => {
 	it('starts with the loaded files, adds and removes', () => {
 		const loaded = [FLYER];
 		const { result } = renderHook(() => useFlowAttachments(loaded));
+
 		expect(result.current.attachments).toStrictEqual([FLYER]);
+
 		result.current.add(PLAN);
+
 		expect(result.current.attachments).toStrictEqual([FLYER, PLAN]);
 		expect([...result.current.chosen]).toStrictEqual(['flyer', 'plan']);
+
 		result.current.remove('flyer');
+
 		expect(result.current.attachments).toStrictEqual([PLAN]);
 		expect([...result.current.chosen]).toStrictEqual(['plan']);
 	});
@@ -65,11 +70,16 @@ describe(useFlowAttachments, () => {
 	it('lists the files of others without choosing them, until they are ticked', () => {
 		const loaded = [THEIRS, FLYER];
 		const { result } = renderHook(() => useFlowAttachments(loaded));
+
 		expect(result.current.attachments).toStrictEqual([THEIRS, FLYER]);
 		expect([...result.current.chosen]).toStrictEqual(['flyer']);
+
 		result.current.choose('theirs', true);
+
 		expect([...result.current.chosen].toSorted()).toStrictEqual(['flyer', 'theirs']);
+
 		result.current.choose('flyer', false);
+
 		expect([...result.current.chosen]).toStrictEqual(['theirs']);
 	});
 
@@ -78,6 +88,7 @@ describe(useFlowAttachments, () => {
 		const { result } = renderHook(() => useFlowAttachments(loaded));
 		const { own: _own, ...uploaded } = PLAN;
 		result.current.add(uploaded);
+
 		expect(result.current.attachments).toStrictEqual([THEIRS, PLAN]);
 		expect([...result.current.chosen]).toStrictEqual(['plan']);
 	});
@@ -88,6 +99,7 @@ describe(useFlowAttachments, () => {
 		result.current.add(PLAN);
 		loaded = [PLAN, THEIRS];
 		rerender();
+
 		expect(result.current.attachments).toStrictEqual([PLAN, THEIRS]);
 		expect([...result.current.chosen]).toStrictEqual(['plan']);
 	});

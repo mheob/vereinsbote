@@ -14,6 +14,7 @@ const NAMELESS = {
 describe(noticeNameOf, () => {
 	it('names a member by the person, else the organization, else the member number', () => {
 		const person = { ...NAMELESS, firstName: 'Erika', lastName: 'Muster', organization: 'Chor' };
+
 		expect(noticeNameOf(person)).toStrictEqual({ name: 'Erika Muster' });
 		expect(noticeNameOf({ ...NAMELESS, lastName: 'Muster' })).toStrictEqual({ name: 'Muster' });
 		expect(noticeNameOf({ ...NAMELESS, organization: 'Chor' })).toStrictEqual({ name: 'Chor' });

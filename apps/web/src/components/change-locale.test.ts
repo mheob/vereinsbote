@@ -18,6 +18,7 @@ describe(changeLocale, () => {
 	it('saves the language, then reloads the page', async () => {
 		const save = vi.fn<(locale: 'de' | 'en') => Promise<void>>().mockResolvedValue();
 		const reload = vi.fn<() => void>();
+
 		await expect(changeLocale(pressed('en'), { reload, save })).resolves.toBeNull();
 		expect(save).toHaveBeenCalledWith('en');
 		expect(reload).toHaveBeenCalledOnce();
@@ -28,6 +29,7 @@ describe(changeLocale, () => {
 			.fn<(locale: 'de' | 'en') => Promise<void>>()
 			.mockRejectedValue(new Error('offline'));
 		const reload = vi.fn<() => void>();
+
 		await expect(changeLocale(pressed('de'), { reload, save })).resolves.toBe('failed');
 		expect(reload).not.toHaveBeenCalled();
 	});
@@ -35,6 +37,7 @@ describe(changeLocale, () => {
 	it('ignores a value that is no language', async () => {
 		const save = vi.fn<(locale: 'de' | 'en') => Promise<void>>();
 		const reload = vi.fn<() => void>();
+
 		await expect(changeLocale(pressed('fr'), { reload, save })).resolves.toBeNull();
 		expect(save).not.toHaveBeenCalled();
 		expect(reload).not.toHaveBeenCalled();

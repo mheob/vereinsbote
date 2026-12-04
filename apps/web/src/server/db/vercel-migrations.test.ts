@@ -81,6 +81,7 @@ const UNKNOWN_ENV_BUILD = {
 describe(runVercelMigrationStep, () => {
 	it('migrates a production build and exits with 0', async () => {
 		const step = stepDeps();
+
 		await expect(
 			runVercelMigrationStep({ VERCEL: '1', VERCEL_ENV: 'production' }, step),
 		).resolves.toBe(0);
@@ -90,6 +91,7 @@ describe(runVercelMigrationStep, () => {
 
 	it('skips a preview build with a message and exits with 0', async () => {
 		const step = stepDeps();
+
 		await expect(
 			runVercelMigrationStep({ VERCEL: '1', VERCEL_ENV: 'preview' }, step),
 		).resolves.toBe(0);
@@ -99,6 +101,7 @@ describe(runVercelMigrationStep, () => {
 
 	it('fails a Vercel build without a known VERCEL_ENV with exit code 1', async () => {
 		const step = stepDeps();
+
 		await expect(runVercelMigrationStep(UNKNOWN_ENV_BUILD, step)).resolves.toBe(1);
 		expect(step.migrate).not.toHaveBeenCalled();
 		expect(step.error).toHaveBeenCalledExactlyOnceWith(expect.stringContaining('VERCEL_ENV'));
@@ -106,6 +109,7 @@ describe(runVercelMigrationStep, () => {
 
 	it('fails a marked build without any Vercel system variable, naming the marker', async () => {
 		const step = stepDeps();
+
 		await expect(runVercelMigrationStep({ VB_VERCEL_BUILD: '1' }, step)).resolves.toBe(1);
 		expect(step.migrate).not.toHaveBeenCalled();
 		expect(step.error).toHaveBeenCalledExactlyOnceWith(expect.stringContaining('VERCEL_ENV'));
@@ -115,6 +119,7 @@ describe(runVercelMigrationStep, () => {
 		const step = stepDeps();
 		await runVercelMigrationStep(UNKNOWN_ENV_BUILD, step);
 		const output = [...step.error.mock.calls, ...step.log.mock.calls].flat().join('\n');
+
 		expect(output).not.toContain('stage-x7');
 		expect(output).not.toContain('secret');
 	});

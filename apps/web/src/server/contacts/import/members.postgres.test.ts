@@ -127,6 +127,7 @@ describe.skipIf(serverUrl === '')(
 			const fileB = membersPayload([1, 2, 3, 4, 5, 7]);
 			const previewA = await previewMemberImport(db, principal, fileA, NOW);
 			const previewB = await previewMemberImport(db, principal, fileB, NOW);
+
 			expect(previewA.stockVersion).toBe(previewB.stockVersion);
 
 			// A gate holds back every audit entry, the last write of a confirm, so both confirms are
@@ -164,6 +165,7 @@ describe.skipIf(serverUrl === '')(
 			// Either confirm may take the lock first; the stock is the file of the one that won.
 			const won = { status: 'fulfilled', value: { counts: WINNER_COUNTS, ok: true } };
 			const lost = { status: 'fulfilled', value: { failure: 'stockChanged', ok: false } };
+
 			expect([
 				{ settled: [won, lost], stored: [1, 2, 3, 4, 5, 6] },
 				{ settled: [lost, won], stored: [1, 2, 3, 4, 5, 7] },
@@ -176,6 +178,7 @@ describe.skipIf(serverUrl === '')(
 			const stale = membersPayload([1, 2, 3, 4]);
 			const preview = await previewMemberImport(db, principal, stale, NOW);
 			await replaceStock([1, 2, 3, 8]);
+
 			await expect(
 				confirmMemberImport(
 					db,

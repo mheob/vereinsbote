@@ -12,6 +12,7 @@ import {
 describe(createSubrequestBudget, () => {
 	it('hands out as many requests as it allows', () => {
 		const budget = createSubrequestBudget(2);
+
 		expect([budget.take(), budget.take(), budget.take(), budget.left()]).toStrictEqual([
 			true,
 			true,
@@ -33,6 +34,7 @@ describe(budgetedFetch, () => {
 	it('refuses a request once the budget is spent, without making it', async () => {
 		const made = vi.fn<typeof fetch>().mockResolvedValue(new Response(null, { status: 204 }));
 		const limited = budgetedFetch(made, createSubrequestBudget(1));
+
 		await expect(limited('https://example.org/a')).resolves.toHaveProperty('status', 204);
 		await expect(limited('https://example.org/b')).rejects.toBeInstanceOf(SubrequestLimitError);
 		expect(made).toHaveBeenCalledOnce();
@@ -40,6 +42,7 @@ describe(budgetedFetch, () => {
 
 	it('leaves fetch alone without a budget', () => {
 		const made = vi.fn<typeof fetch>();
+
 		expect(budgetedFetch(made, null)).toBe(made);
 	});
 });

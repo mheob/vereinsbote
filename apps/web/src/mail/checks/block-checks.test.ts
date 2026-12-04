@@ -60,8 +60,11 @@ describe('blockWarnings: heading order', () => {
 			right: [heading('right', 3)],
 			type: 'columns',
 		};
+
 		expect(blockWarnings([heading('a', 1), columns, heading('b', 3)])).toStrictEqual([]);
+
 		const skipping: Block = { ...columns, left: [heading('left', 3)], right: [] };
+
 		expect(blockWarnings([heading('a', 1), skipping])).toStrictEqual([
 			{ blockId: 'left', kind: 'headingOrder', level: 3 },
 		]);
@@ -73,6 +76,7 @@ describe('blockWarnings: vague link texts', () => {
 		const blocks = [
 			textBlock('t', [{ text: 'Zum Programm: ', type: 'text' }, linkText('Hier klicken!')]),
 		];
+
 		expect(blockWarnings(blocks)).toStrictEqual([
 			{ blockId: 't', kind: 'vagueLink', text: 'Hier klicken!' },
 		]);
@@ -80,6 +84,7 @@ describe('blockWarnings: vague link texts', () => {
 
 	it('accepts a link that names its target', () => {
 		const block = textBlock('t', [linkText('Programm ansehen')]);
+
 		expect(blockWarnings([block])).toStrictEqual([]);
 	});
 
@@ -90,6 +95,7 @@ describe('blockWarnings: vague link texts', () => {
 			type: 'text',
 		};
 		const blocks = [textBlock('t', [linkText('hier '), bold, { text: ' jetzt', type: 'text' }])];
+
 		expect(blockWarnings(blocks)).toStrictEqual([
 			{ blockId: 't', kind: 'vagueLink', text: 'hier klicken' },
 		]);
@@ -99,6 +105,7 @@ describe('blockWarnings: vague link texts', () => {
 		const blocks = [
 			textBlock('t', [linkText('Programm', 'https://example.org/a'), linkText('mehr', 'tel:+491')]),
 		];
+
 		expect(blockWarnings(blocks)).toStrictEqual([
 			{ blockId: 't', kind: 'vagueLink', text: 'mehr' },
 		]);
@@ -119,6 +126,7 @@ describe('blockWarnings: vague link texts', () => {
 			],
 			type: 'doc',
 		};
+
 		expect(blockWarnings([{ doc, id: 'list', type: 'text' }])).toStrictEqual([
 			{ blockId: 'list', kind: 'vagueLink', text: 'www.example.org' },
 		]);
@@ -131,10 +139,12 @@ describe('blockWarnings: vague link texts', () => {
 		expect(blockWarnings([button('b', [{ text: 'Zur Anmeldung', type: 'text' }])])).toStrictEqual(
 			[],
 		);
+
 		const withPlaceholder: readonly InlineNode[] = [
 			{ text: 'Mehr für ', type: 'text' },
 			{ attrs: { fallback: '', key: 'contact.firstName' }, type: 'placeholder' },
 		];
+
 		expect(blockWarnings([button('b', withPlaceholder)])).toStrictEqual([]);
 	});
 
@@ -149,6 +159,7 @@ describe('blockWarnings: vague link texts', () => {
 				type: 'columns',
 			} as Block,
 		];
+
 		expect(blockWarnings(blocks)).toStrictEqual([
 			{ blockId: 'h3', kind: 'headingOrder', level: 3 },
 			{ blockId: 't', kind: 'vagueLink', text: 'Link' },

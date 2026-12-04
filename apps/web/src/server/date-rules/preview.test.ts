@@ -27,6 +27,7 @@ describe(automaticPreviewValues, () => {
 		const c = await setUpDateRuleClub();
 		const erika = await insertMember(c.db, '1', { birthDate: BORN, firstName: 'Erika' });
 		const values = await automaticPreviewValues(c.db, c.reader, c.occasion.id, erika, TODAY);
+
 		expect(values).toMatchObject({
 			'contact.firstName': 'Erika',
 			'occasion.date': '12. März 2027',
@@ -38,12 +39,14 @@ describe(automaticPreviewValues, () => {
 		const c = await setUpDateRuleClub();
 		const erika = await insertMember(c.db, '1', { birthDate: BORN });
 		const values = await automaticPreviewValues(c.db, c.reader, c.occasion.id, erika, '2026-03-12');
+
 		expect(values).toMatchObject({ 'occasion.date': '12. März 2026', 'occasion.years': '40' });
 	});
 
 	it('takes members only', async () => {
 		const c = await setUpDateRuleClub();
 		const partner = await insertContact(c.db, { birthDate: BORN, kind: 'partner' });
+
 		await expect(
 			automaticPreviewValues(c.db, c.reader, c.occasion.id, partner, TODAY),
 		).rejects.toThrow(ContactNotFoundError);
@@ -69,7 +72,9 @@ describe(automaticPreviewValues, () => {
 		const c = await setUpDateRuleClub();
 		const undated = await insertMember(c.db, '1', { firstName: 'Max' });
 		const values = await automaticPreviewValues(c.db, c.reader, c.occasion.id, undated, TODAY);
+
 		expect(values).not.toHaveProperty('occasion.years');
+
 		const erika = await insertMember(c.db, '2', { birthDate: BORN });
 		await setFieldAreas(c.db, c.admin, {
 			areaIds: [c.partnersAreaId],
@@ -77,6 +82,7 @@ describe(automaticPreviewValues, () => {
 			kind: 'member',
 		});
 		const hidden = await automaticPreviewValues(c.db, c.reader, c.occasion.id, erika, TODAY);
+
 		expect(hidden).not.toHaveProperty('occasion.years');
 		expect(hidden).not.toHaveProperty('occasion.date');
 	});
@@ -85,6 +91,7 @@ describe(automaticPreviewValues, () => {
 		const c = await setUpDateRuleClub();
 		const manual = await insertOccasion(c.db, c.admin, c.membersAreaId, 'Einladungen');
 		const erika = await insertMember(c.db, '1', { birthDate: BORN });
+
 		await expect(
 			automaticPreviewValues(c.db, c.reader, manual, erika, TODAY),
 		).rejects.toMatchObject({ problem: 'trigger' });
@@ -97,6 +104,7 @@ describe(memberOccasionValues, () => {
 		const manualId = await insertOccasion(c.db, c.admin, c.membersAreaId, 'Einladungen');
 		const manual = await getOccasion(c.db, c.reader, manualId);
 		const partner = await insertContact(c.db, { kind: 'partner' });
+
 		await expect(memberOccasionValues(c.db, manual, partner, TODAY)).resolves.toStrictEqual(
 			new Map(),
 		);
@@ -105,6 +113,7 @@ describe(memberOccasionValues, () => {
 	it('follows the field of the rule', async () => {
 		const c = await setUpDateRuleClub({ rule: { field: 'entryDate' } });
 		const erika = await insertMember(c.db, '1', { birthDate: BORN, entryDate: '2001-04-01' });
+
 		await expect(memberOccasionValues(c.db, c.occasion, erika, TODAY)).resolves.toStrictEqual(
 			new Map([
 				['occasion.years', '25'],
@@ -120,6 +129,7 @@ describe(searchPreviewMembers, () => {
 		const erika = await insertMember(c.db, '1', { firstName: 'Erika', lastName: 'Muster' });
 		await insertMember(c.db, '2', { firstName: 'Max', lastName: 'Beispiel' });
 		await insertContact(c.db, { kind: 'partner', organization: 'Muster GmbH' });
+
 		await expect(
 			searchPreviewMembers(c.db, c.reader, c.occasion.id, 'muster'),
 		).resolves.toStrictEqual([
@@ -131,10 +141,13 @@ describe(searchPreviewMembers, () => {
 	it('needs read in the area and an occasion with a date rule', async () => {
 		const c = await setUpDateRuleClub();
 		const stranger = await userWith(c.db, { [c.partnersAreaId]: 'send' });
+
 		await expect(searchPreviewMembers(c.db, stranger, c.occasion.id, '')).rejects.toThrow(
 			ForbiddenError,
 		);
+
 		const manual = await insertOccasion(c.db, c.admin, c.membersAreaId, 'Einladungen');
+
 		await expect(searchPreviewMembers(c.db, c.reader, manual, '')).rejects.toThrow(
 			OccasionInvalidError,
 		);
@@ -146,6 +159,7 @@ describe(automaticPreviewSource, () => {
 		const c = await setUpDateRuleClub();
 		await saveOccasionTemplate(c, greetingWith('occasion.years'));
 		const source = await automaticPreviewSource(c.db, c.reader, c.occasion, APP_ORIGIN);
+
 		expect(source.template.input).toMatchObject({ subject: 'Herzlichen Glückwunsch' });
 		expect(source.template.layouts).toStrictEqual([]);
 		expect(source.placeholders.map(({ key }) => key)).toContain('occasion.years');
@@ -155,6 +169,7 @@ describe(automaticPreviewSource, () => {
 	it('needs read in the area of the template', async () => {
 		const c = await setUpDateRuleClub();
 		const stranger = await userWith(c.db, { [c.partnersAreaId]: 'send' });
+
 		await expect(automaticPreviewSource(c.db, stranger, c.occasion, APP_ORIGIN)).rejects.toThrow(
 			ForbiddenError,
 		);

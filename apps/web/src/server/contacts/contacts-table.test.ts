@@ -29,6 +29,7 @@ describe('contacts table', () => {
 		await insertContact(db, { customerNumber: 'K-7', email: 'k@example.org', kind: 'partner' });
 		await insertContact(db, { email: 'p@example.org', kind: 'partner' });
 		const rows = await db.select({ key: contacts.contactKey }).from(contacts);
+
 		expect(rows.map((row) => row.key).toSorted()).toStrictEqual([
 			'email:p@example.org',
 			'nr:42',
@@ -48,6 +49,7 @@ describe('contacts table', () => {
 			// oxlint-disable-next-line no-await-in-loop -- one attempt after the other on the single test connection
 			await expect(db.insert(contacts).values(values)).rejects.toThrow(Error);
 		}
+
 		await expect(db.select().from(contacts)).resolves.toHaveLength(0);
 	});
 
@@ -55,6 +57,7 @@ describe('contacts table', () => {
 		const db = await createTestDb();
 		await insertContact(db, { kind: 'member', memberNumber: '1' });
 		await insertContact(db, { customerNumber: 'K-1', kind: 'partner' });
+
 		await expect(insertContact(db, { kind: 'member', memberNumber: '1' })).rejects.toThrow(Error);
 		await expect(insertContact(db, { customerNumber: 'K-1', kind: 'partner' })).rejects.toThrow(
 			Error,
@@ -71,6 +74,7 @@ describe('contacts table', () => {
 			scope: 'area' as const,
 		};
 		await db.insert(contactOptOuts).values(optOut);
+
 		await expect(causeMessageOf(db.insert(contactOptOuts).values(optOut))).resolves.toContain(
 			'contact_opt_outs_area_idx',
 		);
@@ -83,6 +87,7 @@ describe('contacts table', () => {
 		const base = { contactKey: 'nr:1', kind: 'member' as const };
 		await db.insert(contactOptOuts).values({ ...base, areaId: membersAreaId, scope: 'area' });
 		await db.insert(contactOptOuts).values({ ...base, occasionId, scope: 'occasion' });
+
 		await expect(db.select().from(contactOptOuts)).resolves.toHaveLength(2);
 	});
 
@@ -115,6 +120,7 @@ describe('contacts table', () => {
 		const insert = db
 			.insert(contactOptOuts)
 			.values({ ...targets(membersAreaId), contactKey: 'nr:1', kind: 'member', scope });
+
 		await expect(causeMessageOf(insert)).resolves.toContain('contact_opt_outs_target_check');
 		await expect(db.select().from(contactOptOuts)).resolves.toHaveLength(0);
 	});

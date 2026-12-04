@@ -5,6 +5,7 @@ import { newMessageId, retryAfterMs } from '@/server/sending/transport';
 describe(newMessageId, () => {
 	it('makes message ids with 22 random characters and the sender domain', () => {
 		const id = newMessageId('verein@mail.example.org');
+
 		expect(id).toMatch(/^<[\w-]{22}@mail\.example\.org>$/u);
 		expect(newMessageId('verein@mail.example.org')).not.toBe(id);
 	});

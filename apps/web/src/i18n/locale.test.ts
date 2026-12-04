@@ -40,7 +40,9 @@ describe(resolveLocale, () => {
 describe(isLocale, () => {
 	it('accepts the supported locales only', () => {
 		expect(SUPPORTED_LOCALES.every((locale) => isLocale(locale))).toBe(true);
+
 		const values = [DEFAULT_LOCALE, 'fr', 'de-DE', '', null, undefined, 1];
+
 		expect(values.map((value) => isLocale(value))).toStrictEqual([
 			true,
 			false,

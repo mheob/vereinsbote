@@ -42,6 +42,7 @@ describe(mailSourceOf, () => {
 		const media = new Map([
 			['AAAAAAAAAAAAAAAAAAAAAA', { height: 1, type: 'png', width: 1 } as const],
 		]);
+
 		expect(mailSourceOf(input, LAYOUTS, media)).toStrictEqual({
 			body: {
 				blocks: [{ id: 'd', type: 'divider' }],
@@ -59,6 +60,7 @@ describe(mailSourceOf, () => {
 			...input,
 			body: { ...input.body, layout: { kind: 'shared', layoutId: LAYOUT_ID } },
 		} as const;
+
 		expect(mailSourceOf(shared, LAYOUTS, new Map()).body).toStrictEqual({
 			blocks: [{ id: 'd', type: 'divider' }],
 			kind: 'blocks',
@@ -68,6 +70,7 @@ describe(mailSourceOf, () => {
 
 	it('passes the HTML of an imported template on', () => {
 		const html = { ...input, body: { html: '<p>Hallo</p>', kind: 'html' } } as const;
+
 		expect(mailSourceOf(html, LAYOUTS, new Map()).body).toStrictEqual({
 			html: '<p>Hallo</p>',
 			kind: 'html',

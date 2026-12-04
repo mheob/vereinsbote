@@ -80,6 +80,7 @@ describe(contactFieldRows, () => {
 
 	it('has no value for a member without groups', () => {
 		const rows = contactFieldRows({ ...member, groups: [] }, 'de');
+
 		expect(rows.find((row) => row.id === 'groups')).toStrictEqual({
 			id: 'groups',
 			label: 'Gruppen',

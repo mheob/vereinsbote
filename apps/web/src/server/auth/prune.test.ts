@@ -143,6 +143,7 @@ describe('prune-auth-records', () => {
 	it('deletes expired verification rows and keeps valid ones', async () => {
 		const db = await createTestDb();
 		await insertVerifications(db, [-60, 600, -1, 3600]);
+
 		await expect(pruneAuthRecords.run(context(db))).resolves.toStrictEqual({ moreWork: false });
 		await expect(verificationIds(db)).resolves.toStrictEqual(['v1', 'v3']);
 	});
@@ -150,6 +151,7 @@ describe('prune-auth-records', () => {
 	it('deletes login link windows older than the 60 second window', async () => {
 		const db = await createTestDb();
 		await insertWindows(db, [61, 10, 3600, 59]);
+
 		await expect(pruneAuthRecords.run(context(db))).resolves.toStrictEqual({ moreWork: false });
 		await expect(windowHashes(db)).resolves.toStrictEqual(['h1', 'h3']);
 	});
@@ -157,6 +159,7 @@ describe('prune-auth-records', () => {
 	it('deletes expired sessions and keeps valid ones', async () => {
 		const db = await createTestDb();
 		await insertSessions(db, [-60, 600, -1, 86_400]);
+
 		await expect(pruneAuthRecords.run(context(db))).resolves.toStrictEqual({ moreWork: false });
 		await expect(sessionIds(db)).resolves.toStrictEqual(['s1', 's3']);
 	});
@@ -164,6 +167,7 @@ describe('prune-auth-records', () => {
 	it('deletes rate limiter rows idle for more than twice the longest window', async () => {
 		const db = await createTestDb();
 		await insertRateLimits(db, [121, 5, 3600, 119]);
+
 		await expect(pruneAuthRecords.run(context(db))).resolves.toStrictEqual({ moreWork: false });
 		await expect(rateLimitIds(db)).resolves.toStrictEqual(['r1', 'r3']);
 	});
@@ -186,6 +190,7 @@ describe('prune-auth-records', () => {
 			storage: null,
 			subrequests: null,
 		};
+
 		await expect(createPruneAuthRecordsStep(1).run(ctx)).resolves.toStrictEqual({
 			moreWork: false,
 		});
@@ -207,6 +212,7 @@ describe('prune-auth-records', () => {
 		await insertSessions(db, [-1, -2, -3, 600]);
 		await insertRateLimits(db, [200, 300, 400, 1]);
 		const step = createPruneAuthRecordsStep(2);
+
 		await expect(step.run(context(db))).resolves.toStrictEqual({ moreWork: false });
 		await expect(verificationIds(db)).resolves.toStrictEqual(['v5']);
 		await expect(windowHashes(db)).resolves.toStrictEqual(['h5']);
@@ -227,6 +233,7 @@ describe('prune-auth-records', () => {
 			storage: null,
 			subrequests: null,
 		};
+
 		await expect(createPruneAuthRecordsStep(2).run(ctx)).resolves.toStrictEqual({ moreWork: true });
 		await expect(verificationIds(db)).resolves.toHaveLength(1);
 		await expect(windowHashes(db)).resolves.toHaveLength(1);
@@ -248,6 +255,7 @@ describe('prune-auth-records', () => {
 			storage: null,
 			subrequests: null,
 		});
+
 		await expect(step.run(context(db))).resolves.toStrictEqual({ moreWork: false });
 		await expect(verificationIds(db)).resolves.toStrictEqual([]);
 		await expect(windowHashes(db)).resolves.toStrictEqual([]);

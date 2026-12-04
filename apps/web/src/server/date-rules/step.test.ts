@@ -243,8 +243,11 @@ describe('the date rules step', () => {
 	it("makes the wave of the day with the first run after midnight, to go at the occasion's time", async () => {
 		const c = await setUpDateRuleClub({ activeSince: '2026-03-11' });
 		const id = await insertMember(c.db, '1', { birthDate: BORN });
+
 		await expect(runAt(c.db, NIGHT)).resolves.toStrictEqual({ moreWork: false });
+
 		const wave = only(await c.db.select().from(waves));
+
 		expect(wave).toMatchObject({
 			areaId: c.membersAreaId,
 			createdByUserId: null,
@@ -257,7 +260,9 @@ describe('the date rules step', () => {
 			templateVersion: 1,
 			unsubscribe: false,
 		});
+
 		const entry = only(await c.db.select().from(outboxEntries));
+
 		expect(entry).toMatchObject({
 			notBefore: AT_EIGHT,
 			priority: 'personal',
@@ -278,12 +283,14 @@ describe('the date rules step', () => {
 			year: 2026,
 			years: 40,
 		});
+
 		const logged = await c.db
 			.select({ actor: auditLog.actorUserId, details: auditLog.details, target: auditLog.target })
 			.from(auditLog)
 			.where(eq(auditLog.action, 'wave.created'));
 		const { reserved } = await quotaToday(c.db, `sender:${c.occasion.senderId}`, NIGHT);
 		const { days } = await stateOf(c.db, c.occasion.id);
+
 		expect({ days, logged, reserved }).toStrictEqual({
 			days: ['2026-03-11 done -', `${DAY} done -`],
 			logged: [
@@ -302,13 +309,18 @@ describe('the date rules step', () => {
 		await insertMember(c.db, '1', { birthDate: BORN });
 		await runAt(c.db, NIGHT);
 		await runAt(c.db, MORNING);
+
 		await expect(wavesOf(c.db, c.occasion.id)).resolves.toStrictEqual([`${DAY} 1`]);
+
 		await insertMember(c.db, '2', { birthDate: '1976-03-12' });
 		await runAt(c.db, LATER);
 		await insertMember(c.db, '3', { birthDate: '1996-03-12' });
 		await runAt(c.db, new Date(NIGHT.getTime() + DAY_MS));
+
 		await expect(wavesOf(c.db, c.occasion.id)).resolves.toStrictEqual([`${DAY} 1`, `${DAY} 1`]);
+
 		const { logbook, mails } = await stateOf(c.db, c.occasion.id);
+
 		expect({ logbook, mails }).toStrictEqual({
 			logbook: [`${DAY} 2026 nr:1 mail 40 - entry`, `${DAY} 2026 nr:2 mail 50 - entry`],
 			mails: [
@@ -324,6 +336,7 @@ describe('the date rules step', () => {
 		await runAt(c.db, NIGHT);
 		await c.db.update(contacts).set({ birthDate: '1986-03-14' }).where(eq(contacts.id, id));
 		await runAt(c.db, new Date(NIGHT.getTime() + 2 * DAY_MS));
+
 		await expect(stateOf(c.db, c.occasion.id)).resolves.toStrictEqual({
 			days: ['2026-03-11 done -', `${DAY} done -`, '2026-03-13 done -', '2026-03-14 done -'],
 			logbook: [`${DAY} 2026 nr:1 mail 40 - entry`],
@@ -360,9 +373,12 @@ describe('the date rules step', () => {
 		});
 		await insertMember(c.db, '7', { birthDate: BORN, email: null, exitDate: '2026-03-01' });
 		await runAt(c.db, NIGHT);
+
 		await expect(wavesOf(c.db, c.occasion.id)).resolves.toStrictEqual([]);
+
 		await insertMember(c.db, '8', { birthDate: BORN });
 		await runAt(c.db, MORNING);
+
 		await expect(stateOf(c.db, c.occasion.id)).resolves.toStrictEqual({
 			days: [`${DAY} done -`],
 			logbook: [
@@ -380,17 +396,22 @@ describe('the date rules step', () => {
 		await insertMember(c.db, '2', { birthDate: '1986-03-16' });
 		const field = { fieldKey: 'birthDate', kind: 'member' } as const;
 		await setFieldAreas(c.db, c.admin, { ...field, areaIds: [c.partnersAreaId] });
+
 		await expect(runAt(c.db, NIGHT)).resolves.toStrictEqual({ moreWork: false });
+
 		await c.db.update(dateRuleDays).set({ warnedAt: NIGHT });
 		await runAt(c.db, MORNING);
+
 		await expect(warningsOf(c.db, c.occasion.id)).resolves.toStrictEqual([
 			'2026-03-09 blocked field warned',
 			'2026-03-10 blocked field warned',
 			'2026-03-11 blocked field warned',
 			`${DAY} blocked field warned`,
 		]);
+
 		// Four days later the field is still hidden: the first four days left the catch-up window.
 		await runAt(c.db, new Date(NIGHT.getTime() + 4 * DAY_MS));
+
 		await expect(warningsOf(c.db, c.occasion.id)).resolves.toStrictEqual([
 			'2026-03-09 missed field -',
 			'2026-03-10 missed field -',
@@ -401,10 +422,12 @@ describe('the date rules step', () => {
 			'2026-03-15 blocked field -',
 			'2026-03-16 blocked field -',
 		]);
+
 		await setFieldAreas(c.db, c.admin, { ...field, areaIds: [c.membersAreaId] });
 		const fixed = new Date(MORNING.getTime() + 4 * DAY_MS);
 		await runAt(c.db, fixed);
 		const { days, mails } = await stateOf(c.db, c.occasion.id);
+
 		expect({ days: days.slice(4), mails }).toStrictEqual({
 			days: ['2026-03-13 done -', '2026-03-14 done -', '2026-03-15 done -', '2026-03-16 done -'],
 			mails: [`2026-03-16 nr:2 planned ${fixed.toISOString()}`],
@@ -421,6 +444,7 @@ describe('the date rules step', () => {
 			warnedAt: NIGHT,
 		});
 		await runAt(c.db, MORNING);
+
 		await expect(warningsOf(c.db, c.occasion.id)).resolves.toStrictEqual([
 			'2026-03-04 missed - -',
 			'2026-03-05 missed compile -',
@@ -443,13 +467,16 @@ describe('the date rules step', () => {
 		await c.db.update(contacts).set({ email: 'mitglied-1@example.org' }).where(eq(contacts.id, id));
 		await runAt(c.db, MORNING);
 		await runAt(c.db, LATER);
+
 		await expect(stateOf(c.db, c.occasion.id)).resolves.toStrictEqual({
 			days: [`${DAY} done -`],
 			logbook: [`${DAY} 2026 nr:1 mail 40 - entry`],
 			mails: [`${DAY} nr:1 planned ${MORNING.toISOString()}`],
 		});
 		await expect(wavesOf(c.db, c.occasion.id)).resolves.toStrictEqual([`${DAY} 1`]);
+
 		const row = only(await c.db.select().from(dateRuleMails));
+
 		// A warning named the case without address; the mail's own end is a new case.
 		expect(row).toMatchObject({ reason: null, reportedAt: null, state: 'mail' });
 	});
@@ -463,6 +490,7 @@ describe('the date rules step', () => {
 		await runAt(c.db, MORNING);
 		const ctx = { appOrigin: ORIGIN, now: MORNING };
 		await c.db.update(contacts).set({ birthDate: '1986-03-11' }).where(eq(contacts.id, id));
+
 		// A past day is never evaluated again, not even when a run is asked for it.
 		await expect(runDay(c.db, c.occasion, '2026-03-11', ctx)).resolves.toBe('done');
 		await expect(stateOf(c.db, c.occasion.id)).resolves.toStrictEqual({
@@ -482,6 +510,7 @@ describe('the date rules step', () => {
 			{ ...row, contactId: mailed, contactKey: 'nr:2', state: 'mail' },
 		]);
 		await runAt(c.db, MORNING);
+
 		await expect(stateOf(c.db, c.occasion.id)).resolves.toStrictEqual({
 			days: [`${DAY} done -`],
 			logbook: [`${DAY} 2026 nr:1 stopped 40 - -`, `${DAY} 2026 nr:2 mail 40 - -`],
@@ -494,12 +523,15 @@ describe('the date rules step', () => {
 		await insertMember(c.db, '1', { birthDate: BORN });
 		const archived = await dateRuleOccasion(c, 'Archiviert');
 		await c.db.update(occasions).set({ archivedAt: NIGHT }).where(eq(occasions.id, archived.id));
+
 		await expect(runAt(c.db, MORNING)).resolves.toStrictEqual({ moreWork: false });
+
 		const written = {
 			days: await c.db.select().from(dateRuleDays),
 			logbook: await c.db.select().from(dateRuleMails),
 			waves: await c.db.select().from(waves),
 		};
+
 		expect(written).toStrictEqual({ days: [], logbook: [], waves: [] });
 	});
 
@@ -508,6 +540,7 @@ describe('the date rules step', () => {
 		await insertMember(c.db, '1', { birthDate: BORN });
 		await insertMember(c.db, '2', { birthDate: '1986-03-11' });
 		await runAt(c.db, LATER);
+
 		await expect(stateOf(c.db, c.occasion.id)).resolves.toStrictEqual({
 			days: [`${DAY} done -`],
 			logbook: [`${DAY} 2026 nr:1 mail 40 - entry`],
@@ -526,8 +559,11 @@ describe('the date rules step', () => {
 		}
 		await runAt(c.db, MORNING);
 		const now = MORNING.toISOString();
+
 		await expect(wavesOf(c.db, c.occasion.id)).resolves.toHaveLength(4);
+
 		const { days, mails } = await stateOf(c.db, c.occasion.id);
+
 		expect({ days, mails }).toStrictEqual({
 			days: [
 				'2026-03-05 done -',
@@ -556,6 +592,7 @@ describe('the date rules step', () => {
 		const late = new Date(deadline);
 		// The step reads the clock before the occasion and before each day: the second day is late.
 		const step = createDateRulesStep({ now: clockLateAfter(2, MORNING, late) });
+
 		await expect(step.run(contextAt(c.db, MORNING, deadline))).resolves.toStrictEqual({
 			moreWork: true,
 		});
@@ -564,7 +601,9 @@ describe('the date rules step', () => {
 			logbook: ['2026-03-11 2026 nr:1 mail 40 - entry'],
 			mails: [`2026-03-11 nr:1 planned ${MORNING.toISOString()}`],
 		});
+
 		const overdue = createDateRulesStep({ now: () => late });
+
 		await expect(overdue.run(contextAt(c.db, late, deadline))).resolves.toStrictEqual({
 			moreWork: true,
 		});
@@ -579,15 +618,18 @@ describe('the date rules step', () => {
 			rule: { field: 'entryDate', start: null, step: null, values: [25] },
 		});
 		await insertMember(c.db, '1', { birthDate: BORN, entryDate: '2001-03-12' });
+
 		// The first transaction, that of the birthdays (by name the first), fails.
 		await expect(runAt(failingFirstTransaction(c.db), NIGHT)).rejects.toThrow(AggregateError);
 		await expect(wavesOf(c.db, c.occasion.id)).resolves.toStrictEqual([]);
 		await expect(wavesOf(c.db, jubilees.id)).resolves.toStrictEqual([`${DAY} 1`]);
+
 		await runAt(c.db, NIGHT);
 		const made = {
 			birthdays: await wavesOf(c.db, c.occasion.id),
 			jubilees: await wavesOf(c.db, jubilees.id),
 		};
+
 		expect(made).toStrictEqual({ birthdays: [`${DAY} 1`], jubilees: [`${DAY} 1`] });
 	});
 
@@ -598,6 +640,7 @@ describe('the date rules step', () => {
 		const failure = Object.assign(new Error('A check failed for Anna on 1986-03-12.'), {
 			cause: Object.assign(new Error('violates the check'), { code: '23514' }),
 		});
+
 		await expect(runAt(failingFirstTransaction(c.db, failure), NIGHT)).rejects.toThrow(
 			AggregateError,
 		);
@@ -612,12 +655,15 @@ describe('the date rules step', () => {
 		await insertMember(c.db, '1', { birthDate: '1986-12-31' });
 		await runAt(c.db, new Date('2027-01-02T09:00:00.000Z'));
 		const { days, logbook, mails } = await stateOf(c.db, c.occasion.id);
+
 		expect({ days, logbook, mails }).toStrictEqual({
 			days: ['2026-12-30 done -', '2026-12-31 done -', '2027-01-01 done -', '2027-01-02 done -'],
 			logbook: ['2026-12-31 2026 nr:1 mail 40 - entry'],
 			mails: ['2026-12-31 nr:1 planned 2027-01-02T09:00:00.000Z'],
 		});
+
 		const entry = only(await c.db.select({ id: outboxEntries.id }).from(outboxEntries));
+
 		await expect(occasionValuesOfEntry(c.db, entry.id)).resolves.toStrictEqual(
 			new Map([
 				['occasion.years', '40'],
@@ -632,10 +678,13 @@ describe('the date rules step', () => {
 		await insertMember(c.db, '1', { birthDate: '1976-02-29' });
 		await runAt(c.db, new Date('2026-02-28T09:00:00.000Z'));
 		const first = await stateOf(c.db, c.occasion.id);
+
 		expect(first.logbook).toStrictEqual(['2026-02-28 2026 nr:1 mail 50 - entry']);
 		expect(first.mails).toStrictEqual(['2026-02-28 nr:1 planned 2026-02-28T09:00:00.000Z']);
+
 		await runAt(c.db, new Date('2026-03-01T09:00:00.000Z'));
 		const second = await stateOf(c.db, c.occasion.id);
+
 		expect({ logbook: second.logbook, mails: second.mails }).toStrictEqual({
 			logbook: first.logbook,
 			mails: first.mails,
@@ -646,6 +695,7 @@ describe('the date rules step', () => {
 	it("is the step of every tick, on the tick's own clock", async () => {
 		const c = await setUpDateRuleClub({ activeSince: DAY });
 		await insertMember(c.db, '1', { birthDate: BORN });
+
 		expect(dateRules.name).toBe('date-rules');
 		await expect(dateRules.run(contextAt(c.db, NIGHT))).resolves.toStrictEqual({ moreWork: false });
 		await expect(wavesOf(c.db, c.occasion.id)).resolves.toStrictEqual([`${DAY} 1`]);
@@ -659,18 +709,25 @@ describe(runDay, () => {
 		const ctx = { appOrigin: ORIGIN, now: NIGHT };
 		const where = eq(occasions.id, c.occasion.id);
 		await c.db.update(occasions).set({ activeSince: null }).where(where);
+
 		await expect(runDay(c.db, c.occasion, DAY, ctx)).resolves.toBe('skipped');
+
 		await c.db.update(occasions).set({ activeSince: DAY, archivedAt: NIGHT }).where(where);
+
 		await expect(runDay(c.db, c.occasion, DAY, ctx)).resolves.toBe('skipped');
+
 		const changed = { archivedAt: null, version: c.occasion.version + 1 };
 		await c.db.update(occasions).set(changed).where(where);
+
 		await expect(runDay(c.db, c.occasion, DAY, ctx)).resolves.toBe('skipped');
+
 		// Nor is a day blocked for an occasion that changed.
 		await setFieldAreas(c.db, c.admin, {
 			areaIds: [c.partnersAreaId],
 			fieldKey: 'birthDate',
 			kind: 'member',
 		});
+
 		await expect(runDay(c.db, c.occasion, DAY, ctx)).resolves.toBe('skipped');
 		await expect(stateOf(c.db, c.occasion.id)).resolves.toStrictEqual({
 			days: [],
@@ -683,12 +740,15 @@ describe(runDay, () => {
 		const c = await setUpDateRuleClub({ activeSince: DAY });
 		await insertMember(c.db, '1', { birthDate: BORN });
 		const ctx = { appOrigin: ORIGIN, now: NIGHT };
+
 		await expect(runDay(c.db, c.occasion, DAY, ctx)).resolves.toBe('done');
+
 		await setFieldAreas(c.db, c.admin, {
 			areaIds: [c.partnersAreaId],
 			fieldKey: 'birthDate',
 			kind: 'member',
 		});
+
 		await expect(runDay(c.db, c.occasion, DAY, ctx)).resolves.toBe('blocked');
 		await expect(c.db.select().from(dateRuleDays)).resolves.toStrictEqual([
 			expect.objectContaining({ problem: 'field', status: 'blocked', updatedAt: NIGHT }),
@@ -703,6 +763,7 @@ describe(runDay, () => {
 		const id = await insertOccasion(c.db, c.admin, c.membersAreaId, 'Einladungen');
 		const manual = await getOccasion(c.db, c.reader, id);
 		const ctx = { appOrigin: ORIGIN, now: NIGHT };
+
 		await expect(runDay(c.db, manual, DAY, ctx)).rejects.toThrow(TypeError);
 	});
 });
@@ -720,6 +781,7 @@ describe(recordMissed, () => {
 		const days = ['2026-03-04', '2026-03-05', '2026-03-06', '2026-03-07'];
 		await recordMissed(c.db, { days, now: MORNING, occasionId });
 		const rows = await c.db.select().from(dateRuleDays).orderBy(asc(dateRuleDays.day));
+
 		expect(rows).toStrictEqual([
 			expect.objectContaining({ problem: null, status: 'done', updatedAt: before, warnedAt: null }),
 			expect.objectContaining({

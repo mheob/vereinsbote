@@ -35,6 +35,7 @@ describe(previewFramePage, () => {
 
 	it('escapes an origin that would close the script', () => {
 		const hostile = previewFramePage('n1', 'https://a.example</script><b>');
+
 		expect(hostile.match(/<script/gu)).toHaveLength(1);
 		expect(hostile).not.toContain('</script><b>');
 	});
@@ -121,6 +122,7 @@ describe('the frame script', () => {
 
 	it('tells the parent it is ready, at the app origin only, and hands over a port', () => {
 		const { parent, port } = runFrame();
+
 		expect(parent.postMessage).toHaveBeenCalledExactlyOnceWith(
 			{ type: 'vb-preview-ready' },
 			'https://verein.example',
@@ -135,6 +137,7 @@ describe('the frame script', () => {
 		await vi.waitFor(() => {
 			expect(frame.documentElement.replaceChildren).toHaveBeenCalledWith('head', 'body');
 		});
+
 		expect(frame.parseFromString).toHaveBeenCalledWith(html, 'text/html');
 	});
 
@@ -153,6 +156,7 @@ describe('the frame script', () => {
 		await vi.waitFor(() => {
 			expect(frame.documentElement.replaceChildren).toHaveBeenCalledOnce();
 		});
+
 		expect(frame.parseFromString).toHaveBeenCalledExactlyOnceWith(html, 'text/html');
 	});
 
@@ -166,18 +170,24 @@ describe('the frame script', () => {
 		await vi.waitFor(() => {
 			expect(frame.meta.remove).toHaveBeenCalledOnce();
 		});
+
 		expect(frame.parsed.querySelectorAll).toHaveBeenCalledWith('meta[http-equiv="refresh" i]');
 	});
 
 	it('cancels a click on or inside a link, in the capture phase, and leaves other clicks', () => {
 		const { click, clickCaptures } = runFrame();
+
 		expect(clickCaptures).toStrictEqual([true]);
+
 		const onLink = { preventDefault: vi.fn(), target: { closest: vi.fn(() => ({})) } };
 		click(onLink);
+
 		expect(onLink.target.closest).toHaveBeenCalledWith('a[href], area[href]');
 		expect(onLink.preventDefault).toHaveBeenCalledOnce();
+
 		const elsewhere = { preventDefault: vi.fn(), target: { closest: vi.fn(() => null) } };
 		click(elsewhere);
+
 		expect(elsewhere.preventDefault).not.toHaveBeenCalled();
 	});
 });

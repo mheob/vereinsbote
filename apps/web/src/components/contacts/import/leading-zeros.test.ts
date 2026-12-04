@@ -53,12 +53,14 @@ describe(keepLeadingZeros, () => {
 			'xl/workbook.xml': WORKBOOK.replace('<sheet ', '<x:sheet xmlns:x="urn:x" '),
 			'xl/worksheets/data.xml': SHEET.replaceAll('<c ', '<x:c '),
 		});
+
 		expect(keepLeadingZeros(files, 0, [[1067]])).toStrictEqual([['01067']]);
 	});
 
 	it('leaves the cells as they are without styles, sheet or relations', () => {
 		const { 'xl/styles.xml': _styles, ...withoutStyles } = WORKBOOK_FILES;
 		const { 'xl/_rels/workbook.xml.rels': _rels, ...withoutRelations } = WORKBOOK_FILES;
+
 		expect(keepLeadingZeros(entries(withoutStyles), 0, [[1067]])).toStrictEqual([[1067]]);
 		expect(keepLeadingZeros(entries(withoutRelations), 0, [[1067]])).toStrictEqual([[1067]]);
 		expect(keepLeadingZeros(entries(WORKBOOK_FILES), 1, [[1067]])).toStrictEqual([[1067]]);
@@ -101,6 +103,7 @@ describe(attributes, () => {
 	it('stays fast on long runs of white space and name characters', () => {
 		const started = performance.now();
 		attributes(`${'a '.repeat(20_000)}${'a'.repeat(50_000)} = `);
+
 		expect(performance.now() - started).toBeLessThan(1000);
 	});
 });

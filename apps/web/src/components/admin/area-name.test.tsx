@@ -37,13 +37,16 @@ describe(areaNameField, () => {
 	it('returns the trimmed name', () => {
 		const formData = new FormData();
 		formData.set('name', '  Vorstand  ');
+
 		expect(areaNameField(formData)).toBe('Vorstand');
 	});
 
 	it('returns an empty string without a name or with a file', () => {
 		expect(areaNameField(new FormData())).toBe('');
+
 		const formData = new FormData();
 		formData.set('name', new Blob(['x']));
+
 		expect(areaNameField(formData)).toBe('');
 	});
 });
@@ -66,6 +69,7 @@ describe(useAreaNameErrors, () => {
 describe(useAreaNameValidation, () => {
 	it('applies the rule of the server and leaves an empty field to isRequired', () => {
 		const validate = runHook(() => useAreaNameValidation(t));
+
 		expect(validate('')).toBeNull();
 		expect(validate('Vorstand')).toBeNull();
 		expect(validate('   ')).toBe('areas.nameInvalid');

@@ -226,6 +226,7 @@ describe(createSendingWarningsStep, () => {
 			'2026-12-19T10:00:00Z',
 			'2026-12-20T10:00:00Z',
 		]);
+
 		expect(counts).toStrictEqual([1, 1, 2, 2, 3, 3]);
 	});
 
@@ -238,6 +239,7 @@ describe(createSendingWarningsStep, () => {
 			'2026-12-08T10:00:00Z',
 		]);
 		const entries = await auditEntries(db, 'sending.secret_warned');
+
 		expect(entries.map((entry) => [entry.target, entry.details])).toStrictEqual([
 			[`connection:${connectionId}`, { failed: 0, sent: 1, stage: 30 }],
 			[`connection:${connectionId}`, { failed: 0, sent: 1, stage: 14 }],
@@ -263,6 +265,7 @@ describe(createSendingWarningsStep, () => {
 		await expireOn(db, connectionId, '2026-12-20');
 		const mailer = new CapturingMailer();
 		await tickAt(db, NOW, mailer);
+
 		expect(mailer.sent.map((mail) => [mail.to, mail.subject])).toStrictEqual([
 			['admin@example.org', 'Das Secret der Anbindung Microsoft 365 läuft bald ab'],
 			['en-admin@example.org', 'The secret of the connection Microsoft 365 expires soon'],
@@ -281,9 +284,12 @@ describe(createSendingWarningsStep, () => {
 		await expireOn(db, connectionId, '2026-11-26');
 		const mailer = new CapturingMailer();
 		await tickAt(db, NOW, mailer);
+
 		expect(textOf(mailer.sent[0])).toContain('läuft morgen ab');
+
 		await expireOn(db, connectionId, '2026-11-24');
 		await tickAt(db, NOW, mailer);
+
 		// Still the last stage: it was warned about already, so nothing more goes.
 		expect(mailer.sent).toHaveLength(1);
 	});
@@ -300,6 +306,7 @@ describe(createSendingWarningsStep, () => {
 		await tickAt(db, NOW, mailer);
 		await expireOn(db, connectionId, '2026-12-20');
 		await tickAt(db, NOW, mailer);
+
 		expect(mailer.sent).toHaveLength(2);
 	});
 
@@ -320,6 +327,7 @@ describe(createSendingWarningsStep, () => {
 		await disturb(db, connectionId, daysAfter(NOW, 3));
 		await tickAt(db, daysAfter(NOW, 3), mailer);
 		counts.push(mailer.sent.length);
+
 		expect(counts).toStrictEqual([0, 1, 1, 2]);
 	});
 
@@ -340,6 +348,7 @@ describe(createSendingWarningsStep, () => {
 			.select({ code: mailConnections.disturbedCode, since: mailConnections.disturbedSince })
 			.from(mailConnections)
 			.where(eq(mailConnections.id, connectionId));
+
 		expect(row).toStrictEqual({ code: 'graph.unauthorized', since: NOW });
 		expect(mailer.sent.map((mail) => mail.subject)).toStrictEqual([
 			'Die Anbindung Microsoft 365 ist gestört',
@@ -355,6 +364,7 @@ describe(createSendingWarningsStep, () => {
 			.where(eq(mailConnections.id, connectionId));
 		const mailer = new CapturingMailer();
 		await tickAt(db, NOW, mailer);
+
 		expect(textOf(mailer.sent[0])).toContain('Absenderpostfach');
 		expect(textOf(mailer.sent[0])).not.toContain('Zugangsdaten');
 	});
@@ -365,10 +375,13 @@ describe(createSendingWarningsStep, () => {
 		await disturb(db, connectionId, NOW);
 		const mailer = new CapturingMailer();
 		await tickAt(db, NOW, mailer);
+
 		expect(mailer.sent[0]?.subject).toBe('Die Anbindung Microsoft 365 ist gestört');
 		expect(textOf(mailer.sent[0])).toContain('seit 25. November 2026');
 		expect(textOf(mailer.sent[0])).toContain('graph.unauthorized');
+
 		const entries = await auditEntries(db, 'sending.disturbance_warned');
+
 		expect(entries.map((entry) => entry.details)).toStrictEqual([
 			{ code: 'graph.unauthorized', failed: 0, sent: 1 },
 		]);
@@ -453,10 +466,12 @@ describe('the warning about a webhook secret that does not decrypt', () => {
 		expect(mailer.sent[0]?.content.button?.url).toBe(
 			`https://bote.example.org/admin/sending/connections/${resendId}`,
 		);
+
 		const entries = await db
 			.select({ details: auditLog.details, target: auditLog.target })
 			.from(auditLog)
 			.where(eq(auditLog.action, 'sending.webhook_secret_warned'));
+
 		expect(entries).toStrictEqual([
 			{ details: { failed: 0, sent: 1 }, target: `connection:${resendId}` },
 		]);
@@ -474,6 +489,7 @@ describe('the digest of the sending warnings', () => {
 	it('sends nothing without failed or uncertain entries', async () => {
 		const { db, mailer } = await setUpDigest();
 		await tickAt(db, NOW, mailer);
+
 		expect(mailer.sent).toStrictEqual([]);
 	});
 
@@ -489,11 +505,14 @@ describe('the digest of the sending warnings', () => {
 		]);
 		await tickAt(db, NOW, mailer);
 		const [digest] = mailer.sent;
+
 		expect(digest?.subject).toBe('Fehlgeschlagene und unklare Mails im Postausgang');
 		expect(textOf(digest)).toContain('verein@example.org: 2 fehlgeschlagen, 1 unklar');
 		expect(textOf(digest)).toContain('news@example.org: 0 fehlgeschlagen, 1 unklar');
 		expect(textOf(digest)).not.toContain('member@example.org');
+
 		const entries = await auditEntries(db, 'sending.digest_sent');
+
 		expect(entries.map((entry) => entry.details)).toStrictEqual([
 			{ failed: 0, failedEntries: 2, senders: 2, sent: 1, uncertainEntries: 2 },
 		]);
@@ -514,6 +533,7 @@ describe('the digest of the sending warnings', () => {
 		]);
 		await tickAt(db, NOW, mailer);
 		const text = textOf(mailer.sent[0]);
+
 		expect(text).toContain('Je Bereich und Absender:');
 		expect(text).toContain(
 			[
@@ -524,7 +544,9 @@ describe('the digest of the sending warnings', () => {
 			].join('\n'),
 		);
 		expect(text).not.toContain('member@example.org');
+
 		const entries = await auditEntries(db, 'sending.digest_sent');
+
 		expect(entries.map((entry) => entry.details)).toStrictEqual([
 			{ failed: 0, failedEntries: 3, senders: 2, sent: 1, uncertainEntries: 2 },
 		]);
@@ -547,6 +569,7 @@ describe('the digest of the sending warnings', () => {
 				'2026-11-27T09:00:00Z',
 			])),
 		);
+
 		expect(counts).toStrictEqual([1, 1, 2, 2]);
 		expect(textOf(mailer.sent[1])).toContain('news@example.org: 1 fehlgeschlagen, 0 unklar');
 		expect(textOf(mailer.sent[1])).not.toContain('verein@example.org');
@@ -565,16 +588,20 @@ describe('the claim of the sending warnings', () => {
 			steps: [createSendingWarningsStep(() => breakingMailer(db))],
 			storage: null,
 		});
+
 		expect(report).toMatchObject({ steps: [{ name: 'sending-warnings', outcome: 'done' }] });
+
 		const markers = await db
 			.select({ value: systemState.value })
 			.from(systemState)
 			.where(eq(systemState.key, 'sending_secret_warned'));
+
 		expect(markers.map((row) => row.value)).not.toContainEqual({ [connectionId]: 30 });
 
 		await db.execute(sql`alter table audit_log_gone rename to audit_log`);
 		const mailer = new CapturingMailer();
 		await tickAt(db, NOW, mailer);
+
 		expect(mailer.sent).toHaveLength(1);
 	});
 
@@ -594,6 +621,7 @@ describe('the claim of the sending warnings', () => {
 		await db.execute(sql`alter table audit_log_gone rename to audit_log`);
 		const mailer = new CapturingMailer();
 		await tickAt(db, NOW, mailer);
+
 		expect(mailer.sent).toHaveLength(1);
 	});
 });
@@ -611,6 +639,7 @@ describe('a warning nobody received', () => {
 			await tickWith(db, at, delivered);
 			counts.push(delivered.sent.length);
 		}
+
 		expect(counts).toStrictEqual([0, 1, 1]);
 	});
 
@@ -619,6 +648,7 @@ describe('a warning nobody received', () => {
 		const { connectionId } = await setUpGraph(db);
 		await disturb(db, connectionId, NOW);
 		await tickWith(db, '2026-11-25T10:00:00Z', refusing(null, new CapturingMailer()));
+
 		await expect(auditEntries(db, 'sending.disturbance_warned')).resolves.toStrictEqual([]);
 	});
 
@@ -631,6 +661,7 @@ describe('a warning nobody received', () => {
 		const delivered = new CapturingMailer();
 		await tickWith(db, '2026-11-25T10:00:00Z', refusing(null, delivered));
 		await tickWith(db, '2026-11-25T12:00:00Z', delivered);
+
 		expect(delivered.sent).toHaveLength(1);
 	});
 
@@ -647,6 +678,7 @@ describe('a warning nobody received', () => {
 		const delivered = new CapturingMailer();
 		await tickWith(db, '2026-11-25T10:00:00Z', refusing('second-admin@example.org', delivered));
 		await tickWith(db, '2026-11-25T14:00:00Z', delivered);
+
 		expect(delivered.sent.map((mail) => mail.to)).toStrictEqual(['admin@example.org']);
 	});
 });
@@ -673,6 +705,7 @@ describe('the digest and the sweep', () => {
 			.set({ lastErrorCode: 'outbox.interrupted', status: 'uncertain' })
 			.where(eq(outboxEntries.status, 'sending'));
 		await tickAt(db, new Date('2026-11-26T09:00:00Z'), mailer);
+
 		expect(textOf(mailer.sent[1])).toContain('verein@example.org: 0 fehlgeschlagen, 1 unklar');
 	});
 });

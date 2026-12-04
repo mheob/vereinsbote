@@ -19,6 +19,7 @@ describe('builtin placeholders', () => {
 		const keys = BUILTIN_PLACEHOLDERS.filter(({ group }) => group === 'contact').map(
 			({ key }) => key,
 		);
+
 		expect(keys).toStrictEqual([
 			'contact.firstName',
 			'contact.lastName',
@@ -40,6 +41,7 @@ describe('builtin placeholders', () => {
 
 	it('lists exactly the brand keys of the design, usable in attributes', () => {
 		const brand = BUILTIN_PLACEHOLDERS.filter(({ group }) => group === 'brand');
+
 		expect(brand.map(({ key }) => key)).toStrictEqual([
 			'brand.name',
 			'brand.website',
@@ -62,6 +64,7 @@ describe('builtin placeholders', () => {
 
 	it('keeps contact data and the salutation out of attributes', () => {
 		const attribute = BUILTIN_PLACEHOLDERS.filter(({ context }) => context === 'attribute');
+
 		expect(
 			attribute.filter(({ group }) => group !== 'brand').map(({ group, key }) => `${group}:${key}`),
 		).toStrictEqual([`layout:${UNSUBSCRIBE_URL_KEY}`]);
@@ -72,6 +75,7 @@ describe('builtin placeholders', () => {
 			key,
 			field,
 		]);
+
 		expect(protectedKeys).toStrictEqual([
 			['contact.birthDate', 'birthDate'],
 			['contact.entryDate', 'entryDate'],
@@ -98,6 +102,7 @@ describe('builtin placeholders', () => {
 	it('has the occasion values: base text placeholders of the group occasion', () => {
 		const occasion = BUILTIN_PLACEHOLDERS.filter(({ group }) => group === 'occasion');
 		const keys = occasion.map(({ key }) => key);
+
 		expect(keys).toStrictEqual(['occasion.years', 'occasion.date']);
 		expect(keys).toStrictEqual([OCCASION_YEARS_KEY, OCCASION_DATE_KEY]);
 		expect(occasion.map(({ base, context }) => [base, context])).toStrictEqual([
@@ -108,7 +113,9 @@ describe('builtin placeholders', () => {
 
 	it('has valid, unique keys and a label in both languages', () => {
 		const keys = BUILTIN_PLACEHOLDERS.map(({ key }) => key);
+
 		expect(new Set(keys).size).toBe(keys.length);
+
 		for (const { key, labelKey } of BUILTIN_PLACEHOLDERS) {
 			expect(parsePlaceholders(`{{${key}}}`).ok).toBe(true);
 			expect(de[labelKey]).not.toBe('');

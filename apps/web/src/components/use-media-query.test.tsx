@@ -43,6 +43,7 @@ describe(useMediaQuery, () => {
 
 	it('is false in the server render, whatever the query says', () => {
 		stubMatchMedia(true);
+
 		expect(renderToStaticMarkup(<Probe />)).toBe('false');
 	});
 });
@@ -55,8 +56,11 @@ describe(mediaQueryStore, () => {
 	it('reads whether the query matches', () => {
 		const media = stubMatchMedia(true);
 		const store = mediaQueryStore('(min-width: 1024px)');
+
 		expect(store.read()).toBe(true);
+
 		media.setMatches(false);
+
 		expect(store.read()).toBe(false);
 	});
 
@@ -68,10 +72,15 @@ describe(mediaQueryStore, () => {
 		};
 		const unsubscribe = mediaQueryStore('(min-width: 1024px)').subscribe(notify);
 		media.setMatches(true);
+
 		expect(calls).toHaveLength(1);
+
 		unsubscribe();
+
 		expect(media.listeners.size).toBe(0);
+
 		media.setMatches(false);
+
 		expect(calls).toHaveLength(1);
 	});
 });

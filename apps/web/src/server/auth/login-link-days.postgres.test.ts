@@ -59,6 +59,7 @@ describe.skipIf(serverUrl === '')(
 			const results = await Promise.all(
 				Array.from({ length: REQUESTS }, async () => takeLoginLinkOfDay(db, 'hash-of-anna', now)),
 			);
+
 			expect(results.filter(Boolean)).toHaveLength(LOGIN_LINKS_PER_DAY);
 			await expect(
 				db.select({ count: loginLinkDays.count }).from(loginLinkDays),

@@ -22,13 +22,20 @@ describe(startTickInterval, () => {
 	it('runs a tick every interval, not at once', async () => {
 		const run = vi.fn<() => Promise<TickReport>>().mockResolvedValue(completed(false));
 		const stop = startTickInterval({ intervalMs: INTERVAL_MS, run });
+
 		expect(run).not.toHaveBeenCalled();
+
 		await vi.advanceTimersByTimeAsync(INTERVAL_MS);
+
 		expect(run).toHaveBeenCalledOnce();
+
 		await vi.advanceTimersByTimeAsync(INTERVAL_MS);
+
 		expect(run).toHaveBeenCalledTimes(2);
+
 		stop();
 		await vi.advanceTimersByTimeAsync(INTERVAL_MS);
+
 		expect(run).toHaveBeenCalledTimes(2);
 	});
 
@@ -39,7 +46,9 @@ describe(startTickInterval, () => {
 			.mockResolvedValue(completed(false));
 		const stop = startTickInterval({ intervalMs: INTERVAL_MS, run });
 		await vi.advanceTimersByTimeAsync(INTERVAL_MS);
+
 		expect(run).toHaveBeenCalledTimes(2);
+
 		stop();
 	});
 
@@ -47,9 +56,13 @@ describe(startTickInterval, () => {
 		const run = vi.fn<() => Promise<TickReport>>().mockResolvedValue(completed(true));
 		const stop = startTickInterval({ intervalMs: INTERVAL_MS, run });
 		await vi.advanceTimersByTimeAsync(INTERVAL_MS);
+
 		expect(run).toHaveBeenCalledTimes(1 + MAX_CHAINED_TICKS);
+
 		await vi.advanceTimersByTimeAsync(INTERVAL_MS);
+
 		expect(run).toHaveBeenCalledTimes(2 * (1 + MAX_CHAINED_TICKS));
+
 		stop();
 	});
 
@@ -62,10 +75,14 @@ describe(startTickInterval, () => {
 		const stop = startTickInterval({ intervalMs: INTERVAL_MS, run });
 		await vi.advanceTimersByTimeAsync(INTERVAL_MS);
 		await vi.advanceTimersByTimeAsync(INTERVAL_MS * 3);
+
 		expect(run).toHaveBeenCalledOnce();
+
 		pending.resolve(completed(false));
 		await vi.advanceTimersByTimeAsync(INTERVAL_MS);
+
 		expect(run).toHaveBeenCalledTimes(2);
+
 		stop();
 	});
 
@@ -78,9 +95,11 @@ describe(startTickInterval, () => {
 		const stop = startTickInterval({ intervalMs: INTERVAL_MS, run });
 		await vi.advanceTimersByTimeAsync(INTERVAL_MS);
 		await vi.advanceTimersByTimeAsync(INTERVAL_MS);
+
 		expect(run).toHaveBeenCalledTimes(2);
 		expect(log).toHaveBeenCalledWith('tick failed', 'Error');
 		expect(JSON.stringify(log.mock.calls)).not.toContain('secret');
+
 		stop();
 		log.mockRestore();
 	});

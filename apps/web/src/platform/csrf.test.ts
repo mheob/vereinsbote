@@ -141,6 +141,7 @@ describe('csrf protection of server functions', () => {
 				origin: 'https://evil.example',
 				'sec-fetch-site': 'cross-site',
 			});
+
 			await expect(runApp(request, 'serverFn')).resolves.toStrictEqual({
 				handled: false,
 				status: FORBIDDEN,
@@ -149,6 +150,7 @@ describe('csrf protection of server functions', () => {
 
 		it('passes a same-origin POST to a server function', async () => {
 			const request = post(SERVER_FN_URL, { origin: APP_ORIGIN, 'sec-fetch-site': 'same-origin' });
+
 			await expect(runApp(request, 'serverFn')).resolves.toStrictEqual({
 				handled: true,
 				status: OK,
@@ -157,6 +159,7 @@ describe('csrf protection of server functions', () => {
 
 		it('rejects a cross-site GET of a server function as well', async () => {
 			const request = new Request(SERVER_FN_URL, { headers: { 'sec-fetch-site': 'cross-site' } });
+
 			await expect(runApp(request, 'serverFn')).resolves.toStrictEqual({
 				handled: false,
 				status: FORBIDDEN,
@@ -169,8 +172,11 @@ describe('csrf protection of server functions', () => {
 				origin: 'https://evil.example',
 				'sec-fetch-site': 'cross-site',
 			});
+
 			await expect(runApp(request, 'serverFn')).resolves.toMatchObject({ status: FORBIDDEN });
+
 			const expected = securityHeadersFor('page', { https: true, nonce: cspNonceFor(request) });
+
 			// Headers compare by their entries.
 			expect(vi.mocked(setResponseHeaders).mock.calls).toStrictEqual([[new Headers(expected)]]);
 		});
@@ -183,11 +189,14 @@ describe('csrf protection of server functions', () => {
 				headers: { 'content-type': 'application/x-www-form-urlencoded' },
 				method: 'POST',
 			});
+
 			await expect(runApp(request, 'router')).resolves.toStrictEqual({ handled: true, status: OK });
+
 			const expected = securityHeadersFor('unsubscribe', {
 				https: true,
 				nonce: cspNonceFor(request),
 			});
+
 			expect(vi.mocked(setResponseHeaders).mock.calls).toStrictEqual([[new Headers(expected)]]);
 		});
 
@@ -199,14 +208,18 @@ describe('csrf protection of server functions', () => {
 				headers: { 'content-type': 'application/json', 'svix-id': 'msg_1' },
 				method: 'POST',
 			});
+
 			await expect(runApp(request, 'router')).resolves.toStrictEqual({ handled: true, status: OK });
+
 			const expected = securityHeadersFor('page', { https: true, nonce: cspNonceFor(request) });
+
 			expect(vi.mocked(setResponseHeaders).mock.calls).toStrictEqual([[new Headers(expected)]]);
 		});
 
 		it('still refuses a call of a server function without Origin', async () => {
 			// The form of the unsubscribe page calls server functions: they keep the check.
 			const request = post(SERVER_FN_URL, {});
+
 			await expect(runApp(request, 'serverFn')).resolves.toStrictEqual({
 				handled: false,
 				status: FORBIDDEN,
@@ -218,6 +231,7 @@ describe('csrf protection of server functions', () => {
 				origin: 'https://evil.example',
 				'sec-fetch-site': 'cross-site',
 			});
+
 			await expect(runApp(request, 'router')).resolves.toStrictEqual({
 				handled: true,
 				status: OK,

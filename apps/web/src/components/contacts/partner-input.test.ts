@@ -56,6 +56,7 @@ describe(readPartnerInput, () => {
 			},
 			['Presse'],
 		);
+
 		expect(input).toStrictEqual({
 			birthDate: '1980-05-17',
 			city: 'Musterstadt',
@@ -76,6 +77,7 @@ describe(readPartnerInput, () => {
 			{ customFields: [{ id: CONTRACT_ID }], protectedFields: ['street'] },
 			[],
 		);
+
 		expect(input).toStrictEqual({
 			custom: { [CONTRACT_ID]: '' },
 			customerNumber: '',

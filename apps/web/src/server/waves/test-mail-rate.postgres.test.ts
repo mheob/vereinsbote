@@ -63,17 +63,22 @@ describe.skipIf(serverUrl === '')(
 			const claims = await Promise.all(
 				Array.from({ length: CLAIMS }, async () => claimTestMail(db, { now, occasionId, userId })),
 			);
+
 			expect(claims.filter((claim) => claim !== null)).toHaveLength(TEST_MAILS_PER_HOUR);
+
 			const [claimed] = await db
 				.select({ claims: count() })
 				.from(testMailClaims)
 				.where(eq(testMailClaims.userId, userId));
+
 			expect(claimed?.claims).toBe(TEST_MAILS_PER_HOUR);
+
 			// The claims are no entries of the activity log: it is written only once a mail went out.
 			const [logged] = await db
 				.select({ entries: count() })
 				.from(auditLog)
 				.where(eq(auditLog.action, 'wave.test_sent'));
+
 			expect(logged?.entries).toBe(0);
 		});
 	},

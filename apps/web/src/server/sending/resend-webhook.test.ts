@@ -68,6 +68,7 @@ describe(verifyResendWebhook, () => {
 
 	it('reads a complaint', async () => {
 		const body = JSON.stringify({ data: { email_id: 'em-2' }, type: 'email.complained' });
+
 		await expect(verify(body)).resolves.toStrictEqual({
 			emailId: 'em-2',
 			id: ID,
@@ -78,9 +79,12 @@ describe(verifyResendWebhook, () => {
 	it('accepts any of several signatures', async () => {
 		const body = bounce('Permanent');
 		const wrong = await signature(`${ID}.${SECONDS}.${body}`, new Uint8Array(24));
+
 		await expect(verify(body, { extra: [wrong, 'v2,abc'] })).resolves.not.toBeNull();
+
 		const headers = await signed(body);
 		headers.set('svix-signature', `${headers.get('svix-signature')} ${wrong}`);
+
 		await expect(verifyResendWebhook(SECRET, headers, body, NOW)).resolves.not.toBeNull();
 	});
 
@@ -88,6 +92,7 @@ describe(verifyResendWebhook, () => {
 		const body = bounce('Permanent');
 		const headers = await signed(body);
 		headers.set('svix-signature', await signature('other'));
+
 		await expect(verifyResendWebhook(SECRET, headers, body, NOW)).resolves.toBeNull();
 		await expect(
 			verifyResendWebhook(SECRET, await signed(`${body} `), body, NOW),
@@ -97,6 +102,7 @@ describe(verifyResendWebhook, () => {
 	it('refuses a timestamp more than five minutes off in either direction', async () => {
 		const body = bounce('Permanent');
 		const tolerance = WEBHOOK_TOLERANCE_MS / 1000;
+
 		await expect(verify(body, { timestamp: SECONDS - tolerance - 1 })).resolves.toBeNull();
 		await expect(verify(body, { timestamp: SECONDS + tolerance + 1 })).resolves.toBeNull();
 		await expect(verify(body, { timestamp: SECONDS - tolerance })).resolves.not.toBeNull();
@@ -104,6 +110,7 @@ describe(verifyResendWebhook, () => {
 
 	it('refuses a body over 64 KiB, measured in bytes', async () => {
 		const big = JSON.stringify({ data: { pad: 'ä'.repeat(WEBHOOK_MAX_BYTES / 2) }, type: 'x' });
+
 		expect(new TextEncoder().encode(big).length).toBeGreaterThan(WEBHOOK_MAX_BYTES);
 		expect(big.length).toBeLessThan(WEBHOOK_MAX_BYTES);
 		await expect(verify(big)).resolves.toBeNull();
@@ -111,11 +118,16 @@ describe(verifyResendWebhook, () => {
 
 	it('refuses missing headers, a bad timestamp and a wrong secret', async () => {
 		const body = bounce('Permanent');
+
 		await expect(verifyResendWebhook(SECRET, new Headers(), body, NOW)).resolves.toBeNull();
+
 		const bad = await signed(body);
 		bad.set('svix-timestamp', 'abc');
+
 		await expect(verifyResendWebhook(SECRET, bad, body, NOW)).resolves.toBeNull();
+
 		const other = `whsec_${btoa('different-key-bytes-here')}`;
+
 		await expect(verifyResendWebhook(other, await signed(body), body, NOW)).resolves.toBeNull();
 		await expect(
 			verifyResendWebhook('whsec_!!!', await signed(body), body, NOW),
@@ -124,6 +136,7 @@ describe(verifyResendWebhook, () => {
 
 	it('maps unknown event types to other', async () => {
 		const body = JSON.stringify({ data: {}, type: 'email.delivered' });
+
 		await expect(verify(body)).resolves.toStrictEqual({ id: ID, type: 'other' });
 	});
 

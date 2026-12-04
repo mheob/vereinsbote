@@ -34,6 +34,7 @@ describe(isValidAdminName, () => {
 describe(isValidAdminEmail, () => {
 	it('needs an address with a domain, at most 254 characters long', () => {
 		const long = `${'a'.repeat(245)}@verein.de`;
+
 		expect(
 			[' Admin@Verein.de ', 'admin@localhost', 'admin', '', long].map((email) =>
 				isValidAdminEmail(email),

@@ -62,6 +62,7 @@ describe('the text schema', () => {
 			],
 			type: 'doc',
 		};
+
 		expect(acceptsDoc(doc)).toBe(true);
 	});
 
@@ -116,6 +117,7 @@ describe('the inline schema', () => {
 			{ text: 'Hallo ', type: 'text' },
 			{ attrs: { fallback: 'du', key: 'contact.firstName' }, type: 'placeholder' },
 		];
+
 		expect(acceptsInline(content)).toBe(true);
 	});
 

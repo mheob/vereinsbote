@@ -71,6 +71,7 @@ describe('ruleMatches function', () => {
 
 	it('matches only the values without a start', () => {
 		const only = { start: null, step: null, values: [10] };
+
 		expect(ruleMatches(only, 10)).toBe(true);
 		expect(ruleMatches(only, 20)).toBe(false);
 	});

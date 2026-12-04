@@ -66,6 +66,7 @@ describe(quotaToday, () => {
 		await countSent(db, scope, beforeMidnight);
 		await countSent(db, scope, afterMidnight);
 		await countSent(db, 'connection:00000000-0000-4000-8000-000000000001', beforeMidnight);
+
 		await expect(quotaToday(db, scope, beforeMidnight)).resolves.toStrictEqual({
 			limit: 50,
 			reserved: 0,
@@ -82,9 +83,12 @@ describe(quotaToday, () => {
 		const db = await createTestDb();
 		const scope = await limitedGraphSender(db, 50);
 		await countNothing(db, scope, NOW);
+
 		await expect(quotaToday(db, scope, NOW)).resolves.toMatchObject({ used: 0 });
+
 		await countSent(db, scope, NOW);
 		await countNothing(db, scope, NOW);
+
 		await expect(quotaToday(db, scope, NOW)).resolves.toMatchObject({ used: 1 });
 	});
 
@@ -102,6 +106,7 @@ describe(quotaToday, () => {
 			const scope = await limitedGraphSender(db, 10);
 			await countSent(db, scope, new Date(lastMinute));
 			await countSent(db, scope, new Date(firstMinute));
+
 			await expect(quotaToday(db, scope, new Date(lastMinute))).resolves.toMatchObject({
 				used: 1,
 			});
@@ -131,6 +136,7 @@ describe(quotaToday, () => {
 	it('reserves capacity for personal mail due today', async () => {
 		expect(mayStart({ limit: 10, reserved: 4, used: 6 }, 'group')).toBe(false);
 		expect(mayStart({ limit: 10, reserved: 4, used: 6 }, 'personal')).toBe(true);
+
 		const db = await createTestDb();
 		const { admin } = await setUpClub(db);
 		const resendId = await resendConnection(db, admin);
@@ -161,6 +167,7 @@ describe(quotaToday, () => {
 		await planEntry(db, { priority: 'group', senderId: first });
 		await planEntry(db, { priority: 'personal', senderId: first, status: 'sent' });
 		await planEntry(db, { priority: 'personal', senderId: graphSender });
+
 		await expect(quotaToday(db, `connection:${resendId}`, NOW)).resolves.toStrictEqual({
 			limit: 100,
 			reserved: 3,
@@ -218,6 +225,7 @@ describe(pauseScope, () => {
 		await liftPause(db, scope, NOW);
 		const early = await scopePause(db, scope);
 		await liftPause(db, scope, later);
+
 		expect({ early, kept }).toStrictEqual({
 			early: { code: 'resend.quota', until: later },
 			kept: { code: 'resend.quota', until: later },

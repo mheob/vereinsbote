@@ -13,9 +13,11 @@ describe(upcomingStateKey, () => {
 	it('names every state in both languages', () => {
 		for (const state of ['coming', 'noAddress', 'notSent', 'sent', 'stopped'] as const) {
 			const key = upcomingStateKey(state);
+
 			expect(translate('de', key)).not.toBe(key);
 			expect(translate('en', key)).not.toBe(key);
 		}
+
 		expect(translate('de', upcomingStateKey('noAddress'))).toBe('bitte anders gratulieren');
 		expect(translate('en', upcomingStateKey('notSent'))).toBe(
 			'not sent – see the sending overview',
@@ -27,6 +29,7 @@ describe(mailActionOf, () => {
 	it('stops a coming mail, releases a stopped one and offers nothing else', () => {
 		expect(mailActionOf('coming')).toBe('stop');
 		expect(mailActionOf('stopped')).toBe('release');
+
 		for (const state of ['noAddress', 'notSent', 'sent'] as const) {
 			expect(mailActionOf(state)).toBeNull();
 		}
@@ -36,6 +39,7 @@ describe(mailActionOf, () => {
 describe(mailActionAriaKey, () => {
 	it('names the member and the day, and the occasion where the list spans several', () => {
 		const params = { day: '12.03.2027', name: 'Erika Muster', occasion: 'Geburtstag' };
+
 		expect(translate('de', mailActionAriaKey('stop', false), params)).toBe(
 			'Mail an Erika Muster am 12.03.2027 stoppen',
 		);
@@ -59,7 +63,9 @@ describe(mailActionMessage, () => {
 			message: { key: 'upcoming.stopped', params: { name: 'Erika Muster' } },
 			tone: 'status',
 		});
+
 		const cancelled = mailActionMessage('stop', { ok: true, result: 'cancelled' }, 'Erika Muster');
+
 		expect(translate('de', cancelled.message.key, cancelled.message.params)).toBe(
 			'Die geplante Mail an Erika Muster ist abgebrochen.',
 		);

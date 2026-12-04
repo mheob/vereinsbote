@@ -31,6 +31,7 @@ describe('the contact list query', () => {
 			page: 1,
 			query: '',
 		});
+
 		expect(parsed.filters.group).toBeUndefined();
 		expect(parsed.filters.tag).toBeUndefined();
 		expect(

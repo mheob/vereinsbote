@@ -7,6 +7,7 @@ describe(createStepGuard, () => {
 		const guard = createStepGuard();
 		const first = guard.start();
 		const second = guard.start();
+
 		expect([first(), second()]).toStrictEqual([true, true]);
 	});
 
@@ -15,10 +16,15 @@ describe(createStepGuard, () => {
 		const guard = createStepGuard();
 		const late = guard.start();
 		guard.move();
+
 		expect(late()).toBe(false);
+
 		const current = guard.start();
+
 		expect(current()).toBe(true);
+
 		guard.move();
+
 		expect([late(), current()]).toStrictEqual([false, false]);
 	});
 });

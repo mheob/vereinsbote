@@ -15,6 +15,7 @@ describe(problemWarningMail, () => {
 			occasionName: 'Geburtstage',
 			problem: 'compile',
 		});
+
 		expect(mail).toStrictEqual({
 			content: {
 				button: { label: 'Zur Startseite', url: LINK },
@@ -44,6 +45,7 @@ describe(problemWarningMail, () => {
 			occasionName: 'Geburtstage',
 			problem,
 		});
+
 		expect(mail.content.paragraphs[0]).toBe('Hallo,');
 		expect(mail.content.paragraphs[1]).toContain(text);
 	});
@@ -58,6 +60,7 @@ describe(problemWarningMail, () => {
 			occasionName: 'Geburtstage',
 			problem: 'missingBrand',
 		});
+
 		expect(mail.subject).toBe('The occasion “Geburtstage” could not be sent');
 		expect(mail.content.paragraphs.slice(0, 2)).toStrictEqual([
 			'Hello Zoe,',
@@ -77,6 +80,7 @@ describe(missedWarningMail, () => {
 			name: 'Eva',
 			occasionName: 'Geburtstage',
 		});
+
 		expect(mail).toStrictEqual({
 			content: {
 				button: { label: 'Zur Startseite', url: LINK },
@@ -101,6 +105,7 @@ describe(missedWarningMail, () => {
 			name: 'Eva',
 			occasionName: 'Geburtstage',
 		});
+
 		expect(mail.content.paragraphs.slice(1)).toStrictEqual([
 			'der Anlass „Geburtstage“ im Bereich „Mitglieder“ hat seine Mails an 3 Tagen zwischen dem 20.11.2026 und dem 25.11.2026 nicht verschickt, und die Zeit zum Nachholen ist vorbei.',
 			'1 Mitglied hat deshalb keine Mail bekommen. Die Startseite zeigt, wen es betrifft.',
@@ -117,6 +122,7 @@ describe(missedWarningMail, () => {
 			name: 'Eva',
 			occasionName: 'Geburtstage',
 		});
+
 		expect(mail.content.paragraphs[2]).toBe(
 			'Der Bereich sieht das Datumsfeld des Anlasses nicht mehr; deshalb nennt diese Mail keine Zahl.',
 		);
@@ -132,6 +138,7 @@ describe(missedWarningMail, () => {
 			name: 'Zoe',
 			occasionName: 'Geburtstage',
 		});
+
 		expect(mail.subject).toBe('Automatic mails of “Geburtstage” missed');
 		expect(mail.content.paragraphs.slice(1)).toStrictEqual([
 			'the occasion “Geburtstage” in the area “Mitglieder” did not send its mails on 2 days between Nov 20, 2026 and Nov 25, 2026, and the time to catch them up has passed.',
@@ -176,6 +183,7 @@ describe(addressWarningMail, () => {
 			locale: 'de',
 			name: 'Eva',
 		});
+
 		expect(mail).toStrictEqual({
 			content: {
 				button: { label: 'Zur Startseite', url: LINK },
@@ -217,6 +225,7 @@ describe(addressWarningMail, () => {
 			locale: 'en',
 			name: '',
 		});
+
 		expect(mail.subject).toBe(
 			'Please congratulate another way: members in “Mitglieder” without a mail',
 		);

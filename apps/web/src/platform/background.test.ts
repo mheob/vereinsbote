@@ -19,6 +19,7 @@ describe(createBackgroundRunner, () => {
 			handed.push(promise);
 		});
 		run(failure());
+
 		expect(handed).toHaveLength(1);
 		await expect(handed[0]).resolves.toBeUndefined();
 		expect(logged).toHaveBeenCalledWith('background work failed', 'EAUTH');
@@ -36,6 +37,7 @@ describe(createBackgroundRunner, () => {
 		await vi.waitFor(() => {
 			expect(logged).toHaveBeenCalledTimes(2);
 		});
+
 		expect(warned.mock.calls).toStrictEqual([
 			['no waitUntil, work after the response may be cut short', 'vercel'],
 			['no waitUntil, work after the response may be cut short', 'cloudflare'],
@@ -49,6 +51,7 @@ describe(createBackgroundRunner, () => {
 		await vi.waitFor(() => {
 			expect(logged).toHaveBeenCalledWith('background work failed', 'EAUTH');
 		});
+
 		expect(warned).not.toHaveBeenCalled();
 	});
 });

@@ -15,6 +15,7 @@ describe(uploadAttachmentResult, () => {
 	it('gives the attachment, or the refusal as a result', async () => {
 		const { db, occasionId, sender, storage } = await setUpAttachments();
 		const file = { bytes: pdfBytes(), name: 'a.pdf' };
+
 		await expect(
 			uploadAttachmentResult(db, storage, sender, occasionId, file),
 		).resolves.toMatchObject({
@@ -43,6 +44,7 @@ describe(uploadAttachmentResult, () => {
 		const editor = await userWith(db, { [membersAreaId]: 'edit' });
 		await insertWave(db, occasionId);
 		await removeOccasion(db, editor, occasionId, 1);
+
 		await expect(
 			uploadAttachmentResult(db, storage, sender, occasionId, { bytes: pdfBytes(), name: 'a.pdf' }),
 		).resolves.toStrictEqual({ failure: 'archived', ok: false });
@@ -51,6 +53,7 @@ describe(uploadAttachmentResult, () => {
 	it('still throws for a missing right', async () => {
 		const { db, membersAreaId, occasionId, storage } = await setUpAttachments();
 		const editor = await userWith(db, { [membersAreaId]: 'edit' });
+
 		await expect(
 			uploadAttachmentResult(db, storage, editor, occasionId, { bytes: pdfBytes(), name: 'a.pdf' }),
 		).rejects.toBeInstanceOf(ForbiddenError);
@@ -64,9 +67,12 @@ describe(removeAttachmentResult, () => {
 			bytes: pdfBytes(),
 			name: 'a.pdf',
 		});
+
 		expect(uploaded).toMatchObject({ ok: true });
+
 		const rows = await db.select({ id: attachments.id }).from(attachments);
 		const id = rows.map((row) => row.id).join('');
+
 		await expect(removeAttachmentResult(db, storage, sender, id)).resolves.toStrictEqual({
 			ok: true,
 		});

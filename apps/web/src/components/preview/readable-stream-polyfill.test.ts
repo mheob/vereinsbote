@@ -12,12 +12,14 @@ describe(ensureReadableByteStreams, () => {
 
 	it('leaves a browser that has byte streams alone', async () => {
 		await ensureReadableByteStreams();
+
 		expect(globalThis.ReadableStream).toBe(originals.get('ReadableStream'));
 	});
 
 	it('installs the streams of the polyfill when byte streams are missing', async () => {
 		Reflect.deleteProperty(globalThis, 'ReadableByteStreamController');
 		await ensureReadableByteStreams();
+
 		expect(globalThis.ReadableByteStreamController).not.toBe(
 			originals.get('ReadableByteStreamController'),
 		);

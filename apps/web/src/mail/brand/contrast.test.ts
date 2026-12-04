@@ -45,6 +45,7 @@ describe(contrastFindings, () => {
 			link: '#777777',
 			text: '#777777',
 		});
+
 		expect(findings.map((finding) => finding.pair)).toStrictEqual([
 			'textOnBackground',
 			'linkOnBackground',
@@ -59,6 +60,7 @@ describe(contrastFindings, () => {
 			primary: '#757575',
 			secondary: '#757575',
 		});
+
 		expect(findings).toStrictEqual([]);
 	});
 });

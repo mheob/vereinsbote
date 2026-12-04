@@ -57,6 +57,7 @@ describe(isEmptyValue, () => {
 describe(toMarkerSet, () => {
 	it('cleans the markers once for many checks', () => {
 		const markers = toMarkerSet([' n/a ', '-']);
+
 		expect(markers).toStrictEqual(new Set(['n/a', '-']));
 		expect(isEmptyWith('n/a', markers)).toBe(true);
 		expect(isEmptyWith('', markers)).toBe(true);

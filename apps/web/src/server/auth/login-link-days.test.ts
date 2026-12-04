@@ -35,8 +35,11 @@ async function takeTimes(db: Db, emailHash: string, times: number, now: Date): P
 describe(takeLoginLinkOfDay, () => {
 	it('allows ten login links per address and club day and refuses the eleventh', async () => {
 		const db = await createTestDb();
+
 		expect(LOGIN_LINKS_PER_DAY).toBe(10);
+
 		const results = await takeTimes(db, ANNA, 11, LATE_EVENING);
+
 		expect(results).toStrictEqual([...Array.from({ length: 10 }, () => true), false]);
 		await expect(db.select().from(loginLinkDays)).resolves.toStrictEqual([
 			{ count: 10, day: '2026-11-25', emailHash: ANNA },
@@ -46,6 +49,7 @@ describe(takeLoginLinkOfDay, () => {
 	it('starts over when the club day changes at midnight in Berlin', async () => {
 		const db = await createTestDb();
 		await takeTimes(db, ANNA, 10, LATE_EVENING);
+
 		await expect(takeLoginLinkOfDay(db, ANNA, LATE_EVENING)).resolves.toBe(false);
 		await expect(takeLoginLinkOfDay(db, ANNA, MIDNIGHT)).resolves.toBe(true);
 	});
@@ -53,6 +57,7 @@ describe(takeLoginLinkOfDay, () => {
 	it('counts each address on its own', async () => {
 		const db = await createTestDb();
 		await takeTimes(db, ANNA, 10, LATE_EVENING);
+
 		await expect(takeLoginLinkOfDay(db, KIM, LATE_EVENING)).resolves.toBe(true);
 	});
 
@@ -61,6 +66,7 @@ describe(takeLoginLinkOfDay, () => {
 		const results = await Promise.all(
 			Array.from({ length: 15 }, async () => takeLoginLinkOfDay(db, ANNA, LATE_EVENING)),
 		);
+
 		expect(results.filter(Boolean)).toHaveLength(10);
 		await expect(
 			db.select({ count: loginLinkDays.count }).from(loginLinkDays),
@@ -80,6 +86,7 @@ describe(skipLoginLinkOfDay, () => {
 		const taken = queries.splice(0);
 		await skipLoginLinkOfDay(db, ANNA, LATE_EVENING);
 		await skipLoginLinkOfDay(db, KIM, LATE_EVENING);
+
 		expect(queries).toStrictEqual([...taken, ...taken]);
 		await expect(
 			db
@@ -91,8 +98,10 @@ describe(skipLoginLinkOfDay, () => {
 				{ count: 0, emailHash: KIM },
 			]),
 		);
+
 		// The skipped requests left the day's links to the address.
 		const results = await takeTimes(db, ANNA, 10, LATE_EVENING);
+
 		expect(results.filter(Boolean)).toHaveLength(9);
 	});
 });

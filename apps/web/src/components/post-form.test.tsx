@@ -49,6 +49,7 @@ describe(PostForm, () => {
 				<input name="token" />
 			</PostForm>,
 		);
+
 		expect(html).toMatch(/^<form [^>]*method="post"/u);
 		// The first submit button is the default one: disabled, so Enter submits nothing.
 		expect(html).toContain(
@@ -58,6 +59,7 @@ describe(PostForm, () => {
 
 	it.each(ON_SUBMIT_FORMS)('is the form of %s', async (path) => {
 		const code = await source(path);
+
 		expect(code).toMatch(/<PostForm\b/u);
 		expect(code).not.toMatch(/<Form\b/u);
 	});
@@ -67,6 +69,7 @@ describe(SubmitButton, () => {
 	it('is focusable but does nothing before hydration', () => {
 		const label = 'Einladen';
 		const html = renderToStaticMarkup(<SubmitButton>{label}</SubmitButton>);
+
 		expect(html).toContain('type="button"');
 		expect(html).toContain('aria-disabled="true"');
 		expect(html).not.toContain('disabled=""');

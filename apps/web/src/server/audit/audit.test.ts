@@ -16,6 +16,7 @@ describe(writeAudit, () => {
 			target: 'area:1',
 		});
 		const rows = await db.select().from(auditLog);
+
 		expect(rows).toHaveLength(1);
 		expect(rows[0]).toMatchObject({
 			action: 'area.created',
@@ -31,6 +32,7 @@ describe(writeAudit, () => {
 		const at = new Date('2026-01-02T03:04:05Z');
 		await writeAudit(db, { action: 'setup.completed', actorUserId: id, at });
 		const [row] = await db.select().from(auditLog);
+
 		expect(row).toMatchObject({
 			action: 'setup.completed',
 			actorUserId: id,
@@ -46,6 +48,7 @@ describe(writeAudit, () => {
 		await writeAudit(db, { action: 'user.invited', actorUserId: id });
 		await db.delete(user);
 		const [row] = await db.select().from(auditLog);
+
 		expect(row).toMatchObject({ action: 'user.invited', actorUserId: null });
 	});
 });
