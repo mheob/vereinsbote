@@ -7,8 +7,8 @@
  * occasion's template with it, and `waves.ts` imports `occasions.ts`.
  */
 import type { SalutationTexts } from '@/mail/placeholders/salutation';
-import { compileMail } from '@/mail/render/compile';
 import type { CompiledMail, CompileFailure } from '@/mail/render/compile';
+import { compileMail } from '@/mail/render/compile';
 import { usesOccasionValues } from '@/mail/render/occasion-slots';
 import { getBrand } from '@/server/brand/brand';
 import type { Db } from '@/server/db/client';

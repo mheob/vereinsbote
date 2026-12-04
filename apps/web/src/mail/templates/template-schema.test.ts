@@ -2,8 +2,8 @@ import { describe, expect, it } from 'vite-plus/test';
 
 import { DEFAULT_SALUTATIONS } from '@/mail/placeholders/salutation';
 
-import { templateInputSchema } from './template-schema';
 import type { TemplateInput } from './template-schema';
+import { templateInputSchema } from './template-schema';
 
 const LAYOUT_ID = '11111111-1111-4111-8111-111111111111';
 
@@ -27,12 +27,14 @@ const parses = (value: unknown): boolean => templateInputSchema.safeParse(value)
 describe('the template input schema', () => {
 	it('accepts blocks in every kind of layout and an HTML template', () => {
 		expect(parses(VALID)).toBe(true);
+
 		for (const layout of [
 			{ kind: 'shared', layoutId: LAYOUT_ID },
 			{ html: '<div>{{content}}</div>', kind: 'own' },
 		]) {
 			expect(parses({ ...VALID, body: { ...VALID.body, layout } })).toBe(true);
 		}
+
 		expect(parses({ ...VALID, body: { html: '<p>Hallo</p>', kind: 'html' } })).toBe(true);
 	});
 

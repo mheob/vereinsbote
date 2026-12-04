@@ -9,8 +9,8 @@ import { mailSourceOf } from '@/mail/templates/mail-source';
 import type { TemplateInput } from '@/mail/templates/template-schema';
 import { insertContact, setUpClub, userWith } from '@/server/contacts/testing';
 import type { Db } from '@/server/db/client';
-import { contacts, customFields, layouts } from '@/server/db/schema';
 import type { ContactRecord } from '@/server/db/schema';
+import { contacts, customFields, layouts } from '@/server/db/schema';
 import { createTestDb } from '@/server/db/test-db';
 import { storeImage } from '@/server/media/media';
 import { pngBytes } from '@/server/media/testing';
@@ -175,6 +175,7 @@ describe(templateMailSource, () => {
 	])('builds the same mail source on server and in the editor: %s', async (_name, bodyOf) => {
 		const club = await library();
 		const { inEditor, onServer } = await bothSources(club, bodyOf(club));
+
 		expect(onServer).toStrictEqual(inEditor);
 		expect([...onServer.media.keys()]).toStrictEqual([club.imageId]);
 	});
@@ -186,6 +187,7 @@ describe(templateMailSource, () => {
 			kind: 'blocks',
 			layout: { kind: 'shared', layoutId: club.layoutId },
 		});
+
 		expect(onServer.body).toStrictEqual({
 			blocks: [],
 			kind: 'blocks',
@@ -221,6 +223,7 @@ describe(sendingValues, () => {
 			contact,
 			DEFAULT_SALUTATIONS.du,
 		);
+
 		expect(Object.fromEntries(members)).toMatchObject({
 			'contact.birthDate': '17.05.1990',
 			'contact.custom.spitzname': 'Benni',
@@ -246,6 +249,7 @@ describe(sendingValues, () => {
 			await insertContact(db, { email: 'ben@example.org', firstName: 'Ben', kind: 'member' }),
 		);
 		const values = sendingValues(context, contact, DEFAULT_SALUTATIONS.du);
+
 		expect(context.allowed.keys.has(UNSUBSCRIBE_URL_KEY)).toBe(true);
 		expect(values.has(UNSUBSCRIBE_URL_KEY)).toBe(false);
 		expect([...values.keys()].filter((key) => !context.allowed.keys.has(key))).toStrictEqual([]);

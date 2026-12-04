@@ -27,8 +27,8 @@ import {
 	waveState,
 } from './overview';
 import { stopWave } from './stop';
-import { confirmTestWave, insertWave, setUpWaveClub, waveEntryIds } from './testing';
 import type { WaveClub } from './testing';
+import { confirmTestWave, insertWave, setUpWaveClub, waveEntryIds } from './testing';
 import { confirmWave } from './waves';
 
 /** 10:00 in Berlin. */
@@ -257,6 +257,7 @@ describe(waveState, () => {
 
 	it('takes the start itself as passed', () => {
 		const counts = countsOf({ planned: 1 });
+
 		expect(waveState({ counts, notBefore: NOW, now: NOW, stopped: false, taken: false })).toBe(
 			'running',
 		);
@@ -278,6 +279,7 @@ describe(listWaves, () => {
 		const plannedWave = await confirmPlannedWave(c);
 		const reader = await userWith(c.db, { [c.membersAreaId]: 'read' });
 		const listed = await listWaves(c.db, reader, c.membersAreaId, 1, NOW);
+
 		expect(listed).toStrictEqual({
 			items: [
 				{
@@ -297,8 +299,10 @@ describe(listWaves, () => {
 			],
 			total: 2,
 		});
+
 		const partnersReader = await userWith(c.db, { [c.partnersAreaId]: 'read' });
 		const adminWithoutArea = await userWith(c.db, {}, { isAdmin: true });
+
 		await expect(listWaves(c.db, partnersReader, c.membersAreaId, 1, NOW)).rejects.toBeInstanceOf(
 			ForbiddenError,
 		);
@@ -321,9 +325,12 @@ describe(listWaves, () => {
 		}
 		const newestFirst = ids.toReversed();
 		const first = await listWaves(c.db, c.sender, c.membersAreaId, 1, NOW);
+
 		expect(first.total).toBe(CONTACTS_PAGE_SIZE + 1);
 		expect(first.items.map(({ id }) => id)).toStrictEqual(newestFirst.slice(0, CONTACTS_PAGE_SIZE));
+
 		const second = await listWaves(c.db, c.sender, c.membersAreaId, 2, NOW);
+
 		expect(second.items.map(({ id }) => id)).toStrictEqual([ids[0]]);
 		await expect(listWaves(c.db, c.sender, c.membersAreaId, 0, NOW)).rejects.toThrow(Error);
 	});
@@ -349,6 +356,7 @@ describe(listWaves, () => {
 		await record(AFTER_START);
 		await stopWave(c.db, c.sender, waveId);
 		await record(AFTER_START);
+
 		expect(states).toStrictEqual(['planned', 'running', 'running', 'done', 'stopped']);
 		await expect(loadWave(c.db, c.sender, waveId, AFTER_START)).resolves.toMatchObject({
 			areaName: 'Mitglieder',
@@ -365,6 +373,7 @@ describe(listWaves, () => {
 		await insertMembers(c.db, 1);
 		const waveId = await confirmTestWave(c, NOW);
 		const { items } = await listWaves(c.db, c.sender, c.membersAreaId, 1, afterNow());
+
 		expect(items).toMatchObject([{ id: waveId, state: 'running' }]);
 	});
 });
@@ -383,6 +392,7 @@ describe(recentWaves, () => {
 		const reader = await userWith(c.db, { [c.membersAreaId]: 'read' });
 		const occasion = { areaId: c.membersAreaId, id: c.occasionId };
 		const listed = await recentWaves(c.db, reader, occasion, NOW);
+
 		expect(listed.map(({ id }) => id)).toStrictEqual(ids.toReversed().slice(0, RECENT_WAVES));
 		expect(listed[0]).toStrictEqual({
 			counts: NO_ENTRIES,
@@ -392,7 +402,9 @@ describe(recentWaves, () => {
 			// Its start lies after `NOW` and no run took an entry.
 			state: 'planned',
 		});
+
 		const partnersReader = await userWith(c.db, { [c.partnersAreaId]: 'read' });
+
 		await expect(recentWaves(c.db, partnersReader, occasion, NOW)).rejects.toBeInstanceOf(
 			ForbiddenError,
 		);
@@ -403,8 +415,11 @@ describe(loadWave, () => {
 	it('needs read in the area of the wave and tells whether the user may send', async () => {
 		const c = await setUpWaveClub();
 		const waveId = await insertWave(c.db, c.occasionId);
+
 		await expect(loadWave(c.db, c.editor, waveId, NOW)).resolves.toMatchObject({ canSend: false });
+
 		const partnersReader = await userWith(c.db, { [c.partnersAreaId]: 'send' });
+
 		await expect(loadWave(c.db, partnersReader, waveId, NOW)).rejects.toBeInstanceOf(
 			ForbiddenError,
 		);
@@ -446,7 +461,9 @@ describe(listEntries, () => {
 		const byContact = new Map(before.items.map(({ contactId, id }) => [contactId, id]));
 		const single = byContact.get(clara);
 		const family = byContact.get(anna);
+
 		expect(new Set(entryIds)).toStrictEqual(new Set([single, family]));
+
 		// A failed entry comes first; its mail went to the address the outbox recorded.
 		await setEntries(
 			c.db,
@@ -459,6 +476,7 @@ describe(listEntries, () => {
 			},
 		);
 		const listed = await listEntries(c.db, reader, waveId, 1);
+
 		expect(listed).toStrictEqual({
 			items: [
 				{
@@ -484,12 +502,16 @@ describe(listEntries, () => {
 		});
 		// Nothing of the mail and no protected field reaches the page.
 		expect(JSON.stringify(listed)).not.toMatch(/Sommerfest|1980|nr:/u);
+
 		// A deleted contact gives way to the next of the address, then to a neutral name.
 		await c.db.delete(contacts).where(eq(contacts.id, anna));
 		const withoutAnna = await listEntries(c.db, reader, waveId, 1);
+
 		expect(withoutAnna.items[1]).toMatchObject({ contactId: bernd, recipientName: 'Bernd Muster' });
+
 		await c.db.delete(contacts).where(eq(contacts.id, bernd));
 		const withoutFamily = await listEntries(c.db, reader, waveId, 1);
+
 		expect(withoutFamily.items[1]).toMatchObject({
 			contactId: null,
 			merged: 2,
@@ -504,6 +526,7 @@ describe(listEntries, () => {
 		const waveId = await confirmTestWave(c, NOW);
 		const partnersReader = await userWith(c.db, { [c.partnersAreaId]: 'send' });
 		const adminWithoutArea = await userWith(c.db, {}, { isAdmin: true });
+
 		await expect(listEntries(c.db, partnersReader, waveId, 1)).rejects.toBeInstanceOf(
 			ForbiddenError,
 		);
@@ -528,12 +551,15 @@ describe(listEntries, () => {
 			const byId = new Map(items.map(({ code, id }) => [id, code]));
 			return [byId.get(exited), byId.get(missing)];
 		};
+
 		await expect(codes()).resolves.toStrictEqual(['exited', 'missing:contact.city']);
+
 		await setFieldAreas(c.db, c.admin, {
 			areaIds: [c.partnersAreaId],
 			fieldKey: 'exitDate',
 			kind: 'member',
 		});
+
 		await expect(codes()).resolves.toStrictEqual(['unavailable', 'missing:contact.city']);
 	});
 });
@@ -582,6 +608,7 @@ describe('the bounce marks of the overview', () => {
 				bounceCount(db, principal),
 			),
 		);
+
 		expect(counts).toStrictEqual([2, 1, 3, 0]);
 	});
 
@@ -595,11 +622,14 @@ describe('the bounce marks of the overview', () => {
 			source: 'graph',
 		});
 		const reader = await userWith(db, { [membersAreaId]: 'read' });
+
 		await expect(listBounces(db, reader, membersAreaId)).resolves.toStrictEqual([
 			{ at: REPORTED_AT, contactId: sent.contactIds[1], email: FAMILY, name: 'Vorname-1' },
 			{ at: REPORTED_AT, contactId: sent.contactIds[2], email: FAMILY, name: 'Vorname-2' },
 		]);
+
 		const partnersReader = await userWith(db, { [partnersAreaId]: 'read' });
+
 		await expect(listBounces(db, partnersReader, partnersAreaId)).resolves.toStrictEqual([]);
 		await expect(listBounces(db, partnersReader, membersAreaId)).rejects.toBeInstanceOf(
 			ForbiddenError,

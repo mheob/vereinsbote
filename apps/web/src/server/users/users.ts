@@ -1,6 +1,7 @@
 /* oxlint-disable max-classes-per-file -- the plan's interface defines both user errors in this module */
-import { and, eq, isNull, lte, or, sql } from 'drizzle-orm';
+
 import type { SQL } from 'drizzle-orm';
+import { and, eq, isNull, lte, or, sql } from 'drizzle-orm';
 
 import type { Locale } from '@/i18n/locale';
 import { translate } from '@/i18n/translate';
@@ -13,11 +14,11 @@ import { areaMemberships, user } from '@/server/db/schema';
 import { errorLabel } from '@/server/error-label';
 import type { SystemMailer } from '@/server/mail/system-mailer';
 import type { AccessLevel } from '@/server/permissions/levels';
-import { assertAdmin } from '@/server/permissions/principal';
 import type { Principal } from '@/server/permissions/principal';
+import { assertAdmin } from '@/server/permissions/principal';
 
-import { insertUser, revokeSessions } from './repo';
 import type { UserStatus } from './repo';
+import { insertUser, revokeSessions } from './repo';
 
 /** A user with this address exists already, in any spelling. The message names no address. */
 class UserExistsError extends Error {

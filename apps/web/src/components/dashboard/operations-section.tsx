@@ -1,6 +1,6 @@
 import { Link } from '@tanstack/react-router';
-import { useId } from 'react';
 import type { ReactNode } from 'react';
+import { useId } from 'react';
 
 import { linkClass } from '@/components/styles';
 import { useLocale, useT } from '@/i18n/use-t';

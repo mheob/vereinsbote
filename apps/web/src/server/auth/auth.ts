@@ -1,5 +1,5 @@
-import { betterAuth } from 'better-auth';
 import type { BetterAuthOptions, SocialProviders } from 'better-auth';
+import { betterAuth } from 'better-auth';
 import { drizzleAdapter } from 'better-auth/adapters/drizzle';
 import { isAPIError } from 'better-auth/api';
 import { magicLink } from 'better-auth/plugins/magic-link';

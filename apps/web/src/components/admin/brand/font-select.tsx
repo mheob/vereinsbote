@@ -1,5 +1,5 @@
-import { useCallback } from 'react';
 import type { Key, ReactNode } from 'react';
+import { useCallback } from 'react';
 import {
 	Button,
 	Label,
@@ -13,8 +13,8 @@ import {
 import { ChevronIcon } from '@/components/icons';
 import { optionClass, popoverClass, selectButtonClass } from '@/components/styles';
 import { useT } from '@/i18n/use-t';
-import { FONT_STACKS } from '@/mail/brand/brand-schema';
 import type { FontStackId } from '@/mail/brand/brand-schema';
+import { FONT_STACKS } from '@/mail/brand/brand-schema';
 
 function isFontStack(key: Key | null): key is FontStackId {
 	const stacks: readonly unknown[] = FONT_STACKS;

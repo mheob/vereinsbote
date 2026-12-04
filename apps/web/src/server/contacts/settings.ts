@@ -1,16 +1,17 @@
 /* oxlint-disable max-classes-per-file -- the plan's interface defines both errors in this module */
-import { and, eq, inArray, sql } from 'drizzle-orm';
+
 import type { SQL } from 'drizzle-orm';
+import { and, eq, inArray, sql } from 'drizzle-orm';
 
 import { writeAudit } from '@/server/audit/audit';
 import type { Db } from '@/server/db/client';
 import { areas, contactSettings, customFields, protectedFieldAreas } from '@/server/db/schema';
-import { assertAdmin } from '@/server/permissions/principal';
 import type { Principal } from '@/server/permissions/principal';
+import { assertAdmin } from '@/server/permissions/principal';
 
 import { NotProtectedFieldError, UnknownAreaError, UnknownCustomFieldError } from './errors';
-import { BUILTIN_PROTECTED_FIELDS, customFieldKey } from './fields';
 import type { ContactKind, CustomFieldType, FieldKey, Protection } from './fields';
+import { BUILTIN_PROTECTED_FIELDS, customFieldKey } from './fields';
 import {
 	DEFAULT_STALE_IMPORT_WEEKS,
 	isValidStaleImportWeeks,

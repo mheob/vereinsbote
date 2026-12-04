@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vite-plus/test';
 
-import { createS3StorageFor, s3ClientEndpoint } from './s3';
 import type { S3ClientLike } from './s3';
+import { createS3StorageFor, s3ClientEndpoint } from './s3';
 import { describeStorageContract, expectStorageFailures } from './storage-contract';
 
 const failing = (): never => {
@@ -41,6 +41,7 @@ describe(createS3StorageFor, () => {
 		const bytes = new Uint8Array(3).fill(7);
 		await storage.put('media/a', bytes, { contentType: 'image/jpeg' });
 		const stored = await storage.get('media/a');
+
 		expect(stored?.size).toBe(3);
 		expect(new Uint8Array(await new Response(stored?.body).arrayBuffer())).toStrictEqual(bytes);
 	});

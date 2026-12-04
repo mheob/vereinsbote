@@ -1,9 +1,9 @@
 import { useRouter } from '@tanstack/react-router';
 import { useServerFn } from '@tanstack/react-start';
-import { useCallback, useEffect, useMemo, useRef, useState, useTransition } from 'react';
 import type { ReactNode } from 'react';
-import { Button, Tab, TabList, TabPanel, Tabs } from 'react-aria-components';
+import { useCallback, useEffect, useMemo, useRef, useState, useTransition } from 'react';
 import type { FormProps } from 'react-aria-components';
+import { Button, Tab, TabList, TabPanel, Tabs } from 'react-aria-components';
 
 import { Announcements, useAnnouncer } from '@/components/announcements';
 import { PostForm } from '@/components/post-form';
@@ -11,12 +11,12 @@ import { FAILED, settle } from '@/components/settle';
 import { secondaryButtonClass } from '@/components/styles';
 import { SubmitButton } from '@/components/submit-button';
 import { useMediaQuery } from '@/components/use-media-query';
-import { submitBrand } from '@/functions/brand';
 import type { BrandPage } from '@/functions/brand';
+import { submitBrand } from '@/functions/brand';
 import { useT } from '@/i18n/use-t';
 
-import { brandFromDraft, draftFromBrand, updateDraft } from './brand-draft';
 import type { BrandDraft, BrandDraftErrors } from './brand-draft';
+import { brandFromDraft, draftFromBrand, updateDraft } from './brand-draft';
 import { BrandPreview } from './brand-preview';
 import { BrandTextField } from './brand-text-field';
 import { ColorsSection } from './colors-section';

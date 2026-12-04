@@ -1,14 +1,14 @@
 import { createFileRoute, Link, useLoaderData, useRouter } from '@tanstack/react-router';
-import { startTransition, useCallback, useId } from 'react';
 import type { ReactNode } from 'react';
+import { startTransition, useCallback, useId } from 'react';
 
 import { ConnectionForm } from '@/components/admin/sending/connection-form';
 import { DeleteSendingDialog } from '@/components/admin/sending/delete-sending-dialog';
 import { Announcements, useAnnouncer } from '@/components/announcements';
 import { linkClass } from '@/components/styles';
 import { loadConnectionPage } from '@/functions/sending';
-import { adminPageHead } from '@/i18n/page-title';
 import type { AdminTitleContext } from '@/i18n/page-title';
+import { adminPageHead } from '@/i18n/page-title';
 import { useT } from '@/i18n/use-t';
 
 /**

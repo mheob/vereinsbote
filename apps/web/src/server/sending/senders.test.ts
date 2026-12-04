@@ -13,6 +13,7 @@ import {
 	SenderInvalidError,
 	SenderNotFoundError,
 } from './errors';
+import type { SenderInput } from './senders';
 import {
 	clearSystemSender,
 	createSender,
@@ -22,7 +23,6 @@ import {
 	setSystemSender,
 	updateSender,
 } from './senders';
-import type { SenderInput } from './senders';
 import { graphConnection, resendConnection, senderOn } from './testing';
 
 const UNKNOWN_ID = '00000000-0000-4000-8000-000000000000';
@@ -46,6 +46,7 @@ describe('sender management', () => {
 		const connectionId = await graphConnection(db, admin);
 		const id = await senderOn(db, admin, connectionId, 'verein@example.org');
 		const input = inputFor(connectionId, 'x@example.org');
+
 		await expect(listSenders(db, editor)).rejects.toThrow(ForbiddenError);
 		await expect(createSender(db, editor, input)).rejects.toThrow(ForbiddenError);
 		await expect(updateSender(db, editor, id, input, 1)).rejects.toThrow(ForbiddenError);
@@ -60,6 +61,7 @@ describe('sender management', () => {
 		const connectionId = await graphConnection(db, admin);
 		const id = await senderOn(db, admin, connectionId, 'verein@example.org');
 		await setSystemSender(db, admin, id);
+
 		await expect(clearSystemSender(db, editor, id)).rejects.toThrow(ForbiddenError);
 	});
 
@@ -74,6 +76,7 @@ describe('sender management', () => {
 		await senderOn(db, admin, connectionId, 'a@example.org', [membersAreaId]);
 		await senderOn(db, admin, connectionId, 'none@example.org');
 		const members = await sendersForArea(db, membersAreaId);
+
 		expect(members.map((sender) => sender.email)).toStrictEqual(['a@example.org', 'b@example.org']);
 		await expect(sendersForArea(db, partnersAreaId)).resolves.toStrictEqual([
 			{ displayName: 'Verein', email: 'b@example.org', id: both },
@@ -90,6 +93,7 @@ describe('sender management', () => {
 		]);
 		await senderOn(db, admin, connectionId, 'a@example.org');
 		const listed = await listSenders(db, admin);
+
 		expect(listed.map((sender) => sender.email)).toStrictEqual(['a@example.org', 'b@example.org']);
 		expect(listed.find((sender) => sender.id === both)?.areaIds.toSorted()).toStrictEqual(
 			[membersAreaId, partnersAreaId].toSorted(),
@@ -111,6 +115,7 @@ describe('sender management', () => {
 			{ ...inputFor(connectionId, 'b@example.org'), areaIds: [partnersAreaId] },
 			1,
 		);
+
 		expect(version).toBe(2);
 		await expect(sendersForArea(db, membersAreaId)).resolves.toStrictEqual([]);
 	});
@@ -122,6 +127,7 @@ describe('sender management', () => {
 		const id = await senderOn(db, admin, connectionId, 'b@example.org');
 		const input = inputFor(connectionId, 'b@example.org');
 		await updateSender(db, admin, id, input, 1);
+
 		await expect(updateSender(db, admin, id, input, 1)).rejects.toThrow(SenderChangedError);
 		await expect(updateSender(db, admin, UNKNOWN_ID, input, 1)).rejects.toThrow(
 			SenderNotFoundError,
@@ -132,6 +138,7 @@ describe('sender management', () => {
 		const db = await createTestDb();
 		const { admin } = await setUpClub(db);
 		const connectionId = await graphConnection(db, admin);
+
 		await expect(
 			createSender(db, admin, {
 				...inputFor(connectionId, 'c@example.org'),
@@ -150,6 +157,7 @@ describe('sender management', () => {
 		await setSystemSender(db, admin, second);
 		const listed = await listSenders(db, admin);
 		const system = listed.filter((sender) => sender.isSystem);
+
 		expect(system.map((sender) => sender.id)).toStrictEqual([second]);
 	});
 
@@ -163,6 +171,7 @@ describe('sender management', () => {
 		const entries = await db.select().from(auditLog);
 		const logged = entries.filter((entry) => entry.action === 'sender.system_set');
 		const listed = await listSenders(db, admin);
+
 		expect(listed.some((sender) => sender.isSystem)).toBe(false);
 		expect(logged).toHaveLength(2);
 	});
@@ -176,9 +185,12 @@ describe('sender management', () => {
 		await setSystemSender(db, admin, first);
 		// Another tab made the second one the system sender in the meantime.
 		await setSystemSender(db, admin, second);
+
 		await expect(clearSystemSender(db, admin, first)).rejects.toThrow(SenderChangedError);
 		await expect(clearSystemSender(db, admin, UNKNOWN_ID)).rejects.toThrow(SenderNotFoundError);
+
 		const listed = await listSenders(db, admin);
+
 		expect(listed.filter((sender) => sender.isSystem).map((sender) => sender.id)).toStrictEqual([
 			second,
 		]);
@@ -190,8 +202,11 @@ describe('sender management', () => {
 		const connectionId = await graphConnection(db, admin);
 		const first = await senderOn(db, admin, connectionId, 'first@example.org');
 		await setSystemSender(db, admin, first);
+
 		await expect(setSystemSender(db, admin, UNKNOWN_ID)).rejects.toThrow(SenderNotFoundError);
+
 		const listed = await listSenders(db, admin);
+
 		expect(listed.filter((sender) => sender.isSystem)).toHaveLength(1);
 	});
 
@@ -200,6 +215,7 @@ describe('sender management', () => {
 		const { admin } = await setUpClub(db);
 		const connectionId = await graphConnection(db, admin);
 		await senderOn(db, admin, connectionId, 'verein@example.org');
+
 		await expect(
 			createSender(db, admin, inputFor(connectionId, ' Verein@Example.ORG ')),
 		).rejects.toThrow(SenderEmailTakenError);
@@ -211,6 +227,7 @@ describe('sender management', () => {
 		const connectionId = await graphConnection(db, admin);
 		await senderOn(db, admin, connectionId, 'verein@example.org');
 		const other = await senderOn(db, admin, connectionId, 'other@example.org');
+
 		await expect(
 			updateSender(db, admin, other, inputFor(connectionId, 'VEREIN@example.org'), 1),
 		).rejects.toThrow(SenderEmailTakenError);
@@ -222,6 +239,7 @@ describe('sender management', () => {
 		const connectionId = await graphConnection(db, admin);
 		const { id } = await createSender(db, admin, inputFor(connectionId, ' Verein@Example.ORG '));
 		const [row] = await db.select().from(senders).where(eq(senders.id, id));
+
 		expect(row?.email).toBe('verein@example.org');
 		await expect(createSender(db, admin, inputFor(connectionId, 'not an address'))).rejects.toThrow(
 			SenderInvalidError,
@@ -239,6 +257,7 @@ describe('sender management', () => {
 			perMinute: 99,
 		});
 		const listed = await listSenders(db, admin);
+
 		expect(listed.find((sender) => sender.id === id)).toMatchObject({
 			archiveBcc: 'archiv@example.org',
 			connectionKind: 'resend',
@@ -259,6 +278,7 @@ describe('sender management', () => {
 		});
 		const defaults = await senderOn(db, admin, graphId, 'default@example.org');
 		const listed = await listSenders(db, admin);
+
 		expect(listed.find((sender) => sender.id === id)).toMatchObject({
 			archiveBcc: null,
 			dailyLimit: 500,
@@ -273,6 +293,7 @@ describe('sender management', () => {
 		const connectionId = await graphConnection(db, admin);
 		const id = await senderOn(db, admin, connectionId, 'verein@example.org', [membersAreaId]);
 		await deleteSender(db, admin, id);
+
 		await expect(sendersForArea(db, membersAreaId)).resolves.toStrictEqual([]);
 		await expect(deleteSender(db, admin, id)).rejects.toThrow(SenderNotFoundError);
 	});
@@ -290,6 +311,7 @@ describe('sender management', () => {
 				sourceId: UNKNOWN_ID,
 				status,
 			});
+
 			await expect(deleteSender(db, admin, id)).rejects.toThrow(SenderInUseError);
 			await expect(deleteSender(db, admin, id)).rejects.toMatchObject({ reason: 'entries' });
 			await expect(listSenders(db, admin)).resolves.toHaveLength(1);
@@ -314,6 +336,7 @@ describe('sender management', () => {
 		const rows = await db
 			.select({ senderId: outboxEntries.senderId, status: outboxEntries.status })
 			.from(outboxEntries);
+
 		expect(rows).toHaveLength(done.length);
 		expect(rows.every((row) => row.senderId === null)).toBe(true);
 	});

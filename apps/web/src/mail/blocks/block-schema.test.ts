@@ -1,6 +1,7 @@
 /* oxlint-disable no-script-url -- the tests feed such URLs on purpose to see them refused */
 import { describe, expect, it } from 'vite-plus/test';
 
+import type { Block } from './block-schema';
 import {
 	blockListSchema,
 	collectMediaIds,
@@ -8,7 +9,6 @@ import {
 	MAX_BLOCKS,
 	MAX_TEMPLATE_JSON_BYTES,
 } from './block-schema';
-import type { Block } from './block-schema';
 
 const MEDIA_A = 'a'.repeat(22);
 const MEDIA_B = 'b'.repeat(22);
@@ -61,19 +61,23 @@ describe('the block list schema', () => {
 			{ id: 'c', left: [divider('l')], right: [image('r', { mediaId: null })], type: 'columns' },
 			{ id: 'p', ref: { fallback: '', key: 'salutation' }, suffix: ',', type: 'placeholderLine' },
 		];
+
 		expect(parse(blocks)).toBe(true);
 	});
 
 	it('refuses more than 100 blocks, counting the blocks in columns', () => {
 		const hundred = Array.from({ length: 100 }, (_, index) => divider(`d${String(index)}`));
+
 		expect(parse(hundred)).toBe(true);
 		expect(parse([...hundred, divider('extra')])).toBe(false);
+
 		const columns = {
 			id: 'c',
 			left: Array.from({ length: 50 }, (_, index) => divider(`l${String(index)}`)),
 			right: Array.from({ length: 50 }, (_, index) => divider(`r${String(index)}`)),
 			type: 'columns',
 		};
+
 		expect(parse([columns])).toBe(false);
 	});
 
@@ -81,12 +85,14 @@ describe('the block list schema', () => {
 		const accepted = ['', ',', '0123456789'].map((suffix) => parse([salutationLine(suffix)]));
 		const refused = ['01234567890', 1].map((suffix) => parse([salutationLine(suffix)]));
 		const { suffix: _suffix, ...withoutSuffix } = salutationLine(',');
+
 		expect([...accepted, ...refused]).toStrictEqual([true, true, true, false, false]);
 		expect(parse([withoutSuffix])).toBe(false);
 	});
 
 	it('refuses columns in columns', () => {
 		const inner = { id: 'inner', left: [], right: [], type: 'columns' };
+
 		expect(parse([{ id: 'outer', left: [inner], right: [], type: 'columns' }])).toBe(false);
 	});
 
@@ -103,6 +109,7 @@ describe('the block list schema', () => {
 
 	it('allows a button without a link (the save checks report it)', () => {
 		const button = { align: 'left', href: '', id: 'b', label: [], type: 'button' };
+
 		expect(parse([button])).toBe(true);
 	});
 
@@ -110,6 +117,7 @@ describe('the block list schema', () => {
 		'refuses %s as a link of a button or an image',
 		(href) => {
 			const button = { align: 'left', href, id: 'b', label: [], type: 'button' };
+
 			expect(parse([button])).toBe(false);
 			expect(parse([image('i', { href })])).toBe(false);
 		},
@@ -127,12 +135,15 @@ describe('the block list schema', () => {
 			],
 			type: 'doc',
 		};
+
 		expect(parse([{ doc, id: 't', type: 'text' }])).toBe(false);
 	});
 
 	it('refuses unknown blocks, unknown nodes and extra fields', () => {
 		expect(parse([{ id: 'x', type: 'video' }])).toBe(false);
+
 		const codeBlock = { content: [{ content: [], type: 'codeBlock' }], type: 'doc' };
+
 		expect(parse([{ doc: codeBlock, id: 't', type: 'text' }])).toBe(false);
 		expect(parse([{ color: 'red', id: 'd', type: 'divider' }])).toBe(false);
 		expect(parse([{ content: [], id: 'h', level: 4, type: 'heading' }])).toBe(false);
@@ -180,6 +191,7 @@ describe(collectPlaceholderRefs, () => {
 				type: 'columns',
 			},
 		]);
+
 		expect(collectPlaceholderRefs(blocks)).toStrictEqual([
 			{ fallback: null, key: 'brand.name' },
 			{ fallback: null, key: 'salutation' },
@@ -197,6 +209,7 @@ describe(collectMediaIds, () => {
 			image('none', { mediaId: null }),
 			{ id: 'c', left: [image('b', { mediaId: MEDIA_B })], right: [image('a2')], type: 'columns' },
 		]);
+
 		expect(collectMediaIds(blocks)).toStrictEqual([MEDIA_A, MEDIA_B]);
 	});
 });

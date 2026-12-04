@@ -1,5 +1,6 @@
 import { useRouter } from '@tanstack/react-router';
 import { useServerFn } from '@tanstack/react-start';
+import type { ReactNode } from 'react';
 import {
 	startTransition,
 	useCallback,
@@ -11,7 +12,7 @@ import {
 	useState,
 	useTransition,
 } from 'react';
-import type { ReactNode } from 'react';
+import type { Key } from 'react-aria-components';
 import {
 	Button,
 	ComboBox,
@@ -22,14 +23,13 @@ import {
 	ListBoxItem,
 	Popover,
 } from 'react-aria-components';
-import type { Key } from 'react-aria-components';
 
 import type { Announce } from '@/components/announcements';
 import { FAILED, settle } from '@/components/settle';
 import { inputClass, optionClass, popoverClass, secondaryButtonClass } from '@/components/styles';
 import { useHydrated } from '@/components/use-hydrated';
-import { submitOccasionOptOut, submitOptOut, submitSuppression } from '@/functions/contacts';
 import type { OccasionOptOutResult, OptOutResult } from '@/functions/contacts';
+import { submitOccasionOptOut, submitOptOut, submitSuppression } from '@/functions/contacts';
 import type { MessageKey } from '@/i18n/translate';
 import { useLocale, useT } from '@/i18n/use-t';
 import { formatClubDate } from '@/server/contacts/calendar';

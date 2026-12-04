@@ -10,8 +10,8 @@ import type { ObjectStorage } from '@/server/storage/storage';
 import type { TickContext } from '@/server/tick/tick';
 import { insertWave } from '@/server/waves/testing';
 
-import { storeAttachment } from './attachments';
 import type { AttachmentRecord } from './attachments';
+import { storeAttachment } from './attachments';
 import { attachmentCleanup } from './cleanup';
 import { pdfBytes, setUpAttachments } from './testing';
 
@@ -66,10 +66,13 @@ describe('attachment-cleanup', () => {
 				waveId: await insertWave(db, occasionId),
 			})
 			.where(eq(attachments.id, inWave.id));
+
 		await expect(attachmentCleanup.run(context(db, storage))).resolves.toStrictEqual({
 			moreWork: false,
 		});
+
 		const left = await db.select({ id: attachments.id }).from(attachments);
+
 		expect(left.map(({ id }) => id).toSorted()).toStrictEqual([fresh.id, inWave.id].toSorted());
 		await expect(storage.get(`attachments/${old.id}`)).resolves.toBeNull();
 		await expect(storage.get(`attachments/${inWave.id}`)).resolves.not.toBeNull();
@@ -83,16 +86,20 @@ describe('attachment-cleanup', () => {
 				await Promise.reject(new Error('storage down'));
 			},
 		};
+
 		await expect(attachmentCleanup.run(context(db, failing))).rejects.toThrow(
 			'Removing attachments failed.',
 		);
 		await expect(db.select().from(attachments)).resolves.toHaveLength(1);
+
 		await attachmentCleanup.run(context(db, storage));
+
 		await expect(db.select().from(attachments)).resolves.toHaveLength(0);
 	});
 
 	it('does nothing without a storage and reports no more work', async () => {
 		const { db } = await stored();
+
 		await expect(attachmentCleanup.run(context(db, null))).resolves.toStrictEqual({
 			moreWork: false,
 		});
@@ -101,6 +108,7 @@ describe('attachment-cleanup', () => {
 
 	it('stops at the deadline and asks for more work', async () => {
 		const { db, storage } = await stored();
+
 		await expect(attachmentCleanup.run(context(db, storage, 0))).resolves.toStrictEqual({
 			moreWork: true,
 		});
@@ -116,6 +124,7 @@ describe('attachment-cleanup', () => {
 		const editor = await userWith(db, { [membersAreaId]: 'edit' });
 		await removeOccasion(db, editor, occasionId, 1);
 		const [row] = await db.select().from(attachments).where(eq(attachments.id, record.id));
+
 		expect(row?.occasionId).toBeNull();
 		await expect(storage.get(`attachments/${record.id}`)).resolves.not.toBeNull();
 		await expect(attachmentCleanup.run(context(db, storage))).resolves.toStrictEqual({

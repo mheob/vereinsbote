@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vite-plus/test';
 
 import type { CompiledMail } from './compile';
-import { fillMail } from './fill';
 import type { FilledMail } from './fill';
+import { fillMail } from './fill';
 
 const FORGED = 'An\uE0001\uE001na';
 
@@ -51,6 +51,7 @@ describe(fillMail, () => {
 				['contact.city', 'Beispielstadt'],
 			]),
 		);
+
 		expect(result).toStrictEqual({
 			mail: {
 				html: '<p>Hallo Anna, Beispielstadt</p>',
@@ -64,6 +65,7 @@ describe(fillMail, () => {
 
 	it('escapes values in HTML but not in plain text', () => {
 		const mail = filled(compiled, new Map([['contact.firstName', `Anna <b>&"'`]]));
+
 		expect(mail.html).toBe('<p>Hallo Anna &lt;b&gt;&amp;&quot;&#39;, Musterstadt</p>');
 		expect(mail.text).toBe(`Hallo Anna <b>&"'`);
 		expect(mail.subject).toBe(`Für Anna <b>&"'`);
@@ -77,6 +79,7 @@ describe(fillMail, () => {
 				['contact.city', 'Ort\nX-Header: y'],
 			]),
 		);
+
 		expect(mail.subject).toBe('Für Abel Bcc: x@example.org');
 		expect(mail.preheader).toBe('Ort X-Header: y');
 	});
@@ -89,11 +92,13 @@ describe(fillMail, () => {
 				['contact.city', 'Beispielstadt'],
 			]),
 		);
+
 		expect(mail.text).toBe('Hallo {{contact.city}}');
 	});
 
 	it('drops forged markers from values', () => {
 		const mail = filled(compiled, new Map([['contact.firstName', FORGED]]));
+
 		expect(mail.text).toBe('Hallo An1na');
 		expect(mail.html).toBe('<p>Hallo An1na, Musterstadt</p>');
 	});
@@ -107,20 +112,24 @@ describe(fillMail, () => {
 			],
 		};
 		const mail = filled(optional, new Map([['contact.city', '   ']]));
+
 		expect(mail.html).toBe('<p>Hallo , Musterstadt</p>');
 		expect(mail.subject).toBe('Für');
 	});
 
 	it('treats a value of markers and spaces only as missing, never as an empty value', () => {
 		const onlyMarkers = new Map([['contact.firstName', ' \uE000\uE001 ']]);
+
 		expect(fillMail(compiled, onlyMarkers)).toStrictEqual({
 			missing: ['contact.firstName'],
 			ok: false,
 		});
+
 		const withFallback = new Map([
 			['contact.city', '\uE000\uE001'],
 			['contact.firstName', 'Anna'],
 		]);
+
 		expect(filled(compiled, withFallback).preheader).toBe('Musterstadt');
 	});
 
@@ -140,6 +149,7 @@ describe(fillMail, () => {
 			subject: [{ index: 0, kind: 'slot' }],
 			text: [],
 		};
+
 		expect(fillMail(many, new Map([['contact.memberNumber', '']]))).toStrictEqual({
 			missing: ['contact.birthDate', 'contact.memberNumber'],
 			ok: false,

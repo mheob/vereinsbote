@@ -3,13 +3,13 @@ import { describe, expect, it } from 'vite-plus/test';
 import type { Locale } from '@/i18n/locale';
 import type { Block } from '@/mail/blocks/block-schema';
 import type { InlineNode } from '@/mail/blocks/text-doc';
-import { DEFAULT_BRAND } from '@/mail/brand/brand-schema';
 import type { Brand } from '@/mail/brand/brand-schema';
+import { DEFAULT_BRAND } from '@/mail/brand/brand-schema';
 
-import { compileMail } from './compile';
 import type { CompiledMail, CompileResult, MailSource } from './compile';
-import { fillMail } from './fill';
+import { compileMail } from './compile';
 import type { FilledMail } from './fill';
+import { fillMail } from './fill';
 import type { Part } from './parts';
 
 const ORIGIN = 'https://verein.example/';
@@ -157,6 +157,7 @@ describe(compileMail, () => {
 		const content = paragraph(text('Hallo '), placeholder('contact.firstName'), text('!'));
 		const preheader = 'Für {{contact.firstName}} von {{brand.name}}';
 		const mail = await compiled(source([content], { preheader }));
+
 		expect(mail.slots).toStrictEqual([{ fallback: null, key: 'contact.firstName' }]);
 		expect(mail.subject).toStrictEqual([
 			{ kind: 'text', value: 'Hallo ' },
@@ -173,6 +174,7 @@ describe(compileMail, () => {
 
 	it('marks the title, the preview text and the content in the HTML', async () => {
 		const mail = await compiled(source([GREETING], { preheader: '{{contact.firstName}}' }));
+
 		expect(slotCount(mail.html)).toBe(3);
 	});
 
@@ -182,6 +184,7 @@ describe(compileMail, () => {
 			['contact.email', 'geheim@example.org'],
 		]);
 		const mail = await filled(source([GREETING]), values);
+
 		expect(mail.html).toContain('Hallo {{contact.email}}');
 		expect(mail.text).toContain('Hallo {{contact.email}}');
 		expect(mail.subject).toBe('Hallo {{contact.email}}');
@@ -198,6 +201,7 @@ describe(compileMail, () => {
 			new Map([['contact.firstName', `An${FORGED}na`]]),
 			{ ...DEFAULT_BRAND, name: `Verein ${FORGED}` },
 		);
+
 		expect(allOf(mail)).not.toMatch(MARKERS);
 		expect(mail.text).toContain('Vorher 0 nachher An0na');
 		expect(mail.subject).toBe('Betreff 0 An0na');
@@ -213,6 +217,7 @@ describe(compileMail, () => {
 		};
 		const media = new Map([[MEDIA_ID, { height: 300, type: 'png' as const, width: 600 }]]);
 		const mail = await compiled(source([image], { media, subject: 'Betreff' }));
+
 		expect(mail.slots).toStrictEqual([]);
 		expect(fixedText(mail.html)).toContain('href="https://example.org/0"');
 		expect(fixedText(mail.html)).toContain('alt="Bild 0"');
@@ -245,6 +250,7 @@ describe(compileMail, () => {
 				layout: { html: `${html}{{content}}`, kind: 'html' },
 			},
 		});
+
 		await expect(compile(template)).resolves.toStrictEqual({ invalid: 'syntax', ok: false });
 		await expect(compile(layout)).resolves.toStrictEqual({ invalid: 'syntax', ok: false });
 	});
@@ -252,6 +258,7 @@ describe(compileMail, () => {
 	it('keeps other character references in HTML', async () => {
 		const html = '<p>&amp;#xE000; &#xE002; &#xe000b; &#57346;</p>';
 		const mail = await filled(source([], { body: { html, kind: 'html' } }), ANNA);
+
 		expect(mail.html).toBe(html);
 		expect(mail.text).not.toMatch(MARKERS);
 	});
@@ -264,12 +271,14 @@ describe(compileMail, () => {
 			type: 'placeholderLine',
 		};
 		const mail = await filled(source([line]), new Map([...ANNA, ['salutation', 'Liebe Anna']]));
+
 		expect(mail.html).toContain('>Liebe Anna,&amp;&lt;0</p>');
 		expect(mail.text).toContain('Liebe Anna,&<0');
 	});
 
 	it('escapes values in HTML but not in plain text', async () => {
 		const mail = await filled(source([GREETING]), new Map([['contact.firstName', `Anna <b>&"'`]]));
+
 		expect(mail.html).toContain('Hallo Anna &lt;b&gt;&amp;&quot;&#39;');
 		expect(mail.html).not.toContain('<b>');
 		expect(mail.text).toContain(`Hallo Anna <b>&"'`);
@@ -284,6 +293,7 @@ describe(compileMail, () => {
 			type: 'button',
 		};
 		const mail = await filled(source([button]), new Map([['contact.firstName', 'x--><b>']]));
+
 		expect(mail.html).not.toContain('x--><b>');
 		expect(mail.html.split('Für x--&gt;&lt;b&gt;')).toHaveLength(3);
 		expect(mail.html.split('href="https://example.org/?a=1&amp;b=2"')).toHaveLength(3);
@@ -294,6 +304,7 @@ describe(compileMail, () => {
 			source([], { subject: 'Hallo {{contact.lastName}}' }),
 			new Map([['contact.lastName', 'Abel\r\nBcc: x@example.org']]),
 		);
+
 		expect(mail.subject).toBe('Hallo Abel Bcc: x@example.org');
 	});
 
@@ -307,20 +318,24 @@ describe(compileMail, () => {
 			placeholder('contact.birthDate'),
 		);
 		const mail = await compiled(source([content]));
+
 		expect(fillMail(mail, ANNA)).toStrictEqual({
 			missing: ['contact.birthDate', 'contact.memberNumber'],
 			ok: false,
 		});
+
 		const values = new Map([
 			['contact.firstName', 'Anna'],
 			['contact.memberNumber', '7'],
 			['contact.birthDate', '01.02.2003'],
 		]);
+
 		expect(fillOrThrow(mail, values).text).toContain('Musterstadt||701.02.2003');
 	});
 
 	it('fails the whole compile when a required brand value is missing', async () => {
 		const content = paragraph(placeholder('brand.website'), placeholder('brand.imprintUrl', ''));
+
 		await expect(
 			compile(source([content], { subject: '{{brand.privacyUrl}}' })),
 		).resolves.toStrictEqual({
@@ -338,6 +353,7 @@ describe(compileMail, () => {
 		const content = paragraph(placeholder('brand.name'), text(': '), placeholder('brand.website'));
 		const subject = '{{brand.name}} grüßt {{contact.firstName}}';
 		const mail = await filled(source([content], { subject }), ANNA, brand);
+
 		expect(mail.subject).toBe('TSV <Beispiel> & Co grüßt Anna');
 		expect(mail.html).toContain(
 			'TSV &lt;Beispiel&gt; &amp; Co: https://verein.example/?a=1&amp;b=2',
@@ -347,6 +363,7 @@ describe(compileMail, () => {
 
 	it('omits empty brand elements from the standard layout', async () => {
 		const mail = await filled(source([CONTENT]), ANNA);
+
 		expect(mail.html).not.toContain('<img');
 		expect(mail.html).not.toContain('Impressum');
 		expect(mail.html).not.toContain('Datenschutz');
@@ -360,6 +377,7 @@ describe(compileMail, () => {
 			headerLogo: { alt: '', height: 100, mediaId: LOGO_ID, type: 'png', width: 400 },
 		};
 		const mail = await filled(source([CONTENT]), ANNA, brand);
+
 		expect(mail.html).toContain(`src="https://verein.example/media/${LOGO_ID}.png"`);
 		expect(mail.html).toContain('alt="Verein"');
 	});
@@ -374,6 +392,7 @@ describe(compileMail, () => {
 			},
 		};
 		const mail = await filled(source([CONTENT]), ANNA, brand);
+
 		expect(mail.html).toContain('href="https://verein.example/impressum"');
 		expect(mail.html).toContain('>Impressum</a>');
 		expect(mail.html).toContain('>verein.example/blog</a>');
@@ -386,6 +405,7 @@ describe(compileMail, () => {
 			footer: { ...DEFAULT_BRAND.footer, privacyUrl: 'https://verein.example/privacy' },
 		};
 		const mail = await compiled(source([]), brand, 'en');
+
 		expect(fixedText(mail.html)).toContain('<html lang="en"');
 		expect(fixedText(mail.html)).toContain('>Privacy policy</a>');
 	});
@@ -399,6 +419,7 @@ describe(compileMail, () => {
 			layout: { html: layout, kind: 'html' },
 		} as const;
 		const mail = await filled(source([], { body }), ANNA);
+
 		expect(mail.html).toMatch(
 			/^<html><head><title>Verein<\/title><style>.*<\/style><\/head><body class="x">/u,
 		);
@@ -416,6 +437,7 @@ describe(compileMail, () => {
 			layout: { html: layout, kind: 'html' },
 		} as const;
 		const mail = await filled(source([], { body }), ANNA);
+
 		expect(mail.html).toMatch(
 			/^<html><head><title>x<\/title><style>@media only screen and \(max-width: 620px\) \{ \.vb-column \{ display: block !important;[^<]*<\/style><\/head><body>/u,
 		);
@@ -430,6 +452,7 @@ describe(compileMail, () => {
 			layout: { html: layout, kind: 'html' },
 		} as const;
 		const mail = await filled(source([], { body }), ANNA);
+
 		expect(mail.html).toMatch(
 			/^<html><body><p>Kopf<\/p><style>@media[^<]*\.vb-column[^<]*<\/style><table/u,
 		);
@@ -437,6 +460,7 @@ describe(compileMail, () => {
 
 	it('writes the rule that stacks columns once in the standard layout', async () => {
 		const mail = await filled(source([GREETING]), ANNA);
+
 		expect(mail.html.split('.vb-column {')).toHaveLength(2);
 	});
 
@@ -448,6 +472,7 @@ describe(compileMail, () => {
 		const html =
 			"<style>p{font-family:{{brand.fontFamily}}}</style><p style='font-family:{{brand.fontFamily}}'>x</p>";
 		const mail = await filled(source([], { body: { html, kind: 'html' } }), ANNA, brand);
+
 		expect(mail.html).toContain('<style>p{font-family:"Times New Roman", Times, serif}</style>');
 		expect(mail.html).toContain("style='font-family:&quot;Times New Roman&quot;, Times, serif'");
 	});
@@ -455,6 +480,7 @@ describe(compileMail, () => {
 	it('puts a brand colour into a style element and marks a contact placeholder in the text', async () => {
 		const html = '<style>td{color:{{brand.primaryColor}}}</style><p>{{salutation}}</p>';
 		const mail = await compiled(source([], { body: { html, kind: 'html' } }));
+
 		expect(fixedText(mail.html)).toContain(
 			`<style>td{color:${DEFAULT_BRAND.colors.primary}}</style>`,
 		);
@@ -466,6 +492,7 @@ describe(compileMail, () => {
 		const html =
 			'<STYLE>p{content:"{{brand.name}}";x:{{brand.register | "</style><script>alert(2)</script>"}}}</STYLE><p>x</p>';
 		const mail = await filled(source([], { body: { html, kind: 'html' } }), ANNA, brand);
+
 		expect(mail.html).not.toContain('<script');
 		expect(mail.html.split('</STYLE>')).toHaveLength(2);
 		expect(mail.html.toLowerCase().split('</style')).toHaveLength(2);
@@ -474,6 +501,7 @@ describe(compileMail, () => {
 	it('gives the images of an HTML template the origin of the app', async () => {
 		const html = `<img src='/media/${MEDIA_ID}.png' alt=''><img src="/media/${LOGO_ID}.jpg" alt="">`;
 		const mail = await filled(source([], { body: { html, kind: 'html' } }), ANNA);
+
 		expect(mail.html).toBe(
 			`<img src='https://verein.example/media/${MEDIA_ID}.png' alt=''><img src="https://verein.example/media/${LOGO_ID}.jpg" alt="">`,
 		);
@@ -483,6 +511,7 @@ describe(compileMail, () => {
 		const layout = '<html><body><p>Kopf</p>{{content}}</body></html>';
 		const body = { blocks: [], kind: 'blocks', layout: { html: layout, kind: 'html' } } as const;
 		const mail = await filled(source([], { body, preheader: 'Neu' }), ANNA);
+
 		expect(mail.html).toMatch(/^<html><body><div data-skip-in-text="true"[^>]*>Neu/u);
 		expect(mail.text).toBe('Kopf');
 	});
@@ -493,6 +522,7 @@ describe(compileMail, () => {
 			kind: 'html',
 		} as const;
 		const mail = await filled(source([], { body }), ANNA);
+
 		expect(mail.html).toBe('<p>Hallo Anna, Verein</p>');
 		expect(mail.text).toBe('Hallo Anna, Verein');
 	});
@@ -502,6 +532,7 @@ describe(compileMail, () => {
 		['an HTML layout with {{content}} twice', '{{content}}{{content}}'],
 	])('refuses %s', async (_name, html) => {
 		const body = { blocks: [], kind: 'blocks', layout: { html, kind: 'html' } } as const;
+
 		await expect(compile(source([], { body }))).resolves.toStrictEqual({
 			invalid: 'content',
 			ok: false,
@@ -528,6 +559,7 @@ describe(compileMail, () => {
 	it('skips an image block without an image', async () => {
 		const image: Block = { ...IMAGE, alt: '', decorative: true, mediaId: null };
 		const mail = await filled(source([image]), ANNA);
+
 		expect(mail.html).not.toContain('<img');
 	});
 });
@@ -571,14 +603,18 @@ describe('the unsubscribe link', () => {
 
 	it('adds the unsubscribe link to the standard footer when asked', async () => {
 		const mail = fillOrThrow(await compiledWithLink(source([GREETING])), WITH_LINK);
+
 		expect(mail.html).toMatch(FOOTER_LINK);
 		expect(mail.text.endsWith(`Abmelden ${UNSUBSCRIBE_URL}`)).toBe(true);
+
 		const english = fillOrThrow(await compiledWithLink(source([GREETING]), 'en'), WITH_LINK);
+
 		expect(english.html).toContain('>Unsubscribe</a>');
 	});
 
 	it('leaves the standard footer without the link unless asked', async () => {
 		const mail = await filled(source([GREETING]), WITH_LINK);
+
 		expect(mail.html).not.toContain('Abmelden');
 		expect(mail.html).not.toContain(UNSUBSCRIBE_URL);
 	});
@@ -589,6 +625,7 @@ describe('the unsubscribe link', () => {
 			await compiledWithLink(source([], { body: { html, kind: 'html' } })),
 			WITH_LINK,
 		);
+
 		expect(mail.html).toMatch(/^<html><head><\/head><body><p>Hallo Anna<\/p><p /u);
 		expect(mail.html).toMatch(new RegExp(`${APPENDED_LINE.source}</body></html>$`, 'u'));
 		expect(mail.text).toBe(`Hallo Anna\n\nAbmelden ${UNSUBSCRIBE_URL}`);
@@ -599,12 +636,15 @@ describe('the unsubscribe link', () => {
 			await compiledWithLink(inLayout('<html><body><p>Kopf</p>{{content}}</body></html>')),
 			WITH_LINK,
 		);
+
 		expect(layout.html).toMatch(new RegExp(`${APPENDED_LINE.source}</body></html>$`, 'u'));
 		expect(layout.text.endsWith(`Abmelden ${UNSUBSCRIBE_URL}`)).toBe(true);
+
 		const bare = fillOrThrow(
 			await compiledWithLink(source([], { body: { html: '<p>Hallo</p>', kind: 'html' } })),
 			WITH_LINK,
 		);
+
 		expect(bare.html).toMatch(new RegExp(`^<p>Hallo</p>${APPENDED_LINE.source}$`, 'u'));
 	});
 
@@ -614,14 +654,17 @@ describe('the unsubscribe link', () => {
 			await compiledWithLink(source([], { body: { html, kind: 'html' } })),
 			WITH_LINK,
 		);
+
 		expect(mail.html).toBe(
 			`<html><body><p><a href='${UNSUBSCRIBE_URL}'>Hier abmelden</a></p></body></html>`,
 		);
 		expect(mail.text).toBe(`Hier abmelden ${UNSUBSCRIBE_URL}`);
+
 		const layout = fillOrThrow(
 			await compiledWithLink(inLayout(`<html><body>{{content}}${LINK_IN_HTML}</body></html>`)),
 			WITH_LINK,
 		);
+
 		expect(layout.html).not.toContain('>Abmelden</a>');
 		expect(layout.html.split(UNSUBSCRIBE_URL)).toHaveLength(2);
 	});
@@ -630,7 +673,9 @@ describe('the unsubscribe link', () => {
 		const mail = await compiledWithLink(
 			source([], { body: { html: LINK_IN_HTML, kind: 'html' }, subject: 'Abmelden' }),
 		);
+
 		expect(fillMail(mail, ANNA)).toStrictEqual({ missing: ['unsubscribe.url'], ok: false });
+
 		// oxlint-disable-next-line no-script-url -- a scheme the link must refuse
 		for (const value of ['javascript:alert(1)', 'data:text/html,x', '/unsubscribe/abc', ' ']) {
 			expect(fillMail(mail, new Map([['unsubscribe.url', value]]))).toStrictEqual({
@@ -639,6 +684,7 @@ describe('the unsubscribe link', () => {
 			});
 		}
 		const hostile = `https://verein.example/u?a=1&b='"><script>alert(1)</script>`;
+
 		expect(fillOrThrow(mail, new Map([['unsubscribe.url', hostile]])).html).toBe(
 			`<p><a href='https://verein.example/u?a=1&amp;b=&#39;&quot;&gt;&lt;script&gt;alert(1)&lt;/script&gt;'>Hier abmelden</a></p>`,
 		);

@@ -1,7 +1,7 @@
 import { z } from 'zod';
 
-import { platformName } from '@/platform/platform';
 import type { PlatformName } from '@/platform/platform';
+import { platformName } from '@/platform/platform';
 
 import type { S3Config } from './storage/s3';
 

@@ -7,8 +7,8 @@ import {
 	useRouter,
 	useSearch,
 } from '@tanstack/react-router';
-import { useEffect, useRef, useState } from 'react';
 import type { ReactNode } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Tab, TabList, TabPanel, Tabs } from 'react-aria-components';
 import { z } from 'zod';
 
@@ -17,11 +17,11 @@ import { ContactList } from '@/components/contacts/contact-list';
 import { clearHistoryNotice } from '@/components/contacts/history-notice';
 import { linkClass } from '@/components/styles';
 import { searchContacts } from '@/functions/contacts';
-import { contactsPageHead } from '@/i18n/page-title';
 import type { ContactsTitleContext } from '@/i18n/page-title';
+import { contactsPageHead } from '@/i18n/page-title';
 import { useT } from '@/i18n/use-t';
-import { CONTACT_KINDS } from '@/server/contacts/fields';
 import type { ContactKind } from '@/server/contacts/fields';
+import { CONTACT_KINDS } from '@/server/contacts/fields';
 
 /** The kind of `/contacts` without `kind`. */
 const DEFAULT_KIND: ContactKind = 'member';

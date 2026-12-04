@@ -1,15 +1,15 @@
 import { describe, expect, it } from 'vite-plus/test';
 
-import { collectMediaIds, collectPlaceholderRefs } from '@/mail/blocks/block-schema';
 import type { Block } from '@/mail/blocks/block-schema';
+import { collectMediaIds, collectPlaceholderRefs } from '@/mail/blocks/block-schema';
 import { BUILTIN_PLACEHOLDERS } from '@/mail/placeholders/registry';
-import { templateInputSchema } from '@/mail/templates/template-schema';
 import type { TemplateBody, TemplateInput } from '@/mail/templates/template-schema';
+import { templateInputSchema } from '@/mail/templates/template-schema';
 import { templatePlaceholders } from '@/server/templates/allowed-placeholders';
 import { checkTemplateForSave } from '@/server/templates/testing';
 
-import { emptyTemplate, STARTER_IDS, starterTemplate } from './starters';
 import type { StarterId } from './starters';
+import { emptyTemplate, STARTER_IDS, starterTemplate } from './starters';
 
 /** What every area allows: base fields, brand values and the salutation, no protected field. */
 const ANY_AREA = templatePlaceholders({ member: new Set(), partner: new Set() }, []);
@@ -44,6 +44,7 @@ function blocksOf(body: TemplateBody): readonly Block[] {
 describe(starterTemplate, () => {
 	it.each(STARTER_IDS)('makes %s pass the save checks in every area', (id) => {
 		const input = asTemplate(id);
+
 		expect(templateInputSchema.safeParse(input).success).toBe(true);
 		expect(checkTemplateForSave(input, ANY_AREA, new Set())).toStrictEqual([]);
 	});
@@ -51,6 +52,7 @@ describe(starterTemplate, () => {
 	it.each(STARTER_IDS)('uses base fields, brand values and the salutation only in %s', (id) => {
 		const blocks = blocksOf(starterTemplate(id).body);
 		const keys = collectPlaceholderRefs(blocks).map(({ key }) => key);
+
 		expect(keys.filter((key) => !STARTER_KEYS.has(key))).toStrictEqual([]);
 		expect(collectMediaIds(blocks)).toStrictEqual([]);
 	});
@@ -58,6 +60,7 @@ describe(starterTemplate, () => {
 	it('builds the invitation of the design: heading, salutation, text, spacer and greeting', () => {
 		const starter = starterTemplate('invitation');
 		const blocks = blocksOf(starter.body);
+
 		expect(starter).toMatchObject({
 			body: { kind: 'blocks', layout: { kind: 'standard' } },
 			defaultName: 'Einladung',
@@ -84,6 +87,7 @@ describe(starterTemplate, () => {
 		(id) => {
 			const starter = starterTemplate(id);
 			const keys = collectPlaceholderRefs(blocksOf(starter.body)).map(({ key }) => key);
+
 			expect(keys).toStrictEqual(
 				expect.arrayContaining(['salutation', 'occasion.years', 'brand.name']),
 			);
@@ -102,6 +106,7 @@ describe(starterTemplate, () => {
 describe(emptyTemplate, () => {
 	it('has no blocks, uses the standard layout and passes the save checks', () => {
 		const empty = emptyTemplate({ name: 'Rundbrief', subject: 'Neues vom Verein' });
+
 		expect(empty).toMatchObject({
 			body: { blocks: [], kind: 'blocks', layout: { kind: 'standard' } },
 			name: 'Rundbrief',
@@ -115,6 +120,7 @@ describe(emptyTemplate, () => {
 
 	it('gives every call its own salutation texts', () => {
 		const names = { name: 'A', subject: 'B' };
+
 		expect(emptyTemplate(names).salutationTexts).not.toBe(emptyTemplate(names).salutationTexts);
 	});
 });

@@ -7,8 +7,8 @@ import { secretsMatch } from '@/server/crypto/constant-time';
 import type { Db } from '@/server/db/client';
 import { isUniqueViolation } from '@/server/db/errors';
 import { areaMemberships, areas, systemState } from '@/server/db/schema';
-import { getState, setState } from '@/server/system-state';
 import type { StateKey } from '@/server/system-state';
+import { getState, setState } from '@/server/system-state';
 import { findUserById, insertUser } from '@/server/users/repo';
 
 /** Set once, by the setup itself; its presence means the setup is done. Holds `SetupMarker`. */

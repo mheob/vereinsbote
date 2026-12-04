@@ -21,17 +21,17 @@ import {
 	WaveNotFoundError,
 	WaveStoppedError,
 } from './errors';
-import { recipientPreview } from './recipient-preview';
 import type { RecipientPreview } from './recipient-preview';
-import { searchRecipients } from './recipient-search';
+import { recipientPreview } from './recipient-preview';
 import type { RecipientChoice } from './recipient-search';
+import { searchRecipients } from './recipient-search';
 import type { RecipientSelection } from './recipients';
 import { resendUncertain, stopWave } from './stop';
-import { sendTestMail } from './test-mail';
 import type { TestMailDeps, TestMailInput } from './test-mail';
+import { sendTestMail } from './test-mail';
 import type { TestMailRefusal } from './test-mail-content';
-import { confirmWave, summarizeWave } from './waves';
 import type { WaveConfirmation, WaveRefusal, WaveSummary, WaveSummaryInput } from './waves';
+import { confirmWave, summarizeWave } from './waves';
 
 /**
  * Why a summary or a confirmation failed: the occasion is gone, was archived or changed meanwhile,

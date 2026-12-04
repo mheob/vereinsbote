@@ -2,8 +2,8 @@ import { loadContactAccess } from '@/server/contacts/access';
 import { getContactSettings } from '@/server/contacts/settings';
 import { getImportFreshness } from '@/server/contacts/stale-import';
 import type { Db } from '@/server/db/client';
-import { canAccessArea } from '@/server/permissions/principal';
 import type { Principal } from '@/server/permissions/principal';
+import { canAccessArea } from '@/server/permissions/principal';
 import { bounceCount } from '@/server/waves/overview';
 
 type FrameNotice =

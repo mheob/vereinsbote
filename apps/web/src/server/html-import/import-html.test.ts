@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vite-plus/test';
 
-import { importHtml } from './import-html';
 import type { ImportKind } from './import-html';
+import { importHtml } from './import-html';
 import { MAX_IMPORT_BYTES } from './limits';
 import { findUnsafe, htmlOf, imported, refusalsOf } from './testing';
 
@@ -20,6 +20,7 @@ const REACT_EMAIL = `<!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Transitional//
 describe(importHtml, () => {
 	it('imports a React Email export', () => {
 		const result = imported(importHtml(REACT_EMAIL, TEMPLATE, ORIGIN));
+
 		expect(result.mediaIds).toStrictEqual([IMAGE]);
 		expect(result.findings).toContainEqual({ kind: 'langAdded' });
 		expect(findUnsafe(result.html)).toStrictEqual([]);
@@ -41,6 +42,7 @@ describe(importHtml, () => {
 
 	it('gives the same HTML for its own output', () => {
 		const first = imported(importHtml(REACT_EMAIL, TEMPLATE, ORIGIN));
+
 		expect(importHtml(first.html, TEMPLATE, ORIGIN)).toMatchObject({ html: first.html, ok: true });
 	});
 
@@ -53,6 +55,7 @@ describe(importHtml, () => {
 			'</head><body><p>Grüße</p></body></html>',
 		].join('');
 		const html = htmlOf(importHtml(word, TEMPLATE, ORIGIN));
+
 		expect(html).not.toContain('windows-1252');
 		expect(html).toContain("<meta charset='utf-8'>");
 		expect(html).toContain("<meta http-equiv='Content-Type' content='text/html; charset=utf-8'>");
@@ -61,6 +64,7 @@ describe(importHtml, () => {
 
 	it('turns a fragment into a document', () => {
 		const result = importHtml('<p>Hallo {{salutation}}</p>', TEMPLATE, ORIGIN);
+
 		expect(htmlOf(result)).toBe(
 			"<!DOCTYPE html><html lang='de'><head></head><body><p>Hallo {{salutation}}</p></body></html>",
 		);
@@ -72,6 +76,7 @@ describe(importHtml, () => {
 			TEMPLATE,
 			ORIGIN,
 		);
+
 		expect(refusalsOf(result)).toStrictEqual([
 			{ key: 'contact.nope', kind: 'placeholderUnknown' },
 			{ kind: 'mediaForeign', mediaId: 'BBBBBBBBBBBBBBBBBBBBBB' },
@@ -91,6 +96,7 @@ describe(importHtml, () => {
 
 	it('counts the size in bytes', () => {
 		const text = 'ä'.repeat(MAX_IMPORT_BYTES / 2 + 1);
+
 		expect(importHtml(text, TEMPLATE, ORIGIN)).toMatchObject({ ok: false });
 	});
 
@@ -114,6 +120,7 @@ describe(importHtml, () => {
 		'\u0000<scr\u0000ipt>alert(1)</script>',
 	])('survives hostile and broken markup: %s', (source) => {
 		const result = importHtml(source, TEMPLATE, ORIGIN);
+
 		expect(findUnsafe(imported(result).html)).toStrictEqual([]);
 	});
 });

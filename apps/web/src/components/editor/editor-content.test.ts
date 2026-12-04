@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vite-plus/test';
 
-import { inlineContentSchema, textDocSchema } from '@/mail/blocks/text-doc';
 import type { InlineNode } from '@/mail/blocks/text-doc';
+import { inlineContentSchema, textDocSchema } from '@/mail/blocks/text-doc';
 
 import {
 	inlineFromJson,
@@ -51,6 +51,7 @@ describe(textDocFromJson, () => {
 			type: 'doc',
 		};
 		const doc = textDocFromJson(json);
+
 		expect(doc).toStrictEqual(json);
 		expect(textDocSchema.safeParse(doc).success).toBe(true);
 	});
@@ -95,6 +96,7 @@ describe(textDocFromJson, () => {
 			],
 			type: 'doc',
 		});
+
 		expect(doc).toStrictEqual({
 			content: [
 				{
@@ -146,6 +148,7 @@ describe(textDocFromJson, () => {
 			],
 			type: 'doc',
 		});
+
 		expect(doc).toStrictEqual({
 			content: [{ content: [{ text: 'Seite', type: 'text' }, firstName], type: 'paragraph' }],
 			type: 'doc',
@@ -191,6 +194,7 @@ describe(textDocToJson, () => {
 			type: 'doc',
 		});
 		const json = textDocToJson(doc);
+
 		expect(json).toStrictEqual(doc);
 		expect(textDocFromJson(json)).toStrictEqual(doc);
 	});
@@ -220,6 +224,7 @@ describe('inlineFromJson and inlineToJson', () => {
 			],
 			type: 'doc',
 		});
+
 		expect(nodes).toStrictEqual([
 			{ text: 'Liebe Frau ', type: 'text' },
 			firstName,
@@ -245,6 +250,7 @@ describe('inlineFromSyntax and syntaxFromInline', () => {
 	it('turns placeholder syntax into nodes and back', () => {
 		const text = String.raw`Liebe {{contact.firstName}}, hallo {{contact.lastName | "Gast \"X\""}}!`;
 		const nodes = inlineFromSyntax(text);
+
 		expect(nodes).toStrictEqual([
 			{ text: 'Liebe ', type: 'text' },
 			firstName,

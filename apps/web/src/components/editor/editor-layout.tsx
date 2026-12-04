@@ -1,7 +1,7 @@
-import { useCallback } from 'react';
 import type { ReactNode } from 'react';
-import { Tab, TabList, TabPanel, Tabs } from 'react-aria-components';
+import { useCallback } from 'react';
 import type { Key } from 'react-aria-components';
+import { Tab, TabList, TabPanel, Tabs } from 'react-aria-components';
 
 import { useMediaQuery } from '@/components/use-media-query';
 import { useT } from '@/i18n/use-t';

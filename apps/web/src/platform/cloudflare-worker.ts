@@ -7,8 +7,8 @@ import { openStorage } from '@/server/storage/open-storage';
 import { tickSteps } from '@/server/tick/steps';
 import { runTick } from '@/server/tick/tick';
 
-import { variablesOf } from './bindings';
 import type { Bindings } from './bindings';
+import { variablesOf } from './bindings';
 import { runScheduledTicks } from './cloudflare-scheduled';
 
 /*

@@ -9,8 +9,8 @@ import type { TemplateInput } from '@/mail/templates/template-schema';
 
 import { anniversaryStarter } from './anniversary';
 import { birthdayStarter } from './birthday';
-import { invitationStarter } from './invitation';
 import type { StarterTemplate } from './invitation';
+import { invitationStarter } from './invitation';
 
 const STARTER_IDS = ['invitation', 'birthday', 'anniversary'] as const;
 type StarterId = (typeof STARTER_IDS)[number];

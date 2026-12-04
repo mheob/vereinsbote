@@ -1,8 +1,8 @@
 import { isRedirect, redirect } from '@tanstack/react-router';
 import { describe, expect, it } from 'vite-plus/test';
 
-import { createRequestScope, releaseWhenBodyDone } from './request-scope';
 import type { RequestScope } from './request-scope';
+import { createRequestScope, releaseWhenBodyDone } from './request-scope';
 
 interface Setup {
 	opened: object[];
@@ -40,6 +40,7 @@ describe('request scope', () => {
 		const { opened, scope } = setup();
 		const request = {};
 		const [first, second] = await Promise.all([scope.get(request), scope.get(request)]);
+
 		expect(first).toBe(second);
 		expect(opened).toHaveLength(1);
 	});
@@ -48,6 +49,7 @@ describe('request scope', () => {
 		const { opened, scope } = setup();
 		const first = await scope.get({});
 		const second = await scope.get({});
+
 		expect(first).not.toBe(second);
 		expect(opened).toHaveLength(2);
 	});
@@ -60,6 +62,7 @@ describe('request scope', () => {
 		await scope.release(a);
 		await scope.release(b);
 		await Promise.all(waited);
+
 		expect(waited).toHaveLength(2);
 		expect(ended).toStrictEqual(opened);
 	});
@@ -67,6 +70,7 @@ describe('request scope', () => {
 	it('ignores a release without a resource', async () => {
 		const { scope, waited } = setup();
 		await scope.release({});
+
 		expect(waited).toHaveLength(0);
 	});
 
@@ -75,6 +79,7 @@ describe('request scope', () => {
 		const request = {};
 		await scope.get(request);
 		await scope.release(request);
+
 		await expect(scope.get(request)).rejects.toThrow('ended');
 		expect(opened).toHaveLength(1);
 	});
@@ -104,19 +109,27 @@ describe('response body release', () => {
 				calls += 1;
 			},
 		);
+
 		expect(response.status).toBe(201);
 		expect(response.headers.get('x-test')).toBe('1');
+
 		const reader = response.body?.getReader();
 		await reader?.read();
+
 		expect(calls).toBe(0);
+
 		await reader?.read();
+
 		expect(calls).toBe(0);
+
 		await reader?.read();
+
 		expect(calls).toBe(1);
 	});
 
 	it('passes the body through unchanged', async () => {
 		const response = releaseWhenBodyDone(new Response(streamOf('ab', 'cd')), noop);
+
 		await expect(response.text()).resolves.toBe('abcd');
 	});
 
@@ -126,12 +139,14 @@ describe('response body release', () => {
 			calls += 1;
 		});
 		await response.body?.cancel();
+
 		expect(calls).toBe(1);
 	});
 
 	it('returns a redirect itself, so TanStack Start still resolves its target', () => {
 		const toLogin = redirect({ to: '/login' });
 		const response = releaseWhenBodyDone(toLogin, noop);
+
 		expect(response).toBe(toLogin);
 		expect(isRedirect(response)).toBe(true);
 	});
@@ -143,6 +158,7 @@ describe('response body release', () => {
 			statusText: 'Not Found',
 		});
 		const response = releaseWhenBodyDone(page, noop);
+
 		expect([response.status, response.statusText]).toStrictEqual([404, 'Not Found']);
 		expect(Object.fromEntries(response.headers)).toStrictEqual(Object.fromEntries(page.headers));
 	});
@@ -155,6 +171,7 @@ describe('response body release', () => {
 			value: transport,
 		});
 		const response = releaseWhenBodyDone(reply, noop);
+
 		expect(response).not.toBe(reply);
 		expect(Reflect.get(response, marker)).toBe(transport);
 	});
@@ -164,6 +181,7 @@ describe('response body release', () => {
 		releaseWhenBodyDone(new Response(null, { status: 204 }), () => {
 			calls += 1;
 		});
+
 		expect(calls).toBe(1);
 	});
 });

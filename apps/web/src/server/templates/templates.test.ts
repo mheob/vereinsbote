@@ -1,8 +1,8 @@
 import { eq } from 'drizzle-orm';
 import { describe, expect, it } from 'vite-plus/test';
 
-import { collectMediaIds } from '@/mail/blocks/block-schema';
 import type { Block } from '@/mail/blocks/block-schema';
+import { collectMediaIds } from '@/mail/blocks/block-schema';
 import { DEFAULT_SALUTATIONS } from '@/mail/placeholders/salutation';
 import { starterTemplate } from '@/mail/starters/starters';
 import type { TemplateInput, TemplateLayout } from '@/mail/templates/template-schema';
@@ -14,11 +14,11 @@ import { areas, auditLog, layouts, media, templateMedia, templates } from '@/ser
 import { createTestDb } from '@/server/db/test-db';
 import { storeImage } from '@/server/media/media';
 import { pngBytes } from '@/server/media/testing';
-import { ForbiddenError } from '@/server/permissions/principal';
 import type { Principal } from '@/server/permissions/principal';
+import { ForbiddenError } from '@/server/permissions/principal';
 import { createMemoryStorage } from '@/server/storage/memory';
-import { StorageNotConfiguredError } from '@/server/storage/storage';
 import type { ObjectStorage } from '@/server/storage/storage';
+import { StorageNotConfiguredError } from '@/server/storage/storage';
 
 import {
 	LayoutNotFoundError,
@@ -27,8 +27,8 @@ import {
 	TemplateNameTakenError,
 	TemplateNotFoundError,
 } from './errors';
-import { deleteTemplate, getTemplate, listLayoutChoices, listTemplates } from './templates';
 import type { TemplateRecord } from './templates';
+import { deleteTemplate, getTemplate, listLayoutChoices, listTemplates } from './templates';
 import { createFromStarter, createTemplate, duplicateTemplate, saveTemplate } from './testing';
 
 const UNKNOWN_ID = '00000000-0000-4000-8000-000000000000';
@@ -288,6 +288,7 @@ describe('templates by area rights', () => {
 		const created = input({ name: '  Sommerfest  ' });
 		const { id } = await createTemplate(c.db, c.editor, c.membersAreaId, created);
 		const record = await getTemplate(c.db, reader, id);
+
 		expect(record).toMatchObject({
 			...input(),
 			areaId: c.membersAreaId,
@@ -314,6 +315,7 @@ describe('templates by area rights', () => {
 		const outsider = await userWith(c.db, { [c.partnersAreaId]: 'send' });
 		const adminWithoutArea = await userWith(c.db, {}, { isAdmin: true });
 		const { id } = await createTemplate(c.db, c.editor, c.membersAreaId, input());
+
 		await expect(listTemplates(c.db, outsider)).resolves.toStrictEqual([]);
 		await expect(listTemplates(c.db, adminWithoutArea)).resolves.toStrictEqual([]);
 		await expect(getTemplate(c.db, outsider, id)).rejects.toThrow(ForbiddenError);
@@ -325,6 +327,7 @@ describe('templates by area rights', () => {
 		const reader = await userWith(c.db, { [c.eventsAreaId]: 'read', [c.membersAreaId]: 'read' });
 		const { id } = await createTemplate(c.db, c.editor, c.membersAreaId, input());
 		const other = input({ name: 'Herbstfest' });
+
 		await expect(createTemplate(c.db, reader, c.membersAreaId, other)).rejects.toThrow(
 			ForbiddenError,
 		);
@@ -342,6 +345,7 @@ describe('templates by area rights', () => {
 		await createTemplate(c.db, c.editor, c.eventsAreaId, input({ name: 'A-Vorlage' }));
 		await createTemplate(c.db, c.admin, c.membersAreaId, input({ name: 'C-Vorlage' }));
 		const listed = await listTemplates(c.db, reader);
+
 		expect(listed.map(({ name }) => name)).toStrictEqual(['A-Vorlage', 'b-Vorlage', 'C-Vorlage']);
 	});
 
@@ -351,6 +355,7 @@ describe('templates by area rights', () => {
 		await saveTemplate(c.db, c.editor, id, input({ subject: 'Neuer Betreff' }), 1);
 		await deleteTemplate(c.db, c.editor, id, 2);
 		const entry = [{ details: { areaId: c.membersAreaId }, target: `template:${id}` }];
+
 		await expect(auditOf(c.db, 'template.created')).resolves.toStrictEqual(entry);
 		await expect(auditOf(c.db, 'template.updated')).resolves.toStrictEqual(entry);
 		await expect(auditOf(c.db, 'template.deleted')).resolves.toStrictEqual(entry);
@@ -358,6 +363,7 @@ describe('templates by area rights', () => {
 
 	it('refuses unknown templates', async () => {
 		const c = await club();
+
 		await expect(getTemplate(c.db, c.editor, UNKNOWN_ID)).rejects.toThrow(TemplateNotFoundError);
 		await expect(saveTemplate(c.db, c.editor, UNKNOWN_ID, input(), 1)).rejects.toThrow(
 			TemplateNotFoundError,
@@ -375,6 +381,7 @@ describe('templates by area rights', () => {
 		const { areaId } = await createArea(c.db, c.admin, 'Archiv');
 		const archivist = await userWith(c.db, { [areaId]: 'edit' });
 		await c.db.delete(areas).where(eq(areas.id, areaId));
+
 		await expect(createTemplate(c.db, archivist, areaId, input())).rejects.toThrow(
 			UnknownAreaError,
 		);
@@ -387,6 +394,7 @@ describe(saveTemplate, () => {
 		const { id } = await createTemplate(c.db, c.editor, c.membersAreaId, input());
 		const first = input({ subject: 'Aus dem ersten Tab' });
 		const second = input({ subject: 'Aus dem zweiten Tab' });
+
 		await expect(saveTemplate(c.db, c.editor, id, first, 1)).resolves.toStrictEqual({
 			version: 2,
 		});
@@ -408,6 +416,7 @@ describe(saveTemplate, () => {
 			kind: 'member',
 		});
 		const error = await failureOf(saveTemplate(c.db, c.editor, id, template, 1));
+
 		expect(error).toBeInstanceOf(TemplateInvalidError);
 		expect(error).toMatchObject(BIRTH_DATE_FORBIDDEN);
 		await expect(getTemplate(c.db, c.editor, id)).resolves.toMatchObject({ version: 1 });
@@ -423,6 +432,7 @@ describe(saveTemplate, () => {
 		});
 		const { id } = await createTemplate(c.db, c.editor, c.membersAreaId, html);
 		const stored = await getTemplate(c.db, c.editor, id);
+
 		expect(stored.body).toStrictEqual({
 			html: "<!DOCTYPE html><html lang='de'><head></head><body><p>Hallo {{salutation}}</p></body></html>",
 			kind: 'html',
@@ -439,6 +449,7 @@ describe(saveTemplate, () => {
 			kind: 'member',
 		});
 		const error = await failureOf(saveTemplate(c.db, c.editor, id, html, 1));
+
 		expect(error).toBeInstanceOf(TemplateInvalidError);
 		expect(error).toMatchObject({
 			problems: [{ key: 'contact.birthDate', kind: 'placeholderForbidden', where: 'html' }],
@@ -455,6 +466,7 @@ describe(saveTemplate, () => {
 			type: 'button',
 		};
 		const template = withBlocks([button]);
+
 		await expect(createTemplate(c.db, c.editor, c.membersAreaId, template)).rejects.toThrow();
 		await expect(c.db.select().from(templates)).resolves.toStrictEqual([]);
 	});
@@ -462,13 +474,16 @@ describe(saveTemplate, () => {
 	it('refuses a second template with the same name in the area, case-insensitive', async () => {
 		const c = await club();
 		await createTemplate(c.db, c.editor, c.membersAreaId, named('Sommerfest'));
+
 		await expect(
 			createTemplate(c.db, c.editor, c.membersAreaId, named(' SOMMERFEST ')),
 		).rejects.toThrow(TemplateNameTakenError);
 		await expect(
 			createTemplate(c.db, c.editor, c.eventsAreaId, named('Sommerfest')),
 		).resolves.toStrictEqual({ id: expect.any(String) as unknown });
+
 		const { id } = await createTemplate(c.db, c.editor, c.membersAreaId, named('Herbstfest'));
+
 		await expect(saveTemplate(c.db, c.editor, id, named('sommerfest'), 1)).rejects.toThrow(
 			TemplateNameTakenError,
 		);
@@ -484,6 +499,7 @@ describe('layouts of templates', () => {
 		const festive = await insertLayout(c.db, 'Festlich');
 		const formal = await insertLayout(c.db, 'amtlich');
 		const html = '<div>{{content}}</div>';
+
 		await expect(listLayoutChoices(c.db)).resolves.toStrictEqual([
 			{ ...formal, html },
 			{ ...festive, html },
@@ -504,12 +520,15 @@ describe('layouts of templates', () => {
 				.where(eq(templates.id, id));
 		const deleteLayout = async (): Promise<unknown> =>
 			c.db.delete(layouts).where(eq(layouts.id, festive.id));
+
 		await expect(layoutOf()).resolves.toStrictEqual([{ sharedLayoutId: festive.id }]);
 		await expect(getTemplate(c.db, c.editor, id)).resolves.toMatchObject({
 			body: { layout: shared },
 		});
 		await expect(deleteLayout()).rejects.toThrow();
+
 		await saveTemplate(c.db, c.editor, id, withBlocks(blocks), 1);
+
 		await expect(layoutOf()).resolves.toStrictEqual([{ sharedLayoutId: null }]);
 		await expect(deleteLayout()).resolves.toBeDefined();
 	});
@@ -518,6 +537,7 @@ describe('layouts of templates', () => {
 		const c = await club();
 		const shared: TemplateLayout = { kind: 'shared', layoutId: UNKNOWN_ID };
 		const template = withBlocks([heading('h', 'Sommerfest')], shared);
+
 		await expect(createTemplate(c.db, c.editor, c.membersAreaId, template)).rejects.toThrow(
 			LayoutNotFoundError,
 		);
@@ -530,11 +550,14 @@ describe('images of templates', () => {
 		const { id, imageId } = await templateWithImage(c);
 		const deleteImage = async (): Promise<unknown> =>
 			c.db.delete(media).where(eq(media.id, imageId));
+
 		await expect(c.db.select().from(templateMedia)).resolves.toStrictEqual([
 			{ mediaId: imageId, templateId: id },
 		]);
 		await expect(deleteImage()).rejects.toThrow();
+
 		await saveTemplate(c.db, c.editor, id, input(), 1);
+
 		await expect(c.db.select().from(templateMedia)).resolves.toStrictEqual([]);
 		await expect(deleteImage()).resolves.toBeDefined();
 	});
@@ -563,6 +586,7 @@ describe('images of templates', () => {
 			input({ body: own, name: 'Eigenes Layout' }),
 		);
 		const rows = await c.db.select().from(templateMedia);
+
 		expect(rows).toHaveLength(2);
 		expect(rows).toContainEqual({ mediaId: bodyImage, templateId: id });
 		expect(rows).toContainEqual({ mediaId: layoutImage, templateId: other.id });
@@ -576,6 +600,7 @@ describe('images of templates', () => {
 		const body = { html: `<img src="/media/${imageId}.png" alt="a">`, kind: 'html' } as const;
 		const { id } = await createTemplate(c.db, c.editor, c.membersAreaId, input({ body }));
 		await saveTemplate(c.db, c.editor, id, input(), 1);
+
 		await expect(c.db.delete(media).where(eq(media.id, imageId))).resolves.toBeDefined();
 	});
 
@@ -588,6 +613,7 @@ describe('images of templates', () => {
 			kind: 'html',
 		} as const;
 		const { id } = await createTemplate(c.db, c.editor, c.membersAreaId, input({ body }));
+
 		await expect(c.db.select().from(templateMedia)).resolves.toStrictEqual([
 			{ mediaId: imageId, templateId: id },
 		]);
@@ -603,6 +629,7 @@ describe('images of templates', () => {
 			kind: 'html',
 		} as const;
 		const error = await failureOf(createTemplate(c.db, c.editor, c.membersAreaId, input({ body })));
+
 		expect(error).toMatchObject({ problems: [{ kind: 'mediaForeign', mediaId: imageId }] });
 	});
 
@@ -611,6 +638,7 @@ describe('images of templates', () => {
 		const imageId = await libraryImage(c, c.eventsAreaId);
 		const body = { html: `<img src="/media/${imageId}.png" alt="">`, kind: 'html' } as const;
 		const error = await failureOf(createTemplate(c.db, c.editor, c.membersAreaId, input({ body })));
+
 		expect(error).toMatchObject({ problems: [{ kind: 'mediaForeign', mediaId: imageId }] });
 	});
 
@@ -619,6 +647,7 @@ describe('images of templates', () => {
 		const imageId = await libraryImage(c, c.eventsAreaId);
 		const template = withBlocks([imageBlock(imageId)]);
 		const error = await failureOf(createTemplate(c.db, c.editor, c.membersAreaId, template));
+
 		expect(error).toBeInstanceOf(TemplateInvalidError);
 		expect(error).toMatchObject({ problems: [{ kind: 'mediaForeign', mediaId: imageId }] });
 	});
@@ -627,6 +656,7 @@ describe('images of templates', () => {
 		const c = await club();
 		const { id } = await templateWithImage(c);
 		await deleteTemplate(c.db, c.editor, id, 1);
+
 		await expect(c.db.select().from(templateMedia)).resolves.toStrictEqual([]);
 		await expect(getTemplate(c.db, c.editor, id)).rejects.toThrow(TemplateNotFoundError);
 		await expect(deleteTemplate(c.db, c.editor, id, 1)).rejects.toThrow(TemplateNotFoundError);
@@ -648,6 +678,7 @@ describe(duplicateTemplate, () => {
 		);
 		const copy = await getTemplate(c.db, c.editor, duplicated.id);
 		const copiedImage = onlyImageOf(copy);
+
 		expect(copy).toMatchObject({
 			areaId: c.eventsAreaId,
 			name: 'Sommerfest',
@@ -676,7 +707,9 @@ describe(duplicateTemplate, () => {
 		await expect(
 			c.db.select().from(templateMedia).where(eq(templateMedia.templateId, duplicated.id)),
 		).resolves.toStrictEqual([{ mediaId: copiedImage, templateId: duplicated.id }]);
+
 		const original = await getTemplate(c.db, c.editor, id);
+
 		expect(imagesOf(original)).toStrictEqual([imageId]);
 	});
 
@@ -684,6 +717,7 @@ describe(duplicateTemplate, () => {
 		const c = await club();
 		const { id } = await createTemplate(c.db, c.editor, c.membersAreaId, input());
 		const copy = await duplicateTemplate(c.db, c.storage, c.editor, id, c.eventsAreaId, 'Kopie');
+
 		await expect(auditOf(c.db, 'template.duplicated')).resolves.toStrictEqual([
 			{ details: { areaId: c.eventsAreaId, sourceTemplateId: id }, target: `template:${copy.id}` },
 		]);
@@ -694,6 +728,7 @@ describe(duplicateTemplate, () => {
 		const { id, imageId } = await templateWithImage(c);
 		const copy = await duplicateTemplate(c.db, c.storage, c.editor, id, c.eventsAreaId, 'Kopie');
 		const copiedImage = onlyImageOf(await getTemplate(c.db, c.editor, copy.id));
+
 		await expect(auditOf(c.db, 'media.copied')).resolves.toStrictEqual([
 			{
 				details: {
@@ -712,6 +747,7 @@ describe(duplicateTemplate, () => {
 		const { id, imageId } = await templateWithImage(c);
 		const copy = await duplicateTemplate(c.db, null, c.editor, id, c.membersAreaId, 'Kopie');
 		const record = await getTemplate(c.db, c.editor, copy.id);
+
 		expect(imagesOf(record)).toStrictEqual([imageId]);
 		await expect(mediaIds(c.db)).resolves.toStrictEqual([{ id: imageId }]);
 		// Nothing was copied, so nothing is logged as copied.
@@ -723,6 +759,7 @@ describe(duplicateTemplate, () => {
 		const { id } = await createTemplate(c.db, c.editor, c.membersAreaId, input());
 		const sourceEditor = await userWith(c.db, { [c.membersAreaId]: 'edit' });
 		const targetEditor = await userWith(c.db, { [c.eventsAreaId]: 'edit' });
+
 		await expect(
 			duplicateTemplate(c.db, c.storage, sourceEditor, id, c.eventsAreaId, 'Kopie'),
 		).rejects.toThrow(ForbiddenError);
@@ -740,6 +777,7 @@ describe(duplicateTemplate, () => {
 			c.membersAreaId,
 			input({ name: 'Ohne Bild' }),
 		);
+
 		await expect(
 			duplicateTemplate(c.db, null, c.editor, withImage.id, c.eventsAreaId, 'Sommerfest'),
 		).rejects.toThrow(StorageNotConfiguredError);
@@ -768,10 +806,15 @@ describe(duplicateTemplate, () => {
 			.select()
 			.from(templateMedia)
 			.where(eq(templateMedia.templateId, duplicated.id));
+
 		expect(rows).toHaveLength(1);
+
 		const copiedImage = rows.map(({ mediaId }) => mediaId).join('');
+
 		expect(copiedImage).not.toBe(imageId);
+
 		const copy = await getTemplate(c.db, c.editor, duplicated.id);
+
 		expect(htmlOfBody(copy.body)).toContain(`/media/${copiedImage}.png`);
 		expect(htmlOfBody(copy.body)).not.toContain(imageId);
 	});
@@ -782,6 +825,7 @@ describe(duplicateTemplate, () => {
 		const error = await failureOf(
 			duplicateTemplate(c.db, c.storage, c.editor, id, c.eventsAreaId, 'Sommerfest'),
 		);
+
 		expect(error).toBeInstanceOf(TemplateInvalidError);
 		expect(error).toMatchObject(BIRTH_DATE_FORBIDDEN);
 		await expect(c.db.select({ id: templates.id }).from(templates)).resolves.toStrictEqual([
@@ -795,10 +839,13 @@ describe(duplicateTemplate, () => {
 		const { id, imageId } = await templateWithImage(c);
 		await createTemplate(c.db, c.editor, c.eventsAreaId, input({ name: 'Belegt' }));
 		const { watched, written } = watchWrites(c.storage);
+
 		await expect(
 			duplicateTemplate(c.db, watched, c.editor, id, c.eventsAreaId, 'Belegt'),
 		).rejects.toThrow(TemplateNameTakenError);
+
 		const left = await Promise.all(written.map(async (key) => c.storage.get(key)));
+
 		expect(left).toStrictEqual([null]);
 		await expect(mediaIds(c.db)).resolves.toStrictEqual([{ id: imageId }]);
 	});
@@ -811,10 +858,13 @@ describe(duplicateTemplate, () => {
 		const { id } = await createTemplate(c.db, c.editor, c.membersAreaId, template);
 		await c.storage.delete(`media/${second}`);
 		const { watched, written } = watchWrites(c.storage);
+
 		await expect(
 			duplicateTemplate(c.db, watched, c.editor, id, c.eventsAreaId, 'Sommerfest'),
 		).rejects.toThrow('A stored image is missing.');
+
 		const left = await Promise.all(written.map(async (key) => c.storage.get(key)));
+
 		expect(left).toStrictEqual([null]);
 		await expect(mediaIds(c.db)).resolves.toHaveLength(2);
 	});
@@ -826,6 +876,7 @@ describe(createFromStarter, () => {
 		const names = { name: 'Einladung Sommerfest', subject: 'Einladung zum Sommerfest' };
 		const { id } = await createFromStarter(c.db, c.editor, c.eventsAreaId, 'invitation', names);
 		const { body, preheader, salutationForm, salutationTexts } = starterTemplate('invitation');
+
 		await expect(getTemplate(c.db, c.editor, id)).resolves.toMatchObject({
 			...names,
 			areaId: c.eventsAreaId,

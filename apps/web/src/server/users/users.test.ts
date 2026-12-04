@@ -7,11 +7,11 @@ import type { Db } from '@/server/db/client';
 import { areaMemberships, areas, auditLog, session, user } from '@/server/db/schema';
 import { createTestDb } from '@/server/db/test-db';
 import { parseEnv } from '@/server/env';
-import { MailerNotConfiguredError } from '@/server/mail/system-mailer';
 import type { SystemMailer } from '@/server/mail/system-mailer';
+import { MailerNotConfiguredError } from '@/server/mail/system-mailer';
 import { CapturingMailer } from '@/server/mail/testing';
-import { ForbiddenError, loadPrincipal } from '@/server/permissions/principal';
 import type { Principal } from '@/server/permissions/principal';
+import { ForbiddenError, loadPrincipal } from '@/server/permissions/principal';
 
 import { findUserByEmail, findUserById, insertUser } from './repo';
 import {
@@ -226,6 +226,7 @@ describe(inviteUser, () => {
 		const db = await createTestDb();
 		const id = await kim(db);
 		const p = await principalOf(db, id);
+
 		await expect(
 			inviteUser(deps(db), p, { email: 'x@v.de', isAdmin: false, locale: 'de', name: 'X' }),
 		).rejects.toBeInstanceOf(ForbiddenError);
@@ -237,6 +238,7 @@ describe(inviteUser, () => {
 		const mailer = new CapturingMailer();
 		const a = await admin(db);
 		await inviteUser(deps(db, mailer), a, kimInvite);
+
 		expect(mailer.sent[0]).toMatchObject({
 			content: {
 				button: { label: 'Zur Anmeldung', url: 'https://b.example.org/login' },
@@ -261,6 +263,7 @@ describe(inviteUser, () => {
 			locale: 'en',
 			name: '  Kim  ',
 		});
+
 		await expect(findUserById(db, userId)).resolves.toStrictEqual({
 			email: 'kim@v.de',
 			id: userId,
@@ -276,6 +279,7 @@ describe(inviteUser, () => {
 		const mailer = new CapturingMailer();
 		const a = await admin(db);
 		await inviteUser(deps(db, mailer), a, { ...kimInvite, locale: 'en' });
+
 		expect(mailer.sent).toStrictEqual([
 			{
 				content: {
@@ -298,6 +302,7 @@ describe(inviteUser, () => {
 		const mailer = new CapturingMailer();
 		const a = await admin(db);
 		await inviteUser(deps(db, mailer), a, kimInvite);
+
 		await expect(
 			inviteUser(deps(db, mailer), a, { ...kimInvite, email: 'KIM@v.de', name: 'Kim 2' }),
 		).rejects.toBeInstanceOf(UserExistsError);
@@ -310,6 +315,7 @@ describe(inviteUser, () => {
 		const a = await admin(db);
 		const { userId } = await inviteUser(deps(db), a, kimInvite);
 		const entry = await lastAudit(db);
+
 		expect(entry).toMatchObject({
 			action: 'user.invited',
 			actorUserId: a.userId,
@@ -324,16 +330,19 @@ describe(inviteUser, () => {
 		const a = await admin(db);
 		const log = vi.spyOn(console, 'error').mockReturnValue();
 		const result = await inviteUser(deps(db, failingMailer()), a, kimInvite);
+
 		expect(result).toMatchObject({ mailSent: false });
 		await expect(findUserById(db, result.userId)).resolves.toMatchObject({ status: 'invited' });
 		expect(log).toHaveBeenCalledOnce();
 		expect(JSON.stringify(log.mock.calls.flat())).not.toContain('@');
+
 		log.mockRestore();
 	});
 
 	it('reports a sent invitation', async () => {
 		const db = await createTestDb();
 		const a = await admin(db);
+
 		await expect(inviteUser(deps(db), a, kimInvite)).resolves.toMatchObject({ mailSent: true });
 	});
 
@@ -342,6 +351,7 @@ describe(inviteUser, () => {
 		const a = await admin(db);
 		const { userId } = await inviteUser(deps(db), a, kimInvite);
 		const stored = await invitationOf(db, userId);
+
 		expect(stored?.failed).toBe(false);
 		expect(stored?.sentAt).toBeInstanceOf(Date);
 	});
@@ -352,13 +362,17 @@ describe(resendInvitation, () => {
 		const db = await createTestDb();
 		const a = await admin(db);
 		const userId = await inviteWithFailingMailer(db, a);
+
 		await expect(invitationOf(db, userId)).resolves.toMatchObject({ failed: true });
 
 		const mailer = new CapturingMailer();
+
 		await expect(resendInvitation(deps(db, mailer), a, userId)).resolves.toStrictEqual({
 			refused: 'tooSoon',
 		});
+
 		await ageInvitations(db, 61);
+
 		await expect(resendInvitation(deps(db, mailer), a, userId)).resolves.toStrictEqual({
 			mailSent: true,
 		});
@@ -380,15 +394,20 @@ describe(resendInvitation, () => {
 		const db = await createTestDb();
 		const a = await admin(db);
 		const userId = await inviteWithFailingMailer(db, a);
+
 		await expect(listUsersWithLevels(db, a)).resolves.toContainEqual(
 			expect.objectContaining({ id: userId, invitationFailed: true }),
 		);
+
 		await ageInvitations(db, 61);
 		await resendInvitation(deps(db), a, userId);
+
 		await expect(listUsersWithLevels(db, a)).resolves.toContainEqual(
 			expect.objectContaining({ id: userId, invitationFailed: false }),
 		);
+
 		const entry = await lastAudit(db);
+
 		expect(entry).toMatchObject({
 			action: 'user.invitation_resent',
 			actorUserId: a.userId,
@@ -420,9 +439,12 @@ describe(resendInvitation, () => {
 		await ageInvitations(db, 61);
 		const failing = deps(db, failingMailer());
 		const log = vi.spyOn(console, 'error').mockReturnValue();
+
 		await expect(resendInvitation(failing, a, userId)).resolves.toStrictEqual({ mailSent: false });
 		expect(log).toHaveBeenCalledWith('invitation not sent', 'MailerNotConfiguredError');
+
 		log.mockRestore();
+
 		await expect(invitationOf(db, userId)).resolves.toMatchObject({ failed: true });
 		await expect(lastAudit(db)).resolves.toMatchObject({
 			action: 'user.invitation_resent',
@@ -435,6 +457,7 @@ describe(resendInvitation, () => {
 		const a = await admin(db);
 		const id = await kim(db);
 		const mailer = new CapturingMailer();
+
 		await expect(resendInvitation(deps(db, mailer), a, id)).resolves.toStrictEqual({
 			refused: 'notInvited',
 		});
@@ -453,6 +476,7 @@ describe(resendInvitation, () => {
 		const { id } = await insertUser(db, { email: 'eva@v.de', name: 'Eva', status: 'active' });
 		const p = await principalOf(db, id);
 		const mailer = new CapturingMailer();
+
 		await expect(resendInvitation(deps(db, mailer), p, userId)).rejects.toBeInstanceOf(
 			ForbiddenError,
 		);
@@ -464,6 +488,7 @@ describe('the last admin', () => {
 	it('refuses to disable or demote the last active admin', async () => {
 		const db = await createTestDb();
 		const a = await admin(db);
+
 		await expect(disableUser(db, a, a.userId)).rejects.toBeInstanceOf(LastAdminError);
 		await expect(setAdmin(db, a, a.userId, false)).rejects.toBeInstanceOf(LastAdminError);
 		await expect(findUserById(db, a.userId)).resolves.toMatchObject({
@@ -476,6 +501,7 @@ describe('the last admin', () => {
 		const db = await createTestDb();
 		const a = await admin(db);
 		await insertUser(db, { email: 'b@v.de', isAdmin: true, name: 'B', status: 'disabled' });
+
 		await expect(setAdmin(db, a, a.userId, false)).rejects.toBeInstanceOf(LastAdminError);
 		await expect(disableUser(db, a, a.userId)).rejects.toBeInstanceOf(LastAdminError);
 	});
@@ -484,6 +510,7 @@ describe('the last admin', () => {
 		const db = await createTestDb();
 		const a = await admin(db);
 		await insertUser(db, { email: 'b@v.de', isAdmin: true, name: 'B', status: 'invited' });
+
 		await expect(setAdmin(db, a, a.userId, false)).rejects.toBeInstanceOf(LastAdminError);
 		await expect(disableUser(db, a, a.userId)).rejects.toBeInstanceOf(LastAdminError);
 		await expect(findUserById(db, a.userId)).resolves.toMatchObject({
@@ -503,6 +530,7 @@ describe('the last admin', () => {
 		});
 		await setAdmin(db, a, id, false);
 		await disableUser(db, a, id);
+
 		await expect(findUserById(db, id)).resolves.toMatchObject({
 			isAdmin: false,
 			status: 'disabled',
@@ -514,6 +542,7 @@ describe('the last admin', () => {
 		const a = await admin(db);
 		const b = await admin(db, 'b@v.de');
 		await setAdmin(db, a, b.userId, false);
+
 		await expect(findUserById(db, b.userId)).resolves.toMatchObject({ isAdmin: false });
 		await expect(lastAudit(db)).resolves.toMatchObject({
 			action: 'user.admin_changed',
@@ -528,6 +557,7 @@ describe('the last admin', () => {
 		const a = await admin(db);
 		const b = await admin(db, 'b@v.de');
 		await disableUser(db, b, a.userId);
+
 		await expect(findUserById(db, a.userId)).resolves.toMatchObject({ status: 'disabled' });
 	});
 
@@ -539,6 +569,7 @@ describe('the last admin', () => {
 			setAdmin(db, a, b.userId, false),
 			setAdmin(db, b, a.userId, false),
 		]);
+
 		expect(results.map((result) => result.status).toSorted()).toStrictEqual([
 			'fulfilled',
 			'rejected',
@@ -553,6 +584,7 @@ describe(setAdmin, () => {
 		const a = await admin(db);
 		const id = await kim(db);
 		await setAdmin(db, a, id, true);
+
 		await expect(findUserById(db, id)).resolves.toMatchObject({ isAdmin: true });
 		await expect(lastAudit(db)).resolves.toMatchObject({
 			action: 'user.admin_changed',
@@ -566,6 +598,7 @@ describe(setAdmin, () => {
 		const a = await admin(db);
 		const id = await kim(db);
 		await setAdmin(db, a, id, false);
+
 		await expect(db.select().from(auditLog)).resolves.toHaveLength(0);
 	});
 
@@ -573,6 +606,7 @@ describe(setAdmin, () => {
 		const db = await createTestDb();
 		const id = await kim(db);
 		const p = await principalOf(db, id);
+
 		await expect(setAdmin(db, p, id, true)).rejects.toBeInstanceOf(ForbiddenError);
 		await expect(findUserById(db, id)).resolves.toMatchObject({ isAdmin: false });
 	});
@@ -587,6 +621,7 @@ describe(disableUser, () => {
 		await insertSession(db, id, 'kim-2');
 		await insertSession(db, a.userId, 'admin-1');
 		await disableUser(db, a, id);
+
 		await expect(findUserById(db, id)).resolves.toMatchObject({ status: 'disabled' });
 		await expect(sessionCount(db, id)).resolves.toBe(0);
 		await expect(sessionCount(db, a.userId)).resolves.toBe(1);
@@ -605,8 +640,11 @@ describe(disableUser, () => {
 		const id = await kim(db);
 		const { setCookie } = await createSessionFor(auth, id);
 		const headers = cookieHeaders(setCookie);
+
 		await expect(getSessionUser(auth, db, headers)).resolves.toMatchObject({ id });
+
 		await disableUser(db, a, id);
+
 		await expect(auth.api.getSession({ headers })).resolves.toBeNull();
 		await expect(getSessionUser(auth, db, headers)).resolves.toBeNull();
 	});
@@ -616,6 +654,7 @@ describe(disableUser, () => {
 		const a = await admin(db);
 		const id = await kim(db);
 		await disableUser(db, a, id);
+
 		await expect(lastAudit(db)).resolves.toMatchObject({
 			action: 'user.disabled',
 			actorUserId: a.userId,
@@ -628,6 +667,7 @@ describe(disableUser, () => {
 		const a = await admin(db);
 		const id = await kim(db);
 		const p = await principalOf(db, id);
+
 		await expect(disableUser(db, p, a.userId)).rejects.toBeInstanceOf(ForbiddenError);
 		await expect(findUserById(db, a.userId)).resolves.toMatchObject({ status: 'active' });
 	});
@@ -658,6 +698,7 @@ describe(enableUser, () => {
 		await signInOnce(db, id);
 		await disableUser(db, a, id);
 		await enableUser(db, a, id);
+
 		await expect(findUserById(db, id)).resolves.toMatchObject({ status: 'active' });
 		await expect(lastAudit(db)).resolves.toMatchObject({
 			action: 'user.enabled',
@@ -673,6 +714,7 @@ describe(enableUser, () => {
 		const { id } = await insertUser(db, { email: 'kim@v.de', name: 'Kim' });
 		await disableUser(db, a, id);
 		await enableUser(db, a, id);
+
 		await expect(findUserById(db, id)).resolves.toMatchObject({ status: 'invited' });
 		await expect(lastAudit(db)).resolves.toMatchObject({
 			action: 'user.enabled',
@@ -685,6 +727,7 @@ describe(enableUser, () => {
 		const a = await admin(db);
 		const id = await kim(db);
 		await enableUser(db, a, id);
+
 		await expect(findUserById(db, id)).resolves.toMatchObject({ status: 'active' });
 		await expect(db.select().from(auditLog)).resolves.toHaveLength(0);
 	});
@@ -696,6 +739,7 @@ describe(enableUser, () => {
 		await disableUser(db, a, id);
 		const { id: otherId } = await insertUser(db, { email: 'o@v.de', name: 'O', status: 'active' });
 		const other = await principalOf(db, otherId);
+
 		await expect(enableUser(db, other, id)).rejects.toBeInstanceOf(ForbiddenError);
 		await expect(findUserById(db, id)).resolves.toMatchObject({ status: 'disabled' });
 	});
@@ -710,6 +754,7 @@ describe(setAreaLevel, () => {
 		await setAreaLevel(db, a, { areaId, level: 'read', userId: id });
 		await setAreaLevel(db, a, { areaId, level: null, userId: id });
 		const kimNow = await principalOf(db, id);
+
 		expect(kimNow.areas.has(areaId)).toBe(false);
 		await expect(lastAudit(db)).resolves.toMatchObject({
 			action: 'user.area_level_changed',
@@ -727,8 +772,11 @@ describe(setAreaLevel, () => {
 		await setAreaLevel(db, a, { areaId, level: 'read', userId: id });
 		await setAreaLevel(db, a, { areaId, level: 'send', userId: id });
 		const kimNow = await principalOf(db, id);
+
 		expect(kimNow.areas.get(areaId)).toBe('send');
+
 		const entries = await db.select().from(auditLog).orderBy(auditLog.id);
+
 		expect(entries.map((entry) => entry.details)).toStrictEqual([
 			{ areaId, from: null, to: 'read' },
 			{ areaId, from: 'read', to: 'send' },
@@ -743,6 +791,7 @@ describe(setAreaLevel, () => {
 		await setAreaLevel(db, a, { areaId, level: null, userId: id });
 		await setAreaLevel(db, a, { areaId, level: 'edit', userId: id });
 		await setAreaLevel(db, a, { areaId, level: 'edit', userId: id });
+
 		await expect(db.select().from(auditLog)).resolves.toHaveLength(1);
 	});
 
@@ -751,6 +800,7 @@ describe(setAreaLevel, () => {
 		const id = await kim(db);
 		const areaId = await insertArea(db, 'Finanzen');
 		const p = await principalOf(db, id);
+
 		await expect(setAreaLevel(db, p, { areaId, level: 'send', userId: id })).rejects.toBeInstanceOf(
 			ForbiddenError,
 		);
@@ -767,6 +817,7 @@ describe(listUsersWithLevels, () => {
 		const members = await insertArea(db, 'Mitglieder');
 		await setAreaLevel(db, a, { areaId: finance, level: 'read', userId: id });
 		await setAreaLevel(db, a, { areaId: members, level: 'send', userId: id });
+
 		await expect(listUsersWithLevels(db, a)).resolves.toStrictEqual([
 			{
 				email: 'admin@v.de',
@@ -792,6 +843,7 @@ describe(listUsersWithLevels, () => {
 	it('only admins can list users', async () => {
 		const db = await createTestDb();
 		const p = await principalOf(db, await kim(db));
+
 		await expect(listUsersWithLevels(db, p)).rejects.toBeInstanceOf(ForbiddenError);
 	});
 });

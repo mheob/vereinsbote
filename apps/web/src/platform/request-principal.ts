@@ -3,11 +3,11 @@ import { getRequest } from '@tanstack/react-start/server';
 
 import { LOGIN_PATH } from '@/paths';
 import { getSessionUser } from '@/server/auth/session';
-import { loadPrincipal } from '@/server/permissions/principal';
 import type { Principal } from '@/server/permissions/principal';
+import { loadPrincipal } from '@/server/permissions/principal';
 
-import { getAppContext } from './context';
 import type { AppContext } from './context';
+import { getAppContext } from './context';
 
 /**
  * The app context and the principal of the user signed in to the current request. Every server

@@ -1,6 +1,6 @@
 import { ClientOnly } from '@tanstack/react-router';
-import { Component, Suspense, useCallback, useMemo, useState } from 'react';
 import type { ReactNode } from 'react';
+import { Component, Suspense, useCallback, useMemo, useState } from 'react';
 import { Button } from 'react-aria-components';
 
 import { secondaryButtonClass } from '@/components/styles';

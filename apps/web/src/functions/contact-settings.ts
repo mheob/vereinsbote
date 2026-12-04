@@ -1,13 +1,13 @@
 import { createServerFn } from '@tanstack/react-start';
 import { z } from 'zod';
 
-import { protectedFieldRows } from '@/components/admin/contact-settings/field-areas';
 import type {
 	ProtectedFieldRow,
 	SettingsArea,
 } from '@/components/admin/contact-settings/field-areas';
-import { BUILTIN_PROTECTED_FIELD_KEYS, CONTACT_KINDS, PROTECTIONS } from '@/server/contacts/fields';
+import { protectedFieldRows } from '@/components/admin/contact-settings/field-areas';
 import type { ContactKind } from '@/server/contacts/fields';
+import { BUILTIN_PROTECTED_FIELD_KEYS, CONTACT_KINDS, PROTECTIONS } from '@/server/contacts/fields';
 import type { ContactSettings, CustomFieldRecord } from '@/server/contacts/settings';
 
 /*

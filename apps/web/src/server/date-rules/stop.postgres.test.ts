@@ -11,11 +11,11 @@ import { openPgDb } from '@/server/db/pg-client';
 import { dateRuleMails, outboxEntries, waves } from '@/server/db/schema';
 import { testEnv } from '@/server/sending/testing';
 
-import { runDay } from './step';
 import type { DayOutcome } from './step';
+import { runDay } from './step';
 import { stopDateRuleMail } from './stop';
-import { insertMember, setUpDateRuleClubOn } from './testing';
 import type { DateRuleClub } from './testing';
+import { insertMember, setUpDateRuleClubOn } from './testing';
 
 /*
  * Stopping a single automatic mail on PostgreSQL. PGlite runs one statement at a time, so it cannot
@@ -185,6 +185,7 @@ describe.skipIf(serverUrl === '')(
 					stops.push(stopped);
 					days.push(day);
 				}
+
 				expect({ days: new Set(days), ...(await raceState(one, stops)) }).toStrictEqual({
 					days: new Set(['done']),
 					failedStops: [],

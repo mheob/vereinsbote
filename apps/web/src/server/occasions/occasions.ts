@@ -16,15 +16,15 @@
  */
 import { and, count, eq, inArray, isNull, max, sql } from 'drizzle-orm';
 
-import { writeAudit } from '@/server/audit/audit';
 import type { AuditAction } from '@/server/audit/audit';
+import { writeAudit } from '@/server/audit/audit';
 import { todayInClubZone } from '@/server/contacts/calendar';
 import { UnknownAreaError } from '@/server/contacts/errors';
 import { areaFieldKeys } from '@/server/contacts/settings';
 import { isClockTime } from '@/server/date-rules/clock';
 import type { DateField } from '@/server/date-rules/limits';
-import { checkRule } from '@/server/date-rules/rule';
 import type { DateRule, RuleInput } from '@/server/date-rules/rule';
+import { checkRule } from '@/server/date-rules/rule';
 import type { Db } from '@/server/db/client';
 import { isForeignKeyViolationOf, isUniqueViolation } from '@/server/db/errors';
 import {
@@ -38,11 +38,11 @@ import {
 	templates,
 	waves,
 } from '@/server/db/schema';
-import { assertArea, canAccessArea } from '@/server/permissions/principal';
 import type { Principal } from '@/server/permissions/principal';
+import { assertArea, canAccessArea } from '@/server/permissions/principal';
 import { TemplateNotFoundError } from '@/server/templates/errors';
-import { loadTemplate } from '@/server/templates/templates';
 import type { TemplateRecord } from '@/server/templates/templates';
+import { loadTemplate } from '@/server/templates/templates';
 import { compileTemplate } from '@/server/waves/compile-template';
 
 import {
@@ -51,8 +51,8 @@ import {
 	OccasionNameTakenError,
 	OccasionNotFoundError,
 } from './errors';
-import { MAX_OCCASION_NAME_LENGTH } from './limits';
 import type { OccasionKind, OccasionTrigger } from './limits';
+import { MAX_OCCASION_NAME_LENGTH } from './limits';
 import { levelToChange } from './rights';
 
 /** What the occasion form sends for a date rule: the rule, the time of day and the group. */

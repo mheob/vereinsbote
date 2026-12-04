@@ -8,6 +8,7 @@ import {
 	MAX_HEADER_LENGTH,
 	savedMappingSchema,
 } from './mapping';
+import type { ImportPayload } from './payload';
 import {
 	decodeImportPayload,
 	encodeImportPayload,
@@ -17,7 +18,6 @@ import {
 	MAX_PAYLOAD_BYTES,
 	toSavedMapping,
 } from './payload';
-import type { ImportPayload } from './payload';
 import { partnerPayload } from './testing';
 
 const PAYLOAD: ImportPayload = {
@@ -162,14 +162,18 @@ describe(decodeImportPayload, () => {
 
 	it('refuses a compressed payload above 4 000 000 bytes without unpacking', async () => {
 		const above = new Blob([new Uint8Array(4_000_001)]);
+
 		await expect(decodeImportPayload(above)).rejects.toMatchObject({ reason: 'tooLarge' });
+
 		// At the limit the size passes; the zeros are no gzip.
 		const atLimit = new Blob([new Uint8Array(4_000_000)]);
+
 		await expect(decodeImportPayload(atLimit)).rejects.toMatchObject({ reason: 'invalid' });
 	});
 
 	it('stops unpacking above 16 MiB', async () => {
 		const bomb = await gzip(new Uint8Array(17 * 1024 * 1024));
+
 		expect(bomb.size).toBeLessThan(MAX_COMPRESSED_PAYLOAD_BYTES);
 		await expect(decodeImportPayload(bomb)).rejects.toMatchObject({ reason: 'tooLarge' });
 	});
@@ -187,12 +191,14 @@ describe(decodeImportPayload, () => {
 		['not UTF-8', new Uint8Array([34, 255, 254, 34])],
 	])('refuses gzip with %s as invalid', async (_name, content) => {
 		const body = await gzip(content);
+
 		await expect(decodeImportPayload(body)).rejects.toMatchObject({ reason: 'invalid' });
 	});
 
 	it.each(INVALID_JSON)('refuses %s as invalid', async (_name, value) => {
 		const body = await gzip(JSON.stringify(value));
 		const refusal = decodeImportPayload(body);
+
 		await expect(refusal).rejects.toBeInstanceOf(ImportPayloadError);
 		await expect(refusal).rejects.toMatchObject({ reason: 'invalid' });
 	});
@@ -200,6 +206,7 @@ describe(decodeImportPayload, () => {
 	it('reads a payload at the filter limit and saves a mapping the schema reads back', async () => {
 		const filtered = { ...PAYLOAD, filters: FILTERS_AT_LIMIT };
 		const decoded = await decodeImportPayload(await encodeImportPayload(filtered));
+
 		expect(decoded).toStrictEqual(filtered);
 		expect(savedMappingSchema.parse(toSavedMapping(decoded)).filters).toStrictEqual(
 			FILTERS_AT_LIMIT,
@@ -209,6 +216,7 @@ describe(decodeImportPayload, () => {
 	it('reads a payload at the column limit and saves a mapping the schema reads back', async () => {
 		const wide = { ...PAYLOAD, discardedHeaders: DISCARDED_AT_LIMIT };
 		const decoded = await decodeImportPayload(await encodeImportPayload(wide));
+
 		expect(decoded).toStrictEqual(wide);
 		expect(savedMappingSchema.safeParse(toSavedMapping(decoded)).success).toBe(true);
 	});
@@ -218,6 +226,7 @@ describe(decodeImportPayload, () => {
 		const columns = [...PAYLOAD.columns.slice(0, 2), { header: 'Spind', target }];
 		const body = await gzip(JSON.stringify({ ...PAYLOAD, columns }));
 		const decoded = await decodeImportPayload(body);
+
 		expect(decoded.columns[2]?.target).toStrictEqual({
 			name: 'Spind',
 			type: 'newCustomField',
@@ -232,11 +241,13 @@ describe(encodeImportPayload, () => {
 			...PAYLOAD,
 			rows: [{ cells: ['1', 'x'.repeat(MAX_PAYLOAD_BYTES), null], line: 2 }],
 		};
+
 		await expect(encodeImportPayload(huge)).rejects.toMatchObject({ reason: 'tooLarge' });
 	});
 
 	it('refuses a payload that stays above 4 000 000 bytes compressed', async () => {
 		const dense = { ...PAYLOAD, rows: [{ cells: ['1', noise(6_000_000), null], line: 2 }] };
+
 		await expect(encodeImportPayload(dense)).rejects.toMatchObject({ reason: 'tooLarge' });
 	});
 });
@@ -244,6 +255,7 @@ describe(encodeImportPayload, () => {
 describe(ImportPayloadError, () => {
 	it('names the reason only', () => {
 		const error = new ImportPayloadError('invalid');
+
 		expect(error).toBeInstanceOf(Error);
 		expect(error.name).toBe('ImportPayloadError');
 		expect(error.reason).toBe('invalid');

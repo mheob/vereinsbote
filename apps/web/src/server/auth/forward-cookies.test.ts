@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vite-plus/test';
 
-import { forwardSetCookie } from './forward-cookies';
 import type { ResponseCookies } from './forward-cookies';
+import { forwardSetCookie } from './forward-cookies';
 
 const SESSION =
 	'__Secure-better-auth.session_token=abc.def; Max-Age=604800; Path=/; HttpOnly; Secure; SameSite=Lax';
@@ -27,6 +27,7 @@ describe(forwardSetCookie, () => {
 	it('puts every cookie of a combined Set-Cookie header on the response', () => {
 		const response = keepingResponse();
 		forwardSetCookie(`${SESSION}, ${DATA}`, response);
+
 		expect(response.held).toStrictEqual([SESSION, DATA]);
 	});
 
@@ -37,6 +38,7 @@ describe(forwardSetCookie, () => {
 			},
 			current: () => [],
 		};
+
 		expect(() => {
 			forwardSetCookie(SESSION, dropping);
 		}).toThrow('The session cookie is not on the response.');

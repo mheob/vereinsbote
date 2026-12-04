@@ -1,5 +1,5 @@
-import { useCallback, useMemo, useRef } from 'react';
 import type { ReactNode } from 'react';
+import { useCallback, useMemo, useRef } from 'react';
 import { Button, Input, Label, RadioGroup, Text, TextField } from 'react-aria-components';
 
 import { Choice } from '@/components/admin/brand/choice';
@@ -13,8 +13,8 @@ import type { RecipientChoice } from '@/server/waves/recipient-search';
 import type { RecipientSelection } from '@/server/waves/recipients';
 
 import { RecipientPicker } from './recipient-picker';
-import { addChosen, removeChosen } from './selection';
 import type { SelectionDraft, SelectionMode } from './selection';
+import { addChosen, removeChosen } from './selection';
 import type { SummaryState } from './summary-state';
 import { WaveSummaryView } from './wave-summary';
 

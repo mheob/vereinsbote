@@ -1,7 +1,7 @@
 import { deriveSecretsKey } from '@/server/crypto/secrets';
 import type { Db } from '@/server/db/client';
-import { parseEnv } from '@/server/env';
 import type { Env } from '@/server/env';
+import { parseEnv } from '@/server/env';
 import type { Principal } from '@/server/permissions/principal';
 
 import { createConnection } from './connections';

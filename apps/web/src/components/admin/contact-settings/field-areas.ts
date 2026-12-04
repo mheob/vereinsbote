@@ -1,6 +1,6 @@
 import type { MessageKey } from '@/i18n/translate';
-import { BUILTIN_PROTECTED_FIELD_KEYS, customFieldKey } from '@/server/contacts/fields';
 import type { BuiltinProtectedField, FieldKey } from '@/server/contacts/fields';
+import { BUILTIN_PROTECTED_FIELD_KEYS, customFieldKey } from '@/server/contacts/fields';
 
 /*
  * The rules of the table „Geschützte Felder“: which areas a field has after a tick and how the

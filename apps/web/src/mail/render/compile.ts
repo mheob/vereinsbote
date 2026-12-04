@@ -12,34 +12,34 @@
 import { render, toPlainText } from '@react-email/render';
 import { createElement } from 'react';
 
-import { DEFAULT_LOCALE } from '@/i18n/locale';
 import type { Locale } from '@/i18n/locale';
+import { DEFAULT_LOCALE } from '@/i18n/locale';
+import type { Block } from '@/mail/blocks/block-schema';
 import {
 	blockListSchema,
 	collectMediaIds,
 	collectPlaceholderRefs,
 } from '@/mail/blocks/block-schema';
-import type { Block } from '@/mail/blocks/block-schema';
-import { brandSchema } from '@/mail/brand/brand-schema';
 import type { Brand } from '@/mail/brand/brand-schema';
+import { brandSchema } from '@/mail/brand/brand-schema';
 import { brandPlaceholderValues } from '@/mail/brand/brand-values';
 import { COLUMN_STYLE } from '@/mail/components/mobile-rules';
 import { Preheader } from '@/mail/components/preheader';
 import { cleanHeaderText, stripMarkers } from '@/mail/escape';
 import { CONTENT_KEY, UNSUBSCRIBE_URL_KEY } from '@/mail/placeholders/registry';
-import { parsePlaceholders } from '@/mail/placeholders/syntax';
 import type { PlaceholderRef } from '@/mail/placeholders/syntax';
+import { parsePlaceholders } from '@/mail/placeholders/syntax';
 import { compareCodePoints } from '@/server/compare-code-points';
-import { mediaPath } from '@/server/media/ids';
 import type { ImageType } from '@/server/media/ids';
+import { mediaPath } from '@/server/media/ids';
 
-import { joinHtml, withStyleInHead } from './html-segments';
 import type { Segments } from './html-segments';
+import { joinHtml, withStyleInHead } from './html-segments';
 import type { ResolvePlaceholder } from './inline-text';
-import { referencesMarker, slotMarker, splitParts } from './parts';
 import type { Part } from './parts';
-import { BlockContent, BlockRows } from './render-blocks';
+import { referencesMarker, slotMarker, splitParts } from './parts';
 import type { BlockContext } from './render-blocks';
+import { BlockContent, BlockRows } from './render-blocks';
 import { StandardLayout } from './standard-layout';
 import { mailTheme } from './theme';
 import { UnsubscribeLine } from './unsubscribe-line';

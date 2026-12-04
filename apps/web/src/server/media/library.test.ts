@@ -6,8 +6,8 @@ import { setUpClub, userWith } from '@/server/contacts/testing';
 import type { Db } from '@/server/db/client';
 import { auditLog, media, templateMedia, templates } from '@/server/db/schema';
 import { createTestDb } from '@/server/db/test-db';
-import { ForbiddenError } from '@/server/permissions/principal';
 import type { Principal } from '@/server/permissions/principal';
+import { ForbiddenError } from '@/server/permissions/principal';
 import { createMemoryStorage } from '@/server/storage/memory';
 import type { ObjectStorage } from '@/server/storage/storage';
 
@@ -134,6 +134,7 @@ describe(listLibrary, () => {
 		await templateUsing(c, second, 'Sommerfest');
 
 		const images = await listLibrary(c.db, c.reader, c.membersAreaId);
+
 		expect(images.map(({ id }) => id)).toStrictEqual([second, first]);
 		expect(images[0]).toMatchObject({
 			height: 300,
@@ -150,6 +151,7 @@ describe(listLibrary, () => {
 
 	it('gives the admin role no access without membership', async () => {
 		const c = await club();
+
 		await expect(listLibrary(c.db, c.admin, c.eventsAreaId)).rejects.toBeInstanceOf(ForbiddenError);
 	});
 });
@@ -160,8 +162,11 @@ describe(renameImage, () => {
 		const id = await upload(c, c.membersAreaId, 'a.png');
 		await renameImage(c.db, c.editor, id, '  Sommerfest 2026  ');
 		const [row] = await c.db.select().from(media).where(eq(media.id, id));
+
 		expect(row?.name).toBe('Sommerfest 2026');
+
 		await renameImage(c.db, c.editor, id, 'x'.repeat(MAX_NAME));
+
 		await expect(renameImage(c.db, c.editor, id, 'x'.repeat(MAX_NAME + 1))).rejects.toBeInstanceOf(
 			ImageNameInvalidError,
 		);
@@ -173,6 +178,7 @@ describe(renameImage, () => {
 	it('needs edit in the area and an existing library image', async () => {
 		const c = await club();
 		const id = await upload(c, c.membersAreaId, 'a.png');
+
 		await expect(renameImage(c.db, c.reader, id, 'x')).rejects.toBeInstanceOf(ForbiddenError);
 		await expect(renameImage(c.db, c.editor, UNKNOWN_ID, 'x')).rejects.toBeInstanceOf(
 			ImageNotFoundError,
@@ -189,6 +195,7 @@ describe(deleteImage, () => {
 		const error = await deleteImage(c.db, c.storage, c.editor, id).catch(
 			(error_: unknown) => error_,
 		);
+
 		expect(error).toBeInstanceOf(ImageInUseError);
 		expect(error).toMatchObject({
 			templates: [{ name: 'Einladung' }, { name: 'Sommerfest' }],
@@ -201,12 +208,15 @@ describe(deleteImage, () => {
 		const c = await club();
 		const id = await upload(c, c.membersAreaId, 'a.png');
 		await deleteImage(c.db, c.storage, c.editor, id);
+
 		await expect(c.db.select().from(media).where(eq(media.id, id))).resolves.toHaveLength(0);
 		await expect(c.storage.get(`media/${id}`)).resolves.toBeNull();
+
 		const entries = await c.db
 			.select()
 			.from(auditLog)
 			.where(eq(auditLog.target, `media:${id}`));
+
 		expect(entries.find(({ action }) => action === 'media.deleted')).toMatchObject({
 			actorUserId: c.editor.userId,
 			details: { areaId: c.membersAreaId },
@@ -226,15 +236,18 @@ describe(deleteImage, () => {
 			// silenced
 		});
 		await deleteImage(c.db, failing, c.editor, id);
+
 		await expect(c.db.select().from(media).where(eq(media.id, id))).resolves.toHaveLength(0);
 		expect(error).toHaveBeenCalledOnce();
 		expect(JSON.stringify(error.mock.calls)).not.toContain('secret detail');
+
 		error.mockRestore();
 	});
 
 	it('needs edit, and reports an unknown image', async () => {
 		const c = await club();
 		const id = await upload(c, c.membersAreaId, 'a.png');
+
 		await expect(deleteImage(c.db, c.storage, c.reader, id)).rejects.toBeInstanceOf(ForbiddenError);
 		await expect(deleteImage(c.db, c.storage, c.editor, UNKNOWN_ID)).rejects.toBeInstanceOf(
 			ImageNotFoundError,
@@ -248,6 +261,7 @@ describe(deleteImage, () => {
 		const error = await deleteImage(racing, c.storage, c.editor, id).catch(
 			(error_: unknown) => error_,
 		);
+
 		expect(error).toBeInstanceOf(ImageInUseError);
 		expect(error).toMatchObject({ templates: [{ name: 'Neu' }] });
 		await expect(c.db.select().from(media).where(eq(media.id, id))).resolves.toHaveLength(1);
@@ -259,6 +273,7 @@ describe(deleteImage, () => {
 		// The audit entry names a user that does not exist: its own foreign key refuses it.
 		const ghost: Principal = { ...c.editor, userId: 'ghost' };
 		const error = await deleteImage(c.db, c.storage, ghost, id).catch((error_: unknown) => error_);
+
 		expect(error).toBeInstanceOf(Error);
 		expect(error).not.toBeInstanceOf(ImageInUseError);
 		await expect(c.db.select().from(media).where(eq(media.id, id))).resolves.toHaveLength(1);

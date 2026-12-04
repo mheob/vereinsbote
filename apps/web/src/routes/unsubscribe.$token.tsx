@@ -6,8 +6,8 @@ import {
 	InvalidLinkPage,
 	MessagePage,
 } from '@/components/unsubscribe/unsubscribe-page';
-import { loadUnsubscribePage } from '@/functions/unsubscribe';
 import type { UnsubscribePageData } from '@/functions/unsubscribe';
+import { loadUnsubscribePage } from '@/functions/unsubscribe';
 import { pageHead } from '@/i18n/page-title';
 import { useT } from '@/i18n/use-t';
 

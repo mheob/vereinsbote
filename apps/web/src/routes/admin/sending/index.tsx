@@ -1,14 +1,14 @@
 import { createFileRoute, Link, useLoaderData, useLocation } from '@tanstack/react-router';
-import { useEffect, useRef } from 'react';
 import type { ReactNode } from 'react';
+import { useEffect, useRef } from 'react';
 
 import { ConnectionsTable, SendersTable } from '@/components/admin/sending/sending-tables';
 import { Announcements, useAnnouncer } from '@/components/announcements';
 import { clearHistoryNotice } from '@/components/contacts/history-notice';
 import { linkClass } from '@/components/styles';
 import { loadSendingOverview } from '@/functions/sending';
-import { adminPageHead } from '@/i18n/page-title';
 import type { AdminTitleContext } from '@/i18n/page-title';
+import { adminPageHead } from '@/i18n/page-title';
 import { useT } from '@/i18n/use-t';
 
 /**

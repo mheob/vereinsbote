@@ -3,14 +3,14 @@
  * field and the tags. The rules themselves are the server's (`server/contacts/partner-form.ts`).
  */
 import type { MessageKey } from '@/i18n/translate';
-import { GENDERS } from '@/server/contacts/fields';
 import type { Gender } from '@/server/contacts/fields';
-import { normalizeTags } from '@/server/contacts/partner-form';
+import { GENDERS } from '@/server/contacts/fields';
 import type {
 	PartnerFieldError,
 	PartnerFieldErrors,
 	PartnerInput,
 } from '@/server/contacts/partner-form';
+import { normalizeTags } from '@/server/contacts/partner-form';
 import type { PartnerProtectedField } from '@/server/contacts/partners';
 
 /** The fields of the form besides the base fields: the protected and custom ones the user sees. */

@@ -2,8 +2,8 @@ import { useServerFn } from '@tanstack/react-start';
 import { useCallback, useState } from 'react';
 
 import { FAILED, settle } from '@/components/settle';
-import { loadImages } from '@/functions/images';
 import type { LibraryPage } from '@/functions/images';
+import { loadImages } from '@/functions/images';
 
 /**
  * The library of an area as a page keeps it: the loaded data, whether loading failed and

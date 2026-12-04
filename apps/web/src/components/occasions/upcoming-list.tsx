@@ -1,31 +1,31 @@
 import { Link } from '@tanstack/react-router';
 import { useServerFn } from '@tanstack/react-start';
-import { useCallback, useId, useMemo, useState, useTransition } from 'react';
 import type { ReactNode } from 'react';
+import { useCallback, useId, useMemo, useState, useTransition } from 'react';
 import { Button, Cell, Column, Row, Table, TableBody, TableHeader } from 'react-aria-components';
 
 import type { Announce } from '@/components/announcements';
 import { FAILED, settle } from '@/components/settle';
 import { linkClass, secondaryButtonClass } from '@/components/styles';
 import { useHydrated } from '@/components/use-hydrated';
+import type { UpcomingResult } from '@/functions/date-rules';
 import {
 	loadUpcoming,
 	submitReleaseDateRuleMail,
 	submitStopDateRuleMail,
 } from '@/functions/date-rules';
-import type { UpcomingResult } from '@/functions/date-rules';
 import { useLocale, useT } from '@/i18n/use-t';
 import { formatCalendarDate } from '@/server/contacts/calendar';
 import { UPCOMING_DAYS } from '@/server/date-rules/limits';
 import type { UpcomingMail } from '@/server/date-rules/upcoming';
 
+import type { MailAction } from './upcoming-texts';
 import {
 	mailActionAriaKey,
 	mailActionMessage,
 	mailActionOf,
 	upcomingStateKey,
 } from './upcoming-texts';
-import type { MailAction } from './upcoming-texts';
 
 const headerCellClass = 'px-3 py-2 text-left font-semibold whitespace-nowrap';
 const cellClass =

@@ -2,8 +2,8 @@ import { readFile } from 'node:fs/promises';
 
 import { describe, expect, it } from 'vite-plus/test';
 
-import { translate } from '@/i18n/translate';
 import type { MessageKey, MessageParams } from '@/i18n/translate';
+import { translate } from '@/i18n/translate';
 import type { SkipReason } from '@/server/waves/preparer';
 
 import {
@@ -85,6 +85,7 @@ describe(entryCodeText, () => {
 		const written = sources.flatMap((text) => codesIn(text, CODE_LITERAL));
 		const preparer = await source('../../server/waves/preparer.ts');
 		const failures = codesIn(preparer, PREPARER_CODE);
+
 		// The scan still finds the codes it is meant to find.
 		expect(written).toStrictEqual(
 			expect.arrayContaining([
@@ -96,11 +97,13 @@ describe(entryCodeText, () => {
 		);
 		expect(failures).toStrictEqual(['attachmentMissing', 'waveGone']);
 		expect(preparer).toContain('`missing:${');
+
 		const codes = [
 			...new Set([...written, ...failures, ...Object.keys(SKIP_REASONS)]),
 			// What a user who may not see exit dates gets for `exited` (ruling R10).
 			'unavailable',
 		];
+
 		expect(codes.filter((code) => !isKnownEntryCode(code))).toStrictEqual([]);
 	});
 
@@ -108,9 +111,11 @@ describe(entryCodeText, () => {
 		for (const code of ['bounce.hard', 'graph.recipient', 'outbox.keyExpired', 'exited']) {
 			const german = entryCodeText(code, t);
 			const english = entryCodeText(code, (key, params) => translate('en', key, params));
+
 			expect(german).not.toBe(english);
 			expect(german).not.toContain(code);
 		}
+
 		expect(entryCodeText('bounce.hard', t)).toBe(
 			'Rückläufer: Die Adresse gibt es nicht oder sie nimmt keine Mails an.',
 		);
@@ -134,7 +139,9 @@ describe(entryCodeText, () => {
 describe(entryStatusText, () => {
 	it('names every status once', () => {
 		expect(new Set(ENTRY_STATUSES).size).toBe(8);
+
 		const texts = ENTRY_STATUSES.map((status) => entryStatusText(status, t));
+
 		expect(new Set(texts).size).toBe(8);
 		expect(entryStatusText('uncertain', t)).toBe('Unklar');
 	});
@@ -152,6 +159,7 @@ describe(countsText, () => {
 			skipped: 0,
 			uncertain: 0,
 		};
+
 		expect(countsText(counts, t)).toBe('Gesendet: 3, Geplant: 2, Fehlgeschlagen: 1');
 		expect(countsText({ ...counts, failed: 0, planned: 0, sent: 0 }, t)).toBe('Keine Einträge');
 	});
@@ -162,6 +170,7 @@ describe(waveStateText, () => {
 		const states = (['planned', 'running', 'done', 'stopped'] as const).map((state) =>
 			waveStateText(state, t),
 		);
+
 		expect(states).toStrictEqual(['Geplant', 'Läuft', 'Fertig', 'Gestoppt']);
 	});
 });

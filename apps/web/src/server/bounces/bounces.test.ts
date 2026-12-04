@@ -15,8 +15,8 @@ import {
 } from '@/server/db/schema';
 import { createTestDb } from '@/server/db/test-db';
 import { insertOccasion } from '@/server/occasions/testing';
-import { ForbiddenError } from '@/server/permissions/principal';
 import type { Principal } from '@/server/permissions/principal';
+import { ForbiddenError } from '@/server/permissions/principal';
 import { insertWave } from '@/server/waves/testing';
 
 import {
@@ -27,8 +27,8 @@ import {
 	recordComplaint,
 	SOFT_BOUNCE_CODE,
 } from './bounces';
-import { FAMILY, setUpSentWave, SINGLE } from './testing';
 import type { SentWave } from './testing';
+import { FAMILY, setUpSentWave, SINGLE } from './testing';
 
 const ANNA = { contactKey: 'nr:7', email: 'anna@example.org', kind: 'member' } as const;
 /** When the provider reported the bounce or the complaint. */
@@ -177,6 +177,7 @@ describe(isEmailInvalid, () => {
 	] as const)('checks %s', async (_case, contact, invalid) => {
 		const db = await createTestDb();
 		await db.insert(contactBounces).values({ ...ANNA, source: 'graph' });
+
 		await expect(isEmailInvalid(db, contact)).resolves.toBe(invalid);
 	});
 });
@@ -202,8 +203,10 @@ describe(recordBounce, () => {
 			{ code: HARD_BOUNCE_CODE, status: 'bounced' },
 			{ code: SOFT_BOUNCE_CODE, status: 'sent' },
 		]);
+
 		// Both members of the circular, with the address the mail went to.
 		const mark = { createdAt: REPORTED_AT, email: FAMILY, entryId: family.id, kind: 'member' };
+
 		await expect(markings(db)).resolves.toStrictEqual([
 			{ ...mark, contactKey: 'nr:1', source: 'graph' },
 			{ ...mark, contactKey: 'nr:2', source: 'graph' },
@@ -230,6 +233,7 @@ describe(recordBounce, () => {
 		});
 
 		const marked = await markings(db);
+
 		expect(marked.map(({ contactKey, email }) => [contactKey, email])).toStrictEqual([
 			['nr:3', moved],
 		]);
@@ -251,6 +255,7 @@ describe(recordBounce, () => {
 			source: 'graph',
 		});
 		const marked = await markings(club.db);
+
 		expect(marked.map(({ contactKey, email }) => [contactKey, email])).toStrictEqual([
 			['nr:3', SINGLE],
 		]);
@@ -260,6 +265,7 @@ describe(recordBounce, () => {
 		const wave = await setUpSentWave();
 		const { club, family } = wave;
 		await bounceFamily(wave);
+
 		await expect(
 			recordBounce(club.db, {
 				at: REPORTED_AT,
@@ -281,6 +287,7 @@ describe(recordBounce, () => {
 			await recordBounce(db, { ...report, entry: { messageId: '<anders@example.org>' } }),
 			await recordBounce(db, { ...report, entry: { providerId: 're-unbekannt' } }),
 		];
+
 		expect(results).toStrictEqual(['unknown', 'unknown']);
 		await expect(markings(db)).resolves.toStrictEqual([]);
 		await expect(entryStates(db, [family.id])).resolves.toStrictEqual([
@@ -304,15 +311,18 @@ describe(recordComplaint, () => {
 			occasionId: null,
 			scope: 'area',
 		};
+
 		await expect(optOutRows(db)).resolves.toStrictEqual([
 			{ ...optOut, contactKey: 'nr:1' },
 			{ ...optOut, contactKey: 'nr:2' },
 		]);
+
 		const entry = {
 			action: 'contact.opted_out',
 			actorUserId: null,
 			details: { areaId: membersAreaId, reason: 'complaint' },
 		};
+
 		await expect(logOf(db, 'contact.opted_out')).resolves.toStrictEqual([
 			{ ...entry, target: 'member:1' },
 			{ ...entry, target: 'member:2' },
@@ -335,8 +345,10 @@ describe(recordComplaint, () => {
 
 		expect(results).toStrictEqual([true, false]);
 		await expect(logOf(db, 'contact.opted_out')).resolves.toHaveLength(2);
+
 		// Member 3's mail was not the one complained about.
 		const optedOut = await optOutRows(db);
+
 		expect(optedOut.map(({ contactKey }) => contactKey)).toStrictEqual(['nr:1', 'nr:2']);
 	});
 });
@@ -376,6 +388,7 @@ describe(clearBounce, () => {
 		await expect(
 			refusals(db, [reader, partnerEditor, adminOnly], contactIds[1]),
 		).resolves.toStrictEqual([true, true, true]);
+
 		await clearBounce(db, editor, contactIds[1]);
 		// Again: nothing left to clear, nothing logged.
 		await clearBounce(db, editor, contactIds[1]);
@@ -385,7 +398,9 @@ describe(clearBounce, () => {
 			false,
 			true,
 		]);
+
 		const logged = await logOf(db, 'contact.bounce_cleared');
+
 		expect(logged).toStrictEqual([
 			{
 				action: 'contact.bounce_cleared',
@@ -401,6 +416,7 @@ describe(clearBounce, () => {
 		const wave = await setUpSentWave();
 		await bounceFamily(wave);
 		const reader = await userWith(wave.club.db, { [wave.club.membersAreaId]: 'read' });
+
 		await expect(getContact(wave.club.db, reader, wave.contactIds[1])).resolves.toMatchObject({
 			bounce: { at: REPORTED_AT.toISOString(), canClear: false },
 		});
@@ -456,8 +472,10 @@ describe(clearBounce, () => {
 		await expect(getContact(db, membersEditor, fromWave)).resolves.toMatchObject({
 			bounce: { canClear: true },
 		});
+
 		await clearBounce(db, membersEditor, fromWave);
 		await clearBounce(db, membersEditor, withoutEntry);
+
 		await expect(markings(db)).resolves.toStrictEqual([]);
 	});
 

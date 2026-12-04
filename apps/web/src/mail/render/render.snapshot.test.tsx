@@ -1,19 +1,19 @@
 import { describe, expect, it } from 'vite-plus/test';
 
 import type { Block } from '@/mail/blocks/block-schema';
-import { DEFAULT_BRAND } from '@/mail/brand/brand-schema';
 import type { Brand } from '@/mail/brand/brand-schema';
-import { contactPlaceholderValues } from '@/mail/placeholders/contact-values';
+import { DEFAULT_BRAND } from '@/mail/brand/brand-schema';
 import type { ContactValueSource } from '@/mail/placeholders/contact-values';
-import { DEFAULT_SALUTATIONS } from '@/mail/placeholders/salutation';
+import { contactPlaceholderValues } from '@/mail/placeholders/contact-values';
 import type { SalutationTexts } from '@/mail/placeholders/salutation';
+import { DEFAULT_SALUTATIONS } from '@/mail/placeholders/salutation';
 import { SAMPLE_BLOCKS, SAMPLE_CONTACTS } from '@/mail/sample';
 import type { FieldKey } from '@/server/contacts/fields';
 
-import { compileMail } from './compile';
 import type { MailSource } from './compile';
-import { fillMail } from './fill';
+import { compileMail } from './compile';
 import type { FilledMail } from './fill';
+import { fillMail } from './fill';
 
 const ORIGIN = 'https://verein.example';
 const IMAGE_ID = 'IMAGE_aaaaaaaaaaaaaaaa';
@@ -181,6 +181,7 @@ const SINGLE_BLOCKS: readonly (readonly [name: string, block: Block])[] = [
 describe('the rendered mails', () => {
 	it('render the sample blocks in the default brand', async () => {
 		const mail = await renderSample(SAMPLE_BLOCKS);
+
 		expect(problems(mail)).toStrictEqual([]);
 		expect(missingIn(mail.html, ['<h1 ', '<h2 ', '<h3 '])).toStrictEqual([]);
 		expect(mail.subject).toBe('Sommerfest für Anna Beispiel');
@@ -190,6 +191,7 @@ describe('the rendered mails', () => {
 
 	it('render the full brand with logos and five footer links, three as icons', async () => {
 		const mail = await renderSample(SAMPLE_BLOCKS, { brand: FULL_BRAND });
+
 		expect(problems(mail)).toStrictEqual([]);
 		expect(mail.html.match(LIGHT_ICON)).toHaveLength(3);
 		expect(
@@ -208,6 +210,7 @@ describe('the rendered mails', () => {
 	it('render the unsubscribe link at the end of the footer of the full brand', async () => {
 		const unsubscribe = `${ORIGIN}/unsubscribe/token`;
 		const mail = await renderSample(SAMPLE_BLOCKS, { brand: FULL_BRAND, unsubscribe });
+
 		expect(problems(mail)).toStrictEqual([]);
 		expect(missingIn(mail.html, [`href="${unsubscribe}"`, '>Abmelden</a>'])).toStrictEqual([]);
 		expect(mail.text.endsWith(`Abmelden ${unsubscribe}`)).toBe(true);
@@ -220,6 +223,7 @@ describe('the rendered mails', () => {
 			contact: SAMPLE_CONTACTS.organization,
 			salutation: DEFAULT_SALUTATIONS.sie,
 		});
+
 		expect(problems(mail)).toStrictEqual([]);
 		expect(mail.text).toContain('Sehr geehrte Damen und Herren');
 		expect(lines(mail.html)).toMatchSnapshot('html');
@@ -228,6 +232,7 @@ describe('the rendered mails', () => {
 
 	it.each(SINGLE_BLOCKS)('render the %s block alone', async (_name, block) => {
 		const mail = await renderSample([block]);
+
 		expect(problems(mail)).toStrictEqual([]);
 		expect(lines(mail.html)).toMatchSnapshot('html');
 		expect(mail.text).toMatchSnapshot('text');
@@ -250,6 +255,7 @@ describe('the rendered mails', () => {
 				return mail.text.split('\n')[0];
 			}),
 		);
+
 		expect(salutations).toStrictEqual([
 			'Liebe Anna,',
 			'Lieber Bernd,',

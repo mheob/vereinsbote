@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from 'vite-plus/test';
 
-import { parseEnv } from '@/server/env';
 import type { Env } from '@/server/env';
+import { parseEnv } from '@/server/env';
 
 import { openStorage } from './open-storage';
 import { StorageNotConfiguredError } from './storage';
@@ -55,6 +55,7 @@ describe(openStorage, () => {
 		const { bucket, puts } = recordingBucket();
 		const storage = await openStorage(envWith(), { MEDIA_BUCKET: bucket }, 'cloudflare');
 		await storage?.put('media/a', BYTES, { contentType: 'image/png' });
+
 		expect(puts).toStrictEqual(['media/a']);
 	});
 
@@ -68,6 +69,7 @@ describe(openStorage, () => {
 	it('uses Vercel Blob with the token on Vercel', async () => {
 		const storage = await openStorage(envWith({ BLOB_READ_WRITE_TOKEN: 'token' }), null, 'vercel');
 		await storage?.put('media/a', BYTES, { contentType: 'image/png' });
+
 		expect(putBlob).toHaveBeenCalledWith(
 			'media/a',
 			expect.any(Blob),
@@ -81,6 +83,7 @@ describe(openStorage, () => {
 
 	it('uses the S3 bucket on Node', async () => {
 		const storage = await openStorage(envWith(s3Variables), null, 'node');
+
 		// Building the client sends nothing; the requests are tested against SeaweedFS.
 		expect([typeof storage?.delete, typeof storage?.get, typeof storage?.put]).toStrictEqual([
 			'function',

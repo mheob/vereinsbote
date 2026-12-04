@@ -2,8 +2,8 @@ import { describe, expect, it } from 'vite-plus/test';
 
 import { BUILTIN_PLACEHOLDERS } from '@/mail/placeholders/registry';
 
-import { DEFAULT_BRAND } from './brand-schema';
 import type { Brand } from './brand-schema';
+import { DEFAULT_BRAND } from './brand-schema';
 import { brandPlaceholderValues } from './brand-values';
 
 const ORIGIN = 'https://verein.example';
@@ -13,6 +13,7 @@ const LOGO = { alt: 'Logo', height: 60, mediaId: ID, type: 'png', width: 200 } a
 describe(brandPlaceholderValues, () => {
 	it('gives the required values of the default brand', () => {
 		const values = brandPlaceholderValues(DEFAULT_BRAND, ORIGIN);
+
 		expect(values.get('brand.name')).toBe('Verein');
 		expect(values.get('brand.primaryColor')).toBe(DEFAULT_BRAND.colors.primary);
 		expect(values.get('brand.fontFamily')).toBe('Arial, Helvetica, sans-serif');
@@ -37,6 +38,7 @@ describe(brandPlaceholderValues, () => {
 	it('makes absolute logo URLs', () => {
 		const brand: Brand = { ...DEFAULT_BRAND, footerLogo: LOGO, headerLogo: LOGO };
 		const values = brandPlaceholderValues(brand, ORIGIN);
+
 		expect(values.get('brand.logoUrl')).toBe(`https://verein.example/media/${ID}.png`);
 		expect(values.get('brand.footerLogoUrl')).toBe(`https://verein.example/media/${ID}.png`);
 	});
@@ -53,6 +55,7 @@ describe(brandPlaceholderValues, () => {
 				websiteUrl: 'https://verein.example',
 			},
 		};
+
 		expect(Object.fromEntries(brandPlaceholderValues(brand, ORIGIN))).toMatchObject({
 			'brand.address': 'Musterweg 1',
 			'brand.imprintUrl': 'https://verein.example/impressum',
@@ -65,6 +68,7 @@ describe(brandPlaceholderValues, () => {
 	it('puts the wish font before the stack', () => {
 		const fonts = { ...DEFAULT_BRAND.fonts, headingWish: 'Open Sans' };
 		const values = brandPlaceholderValues({ ...DEFAULT_BRAND, fonts }, ORIGIN);
+
 		expect(values.get('brand.headingFontFamily')).toBe('"Open Sans", Arial, Helvetica, sans-serif');
 	});
 
@@ -80,6 +84,7 @@ describe(brandPlaceholderValues, () => {
 
 	it('tolerates a trailing slash on the origin', () => {
 		const brand: Brand = { ...DEFAULT_BRAND, headerLogo: LOGO };
+
 		expect(brandPlaceholderValues(brand, `${ORIGIN}/`).get('brand.logoUrl')).toBe(
 			`https://verein.example/media/${ID}.png`,
 		);

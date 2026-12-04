@@ -18,8 +18,8 @@ import { WEBHOOK_MAX_BYTES } from '@/server/sending/resend-webhook';
 import { graphConnection, resendConnection, testEnv, testKey } from '@/server/sending/testing';
 
 import { handleResendWebhook } from './resend-webhook-handler';
-import { setUpSentWave } from './testing';
 import type { SentWave } from './testing';
+import { setUpSentWave } from './testing';
 
 const NOW = new Date('2026-11-26T10:00:00.000Z');
 const SECONDS = Math.floor(NOW.getTime() / 1000);
@@ -166,6 +166,7 @@ function statusOf(answered: Answer): number {
 		body: '',
 		cookie: null,
 	});
+
 	return answered.status;
 }
 
@@ -315,6 +316,7 @@ describe(handleResendWebhook, () => {
 			});
 			answers.push([response.status, response.headers.get('allow')]);
 		}
+
 		expect(answers).toStrictEqual(methods.map(() => [HTTP_NOT_ALLOWED, 'POST']));
 	});
 
@@ -323,6 +325,7 @@ describe(handleResendWebhook, () => {
 		const { pulled, stream } = countedStream(8);
 		const headers = await svixHeaders('{}');
 		headers.set('content-length', String(WEBHOOK_MAX_BYTES + 1));
+
 		await expect(post(wave, stream, { headers })).resolves.toBe(HTTP_TOO_LARGE);
 		// The stream's first pull happens when it is made; nothing more was read.
 		expect(pulled()).toBeLessThanOrEqual(1);
@@ -332,6 +335,7 @@ describe(handleResendWebhook, () => {
 		const wave = await setUpSentWave('resend');
 		const chunks = 64;
 		const { pulled, stream } = countedStream(chunks);
+
 		await expect(post(wave, stream, { headers: await svixHeaders('{}') })).resolves.toBe(
 			HTTP_TOO_LARGE,
 		);
@@ -348,6 +352,7 @@ describe(handleResendWebhook, () => {
 				(connectionId) => async () => post(wave, body, { connectionId }),
 			),
 		);
+
 		expect(statuses).toStrictEqual([HTTP_NOT_FOUND, HTTP_NOT_FOUND, HTTP_NOT_FOUND]);
 		await expect(entryStatus(db, wave.family.id)).resolves.toBe('sent');
 	});
@@ -425,6 +430,7 @@ describe(handleResendWebhook, () => {
 	it('ignores events it does not handle', async () => {
 		const wave = await setUpSentWave('resend');
 		const delivered = eventOf('email.delivered', wave.family.providerId);
+
 		await expect(post(wave, delivered)).resolves.toBe(HTTP_OK);
 		await expect(wave.club.db.$count(webhookEvents)).resolves.toBe(0);
 		await expect(entryStatus(wave.club.db, wave.family.id)).resolves.toBe('sent');

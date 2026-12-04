@@ -14,16 +14,16 @@ import { getBrand } from '@/server/brand/brand';
 import { listCustomFields } from '@/server/contacts/settings';
 import type { Db } from '@/server/db/client';
 import { areas, media } from '@/server/db/schema';
-import { canAccessArea } from '@/server/permissions/principal';
 import type { Principal } from '@/server/permissions/principal';
+import { canAccessArea } from '@/server/permissions/principal';
 
 import { allowedTemplatePlaceholders } from './allowed-placeholders';
-import { editorPlaceholders } from './editor-placeholders';
 import type { EditorPlaceholder } from './editor-placeholders';
-import { checkTemplateForSave } from './save-checks';
+import { editorPlaceholders } from './editor-placeholders';
 import type { SaveProblem } from './save-checks';
-import { getTemplate, listLayoutChoices, mediaIdsOf } from './templates';
+import { checkTemplateForSave } from './save-checks';
 import type { TemplateRecord } from './templates';
+import { getTemplate, listLayoutChoices, mediaIdsOf } from './templates';
 
 /** An image the template shows: what the preview needs, and its name for the form. */
 interface EditorMedia extends MediaInfo {

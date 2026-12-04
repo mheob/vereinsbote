@@ -5,6 +5,7 @@ import { setUpClub } from '@/server/contacts/testing';
 import { mailConnections, outboxEntries } from '@/server/db/schema';
 import { createTestDb } from '@/server/db/test-db';
 
+import type { EntryOutcome } from './outbox';
 import {
 	MAX_ATTEMPTS,
 	RETRY_DELAYS_MS,
@@ -17,7 +18,6 @@ import {
 	nextAttemptDelay,
 	outcomeOf,
 } from './outbox';
-import type { EntryOutcome } from './outbox';
 import { graphConnection, senderOn } from './testing';
 import type { SendFailureClass, SendResult } from './transport';
 
@@ -101,6 +101,7 @@ describe(keyOutlived, () => {
 
 	it('stops an entry whose first counted attempt is older than the key is trusted', () => {
 		const later = new Date(NOW.getTime() + 1);
+
 		expect(keyOutlived({ attempts: 1, firstAttemptAt: sentAt }, trustedMs, later)).toBe(true);
 	});
 
@@ -137,7 +138,9 @@ describe(guardKeyLifetime, () => {
 		expect(guardKeyLifetime(retryAt(30), { firstAttemptAt, trustedMs: null })).toStrictEqual(
 			retryAt(30),
 		);
+
 		const failed: EntryOutcome = { attempt: true, code: 'resend.server', kind: 'failed' };
+
 		expect(guardKeyLifetime(failed, { firstAttemptAt, trustedMs })).toStrictEqual(failed);
 	});
 });
@@ -159,7 +162,9 @@ describe(markUncertain, () => {
 			},
 			{ ...base, claimedAt: new Date(NOW.getTime() - DAY_MS), status: 'planned' },
 		]);
+
 		await expect(markUncertain(db, NOW)).resolves.toBe(1);
+
 		const rows = await db
 			.select({
 				code: outboxEntries.lastErrorCode,
@@ -168,6 +173,7 @@ describe(markUncertain, () => {
 			})
 			.from(outboxEntries)
 			.orderBy(asc(outboxEntries.messageId));
+
 		expect(rows).toStrictEqual([
 			{ code: null, messageId: '<a@example.org>', status: 'sending' },
 			{ code: 'outbox.interrupted', messageId: '<b@example.org>', status: 'uncertain' },
@@ -192,14 +198,19 @@ describe(clearDisturbance, () => {
 		await disturbConnection(db, connectionId, 'graph.mailbox', since);
 		// Another run found the credentials refused after this one read the mailbox refusal.
 		await clearDisturbance(db, connectionId, { code: 'graph.unauthorized', since });
+
 		await expect(disturbance()).resolves.toStrictEqual({ code: 'graph.mailbox', since });
+
 		// A disturbance that ended and began again since is another one.
 		await clearDisturbance(db, connectionId, {
 			code: 'graph.mailbox',
 			since: new Date(since.getTime() - MINUTE_MS),
 		});
+
 		await expect(disturbance()).resolves.toStrictEqual({ code: 'graph.mailbox', since });
+
 		await clearDisturbance(db, connectionId, { code: 'graph.mailbox', since });
+
 		await expect(disturbance()).resolves.toStrictEqual({ code: null, since: null });
 	});
 });

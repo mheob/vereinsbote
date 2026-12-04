@@ -1,5 +1,5 @@
-import { useCallback, useState } from 'react';
 import type { ReactNode } from 'react';
+import { useCallback, useState } from 'react';
 
 import type { InlineNode } from '@/mail/blocks/text-doc';
 import type { EditorPlaceholder } from '@/server/templates/editor-placeholders';

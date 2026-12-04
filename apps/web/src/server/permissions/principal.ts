@@ -3,8 +3,8 @@ import { eq } from 'drizzle-orm';
 import type { Db } from '@/server/db/client';
 import { areaMemberships, user } from '@/server/db/schema';
 
-import { levelAtLeast } from './levels';
 import type { AccessLevel } from './levels';
+import { levelAtLeast } from './levels';
 
 interface Principal {
 	readonly userId: string;

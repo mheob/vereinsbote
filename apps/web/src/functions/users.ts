@@ -3,8 +3,8 @@ import { z } from 'zod';
 
 import { ACCESS_LEVELS } from '@/i18n/levels';
 import { DEFAULT_LOCALE, SUPPORTED_LOCALES } from '@/i18n/locale';
-import { invalidInviteFields } from '@/server/users/form';
 import type { InviteField } from '@/server/users/form';
+import { invalidInviteFields } from '@/server/users/form';
 import type { ResendRefusal } from '@/server/users/users';
 
 /*

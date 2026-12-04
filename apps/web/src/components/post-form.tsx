@@ -1,6 +1,6 @@
 import type { ReactNode, Ref } from 'react';
-import { Form } from 'react-aria-components';
 import type { FormProps } from 'react-aria-components';
+import { Form } from 'react-aria-components';
 
 import { useHydrated } from './use-hydrated';
 

@@ -1,19 +1,19 @@
 import { useRouter } from '@tanstack/react-router';
 import { useServerFn } from '@tanstack/react-start';
-import { startTransition, useActionState, useEffect, useMemo, useRef, useState } from 'react';
 import type { ReactNode } from 'react';
+import { startTransition, useActionState, useEffect, useMemo, useRef, useState } from 'react';
 
 import { AreasField, ConnectionSelect, KindFields } from '@/components/admin/sending/sender-fields';
 import { SenderTextField } from '@/components/admin/sending/sender-text-field';
-import { numberValue, textValue } from '@/components/admin/sending/sender-values';
 import type { TextFieldName } from '@/components/admin/sending/sender-values';
+import { numberValue, textValue } from '@/components/admin/sending/sender-values';
 import type { Announce } from '@/components/announcements';
 import { PostForm } from '@/components/post-form';
 import { FAILED, settle } from '@/components/settle';
 import { SubmitButton } from '@/components/submit-button';
 import { useFormSubmit } from '@/components/use-form-submit';
-import { submitCreateSender, submitUpdateSender } from '@/functions/sending';
 import type { SenderCreatedResult, SenderPage, SenderSavedResult } from '@/functions/sending';
+import { submitCreateSender, submitUpdateSender } from '@/functions/sending';
 import type { MessageKey } from '@/i18n/translate';
 import { useT } from '@/i18n/use-t';
 import { normalizeEmail } from '@/server/auth/email';

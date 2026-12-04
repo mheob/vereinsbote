@@ -20,8 +20,8 @@ import type { TickContext } from '@/server/tick/tick';
 import { insertUser } from '@/server/users/repo';
 
 import { warnBlockedDays, warnMissedDays } from './day-warnings';
-import { dateRuleOccasion, insertMember, setUpDateRuleClub } from './testing';
 import type { DateRuleClub } from './testing';
+import { dateRuleOccasion, insertMember, setUpDateRuleClub } from './testing';
 
 /** 06:00 on Thursday, 2026-12-03, in Berlin. */
 const NOW = new Date('2026-12-03T05:00:00Z');
@@ -226,6 +226,7 @@ describe(warnBlockedDays, () => {
 		const first = await warnBlockedDays(tickAt(c.db, NOW), mailer);
 		await warnBlockedDays(tickAt(c.db, minutesAfter(NOW, 15)), mailer);
 		const subject = 'Der Anlass „Geburtstage“ konnte nicht verschickt werden';
+
 		expect({ first, sent: addressees(mailer.sent) }).toStrictEqual({
 			first: { moreWork: false },
 			sent: [
@@ -255,11 +256,14 @@ describe(warnBlockedDays, () => {
 	it('marks each blocked day warned and logs the problem without names or days', async () => {
 		const c = await setUpBlockedDays();
 		await warnBlockedDays(tickAt(c.db, NOW), new CapturingMailer());
+
 		await expect(warned(c.db, c.occasion.id)).resolves.toStrictEqual([
 			`2026-12-02 ${NOW.toISOString()}`,
 			`2026-12-03 ${NOW.toISOString()}`,
 		]);
+
 		const entries = await entriesOf(c.db, 'date_rules.problem_warned');
+
 		expect(entries).toMatchObject([
 			{
 				actorUserId: null,
@@ -293,6 +297,7 @@ describe(warnBlockedDays, () => {
 		await writeDays(c.db, other.id, [{ day: '2026-12-03', problem: 'field', status: 'blocked' }]);
 		const mailer = new CapturingMailer();
 		await warnBlockedDays(tickAt(c.db, NOW), mailer);
+
 		expect(mailer.sent.map(({ locale, to }) => `${to} ${locale}`)).toStrictEqual([
 			'ada@example.org en',
 			'eva@example.org de',
@@ -315,6 +320,7 @@ describe(warnBlockedDays, () => {
 		]);
 		const mailer = new CapturingMailer();
 		await warnBlockedDays(tickAt(c.db, NOW), mailer);
+
 		expect(mailer.sent).toStrictEqual([]);
 	});
 
@@ -327,6 +333,7 @@ describe(warnBlockedDays, () => {
 		await c.db.update(occasions).set({ archivedAt: NOW }).where(eq(occasions.id, archived.id));
 		const mailer = new CapturingMailer();
 		await warnBlockedDays(tickAt(c.db, NOW), mailer);
+
 		expect(mailer.sent).toStrictEqual([]);
 		await expect(warned(c.db, archived.id)).resolves.toStrictEqual(['2026-12-03 -']);
 	});
@@ -348,6 +355,7 @@ describe(warnBlockedDays, () => {
 		const withinTheHour = mailer.sent.length;
 		const anHourLater = minutesAfter(NOW, 60);
 		await warnBlockedDays(tickAt(c.db, anHourLater), mailer);
+
 		expect({ nobody, withinTheHour }).toStrictEqual({
 			nobody: { sent: 0, warned: ['2026-12-03 -'] },
 			withinTheHour: 0,
@@ -368,8 +376,11 @@ describe(warnBlockedDays, () => {
 		breaking.send = async () => {
 			await c.db.execute(sql`alter table if exists audit_log rename to audit_log_gone`);
 		};
+
 		await expect(warnBlockedDays(tickAt(c.db, NOW), breaking)).rejects.toThrow(AggregateError);
+
 		await c.db.execute(sql`alter table audit_log_gone rename to audit_log`);
+
 		await expect(warned(c.db, c.occasion.id)).resolves.toStrictEqual(['2026-12-03 -']);
 		expect(errors.mock.calls).toStrictEqual([
 			['date rule problem warning failed', c.occasion.id, 'Error (cause: 42P01)'],
@@ -383,6 +394,7 @@ describe(warnBlockedDays, () => {
 		]);
 		const mailer = new CapturingMailer();
 		const ctx = { ...tickAt(c.db, NOW), deadline: NOW.getTime() };
+
 		await expect(warnBlockedDays(ctx, mailer)).resolves.toStrictEqual({ moreWork: true });
 		expect(mailer.sent).toStrictEqual([]);
 	});
@@ -398,6 +410,7 @@ describe(warnMissedDays, () => {
 		const mailer = new CapturingMailer();
 		const first = await warnMissedDays(tickAt(c.db, NOW), mailer);
 		await warnMissedDays(tickAt(c.db, minutesAfter(NOW, 15)), mailer);
+
 		expect({ first, sent: addressees(mailer.sent) }).toStrictEqual({
 			first: { moreWork: false },
 			sent: [
@@ -419,13 +432,16 @@ describe(warnMissedDays, () => {
 	it('marks the missed days warned and logs the numbers without names or days', async () => {
 		const c = await setUpMissedDays();
 		await warnMissedDays(tickAt(c.db, NOW), new CapturingMailer());
+
 		await expect(warned(c.db, c.occasion.id)).resolves.toStrictEqual([
 			`2026-11-20 ${NOW.toISOString()}`,
 			'2026-11-21 -',
 			`2026-11-22 ${NOW.toISOString()}`,
 			`2026-11-23 ${NOW.toISOString()}`,
 		]);
+
 		const entries = await entriesOf(c.db, 'date_rules.missed_warned');
+
 		expect(entries).toMatchObject([
 			{
 				actorUserId: null,
@@ -458,6 +474,7 @@ describe(warnMissedDays, () => {
 		const mailer = new CapturingMailer();
 		await warnMissedDays(tickAt(c.db, NOW), mailer);
 		await warnMissedDays(tickAt(c.db, minutesAfter(NOW, 15)), mailer);
+
 		expect(mailer.sent).toStrictEqual([]);
 		await expect(warned(c.db, c.occasion.id)).resolves.toStrictEqual([
 			`2026-11-23 ${NOW.toISOString()}`,
@@ -477,6 +494,7 @@ describe(warnMissedDays, () => {
 		await writeDays(c.db, c.occasion.id, [{ day: '2026-11-20', status: 'missed' }]);
 		const mailer = new CapturingMailer();
 		await warnMissedDays(tickAt(c.db, NOW), mailer);
+
 		expect(mailer.sent[0]?.content.paragraphs[2]).toBe(
 			'Der Bereich sieht das Datumsfeld des Anlasses nicht mehr; deshalb nennt diese Mail keine Zahl.',
 		);
@@ -494,6 +512,7 @@ describe(warnMissedDays, () => {
 		]);
 		const mailer = new CapturingMailer();
 		await warnMissedDays(tickAt(c.db, NOW), mailer);
+
 		expect(mailer.sent).toStrictEqual([]);
 	});
 
@@ -505,6 +524,7 @@ describe(warnMissedDays, () => {
 		await c.db.update(occasions).set({ archivedAt: NOW }).where(eq(occasions.id, archived.id));
 		const mailer = new CapturingMailer();
 		await warnMissedDays(tickAt(c.db, NOW), mailer);
+
 		expect(mailer.sent).toStrictEqual([]);
 		await expect(warned(c.db, archived.id)).resolves.toStrictEqual(['2026-11-20 -']);
 	});
@@ -515,6 +535,7 @@ describe(warnMissedDays, () => {
 		await writeDays(c.db, c.occasion.id, [{ day: '2026-11-20', status: 'missed' }]);
 		const mailer = new CapturingMailer();
 		await warnMissedDays(tickAt(c.db, NOW), mailer);
+
 		expect(mailer.sent).toStrictEqual([]);
 		await expect(warned(c.db, c.occasion.id)).resolves.toStrictEqual(['2026-11-20 -']);
 	});
@@ -524,6 +545,7 @@ describe(warnMissedDays, () => {
 		await writeDays(c.db, c.occasion.id, [{ day: '2026-11-20', status: 'missed' }]);
 		const mailer = new CapturingMailer();
 		const ctx = { ...tickAt(c.db, NOW), deadline: NOW.getTime() };
+
 		await expect(warnMissedDays(ctx, mailer)).resolves.toStrictEqual({ moreWork: true });
 		expect(mailer.sent).toStrictEqual([]);
 	});

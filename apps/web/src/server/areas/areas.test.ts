@@ -4,8 +4,8 @@ import { describe, expect, it } from 'vite-plus/test';
 import type { Db } from '@/server/db/client';
 import { areaMemberships, areas, auditLog } from '@/server/db/schema';
 import { createTestDb } from '@/server/db/test-db';
-import { ForbiddenError, loadPrincipal } from '@/server/permissions/principal';
 import type { Principal } from '@/server/permissions/principal';
+import { ForbiddenError, loadPrincipal } from '@/server/permissions/principal';
 import { insertUser } from '@/server/users/repo';
 
 import {
@@ -61,6 +61,7 @@ describe(createArea, () => {
 		const db = await createTestDb();
 		const a = await admin(db);
 		await createArea(db, a, 'Veranstaltungen');
+
 		await expect(createArea(db, a, ' veranstaltungen ')).rejects.toBeInstanceOf(AreaExistsError);
 		await expect(areaNames(db)).resolves.toStrictEqual(['Veranstaltungen']);
 	});
@@ -69,6 +70,7 @@ describe(createArea, () => {
 		const db = await createTestDb();
 		const a = await admin(db);
 		const { areaId } = await createArea(db, a, '  Vorstand ');
+
 		await expect(areaNames(db)).resolves.toStrictEqual(['Vorstand']);
 		await expect(lastAudit(db)).resolves.toMatchObject({
 			action: 'area.created',
@@ -81,15 +83,19 @@ describe(createArea, () => {
 	it('accepts 60 characters and rejects empty or longer names', async () => {
 		const db = await createTestDb();
 		const a = await admin(db);
+
 		await expect(createArea(db, a, '   ')).rejects.toBeInstanceOf(AreaNameInvalidError);
 		await expect(createArea(db, a, 'x'.repeat(61))).rejects.toBeInstanceOf(AreaNameInvalidError);
+
 		await createArea(db, a, ` ${'x'.repeat(60)} `);
+
 		await expect(areaNames(db)).resolves.toStrictEqual(['x'.repeat(60)]);
 	});
 
 	it('only admins can create areas', async () => {
 		const db = await createTestDb();
 		const p = await principalOf(db, await kim(db));
+
 		await expect(createArea(db, p, 'Vorstand')).rejects.toBeInstanceOf(ForbiddenError);
 		await expect(areaNames(db)).resolves.toStrictEqual([]);
 	});
@@ -101,6 +107,7 @@ describe(renameArea, () => {
 		const a = await admin(db);
 		const { areaId } = await createArea(db, a, 'Vorstand');
 		await renameArea(db, a, areaId, ' Vorstandsarbeit ');
+
 		await expect(areaNames(db)).resolves.toStrictEqual(['Vorstandsarbeit']);
 		await expect(lastAudit(db)).resolves.toMatchObject({
 			action: 'area.renamed',
@@ -114,6 +121,7 @@ describe(renameArea, () => {
 		const a = await admin(db);
 		await createArea(db, a, 'Finanzen');
 		const { areaId } = await createArea(db, a, 'Vorstand');
+
 		await expect(renameArea(db, a, areaId, 'FINANZEN')).rejects.toBeInstanceOf(AreaExistsError);
 		await expect(areaNames(db)).resolves.toStrictEqual(['Finanzen', 'Vorstand']);
 	});
@@ -123,6 +131,7 @@ describe(renameArea, () => {
 		const a = await admin(db);
 		const { areaId } = await createArea(db, a, 'vorstand');
 		await renameArea(db, a, areaId, 'Vorstand');
+
 		await expect(areaNames(db)).resolves.toStrictEqual(['Vorstand']);
 	});
 
@@ -131,6 +140,7 @@ describe(renameArea, () => {
 		const a = await admin(db);
 		const { areaId } = await createArea(db, a, 'Vorstand');
 		const p = await principalOf(db, await kim(db));
+
 		await expect(renameArea(db, a, areaId, ' ')).rejects.toBeInstanceOf(AreaNameInvalidError);
 		await expect(renameArea(db, p, areaId, 'Neu')).rejects.toBeInstanceOf(ForbiddenError);
 		await expect(areaNames(db)).resolves.toStrictEqual(['Vorstand']);
@@ -145,6 +155,7 @@ describe(listAreas, () => {
 		const { areaId } = await createArea(db, a, 'Finanzen');
 		await createArea(db, a, 'Mitglieder');
 		await db.insert(areaMemberships).values({ areaId, level: 'read', userId: id });
+
 		await expect(listAreas(db, await principalOf(db, id))).resolves.toStrictEqual([
 			{ id: areaId, level: 'read', name: 'Finanzen' },
 		]);
@@ -156,6 +167,7 @@ describe(listAreas, () => {
 		const { areaId: members } = await createArea(db, a, 'Mitglieder');
 		const { areaId: finance } = await createArea(db, a, 'finanzen');
 		await db.insert(areaMemberships).values({ areaId: members, level: 'edit', userId: a.userId });
+
 		await expect(listAreas(db, a)).resolves.toStrictEqual([
 			{ id: finance, level: null, name: 'finanzen' },
 			{ id: members, level: 'edit', name: 'Mitglieder' },
@@ -169,10 +181,13 @@ describe(setAreaNoticeEmail, () => {
 		const a = await admin(db);
 		const { areaId } = await createArea(db, a, 'Finanzen');
 		await setAreaNoticeEmail(db, a, areaId, '  Hinweise@Example.org ');
+
 		await expect(areaNoticeEmails(db, a)).resolves.toStrictEqual({
 			[areaId]: 'hinweise@example.org',
 		});
+
 		const entry = await lastAudit(db);
+
 		expect(entry).toMatchObject({
 			action: 'area.notice_email_changed',
 			details: { set: true },
@@ -187,6 +202,7 @@ describe(setAreaNoticeEmail, () => {
 		const { areaId } = await createArea(db, a, 'Finanzen');
 		await setAreaNoticeEmail(db, a, areaId, 'hinweise@example.org');
 		await setAreaNoticeEmail(db, a, areaId, '   ');
+
 		await expect(areaNoticeEmails(db, a)).resolves.toStrictEqual({});
 		await expect(lastAudit(db)).resolves.toMatchObject({
 			action: 'area.notice_email_changed',
@@ -198,6 +214,7 @@ describe(setAreaNoticeEmail, () => {
 		const db = await createTestDb();
 		const a = await admin(db);
 		const { areaId } = await createArea(db, a, 'Finanzen');
+
 		await expect(setAreaNoticeEmail(db, a, areaId, 'kein-at')).rejects.toBeInstanceOf(
 			AreaNoticeEmailInvalidError,
 		);
@@ -209,6 +226,7 @@ describe(setAreaNoticeEmail, () => {
 		const a = await admin(db);
 		const { areaId } = await createArea(db, a, 'Finanzen');
 		const k = await principalOf(db, await kim(db));
+
 		await expect(setAreaNoticeEmail(db, k, areaId, 'x@example.org')).rejects.toBeInstanceOf(
 			ForbiddenError,
 		);

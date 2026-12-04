@@ -4,8 +4,8 @@ import { describe, expect, it, vi } from 'vite-plus/test';
 
 import type { Announce } from '@/components/announcements';
 import { renderHook } from '@/components/hook-harness';
-import { translate } from '@/i18n/translate';
 import type { Translate } from '@/i18n/translate';
+import { translate } from '@/i18n/translate';
 
 import { stepBeside, stepHeading, useSteps } from './flow-steps';
 
@@ -48,9 +48,12 @@ describe(useSteps, () => {
 	it('moves to the next step, focuses its heading and announces it', () => {
 		const announce = vi.fn<Announce>();
 		const { result } = renderHook(() => useSteps(announce));
+
 		expect(result.current.step).toBe('recipients');
 		expect(focus).not.toHaveBeenCalled();
+
 		result.current.move('forward');
+
 		expect(result.current.step).toBe('attachments');
 		expect(focus).toHaveBeenCalledOnce();
 		expect(announce).toHaveBeenCalledWith('Schritt 2 von 3: Anhänge', 'status');

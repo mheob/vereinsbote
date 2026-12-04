@@ -1,5 +1,6 @@
-import { useCallback, useId, useMemo, useRef, useState } from 'react';
 import type { ReactNode, RefObject } from 'react';
+import { useCallback, useId, useMemo, useRef, useState } from 'react';
+import type { Selection } from 'react-aria-components';
 import {
 	Button,
 	Dialog,
@@ -16,7 +17,6 @@ import {
 	Text,
 	TextField,
 } from 'react-aria-components';
-import type { Selection } from 'react-aria-components';
 
 import { PostForm } from '@/components/post-form';
 import { inputClass, optionClass, secondaryButtonClass } from '@/components/styles';
@@ -24,11 +24,11 @@ import { SubmitButton } from '@/components/submit-button';
 import type { SubmitHandler } from '@/components/use-form-submit';
 import { useT } from '@/i18n/use-t';
 import type { PlaceholderRef } from '@/mail/placeholders/syntax';
-import { placeholderLabel } from '@/server/templates/editor-placeholders';
 import type {
 	EditorPlaceholder,
 	EditorPlaceholderGroup,
 } from '@/server/templates/editor-placeholders';
+import { placeholderLabel } from '@/server/templates/editor-placeholders';
 
 /** What happens when the value is missing: required, empty or a fallback text. */
 type MissingMode = 'required' | 'empty' | 'text';

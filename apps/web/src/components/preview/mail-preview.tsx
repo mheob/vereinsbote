@@ -4,15 +4,16 @@
  * port the frame hands over (`preview-protocol.ts`), never into the page: its inline styles work
  * in the frame, and nothing in the mail can run or reach the app.
  */
-import { useCallback, useEffect, useRef, useState } from 'react';
+
 import type { Key, ReactNode } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { ToggleButton, ToggleButtonGroup } from 'react-aria-components';
 
 import { segmentedButtonClass } from '@/components/styles';
 import { useHydrated } from '@/components/use-hydrated';
 import { useT } from '@/i18n/use-t';
-import { placeholderNames } from '@/server/templates/editor-placeholders';
 import type { EditorPlaceholder } from '@/server/templates/editor-placeholders';
+import { placeholderNames } from '@/server/templates/editor-placeholders';
 
 import { PREVIEW_MESSAGE, previewReadyListener } from './preview-protocol';
 import type { PreviewState } from './use-compiled-preview';

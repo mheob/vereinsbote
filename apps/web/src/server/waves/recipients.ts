@@ -5,26 +5,27 @@
  * the user sees only counts. Before each mail the outbox checks a wave's contacts again by the same
  * marks and reasons (`contactsWithMarks`, `exclusionOf`; Design 11.3).
  */
-import { and, eq, inArray, sql } from 'drizzle-orm';
+
 import type { SQL } from 'drizzle-orm';
+import { and, eq, inArray, sql } from 'drizzle-orm';
 import { alias } from 'drizzle-orm/pg-core';
 
 import { bounceOfContact } from '@/server/bounces/bounces';
 import { assertCanList, loadContactAccess } from '@/server/contacts/access';
 import { todayInClubZone } from '@/server/contacts/calendar';
 import type { ContactKind } from '@/server/contacts/fields';
-import { filterConditions, searchCondition, suppressionOfContact } from '@/server/contacts/filters';
 import type { ContactFilters } from '@/server/contacts/filters';
+import { filterConditions, searchCondition, suppressionOfContact } from '@/server/contacts/filters';
 import { hasExited, isMailable } from '@/server/contacts/mailable';
 import type { Db } from '@/server/db/client';
-import { contactBounces, contactOptOuts, contacts, contactSuppressions } from '@/server/db/schema';
 import type { ContactRecord } from '@/server/db/schema';
+import { contactBounces, contactOptOuts, contacts, contactSuppressions } from '@/server/db/schema';
 import type { OccasionRecord } from '@/server/occasions/occasions';
-import { assertArea } from '@/server/permissions/principal';
 import type { Principal } from '@/server/permissions/principal';
+import { assertArea } from '@/server/permissions/principal';
 
-import { exitDateSight, shownExclusions } from './shown-reasons';
 import type { ExitDateSight } from './shown-reasons';
+import { exitDateSight, shownExclusions } from './shown-reasons';
 
 /**
  * Who a wave goes to: a kind (or both), the search and the filters of the contact list, and, for

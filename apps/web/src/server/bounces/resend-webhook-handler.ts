@@ -21,12 +21,12 @@ import type { Db } from '@/server/db/client';
 import { mailConnections, webhookEvents } from '@/server/db/schema';
 import type { Env } from '@/server/env';
 import { errorLabel } from '@/server/error-label';
+import type { ResendEvent } from '@/server/sending/resend-webhook';
 import {
 	readResendEvent,
 	verifyResendSignature,
 	WEBHOOK_MAX_BYTES,
 } from '@/server/sending/resend-webhook';
-import type { ResendEvent } from '@/server/sending/resend-webhook';
 
 import { recordBounce, recordComplaint } from './bounces';
 

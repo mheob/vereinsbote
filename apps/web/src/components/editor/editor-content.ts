@@ -8,7 +8,6 @@
  */
 import type { JSONContent } from '@tiptap/core';
 
-import { isAllowedHref } from '@/mail/blocks/text-doc';
 import type {
 	InlineNode,
 	ListNode,
@@ -17,6 +16,7 @@ import type {
 	PlaceholderNode,
 	TextDoc,
 } from '@/mail/blocks/text-doc';
+import { isAllowedHref } from '@/mail/blocks/text-doc';
 import { formatPlaceholder, parsePlaceholders } from '@/mail/placeholders/syntax';
 
 /** The index of the last item, for `at`. */

@@ -27,10 +27,10 @@ import { APP_ORIGIN, saveTemplate } from '@/server/templates/testing';
 
 import { WaveAttachmentsGoneError } from './errors';
 import type { RecipientSelection } from './recipients';
-import { insertWave, setUpWaveClub } from './testing';
 import type { WaveClub } from './testing';
-import { confirmWave, summarizeWave } from './waves';
+import { insertWave, setUpWaveClub } from './testing';
 import type { ConfirmedWave, WaveSummaryInput } from './waves';
+import { confirmWave, summarizeWave } from './waves';
 
 /** 10:00 in Berlin. */
 const NOW = new Date('2026-11-26T09:00:00.000Z');
@@ -138,7 +138,9 @@ describe('creating a wave', () => {
 		await member(c.db, '1');
 		await member(c.db, '2');
 		const confirmed = await confirmWave(c.db, c.sender, confirmationOf(c), APP_ORIGIN, NOW);
+
 		expect(confirmed).toMatchObject({ mails: 2 });
+
 		const waveId = waveIdOf(confirmed);
 		const template = await getTemplate(c.db, c.editor, c.templateId);
 		const { body, name, preheader, salutationForm, salutationTexts } = template;
@@ -150,6 +152,7 @@ describe('creating a wave', () => {
 			template.version,
 		);
 		const [wave] = await c.db.select().from(waves).where(eq(waves.id, waveId));
+
 		expect(wave?.compiled.subject).toStrictEqual([{ kind: 'text', value: 'Sommerfest' }]);
 		expect(wave).toMatchObject({
 			areaId: c.membersAreaId,
@@ -173,7 +176,9 @@ describe('creating a wave', () => {
 		const first = await member(c.db, '1', family);
 		const solo = await member(c.db, '3');
 		const summary = await summarizeWave(c.db, c.sender, inputOf(c), APP_ORIGIN, NOW);
+
 		expect(summary).toMatchObject({ mails: 2, merged: 1, problem: null });
+
 		const waveId = waveIdOf(await confirmWave(c.db, c.sender, confirmationOf(c), APP_ORIGIN, NOW));
 		const entries = await c.db
 			.select({
@@ -194,7 +199,9 @@ describe('creating a wave', () => {
 			sourceId: waveId,
 			status: 'planned',
 		};
+
 		expect(entries).toStrictEqual([planned, planned]);
+
 		const contacts = await c.db
 			.select({
 				contactId: waveContacts.contactId,
@@ -208,6 +215,7 @@ describe('creating a wave', () => {
 			.orderBy(waveContacts.email, waveContacts.position);
 		const entryOf = (contactId: string): string | undefined =>
 			contacts.find((row) => row.contactId === contactId)?.entryId;
+
 		expect(contacts).toStrictEqual([
 			{
 				contactId: first,
@@ -241,12 +249,15 @@ describe('creating a wave', () => {
 		await member(c.db, '1', 'familie@example.org');
 		await member(c.db, '2', 'familie@example.org');
 		const summary = await summarizeWave(c.db, c.sender, inputOf(c), APP_ORIGIN, NOW);
+
 		expect(summary).toMatchObject({ mails: 2, merged: 0 });
+
 		const waveId = waveIdOf(await confirmWave(c.db, c.sender, confirmationOf(c), APP_ORIGIN, NOW));
 		const entries = await c.db
 			.select({ priority: outboxEntries.priority })
 			.from(outboxEntries)
 			.where(eq(outboxEntries.waveId, waveId));
+
 		expect(entries).toStrictEqual([{ priority: 'personal' }, { priority: 'personal' }]);
 	});
 
@@ -262,6 +273,7 @@ describe('creating a wave', () => {
 			})
 			.from(auditLog)
 			.where(eq(auditLog.action, 'wave.created'));
+
 		expect(logged).toStrictEqual([
 			{
 				actorUserId: c.sender.userId,
@@ -275,6 +287,7 @@ describe('creating a wave', () => {
 		const template = emptyTemplate({ name: 'Einladung', subject: 'Neu auf {{brand.website}}' });
 		const c = await setUpWaveClub({ template });
 		await member(c.db, '1');
+
 		await expect(summarizeWave(c.db, c.sender, inputOf(c), APP_ORIGIN, NOW)).resolves.toMatchObject(
 			{ mails: 1, problem: 'missingBrand' },
 		);
@@ -290,6 +303,7 @@ describe('creating a wave', () => {
 			unsubscribe: false,
 		});
 		await member(c.db, '1');
+
 		await expect(summarizeWave(c.db, c.sender, inputOf(c), APP_ORIGIN, NOW)).resolves.toMatchObject(
 			{ problem: 'unsubscribe' },
 		);
@@ -303,6 +317,7 @@ describe('creating a wave', () => {
 		const c = await setUpWaveClub();
 		await member(c.db, '1');
 		const nobody = { ...EVERY_MEMBER, contactIds: [] };
+
 		await expect(
 			summarizeWave(c.db, c.sender, inputOf(c, { selection: nobody }), APP_ORIGIN, NOW),
 		).resolves.toMatchObject({ estimatedDays: 0, mails: 0, problem: 'noRecipients' });
@@ -318,9 +333,12 @@ describe('creating a wave', () => {
 		await member(c.db, '2');
 		const confirmation = confirmationOf(c);
 		const first = await confirmWave(c.db, c.sender, confirmation, APP_ORIGIN, NOW);
+
 		expect(first).toMatchObject({ existing: false, mails: 2, notBefore: null });
+
 		await member(c.db, '3');
 		const again = await confirmWave(c.db, c.sender, confirmation, APP_ORIGIN, NOW);
+
 		expect(again).toStrictEqual({ ...first, existing: true });
 		await expect(countsOf(c.db)).resolves.toStrictEqual({ entries: 2, waves: 1 });
 	});
@@ -337,6 +355,7 @@ describe('creating a wave', () => {
 			APP_ORIGIN,
 			NOW,
 		);
+
 		expect(planned).toMatchObject({ existing: false, notBefore: later });
 		// The other tab chose „Sofort“: the wave starts when the first confirmation said.
 		await expect(
@@ -350,6 +369,7 @@ describe('creating a wave', () => {
 		await member(c.db, '1');
 		const confirmation = confirmationOf(c);
 		const first = await confirmWave(c.db, c.sender, confirmation, APP_ORIGIN, NOW);
+
 		await expect(removeOccasion(c.db, c.editor, c.occasionId, 1)).resolves.toBe('archived');
 		await expect(confirmWave(c.db, c.sender, confirmation, APP_ORIGIN, NOW)).resolves.toStrictEqual(
 			{ ...first, existing: true },
@@ -366,6 +386,7 @@ describe('creating a wave', () => {
 		const confirmAt = async (notBefore: Date): ReturnType<typeof confirmWave> =>
 			confirmWave(c.db, c.sender, confirmationOf(c, { notBefore }), APP_ORIGIN, NOW);
 		const justBefore = new Date(NOW.getTime() - 1);
+
 		await expect(confirmAt(justBefore)).resolves.toStrictEqual({
 			refused: 'scheduleOutOfRange',
 		});
@@ -373,12 +394,14 @@ describe('creating a wave', () => {
 			refused: 'scheduleOutOfRange',
 		});
 		await expect(countsOf(c.db)).resolves.toStrictEqual({ entries: 0, waves: 0 });
+
 		const later = new Date(NOW.getTime() + DAY_MS);
 		const waveId = waveIdOf(
 			await confirmWave(c.db, c.sender, confirmationOf(c, { notBefore: later }), APP_ORIGIN, NOW),
 		);
 		const [wave] = await c.db.select().from(waves).where(eq(waves.id, waveId));
 		const [entry] = await c.db.select().from(outboxEntries).where(eq(outboxEntries.waveId, waveId));
+
 		expect({ entry: entry?.notBefore, wave: wave?.notBefore }).toStrictEqual({
 			entry: later,
 			wave: later,
@@ -390,6 +413,7 @@ describe('creating a wave', () => {
 	it('needs send in the area', async () => {
 		const c = await setUpWaveClub();
 		await member(c.db, '1');
+
 		await expect(summarizeWave(c.db, c.editor, inputOf(c), APP_ORIGIN, NOW)).rejects.toThrow(
 			ForbiddenError,
 		);
@@ -403,6 +427,7 @@ describe('creating a wave', () => {
 		const c = await setUpWaveClub();
 		await member(c.db, '1');
 		await insertWave(c.db, c.occasionId);
+
 		await expect(removeOccasion(c.db, c.editor, c.occasionId, 1)).resolves.toBe('archived');
 		await expect(summarizeWave(c.db, c.sender, inputOf(c), APP_ORIGIN, NOW)).rejects.toThrow(
 			OccasionInvalidError,
@@ -428,8 +453,10 @@ describe('waves and the trigger of an occasion', () => {
 			},
 		});
 		const summary = summarizeWave(c.db, c.sender, inputOf(c, { occasionId }), APP_ORIGIN, NOW);
+
 		await expect(summary).rejects.toThrow(OccasionInvalidError);
 		await expect(summary).rejects.toMatchObject({ problem: 'trigger' });
+
 		const confirmed = confirmWave(
 			c.db,
 			c.sender,
@@ -437,6 +464,7 @@ describe('waves and the trigger of an occasion', () => {
 			APP_ORIGIN,
 			NOW,
 		);
+
 		await expect(confirmed).rejects.toMatchObject({ problem: 'trigger' });
 		await expect(countsOf(c.db)).resolves.toStrictEqual({ entries: 0, waves: 0 });
 	});
@@ -455,6 +483,7 @@ describe('waves and the trigger of an occasion', () => {
 			{ body, name, preheader, salutationForm, salutationTexts, subject },
 			template.version,
 		);
+
 		await expect(summarizeWave(c.db, c.sender, inputOf(c), APP_ORIGIN, NOW)).resolves.toMatchObject(
 			{ mails: 1, problem: 'occasionValues' },
 		);
@@ -475,13 +504,16 @@ describe('the attachments of a wave', () => {
 			name: 'flyer.pdf',
 		});
 		const withFlyer = { attachmentIds: [flyer.id] };
+
 		await expect(
 			summarizeWave(c.db, c.sender, inputOf(c, withFlyer), APP_ORIGIN, NOW),
 		).resolves.toMatchObject({ attachmentsBytes: 3_000_000, graphTooLarge: true, problem: null });
 		await expect(
 			confirmWave(c.db, c.sender, confirmationOf(c, withFlyer), APP_ORIGIN, NOW),
 		).resolves.toStrictEqual({ refused: 'graphTooLarge' });
+
 		const [row] = await c.db.select().from(attachments).where(eq(attachments.id, flyer.id));
+
 		expect(row?.waveId).toBeNull();
 		await expect(countsOf(c.db)).resolves.toStrictEqual({ entries: 0, waves: 0 });
 	});
@@ -495,13 +527,16 @@ describe('the attachments of a wave', () => {
 			name: 'flyer.pdf',
 		});
 		const withFlyer = { attachmentIds: [flyer.id] };
+
 		await expect(
 			summarizeWave(c.db, c.sender, inputOf(c, withFlyer), APP_ORIGIN, NOW),
 		).resolves.toMatchObject({ attachmentsBytes: 3_000_000, graphTooLarge: false });
+
 		const waveId = waveIdOf(
 			await confirmWave(c.db, c.sender, confirmationOf(c, withFlyer), APP_ORIGIN, NOW),
 		);
 		const [row] = await c.db.select().from(attachments).where(eq(attachments.id, flyer.id));
+
 		expect(row?.waveId).toBe(waveId);
 	});
 
@@ -519,14 +554,17 @@ describe('the attachments of a wave', () => {
 			name: 'eigen.pdf',
 		});
 		const withForeign = { attachmentIds: [own.id, foreign.id] };
+
 		await expect(
 			summarizeWave(c.db, c.sender, inputOf(c, withForeign), APP_ORIGIN, NOW),
 		).rejects.toThrow(WaveAttachmentsGoneError);
 		await expect(
 			confirmWave(c.db, c.sender, confirmationOf(c, withForeign), APP_ORIGIN, NOW),
 		).rejects.toThrow(WaveAttachmentsGoneError);
+
 		const withOwn = { attachmentIds: [own.id] };
 		await confirmWave(c.db, c.sender, confirmationOf(c, withOwn), APP_ORIGIN, NOW);
+
 		await expect(
 			confirmWave(c.db, c.sender, confirmationOf(c, withOwn), APP_ORIGIN, NOW),
 		).rejects.toThrow(WaveAttachmentsGoneError);
@@ -559,11 +597,14 @@ describe('the duration of a wave', () => {
 			// Tomorrow's circular does not.
 			{ ...entry, notBefore: new Date(NOW.getTime() + DAY_MS), priority: 'group' },
 		]);
+
 		// 10 mails: 4 fit today (10 − 4 sent − 2 reserved), then 8 a day: 2 days.
 		await expect(summarizeWave(c.db, c.sender, inputOf(c), APP_ORIGIN, NOW)).resolves.toMatchObject(
 			{ estimatedDays: 2, mails: 9 },
 		);
+
 		await c.db.update(senders).set({ dailyLimit: null }).where(eq(senders.id, c.senderId));
+
 		await expect(summarizeWave(c.db, c.sender, inputOf(c), APP_ORIGIN, NOW)).resolves.toMatchObject(
 			{ estimatedDays: 1 },
 		);
@@ -582,6 +623,7 @@ describe('the duration of a wave', () => {
 			source: 'wave',
 			sourceId: randomUUID(),
 		});
+
 		await expect(summarizeWave(c.db, c.sender, inputOf(c), APP_ORIGIN, NOW)).resolves.toMatchObject(
 			{ estimatedDays: 1, mails: 2 },
 		);

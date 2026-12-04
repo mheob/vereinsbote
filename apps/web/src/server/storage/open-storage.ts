@@ -1,9 +1,9 @@
-import { platformName } from '@/platform/platform';
 import type { PlatformName } from '@/platform/platform';
+import { platformName } from '@/platform/platform';
 import type { Env } from '@/server/env';
 
-import { createR2Storage } from './r2';
 import type { R2BucketLike } from './r2';
+import { createR2Storage } from './r2';
 import type { S3Config } from './s3';
 import type { ObjectStorage } from './storage';
 

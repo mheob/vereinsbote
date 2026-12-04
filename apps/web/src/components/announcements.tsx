@@ -1,5 +1,5 @@
-import { useCallback, useState } from 'react';
 import type { ReactNode } from 'react';
+import { useCallback, useState } from 'react';
 
 /** `status` is read when the screen reader is idle, `alert` at once. */
 type AnnouncementTone = 'alert' | 'status';

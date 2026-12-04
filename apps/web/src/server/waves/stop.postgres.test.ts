@@ -9,12 +9,12 @@ import { runMigrations } from '@/server/db/migrate';
 import { openPgDb } from '@/server/db/pg-client';
 import { waitForLockWaiters } from '@/server/db/postgres-testing';
 import { outboxEntries, waves } from '@/server/db/schema';
-import { claimEntry, storeOutcome } from '@/server/sending/outbox';
 import type { Claim } from '@/server/sending/outbox';
+import { claimEntry, storeOutcome } from '@/server/sending/outbox';
 
 import { stopWave } from './stop';
-import { confirmTestWave, setUpWaveClubOn } from './testing';
 import type { WaveClub } from './testing';
+import { confirmTestWave, setUpWaveClubOn } from './testing';
 
 /*
  * Stopping a wave on PostgreSQL. PGlite runs one statement at a time, so it cannot show the outbox
@@ -152,6 +152,7 @@ describe.skipIf(serverUrl === '')(
 				storing = storeOutcome(other, claim, { ...retry, kind: 'retry' }, new Date());
 				await waitForLockWaiters(one, 1);
 			});
+
 			await expect(storing).resolves.toBe(true);
 			await expect(statusOf(one, claim.entry.id)).resolves.toBe('cancelled');
 		});
@@ -164,12 +165,14 @@ describe.skipIf(serverUrl === '')(
 				taking = take(other, c.senderId);
 				await waitForLockWaiters(one, 1);
 			});
+
 			await expect(taking).resolves.toBe('cancelled');
 		});
 
 		it('stops a wave while the outbox takes its entries, without a deadlock', async () => {
 			const { c, one, other, waveId } = await freshWave();
 			const takes = Array.from({ length: MEMBERS }, async () => take(other, c.senderId));
+
 			await expect(Promise.all([stopWave(one, c.sender, waveId), ...takes])).resolves.toHaveLength(
 				MEMBERS + 1,
 			);

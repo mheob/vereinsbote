@@ -24,10 +24,10 @@ import type { TickContext } from '@/server/tick/tick';
 import { insertUser } from '@/server/users/repo';
 
 import { prunePreviewMarkers, sendSundayPreviews } from './preview-mail';
-import { previewMarkerKey } from './preview-marker';
 import type { PreviewMarker } from './preview-marker';
-import { dateRuleOccasion, insertMember, setUpDateRuleClub } from './testing';
+import { previewMarkerKey } from './preview-marker';
 import type { DateRuleClub } from './testing';
+import { dateRuleOccasion, insertMember, setUpDateRuleClub } from './testing';
 
 /** 08:05 on Sunday, 2026-11-29, in Berlin. */
 const SUNDAY = new Date('2026-11-29T07:05:00Z');
@@ -197,12 +197,15 @@ describe(sendSundayPreviews, () => {
 		const mailer = new CapturingMailer();
 		await sendSundayPreviews(tickAt(c.db, SUNDAY), mailer);
 		const subject = 'Vorschau: automatische Mails der kommenden Woche in „Mitglieder“';
+
 		expect(addressees(mailer.sent)).toStrictEqual([
 			`eva@example.org de ${subject}`,
 			'zoe@example.org en Preview: the coming week’s automatic mails in “Mitglieder”',
 			`hinweise@example.org de ${subject}`,
 		]);
+
 		const [eva, zoe, notice] = mailer.sent;
+
 		expect(eva?.content).toStrictEqual({
 			button: { label: 'Zur Startseite', url: LINK },
 			heading: 'Die automatischen Mails der kommenden Woche',
@@ -220,11 +223,14 @@ describe(sendSundayPreviews, () => {
 		await dateRuleOccasion(c, 'Ausgeschaltet', { activeSince: null });
 		await sendSundayPreviews(tickAt(c.db, SUNDAY), new CapturingMailer());
 		const key = previewMarkerKey(c.membersAreaId, SUNDAY_DAY);
+
 		await expect(markerKeys(c.db)).resolves.toStrictEqual([key]);
 		await expect(getState<PreviewMarker>(c.db, key)).resolves.toStrictEqual({
 			named: [`${c.occasion.id}|nr:4|2026`, `${c.occasion.id}|nr:5|2026`],
 		});
+
 		const entries = await previewEntries(c.db);
+
 		expect(entries).toMatchObject([
 			{
 				actorUserId: null,
@@ -240,6 +246,7 @@ describe(sendSundayPreviews, () => {
 		const mailer = new CapturingMailer();
 		await sendSundayPreviews(tickAt(c.db, SUNDAY), mailer);
 		await sendSundayPreviews(tickAt(c.db, minutesAfter(SUNDAY, 7 * 60)), mailer);
+
 		expect(mailer.sent).toHaveLength(3);
 		await expect(previewEntries(c.db)).resolves.toHaveLength(1);
 	});
@@ -250,6 +257,7 @@ describe(sendSundayPreviews, () => {
 		const early = await sendSundayPreviews(tickAt(c.db, minutesAfter(SUNDAY, -15)), mailer);
 		// The Sunday passed without a tick: no catching up on Monday.
 		const monday = await sendSundayPreviews(tickAt(c.db, minutesAfter(SUNDAY, 24 * 60)), mailer);
+
 		expect({ early, monday }).toStrictEqual({
 			early: { moreWork: false },
 			monday: { moreWork: false },
@@ -260,6 +268,7 @@ describe(sendSundayPreviews, () => {
 
 	it('reports no work left once every area had its preview', async () => {
 		const c = await setUpWeek();
+
 		await expect(
 			sendSundayPreviews(tickAt(c.db, SUNDAY), new CapturingMailer()),
 		).resolves.toStrictEqual({ moreWork: false });
@@ -269,6 +278,7 @@ describe(sendSundayPreviews, () => {
 		const c = await setUpWeek();
 		const mailer = new CapturingMailer();
 		const ctx = { ...tickAt(c.db, SUNDAY), deadline: SUNDAY.getTime() };
+
 		await expect(sendSundayPreviews(ctx, mailer)).resolves.toStrictEqual({ moreWork: true });
 		expect(mailer.sent).toStrictEqual([]);
 		await expect(markerKeys(c.db)).resolves.toStrictEqual([]);
@@ -292,6 +302,7 @@ describe(sendSundayPreviews, () => {
 		const mailer = new CapturingMailer();
 		await sendSundayPreviews(tickAt(c.db, SUNDAY), mailer);
 		const [eva, zoe] = mailer.sent;
+
 		expect(eva?.content.paragraphs.slice(2)).toStrictEqual([
 			'Montag, 30. November 2026\nMitglied 12 – Geburtstage, 40 Jahre',
 			[
@@ -315,8 +326,11 @@ describe(sendSundayPreviews, () => {
 		await insertMember(c.db, '1', { birthDate: '1987-12-01' });
 		const mailer = new CapturingMailer();
 		await sendSundayPreviews(tickAt(c.db, SUNDAY), mailer);
+
 		expect(mailer.sent).toStrictEqual([]);
+
 		const key = previewMarkerKey(c.membersAreaId, SUNDAY_DAY);
+
 		await expect(getState<PreviewMarker>(c.db, key)).resolves.toStrictEqual({ named: [] });
 		await expect(previewEntries(c.db)).resolves.toStrictEqual([]);
 	});
@@ -329,6 +343,7 @@ describe(sendSundayPreviews, () => {
 		});
 		const mailer = new CapturingMailer();
 		await sendSundayPreviews(tickAt(c.db, SUNDAY), mailer);
+
 		expect(mailer.sent[0]?.content.paragraphs.slice(1, 3)).toStrictEqual([
 			EVA_PARAGRAPHS[1],
 			'Achtung: Der letzte Mitglieder-Import ist älter als die eingestellte Frist. Die Liste kann veraltet sein; bitte lade einen aktuellen Export hoch.',
@@ -341,6 +356,7 @@ describe(sendSundayPreviews, () => {
 		const ctx = tickAt(c.db, SUNDAY);
 		// The real mailer: no system sender and no SMTP in the tests.
 		await sendSundayPreviews(ctx, tickMailer(ctx));
+
 		// Logged by code, never with an address.
 		expect(errors.mock.calls).toStrictEqual(
 			Array.from({ length: 3 }, () => [
@@ -348,17 +364,21 @@ describe(sendSundayPreviews, () => {
 				'MailerNotConfiguredError',
 			]),
 		);
+
 		const givenBack = { entries: await previewEntries(c.db), markers: await markerKeys(c.db) };
 		const mailer = new CapturingMailer();
 		await sendSundayPreviews(tickAt(c.db, minutesAfter(SUNDAY, 30)), mailer);
 		const withinTheHour = mailer.sent.length;
 		await sendSundayPreviews(tickAt(c.db, minutesAfter(SUNDAY, 60)), mailer);
+
 		expect({ givenBack, withinTheHour }).toStrictEqual({
 			givenBack: { entries: [], markers: [] },
 			withinTheHour: 0,
 		});
+
 		const entries = await previewEntries(c.db);
 		const markers = await markerKeys(c.db);
+
 		expect({
 			entries: entries.length,
 			markers: markers.length,
@@ -374,6 +394,7 @@ describe(sendSundayPreviews, () => {
 			// The log is gone by the time the preview is written.
 			await c.db.execute(sql`alter table if exists audit_log rename to audit_log_gone`);
 		};
+
 		await expect(sendSundayPreviews(tickAt(c.db, SUNDAY), breaking)).rejects.toThrow(
 			AggregateError,
 		);
@@ -382,10 +403,12 @@ describe(sendSundayPreviews, () => {
 		expect(errors.mock.calls).toStrictEqual([
 			['date rule preview failed', c.membersAreaId, 'Error (cause: 42P01)'],
 		]);
+
 		await c.db.execute(sql`alter table audit_log_gone rename to audit_log`);
 		const mailer = new CapturingMailer();
 		await sendSundayPreviews(tickAt(c.db, minutesAfter(SUNDAY, 5)), mailer);
 		const entries = await previewEntries(c.db);
+
 		expect({ entries: entries.length, sent: mailer.sent.length }).toStrictEqual({
 			entries: 1,
 			sent: 3,
@@ -397,8 +420,11 @@ describe(sendSundayPreviews, () => {
 		vi.spyOn(console, 'error').mockReturnValue();
 		await c.db.execute(sql`alter table area_memberships rename to area_memberships_gone`);
 		const run = sendSundayPreviews(tickAt(c.db, SUNDAY), new CapturingMailer());
+
 		await expect(run).rejects.toThrow(AggregateError);
+
 		await c.db.execute(sql`alter table area_memberships_gone rename to area_memberships`);
+
 		// No marker names members nobody was told about; the next run sends the preview.
 		await expect(markerKeys(c.db)).resolves.toStrictEqual([]);
 	});
@@ -412,14 +438,19 @@ describe(sendSundayPreviews, () => {
 		});
 		const mailer = new CapturingMailer();
 		await sendSundayPreviews(tickAt(c.db, SUNDAY), mailer);
+
 		expect(mailer.sent).toHaveLength(3);
+
 		const text = JSON.stringify(mailer.sent.map(({ content }) => content));
+
 		expect(text).not.toMatch(/Jahre|years|Erika|Dora/u);
 		expect(mailer.sent[0]?.content.paragraphs.slice(1)).toStrictEqual([
 			'im Bereich „Mitglieder“ nennt diese Vorschau für die kommende Woche (30.11.2026 bis 06.12.2026) keine automatische Mail.',
 			'Die Mails von „Geburtstage“ nennt diese Vorschau nicht, weil der Bereich das Datumsfeld ihrer Regel nicht mehr sieht. Ein Admin kann das in den Kontakt-Einstellungen ändern.',
 		]);
+
 		const key = previewMarkerKey(c.membersAreaId, SUNDAY_DAY);
+
 		await expect(getState<PreviewMarker>(c.db, key)).resolves.toStrictEqual({ named: [] });
 		await expect(previewEntries(c.db)).resolves.toMatchObject([
 			{ details: { hidden: 1, mails: 0, otherwise: 0, sent: 3 } },
@@ -449,6 +480,7 @@ describe(sendSundayPreviews, () => {
 		});
 		const mailer = new CapturingMailer();
 		await sendSundayPreviews(tickAt(c.db, SUNDAY), mailer);
+
 		expect(mailer.sent[0]?.content.paragraphs).toStrictEqual([
 			'Hallo Eva,',
 			'im Bereich „Mitglieder“ gehen in der kommenden Woche (30.11.2026 bis 06.12.2026) diese automatischen Mails raus:',
@@ -459,9 +491,13 @@ describe(sendSundayPreviews, () => {
 			].join('\n'),
 			'Die Mails von „Geburtstage“ nennt diese Vorschau nicht, weil der Bereich das Datumsfeld ihrer Regel nicht mehr sieht. Ein Admin kann das in den Kontakt-Einstellungen ändern.',
 		]);
+
 		const text = JSON.stringify(mailer.sent.map(({ content }) => content));
+
 		expect(text).not.toMatch(/Erika|Anna|Clara|Dora|Emil|Bernd|40 Jahre|40 years/u);
+
 		const key = previewMarkerKey(c.membersAreaId, SUNDAY_DAY);
+
 		await expect(getState<PreviewMarker>(c.db, key)).resolves.toStrictEqual({
 			named: [`${entries.id}|nr:10|2026`],
 		});
@@ -492,6 +528,7 @@ describe(prunePreviewMarkers, () => {
 		await setState(db, previewMarkerKey(AREA, '2026-10-04'), { named: [] });
 		await setState(db, previewMarkerKey(AREA, SUNDAY_DAY), { named: [] });
 		await setState(db, 'date_rule_preview_retry', { [AREA]: '2026-01-01T00:00:00.000Z' });
+
 		await expect(prunePreviewMarkers(tickAt(db, SUNDAY))).resolves.toStrictEqual({
 			moreWork: false,
 		});
@@ -507,6 +544,7 @@ describe(prunePreviewMarkers, () => {
 		await setState(db, previewMarkerKey(AREA, '2026-10-04'), { named: [] });
 		// 00:30 on Tuesday, 2026-12-01, in Berlin: 58 days after the marker's Sunday.
 		await prunePreviewMarkers(tickAt(db, new Date('2026-11-30T23:30:00Z')));
+
 		await expect(stateKeys(db)).resolves.toStrictEqual([]);
 	});
 });

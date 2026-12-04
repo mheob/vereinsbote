@@ -1,10 +1,10 @@
 import type { Db } from '@/server/db/client';
 import { levelAtLeast } from '@/server/permissions/levels';
-import { canAccessArea, ForbiddenError } from '@/server/permissions/principal';
 import type { Principal } from '@/server/permissions/principal';
+import { canAccessArea, ForbiddenError } from '@/server/permissions/principal';
 
-import { customFieldKey } from './fields';
 import type { ContactKind, FieldKey } from './fields';
+import { customFieldKey } from './fields';
 import { getContactSettings, getFieldAreas, kindAreaId, listCustomFields } from './settings';
 
 /** What one user may do with contacts (design 10). */

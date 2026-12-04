@@ -9,16 +9,17 @@ import { deriveLoginWindowKey, hashLoginWindowEmail } from '@/server/crypto/secr
 import type { Db } from '@/server/db/client';
 import { loginLinkDays, loginLinkWindow, session, user, verification } from '@/server/db/schema';
 import { createTestDb } from '@/server/db/test-db';
-import { parseEnv } from '@/server/env';
 import type { Env } from '@/server/env';
+import { parseEnv } from '@/server/env';
 import type { SmtpMail } from '@/server/mail/smtp-transport';
-import { createSystemMailer, MailerNotConfiguredError } from '@/server/mail/system-mailer';
 import type { SystemMail, SystemMailer } from '@/server/mail/system-mailer';
+import { createSystemMailer, MailerNotConfiguredError } from '@/server/mail/system-mailer';
 import { CapturingMailer } from '@/server/mail/testing';
 import { setSystemSender } from '@/server/sending/senders';
 import { fakeProviders, graphConnection, senderOn, testEnv } from '@/server/sending/testing';
 import { findUserByEmail, insertUser, revokeSessions } from '@/server/users/repo';
 
+import type { Auth } from './auth';
 import {
 	createAuth,
 	createSessionFor,
@@ -28,7 +29,6 @@ import {
 	SESSION_NOT_CREATED,
 	verifyLoginLink,
 } from './auth';
-import type { Auth } from './auth';
 import { LOGIN_LINKS_PER_DAY } from './login-link-days';
 import { getSessionUser } from './session';
 
@@ -410,6 +410,7 @@ describe('passwordless sign-in', () => {
 			const { db, mailer, auth } = await setupCapturing();
 			await insertUser(db, { email: 'anna@verein.de', name: 'Anna' });
 			await requestLink(auth, ' Anna@Verein.DE');
+
 			expect(mailer.sent).toHaveLength(1);
 			expect(mailer.sent[0]).toMatchObject({
 				content: { button: { label: 'Anmelden' }, heading: 'Dein Anmeldelink' },
@@ -429,6 +430,7 @@ describe('passwordless sign-in', () => {
 			const { db, mailer, auth } = await setupCapturing();
 			await insertUser(db, { email: 'kim@verein.de', locale: 'en', name: 'Kim' });
 			await requestLink(auth, 'kim@verein.de');
+
 			expect(mailer.sent).toHaveLength(1);
 			expect(mailer.sent[0]).toMatchObject({
 				content: { button: { label: 'Sign in' }, heading: 'Your sign-in link' },
@@ -443,12 +445,14 @@ describe('passwordless sign-in', () => {
 			const { db, mailer, auth } = await setupCapturing();
 			await insertUser(db, { email: 'anna@verein.de', name: 'Anna' });
 			await requestLink(auth, 'anna@verein.de');
+
 			expect(mailer.sent[0]?.subject).toBe('Dein Anmeldelink für den Vereinsbote');
 		});
 
 		it('stores de as the default locale', async () => {
 			const { db } = await setup();
 			await insertUser(db, { email: 'anna@verein.de', name: 'Anna' });
+
 			await expect(findUserByEmail(db, 'anna@verein.de')).resolves.toMatchObject({ locale: 'de' });
 		});
 
@@ -456,12 +460,14 @@ describe('passwordless sign-in', () => {
 			const { db, mailer, auth } = await setupCapturing();
 			await insertUser(db, { email: 'anna@verein.de', name: 'Anna', status: 'active' });
 			await requestLink(auth, 'anna@verein.de');
+
 			expect(mailer.sent).toHaveLength(1);
 			expect(mailer.sent[0]).toMatchObject({ to: 'anna@verein.de' });
 		});
 
 		it('sends nothing to unknown addresses', async () => {
 			const { mailer, auth } = await setupCapturing();
+
 			await expect(requestLink(auth, 'fremd@example.org')).resolves.toBeUndefined();
 			expect(mailer.sent).toHaveLength(0);
 		});
@@ -469,6 +475,7 @@ describe('passwordless sign-in', () => {
 		it('sends nothing to disabled users', async () => {
 			const { db, mailer, auth } = await setupCapturing();
 			await insertUser(db, { email: 'kim@verein.de', name: 'Kim', status: 'disabled' });
+
 			await expect(requestLink(auth, 'kim@verein.de')).resolves.toBeUndefined();
 			expect(mailer.sent).toHaveLength(0);
 		});
@@ -486,6 +493,7 @@ describe('passwordless sign-in', () => {
 			await insertUser(db, { email: 'anna@verein.de', name: 'Anna' });
 
 			await expect(requestLoginLink(auth, 'anna@verein.de')).resolves.toBeUndefined();
+
 			await Promise.all(background);
 
 			expect(background).toHaveLength(1);
@@ -498,8 +506,11 @@ describe('passwordless sign-in', () => {
 			const { delivered: attempted, mailer: stuckMailer } = fakeMailer(neverAnswers);
 			const { auth, db } = await setup({ mailer: stuckMailer });
 			await insertUser(db, { email: 'anna@verein.de', name: 'Anna' });
+
 			await expect(requestLoginLink(auth, 'anna@verein.de')).resolves.toBeUndefined();
+
 			await nextMacrotask();
+
 			expect(attempted).toHaveLength(1);
 		});
 
@@ -519,7 +530,9 @@ describe('passwordless sign-in', () => {
 			// Handed to the runner during the request, begun on a later macrotask.
 			expect(background).toHaveLength(1);
 			expect(attempted).toHaveLength(0);
+
 			await Promise.all(background);
+
 			expect(attempted).toMatchObject([{ to: 'anna@verein.de' }]);
 		});
 
@@ -532,7 +545,9 @@ describe('passwordless sign-in', () => {
 
 			expect(response.status).toBe(200);
 			expect(attempted).toHaveLength(0);
+
 			await nextMacrotask();
+
 			expect(attempted).toMatchObject([{ to: 'anna@verein.de' }]);
 		});
 
@@ -541,8 +556,10 @@ describe('passwordless sign-in', () => {
 			const { id } = await insertUser(db, { email: 'anna@verein.de', name: 'Anna' });
 			await requestLink(auth, 'anna@verein.de');
 			const link = lastLink(mailer.sent);
+
 			expect(`${link.origin}${link.pathname}`).toBe(`${APP_URL}/login/confirm`);
 			expect([...link.searchParams.keys()]).toStrictEqual(['token']);
+
 			// Better Auth's own endpoint is closed: opening it signs nobody in and uses up nothing.
 			const opened = await handleAuthRequest(
 				auth,
@@ -550,6 +567,7 @@ describe('passwordless sign-in', () => {
 					`${APP_URL}/api/auth/magic-link/verify?token=${link.searchParams.get('token')}`,
 				),
 			);
+
 			expect(opened.status).toBe(404);
 			await expect(db.select().from(session)).resolves.toHaveLength(0);
 			await expect(verifyLoginLink(auth, lastToken(mailer.sent))).resolves.toMatchObject({
@@ -606,6 +624,7 @@ describe('passwordless sign-in', () => {
 				// oxlint-disable-next-line no-await-in-loop -- the requests must count one after the other
 				statuses.push(await requestLinkOverHttp(auth, 'fremd@example.org'));
 			}
+
 			expect(statuses).toStrictEqual([200, 200, 200, 200, 200, 429]);
 			await expect(requestLinkOverHttp(auth, 'fremd@example.org', '203.0.113.8')).resolves.toBe(
 				200,
@@ -618,6 +637,7 @@ describe('passwordless sign-in', () => {
 			await requestLink(auth, 'anna@verein.de');
 			const token = lastToken(mailer.sent);
 			const rows = await db.select({ identifier: verification.identifier }).from(verification);
+
 			expect(rows).toHaveLength(1);
 			expect(rows[0]?.identifier).toMatch(/^magic-link:/u);
 			expect(rows[0]?.identifier).not.toContain(token);
@@ -630,6 +650,7 @@ describe('passwordless sign-in', () => {
 			const { db, mailer, auth } = await setupCapturing();
 			await insertUser(db, { email: 'anna@verein.de', name: 'Anna' });
 			await requestLink(auth, 'anna@verein.de');
+
 			expect(mailer.sent).toMatchObject([{ to: 'anna@verein.de' }]);
 		});
 
@@ -638,9 +659,12 @@ describe('passwordless sign-in', () => {
 			await insertUser(db, { email: 'anna@verein.de', name: 'Anna' });
 			await insertUser(db, { email: 'kim@verein.de', name: 'Kim' });
 			await requestLink(auth, 'anna@verein.de');
+
 			// The HTTP endpoint gets the address as typed; the window must still match it.
 			await expect(requestLinkOverHttp(auth, 'Anna@Verein.DE')).resolves.toBe(200);
+
 			await requestLink(auth, 'kim@verein.de');
+
 			expect(mailer.sent).toMatchObject([{ to: 'anna@verein.de' }, { to: 'kim@verein.de' }]);
 		});
 
@@ -650,6 +674,7 @@ describe('passwordless sign-in', () => {
 			await requestLink(auth, 'anna@verein.de');
 			await ageWindows(db, 61);
 			await requestLink(auth, 'anna@verein.de');
+
 			expect(mailer.sent).toHaveLength(2);
 		});
 
@@ -666,6 +691,7 @@ describe('passwordless sign-in', () => {
 				await requestLink(auth, 'anna@verein.de');
 				sentAfter.push(mailer.sent.length);
 			}
+
 			// Requests at 0, 50, 100, 150 and 200 seconds: the ones at 100 and 200 open a new window.
 			expect(sentAfter).toStrictEqual([1, 1, 2, 2, 3]);
 		});
@@ -675,8 +701,11 @@ describe('passwordless sign-in', () => {
 			await insertUser(db, { email: 'kim@verein.de', name: 'Kim', status: 'disabled' });
 			await requestLink(auth, 'fremd@example.org');
 			await requestLink(auth, 'kim@verein.de');
+
 			expect(mailer.sent).toHaveLength(0);
+
 			const rows = await db.select({ emailHash: loginLinkWindow.emailHash }).from(loginLinkWindow);
+
 			expect(rows).toHaveLength(2);
 			expect(rows).toStrictEqual(
 				expect.arrayContaining([
@@ -699,11 +728,13 @@ describe('passwordless sign-in', () => {
 				// oxlint-disable-next-line no-await-in-loop -- see above
 				await ageWindows(db, 61);
 			}
+
 			expect(mailer.sent).toHaveLength(10);
 
 			// The next club day begins at midnight in Berlin.
 			vi.setSystemTime(NEXT_MIDNIGHT);
 			await requestLink(auth, 'anna@verein.de');
+
 			expect(mailer.sent).toHaveLength(11);
 		});
 
@@ -724,8 +755,11 @@ describe('passwordless sign-in', () => {
 				.select({ count: loginLinkDays.count, day: loginLinkDays.day })
 				.from(loginLinkDays)
 				.where(eq(loginLinkDays.emailHash, await windowHash(env, 'fremd@example.org')));
+
 			expect(rows).toStrictEqual([{ count: LOGIN_LINKS_PER_DAY, day: '2026-11-25' }]);
+
 			const annaHash = await windowHash(env, 'anna@verein.de');
+
 			await expect(
 				db
 					.select({ count: loginLinkDays.count })
@@ -740,6 +774,7 @@ describe('passwordless sign-in', () => {
 			await requestLink(auth, 'anna@verein.de');
 			await requestLink(auth, 'anna@verein.de');
 			await requestLink(auth, 'anna@verein.de');
+
 			expect(mailer.sent).toHaveLength(1);
 			await expect(
 				db.select({ count: loginLinkDays.count }).from(loginLinkDays),
@@ -785,6 +820,7 @@ describe('passwordless sign-in', () => {
 			const { id } = await insertUser(db, { email: 'anna@verein.de', name: 'Anna' });
 			await requestLink(auth, 'anna@verein.de');
 			const { userId, setCookie } = await verifyLoginLink(auth, lastToken(mailer.sent));
+
 			expect(userId).toBe(id);
 			await expect(findUserByEmail(db, 'anna@verein.de')).resolves.toMatchObject({
 				status: 'active',
@@ -802,6 +838,7 @@ describe('passwordless sign-in', () => {
 			await requestLink(auth, 'anna@verein.de');
 			const token = lastToken(mailer.sent);
 			await verifyLoginLink(auth, token);
+
 			await expect(verifyLoginLink(auth, token)).rejects.toBeInstanceOf(LoginLinkInvalidError);
 		});
 
@@ -812,6 +849,7 @@ describe('passwordless sign-in', () => {
 			await requestLink(auth, 'anna@verein.de');
 			const token = lastToken(mailer.sent);
 			vi.setSystemTime(Date.now() + FIFTEEN_MINUTES - 60_000);
+
 			await expect(verifyLoginLink(auth, token)).resolves.toMatchObject({ userId: id });
 		});
 
@@ -822,11 +860,13 @@ describe('passwordless sign-in', () => {
 			await requestLink(auth, 'anna@verein.de');
 			const token = lastToken(mailer.sent);
 			vi.setSystemTime(Date.now() + FIFTEEN_MINUTES + 60_000);
+
 			await expect(verifyLoginLink(auth, token)).rejects.toBeInstanceOf(LoginLinkInvalidError);
 		});
 
 		it('rejects an unknown token', async () => {
 			const { auth } = await setup();
+
 			await expect(verifyLoginLink(auth, 'not-a-token')).rejects.toBeInstanceOf(
 				LoginLinkInvalidError,
 			);
@@ -838,6 +878,7 @@ describe('passwordless sign-in', () => {
 			await requestLink(auth, 'anna@verein.de');
 			const token = lastToken(mailer.sent);
 			await db.update(user).set({ status: 'disabled' }).where(eq(user.id, id));
+
 			await expect(verifyLoginLink(auth, token)).rejects.toBeInstanceOf(LoginLinkInvalidError);
 			await expect(db.select().from(session).where(eq(session.userId, id))).resolves.toHaveLength(
 				0,
@@ -858,6 +899,7 @@ describe('passwordless sign-in', () => {
 				status: 'active',
 			});
 			const { setCookie } = await createSessionFor(auth, id);
+
 			await expect(getSessionUser(auth, db, cookieHeaders(setCookie))).resolves.toStrictEqual({
 				email: 'alex@verein.de',
 				id,
@@ -878,6 +920,7 @@ describe('passwordless sign-in', () => {
 				status: 'active',
 			});
 			const { setCookie } = await createSessionFor(auth, id);
+
 			expect(setCookie).toMatch(/^__Secure-better-auth\.session_token=[^;]+;/u);
 			expect(setCookie).toMatch(/; Secure(?:;|$)/u);
 			expect(setCookie).toContain('HttpOnly');
@@ -892,6 +935,7 @@ describe('passwordless sign-in', () => {
 				status: 'active',
 			});
 			const { setCookie } = await createSessionFor(auth, id);
+
 			expect(setCookie).toMatch(/^better-auth\.session_token=[^;]+;/u);
 			expect(setCookie).not.toMatch(/; Secure(?:;|$)/u);
 			await expect(getSessionUser(auth, db, cookieHeaders(setCookie))).resolves.toMatchObject({
@@ -906,12 +950,14 @@ describe('passwordless sign-in', () => {
 				name: 'Kim',
 				status: 'disabled',
 			});
+
 			await expect(createSessionFor(auth, id)).rejects.toThrow(SESSION_NOT_CREATED);
 			await expect(db.select().from(session)).resolves.toHaveLength(0);
 		});
 
 		it('opens no session for an unknown user', async () => {
 			const { auth, db } = await setup();
+
 			await expect(createSessionFor(auth, crypto.randomUUID())).rejects.toThrow(
 				SESSION_NOT_CREATED,
 			);
@@ -922,12 +968,14 @@ describe('passwordless sign-in', () => {
 	describe(getSessionUser, () => {
 		it('returns null without a session cookie', async () => {
 			const { auth, db } = await setup();
+
 			await expect(getSessionUser(auth, db, new Headers())).resolves.toBeNull();
 		});
 
 		it('returns the admin flag of the user', async () => {
 			const context = await setupCapturing();
 			const { headers, id } = await signIn(context, { email: 'anna@verein.de', isAdmin: true });
+
 			await expect(getSessionUser(context.auth, context.db, headers)).resolves.toStrictEqual({
 				email: 'anna@verein.de',
 				id,
@@ -939,8 +987,11 @@ describe('passwordless sign-in', () => {
 		it('getSessionUser returns null once the user is disabled', async () => {
 			const context = await setupCapturing();
 			const { headers, id } = await signIn(context, { email: 'anna@verein.de' });
+
 			await expect(getSessionUser(context.auth, context.db, headers)).resolves.not.toBeNull();
+
 			await context.db.update(user).set({ status: 'disabled' }).where(eq(user.id, id));
+
 			await expect(getSessionUser(context.auth, context.db, headers)).resolves.toBeNull();
 		});
 
@@ -948,6 +999,7 @@ describe('passwordless sign-in', () => {
 			const context = await setupCapturing();
 			const { headers, id } = await signIn(context, { email: 'anna@verein.de' });
 			await revokeSessions(context.db, id);
+
 			await expect(getSessionUser(context.auth, context.db, headers)).resolves.toBeNull();
 		});
 	});
@@ -961,6 +1013,7 @@ describe('passwordless sign-in', () => {
 			const logged = captureConsole();
 			await context.auth.api.getSession({ headers }).catch(() => null);
 			const output = logged();
+
 			expect(output).not.toBe('');
 			expect(output).not.toContain(stored?.token);
 			expect(output).not.toContain('params');
@@ -975,6 +1028,7 @@ describe('passwordless sign-in', () => {
 			};
 			const request = new Request(`${APP_URL}/api/auth/sign-out`, { method: 'POST' });
 			const response = await handleAuthRequest(failing, request);
+
 			expect(response.status).toBe(503);
 			expect(logged()).toBe('better auth HTTP 503');
 		});
@@ -986,6 +1040,7 @@ describe('passwordless sign-in', () => {
 				handler: async () => new Response(null, { status: 404 }),
 			};
 			const request = new Request(`${APP_URL}/api/auth/get-session`);
+
 			await expect(handleAuthRequest(refusing, request)).resolves.toMatchObject({ status: 404 });
 			expect(logged()).toBe('');
 		});
@@ -994,8 +1049,11 @@ describe('passwordless sign-in', () => {
 			const { auth, db } = await setup();
 			await db.execute(sql`alter table "user" rename to "user_gone"`);
 			const logged = captureConsole();
+
 			await expect(requestLinkOverHttp(auth, 'anna@verein.de')).resolves.toBe(500);
+
 			const output = logged();
+
 			expect(output).not.toBe('');
 			expect(output).not.toContain('@');
 			expect(output).not.toContain('params');
@@ -1014,6 +1072,7 @@ describe('passwordless sign-in', () => {
 				method: 'POST',
 			});
 			const response = await context.auth.handler(request);
+
 			expect(response.status).toBe(404);
 			await expect(findUserByEmail(context.db, 'anna@verein.de')).resolves.toMatchObject({
 				isAdmin: false,
@@ -1034,6 +1093,7 @@ describe('passwordless sign-in', () => {
 				'/sign-in/social',
 				'/sign-out',
 			]);
+
 			expect(openUnusedPaths(auth, used)).toStrictEqual([]);
 			expect(auth.options.disabledPaths).toContain('/update-user');
 			// Links are confirmed on the app's own page (`/login/confirm`), never by a GET here.
@@ -1044,6 +1104,7 @@ describe('passwordless sign-in', () => {
 			const context = await setupCapturing();
 			const { headers, id } = await signIn(context, { email: 'anna@verein.de' });
 			const request = new Request(`${APP_URL}/api/auth/get-session`, { headers });
+
 			await expect(handleAuthRequest(context.auth, request)).resolves.toMatchObject({
 				status: 404,
 			});
@@ -1054,6 +1115,7 @@ describe('passwordless sign-in', () => {
 
 		it('offers no sign-up with email and password', async () => {
 			const { auth, db } = await setup();
+
 			await expect(
 				auth.api.signUpEmail({
 					body: { email: 'neu@example.org', name: 'Neu', password: 'p'.repeat(16) },
@@ -1064,6 +1126,7 @@ describe('passwordless sign-in', () => {
 
 		it('has no Microsoft provider when Microsoft login is not configured', async () => {
 			const { auth } = await setup();
+
 			await expect(
 				auth.api.signInSocial({ body: { callbackURL: '/', provider: 'microsoft' } }),
 			).rejects.toThrow();
@@ -1080,6 +1143,7 @@ describe('passwordless sign-in', () => {
 			const { url } = await auth.api.signInSocial({
 				body: { callbackURL: '/', provider: 'microsoft' },
 			});
+
 			expect(url).toMatch(
 				/^https:\/\/login\.microsoftonline\.com\/6f1c2a3b-4d5e-4f60-8a7b-9c0d1e2f3a4b\/oauth2\/v2\.0\/authorize\?/u,
 			);

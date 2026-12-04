@@ -2,13 +2,14 @@ import { describe, expect, it } from 'vite-plus/test';
 
 import { LOGIN_CONFIRM_PATH, TEST_UNSUBSCRIBE_PATH, UNSUBSCRIBE_PATH } from '@/paths';
 
-import { BASE_SECURITY_HEADERS, headerRouteOf, securityHeadersFor } from './security-headers';
 import type { HeaderRoute } from './security-headers';
+import { BASE_SECURITY_HEADERS, headerRouteOf, securityHeadersFor } from './security-headers';
 
 describe(securityHeadersFor, () => {
 	it('sends a nonce-based page policy without unsafe-eval', () => {
 		const headers = securityHeadersFor('page', { https: true, nonce: 'abc' });
 		const csp = headers['content-security-policy'];
+
 		expect(csp).toContain("script-src 'nonce-abc' 'strict-dynamic'");
 
 		expect(csp).toContain("style-src-attr 'unsafe-inline'");
@@ -19,6 +20,7 @@ describe(securityHeadersFor, () => {
 	it('forbids framing, workers and plugins on a page', () => {
 		const headers = securityHeadersFor('page', { https: true, nonce: 'abc' });
 		const csp = headers['content-security-policy'];
+
 		expect(csp).toContain("frame-ancestors 'none'");
 		expect(csp).toContain("worker-src 'none'");
 		expect(csp).toContain("object-src 'none'");
@@ -29,12 +31,14 @@ describe(securityHeadersFor, () => {
 		const csp = securityHeadersFor('page', { https: false, nonce: 'abc' })[
 			'content-security-policy'
 		];
+
 		expect(csp).not.toContain('upgrade-insecure-requests');
 	});
 
 	it('lets only the app frame the preview', () => {
 		const headers = securityHeadersFor('previewFrame', { https: true, nonce: 'abc' });
 		const csp = headers['content-security-policy'];
+
 		expect(csp).toContain("default-src 'none'");
 		expect(csp).toContain("script-src 'nonce-abc'");
 		expect(csp).toContain("style-src 'unsafe-inline'");
@@ -44,12 +48,14 @@ describe(securityHeadersFor, () => {
 
 	it('keeps the base headers on the preview frame, but allows framing by the app', () => {
 		const headers = securityHeadersFor('previewFrame', { https: true, nonce: 'abc' });
+
 		expect(headers['x-frame-options']).toBe('SAMEORIGIN');
 		expect(headers['referrer-policy']).toBe(BASE_SECURITY_HEADERS['referrer-policy']);
 	});
 
 	it('keeps the token of a login link out of the referrers of the confirmation page', () => {
 		const headers = securityHeadersFor('loginConfirm', { https: true, nonce: 'abc' });
+
 		// Not `no-referrer`: a POST would then send `Origin: null`, and the CSRF check needs it.
 		expect(headers).toStrictEqual({
 			...securityHeadersFor('page', { https: true, nonce: 'abc' }),
@@ -59,6 +65,7 @@ describe(securityHeadersFor, () => {
 
 	it('keeps the token of an unsubscribe link out of referrers and caches', () => {
 		const headers = securityHeadersFor('unsubscribe', { https: true, nonce: 'abc' });
+
 		expect(headers).toStrictEqual({
 			...securityHeadersFor('page', { https: true, nonce: 'abc' }),
 			'cache-control': 'no-store',
@@ -68,6 +75,7 @@ describe(securityHeadersFor, () => {
 
 	it('sandboxes images', () => {
 		const headers = securityHeadersFor('media', { https: true, nonce: 'abc' });
+
 		expect(headers['content-security-policy']).toBe("default-src 'none'; sandbox");
 		expect(headers['cross-origin-resource-policy']).toBe('cross-origin');
 		expect(headers['x-content-type-options']).toBe('nosniff');

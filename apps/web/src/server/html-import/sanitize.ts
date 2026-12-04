@@ -12,15 +12,15 @@
  */
 import type { Comment, Element, ElementContent, Properties, Root, RootContent } from 'hast';
 import { fromHtml } from 'hast-util-from-html';
-import { sanitize } from 'hast-util-sanitize';
 import type { Schema } from 'hast-util-sanitize';
+import { sanitize } from 'hast-util-sanitize';
 import { toHtml } from 'hast-util-to-html';
 
-import { cleanDeclarations, cleanStyleSheet } from './css';
 import type { CssReport } from './css';
+import { cleanDeclarations, cleanStyleSheet } from './css';
 import type { FindingsCollector, RemovedWhat } from './findings';
-import { classifyAppUrl, judgeUrl, readUrl } from './media-refs';
 import type { UrlAttribute } from './media-refs';
+import { classifyAppUrl, judgeUrl, readUrl } from './media-refs';
 import type { Place, PlaceholderTokens } from './placeholders';
 
 /** What a cleaning pass needs. */

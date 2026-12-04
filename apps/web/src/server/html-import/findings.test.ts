@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vite-plus/test';
 
-import { importHtml } from './import-html';
 import type { ImportFinding, ImportKind } from './import-html';
+import { importHtml } from './import-html';
 import { GMAIL_CLIP_BYTES } from './limits';
 import { findingsOf as findingsOfResult, imported } from './testing';
 
@@ -51,6 +51,7 @@ describe('findings', () => {
 			'<p style="display:flex;float:left">a</p><p style="display:flex;color:red;display:block">b</p>',
 			'<style>.a{border-radius:4px;display:grid}</style>',
 		);
+
 		expect(findings).toContainEqual({ count: 3, kind: 'outlookCss', property: 'display' });
 		expect(findings).toContainEqual({ count: 1, kind: 'outlookCss', property: 'float' });
 		expect(findings).toContainEqual({ count: 1, kind: 'outlookCss', property: 'border-radius' });
@@ -61,6 +62,7 @@ describe('findings', () => {
 		const findings = findingsOf(
 			'<img src="https://c.example/a.png"><img src="https://c.example/b.png" alt=""><img src="https://c.example/c.png">',
 		);
+
 		expect(findings).toContainEqual({ count: 2, kind: 'altMissing' });
 	});
 
@@ -68,6 +70,7 @@ describe('findings', () => {
 		const findings = findingsOf(
 			'<table role="presentation"><tr><td>a</td></tr></table><table><tr><td>b</td></tr></table>',
 		);
+
 		expect(findings).toContainEqual({ count: 1, kind: 'tablePresentation' });
 	});
 
@@ -75,6 +78,7 @@ describe('findings', () => {
 		const findings = findingsOf(
 			'<a href="https://a.example">Hier</a> <a href="https://b.example">  hier  </a> <a href="https://c.example">Mehr erfahren</a> <a href="https://d.example">Satzung</a>',
 		);
+
 		expect(findings.filter(({ kind }) => kind === 'vagueLink')).toStrictEqual([
 			{ kind: 'vagueLink', text: 'hier' },
 			{ kind: 'vagueLink', text: 'mehr erfahren' },
@@ -93,6 +97,7 @@ describe('findings', () => {
 
 	it('report a language that was added, and not one that was there', () => {
 		const added = imported(importHtml('<p>x</p>', KIND, 'https://verein.example.org'));
+
 		expect(added.findings).toContainEqual({ kind: 'langAdded' });
 		expect(added.html).toContain("<html lang='de'>");
 		expect(kindsOf(findingsOf('<p>x</p>'))).not.toContain('langAdded');
@@ -103,6 +108,7 @@ describe('findings', () => {
 		[GMAIL_CLIP_BYTES - 200, false],
 	])('warn when Gmail would clip a mail (%i bytes of text: %s)', (size, clipped) => {
 		const kinds = kindsOf(findingsOf(`<p>${'x'.repeat(size)}</p>`));
+
 		expect(kinds.includes('clipped')).toBe(clipped);
 	});
 
@@ -110,6 +116,7 @@ describe('findings', () => {
 		const findings = findingsOf(
 			'<script>a()</script><script>b()</script><p onclick="x()" onmouseover="y()">z</p>',
 		);
+
 		expect(findings).toContainEqual({ count: 2, kind: 'removed', what: 'script' });
 		expect(findings).toContainEqual({ count: 2, kind: 'removed', what: 'eventHandler' });
 	});

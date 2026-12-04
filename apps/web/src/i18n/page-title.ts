@@ -1,9 +1,9 @@
 import type { ContactKind } from '@/server/contacts/fields';
 
-import { DEFAULT_LOCALE, isLocale } from './locale';
 import type { Locale } from './locale';
-import { translate } from './translate';
+import { DEFAULT_LOCALE, isLocale } from './locale';
 import type { MessageKey } from './translate';
+import { translate } from './translate';
 
 /** The part of a route match the title depends on. */
 interface TitleMatch {

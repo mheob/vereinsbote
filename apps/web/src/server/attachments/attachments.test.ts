@@ -12,6 +12,7 @@ import { ForbiddenError } from '@/server/permissions/principal';
 import type { ObjectStorage } from '@/server/storage/storage';
 import { insertWave } from '@/server/waves/testing';
 
+import type { AttachmentRecord } from './attachments';
 import {
 	checkRoom,
 	deleteFreeAttachment,
@@ -22,7 +23,6 @@ import {
 	removeAttachment,
 	storeAttachment,
 } from './attachments';
-import type { AttachmentRecord } from './attachments';
 import {
 	AttachmentInvalidError,
 	AttachmentLockedError,
@@ -38,6 +38,7 @@ describe(storeAttachment, () => {
 			bytes: pdfBytes(),
 			name: '../Anmeldung "Süd".pdf',
 		});
+
 		expect(record).toMatchObject({
 			areaId: membersAreaId,
 			name: 'Anmeldung Süd.pdf',
@@ -50,12 +51,15 @@ describe(storeAttachment, () => {
 			contentType: 'application/pdf',
 			size: 100,
 		});
+
 		const [row] = await db.select().from(attachments).where(eq(attachments.id, record.id));
+
 		expect(row).toMatchObject({ createdByUserId: sender.userId, occasionId });
 	});
 
 	it('refuses a renamed html file even with a pdf name', async () => {
 		const { db, occasionId, sender, storage } = await setUpAttachments();
+
 		await expect(
 			storeAttachment(db, storage, sender, occasionId, {
 				bytes: bytesOf('<html><body>x</body></html>'),
@@ -72,11 +76,14 @@ describe(storeAttachment, () => {
 				bytes: pdfBytes(length),
 				name: 'a.pdf',
 			});
+
 		await expect(add(MAX_ATTACHMENT_BYTES + 1)).rejects.toMatchObject({ reason: 'size' });
+
 		for (let index = 0; index < MAX_ATTACHMENTS; index += 1) {
 			// oxlint-disable-next-line no-await-in-loop -- one after another, the count matters
 			await add(MAX_ATTACHMENT_BYTES);
 		}
+
 		await expect(add(10)).rejects.toMatchObject({ reason: 'count' });
 	});
 
@@ -89,11 +96,14 @@ describe(storeAttachment, () => {
 			// oxlint-disable-next-line no-await-in-loop -- one after another
 			await add(other);
 		}
+
 		await expect(add(occasionId)).resolves.toBeDefined();
+
 		await db
 			.update(attachments)
 			.set({ waveId: await insertWave(db, other) })
 			.where(eq(attachments.occasionId, other));
+
 		await expect(add(other)).resolves.toBeDefined();
 	});
 
@@ -102,6 +112,7 @@ describe(storeAttachment, () => {
 		const editor = await userWith(db, { [membersAreaId]: 'edit' });
 		const elsewhere = await userWith(db, { [partnersAreaId]: 'send' });
 		const file = { bytes: pdfBytes(), name: 'a.pdf' };
+
 		await expect(storeAttachment(db, storage, editor, occasionId, file)).rejects.toBeInstanceOf(
 			ForbiddenError,
 		);
@@ -112,6 +123,7 @@ describe(storeAttachment, () => {
 
 	it('refuses an unknown occasion', async () => {
 		const { db, sender, storage } = await setUpAttachments();
+
 		await expect(
 			storeAttachment(db, storage, sender, randomUUID(), { bytes: pdfBytes(), name: 'a.pdf' }),
 		).rejects.toBeInstanceOf(OccasionNotFoundError);
@@ -121,7 +133,9 @@ describe(storeAttachment, () => {
 		const { db, membersAreaId, occasionId, sender, storage } = await setUpAttachments();
 		const editor = await userWith(db, { [membersAreaId]: 'edit' });
 		await insertWave(db, occasionId);
+
 		await expect(removeOccasion(db, editor, occasionId, 1)).resolves.toBe('archived');
+
 		const written: string[] = [];
 		const watching: ObjectStorage = {
 			...storage,
@@ -134,6 +148,7 @@ describe(storeAttachment, () => {
 			bytes: pdfBytes(),
 			name: 'a.pdf',
 		});
+
 		await expect(refused).rejects.toBeInstanceOf(OccasionInvalidError);
 		await expect(refused).rejects.toMatchObject({ problem: 'archived' });
 		expect(written).toStrictEqual([]);
@@ -157,6 +172,7 @@ describe(storeAttachment, () => {
 				await db.delete(occasions).where(eq(occasions.id, occasionId));
 			},
 		};
+
 		await expect(
 			storeAttachment(db, racing, sender, occasionId, { bytes: pdfBytes(), name: 'a.pdf' }),
 		).rejects.toBeInstanceOf(OccasionNotFoundError);
@@ -189,6 +205,7 @@ describe(storeAttachment, () => {
 				bytes: pdfBytes(),
 				name: 'sixth.pdf',
 			});
+
 			await expect(refused).rejects.toBeInstanceOf(AttachmentInvalidError);
 			await expect(refused).rejects.toMatchObject({ reason: 'count' });
 			expect(logged).toHaveBeenCalledOnce();
@@ -219,6 +236,7 @@ describe(removeAttachment, () => {
 			name: 'a.pdf',
 		});
 		await removeAttachment(db, storage, sender, id);
+
 		await expect(db.select().from(attachments)).resolves.toHaveLength(0);
 		await expect(storage.get(`attachments/${id}`)).resolves.toBeNull();
 	});
@@ -230,12 +248,15 @@ describe(removeAttachment, () => {
 			name: 'a.pdf',
 		});
 		const editor = await userWith(db, { [membersAreaId]: 'edit' });
+
 		await expect(removeAttachment(db, storage, editor, id)).rejects.toBeInstanceOf(ForbiddenError);
 		await expect(removeAttachment(db, storage, sender, 'x'.repeat(22))).rejects.toBeInstanceOf(
 			AttachmentNotFoundError,
 		);
+
 		const waveId = await insertWave(db, occasionId);
 		await db.update(attachments).set({ waveId }).where(eq(attachments.id, id));
+
 		await expect(removeAttachment(db, storage, sender, id)).rejects.toBeInstanceOf(
 			AttachmentLockedError,
 		);
@@ -254,11 +275,14 @@ describe(removeAttachment, () => {
 				await Promise.reject(new Error('storage down'));
 			},
 		};
+
 		await expect(removeAttachment(db, failing, sender, id)).rejects.toThrow('storage down');
 		await expect(db.select({ id: attachments.id }).from(attachments)).resolves.toStrictEqual([
 			{ id },
 		]);
+
 		await removeAttachment(db, storage, sender, id);
+
 		await expect(db.select().from(attachments)).resolves.toStrictEqual([]);
 	});
 });
@@ -270,6 +294,7 @@ describe(deleteFreeAttachment, () => {
 			bytes: pdfBytes(),
 			name: 'a.pdf',
 		});
+
 		await expect(deleteFreeAttachment(db, storage, id)).resolves.toBe('deleted');
 		await expect(storage.get(`attachments/${id}`)).resolves.toBeNull();
 		await expect(deleteFreeAttachment(db, storage, id)).resolves.toBe('gone');
@@ -283,6 +308,7 @@ describe(deleteFreeAttachment, () => {
 		});
 		const waveId = await insertWave(db, occasionId);
 		await db.update(attachments).set({ waveId }).where(eq(attachments.id, id));
+
 		await expect(deleteFreeAttachment(db, storage, id)).resolves.toBe('locked');
 		await expect(storage.get(`attachments/${id}`)).resolves.not.toBeNull();
 		await expect(db.select({ id: attachments.id }).from(attachments)).resolves.toStrictEqual([
@@ -299,6 +325,7 @@ describe(readAttachments, () => {
 			name: 'Plan.pdf',
 		});
 		const read = await readAttachments(storage, [record]);
+
 		expect(read).toHaveLength(1);
 		expect(read[0]).toMatchObject({ contentType: 'application/pdf', filename: 'Plan.pdf' });
 		expect(read[0]?.bytes).toHaveLength(30);
@@ -311,6 +338,7 @@ describe(readAttachments, () => {
 			name: 'a.pdf',
 		});
 		await storage.delete(`attachments/${record.id}`);
+
 		await expect(readAttachments(storage, [record])).rejects.toBeInstanceOf(AttachmentMissingError);
 	});
 });

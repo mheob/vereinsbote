@@ -25,18 +25,18 @@ import { compareCodePoints } from '@/server/compare-code-points';
 import { displayName } from '@/server/contacts/display-name';
 import type { Db } from '@/server/db/client';
 import { areas, contacts, dateRuleMails, occasions, outboxEntries } from '@/server/db/schema';
-import { deliverEach, deliverNotice, waitInMap } from '@/server/mail/notice-delivery';
 import type { NoticeWait } from '@/server/mail/notice-delivery';
+import { deliverEach, deliverNotice, waitInMap } from '@/server/mail/notice-delivery';
 import type { SystemMailer } from '@/server/mail/system-mailer';
 import { areaSeesField } from '@/server/occasions/occasions';
 import { getState } from '@/server/system-state';
 import type { TickContext } from '@/server/tick/tick';
 
 import type { DateField } from './limits';
-import { noticeNameOf } from './notice-name';
 import type { NoticeName } from './notice-name';
-import { namedKey, previewMarkerKey, previewSundayOf } from './preview-marker';
+import { noticeNameOf } from './notice-name';
 import type { PreviewMarker } from './preview-marker';
+import { namedKey, previewMarkerKey, previewSundayOf } from './preview-marker';
 import { areaResponsibles } from './responsibles';
 import { addressWarningMail } from './warning-content';
 

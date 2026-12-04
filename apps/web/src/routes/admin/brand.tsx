@@ -3,8 +3,8 @@ import type { ReactNode } from 'react';
 
 import { BrandForm } from '@/components/admin/brand/brand-form';
 import { loadBrandPage } from '@/functions/brand';
-import { adminPageHead } from '@/i18n/page-title';
 import type { AdminTitleContext } from '@/i18n/page-title';
+import { adminPageHead } from '@/i18n/page-title';
 import { useT } from '@/i18n/use-t';
 
 export const Route = createFileRoute('/admin/brand')({

@@ -6,8 +6,8 @@ import { errorLabel } from '@/server/error-label';
 import { newMediaId } from '@/server/media/ids';
 import { OccasionInvalidError, OccasionNotFoundError } from '@/server/occasions/errors';
 import { getOccasion } from '@/server/occasions/occasions';
-import { assertArea } from '@/server/permissions/principal';
 import type { Principal } from '@/server/permissions/principal';
+import { assertArea } from '@/server/permissions/principal';
 import type { AttachmentType, MailAttachment } from '@/server/sending/transport';
 import type { ObjectStorage } from '@/server/storage/storage';
 

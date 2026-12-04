@@ -18,13 +18,13 @@ import { cleanHeaderText } from '@/mail/escape';
 import { isSubrequestLimit, SUBREQUEST_LIMIT_CODE } from '@/platform/subrequests';
 import type { Env } from '@/server/env';
 import { assertMailAddress, MimeAddressError } from '@/server/sending/mime';
-import { retryAfterMs } from '@/server/sending/transport';
 import type {
 	OutgoingMail,
 	SendFailureClass,
 	SendResult,
 	Transport,
 } from '@/server/sending/transport';
+import { retryAfterMs } from '@/server/sending/transport';
 
 interface ResendDeps {
 	readonly fetch: typeof fetch;

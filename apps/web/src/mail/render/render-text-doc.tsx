@@ -1,5 +1,5 @@
-import { Fragment } from 'react';
 import type { ReactNode } from 'react';
+import { Fragment } from 'react';
 
 import type { InlineNode, Mark, Paragraph, TextDoc } from '@/mail/blocks/text-doc';
 import { Link } from '@/mail/components/link';

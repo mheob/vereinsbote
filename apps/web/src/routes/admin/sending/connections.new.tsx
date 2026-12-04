@@ -4,8 +4,8 @@ import type { ReactNode } from 'react';
 import { ConnectionForm } from '@/components/admin/sending/connection-form';
 import { Announcements, useAnnouncer } from '@/components/announcements';
 import { linkClass } from '@/components/styles';
-import { adminPageHead } from '@/i18n/page-title';
 import type { AdminTitleContext } from '@/i18n/page-title';
+import { adminPageHead } from '@/i18n/page-title';
 import { useT } from '@/i18n/use-t';
 
 /** „Anbindung anlegen“ for admins: the provider and its credentials. */

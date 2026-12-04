@@ -11,16 +11,17 @@
  * rows (`anniversaryOn`, `ruleMatches`). The exit date counts as on the day: a member whose exit
  * date has come by the day gets no mail of that day.
  */
-import { and, eq, inArray, sql } from 'drizzle-orm';
+
 import type { SQL } from 'drizzle-orm';
+import { and, eq, inArray, sql } from 'drizzle-orm';
 
 import { filterConditions } from '@/server/contacts/filters';
 import type { Db } from '@/server/db/client';
-import { contacts } from '@/server/db/schema';
 import type { ContactRecord } from '@/server/db/schema';
+import { contacts } from '@/server/db/schema';
 import type { OccasionDateRule, OccasionRecord } from '@/server/occasions/occasions';
-import { exclusionOf, rowsWithMarks } from '@/server/waves/recipients';
 import type { ExclusionReason, SelectedRow } from '@/server/waves/recipients';
+import { exclusionOf, rowsWithMarks } from '@/server/waves/recipients';
 
 import type { DateField } from './limits';
 import { anniversaryOn, monthDaysOf, ruleMatches } from './rule';

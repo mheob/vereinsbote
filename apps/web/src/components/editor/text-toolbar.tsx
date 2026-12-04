@@ -1,8 +1,9 @@
 /* oxlint-disable typescript/prefer-readonly-parameter-types -- Tiptap's editor and JSON content are mutable handles by design */
-import { useEditorState } from '@tiptap/react';
+
 import type { Editor } from '@tiptap/react';
-import { useCallback, useEffect, useState } from 'react';
+import { useEditorState } from '@tiptap/react';
 import type { ReactNode, RefObject } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { Button, ToggleButton, Toolbar } from 'react-aria-components';
 
 import { secondaryButtonClass } from '@/components/styles';

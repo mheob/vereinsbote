@@ -5,8 +5,8 @@ import { getContactSettings } from '@/server/contacts/settings';
 import type { Db } from '@/server/db/client';
 import { areaMemberships, areas, auditLog, systemState, user } from '@/server/db/schema';
 import { createTestDb } from '@/server/db/test-db';
-import { canAccessArea, loadPrincipal } from '@/server/permissions/principal';
 import type { Principal } from '@/server/permissions/principal';
+import { canAccessArea, loadPrincipal } from '@/server/permissions/principal';
 import { getState } from '@/server/system-state';
 import { findUserByEmail } from '@/server/users/repo';
 
@@ -94,6 +94,7 @@ async function failureOf(promise: Promise<unknown>): Promise<unknown> {
 describe(completeSetup, () => {
 	it('refuses when no token is configured', async () => {
 		const db = await createTestDb();
+
 		await expect(completeSetup(db, { ...input, expectedToken: null })).rejects.toBeInstanceOf(
 			SetupDisabledError,
 		);
@@ -102,6 +103,7 @@ describe(completeSetup, () => {
 
 	it('refuses a wrong token and creates nothing', async () => {
 		const db = await createTestDb();
+
 		await expect(completeSetup(db, { ...input, token: 'x'.repeat(24) })).rejects.toBeInstanceOf(
 			SetupTokenInvalidError,
 		);
@@ -118,6 +120,7 @@ describe(completeSetup, () => {
 				SetupTokenInvalidError,
 			);
 		}
+
 		await expect(rowCounts(db)).resolves.toStrictEqual(NOTHING);
 	});
 
@@ -125,8 +128,11 @@ describe(completeSetup, () => {
 		const db = await createTestDb();
 		const wrong = 'w'.repeat(24);
 		const error = await failureOf(completeSetup(db, { ...input, token: wrong }));
+
 		expect(error).toBeInstanceOf(SetupTokenInvalidError);
+
 		const text = JSON.stringify(error, Object.getOwnPropertyNames(error));
+
 		expect(text).not.toContain(wrong);
 		expect(text).not.toContain(TOKEN);
 	});
@@ -134,6 +140,7 @@ describe(completeSetup, () => {
 	it('creates an active admin with the normalized address and the trimmed name', async () => {
 		const db = await createTestDb();
 		const { adminUserId } = await completeSetup(db, { ...input, adminName: ' Alex ' });
+
 		await expect(findUserByEmail(db, 'admin@verein.de')).resolves.toStrictEqual({
 			id: adminUserId,
 			isAdmin: true,
@@ -150,6 +157,7 @@ describe(completeSetup, () => {
 		const { adminUserId } = await completeSetup(db, input);
 		const p = await principalOf(db, adminUserId);
 		const all = await db.select().from(areas);
+
 		expect(all.map((a) => a.name).toSorted()).toStrictEqual(['Finanzen', 'Mitglieder']);
 		expect(p.isAdmin).toBe(true);
 		expect(canAccessArea(p, await areaIdOf(db, 'Mitglieder'), 'edit')).toBe(true);
@@ -160,6 +168,7 @@ describe(completeSetup, () => {
 	it('gives the admin exactly one membership: edit in Mitglieder', async () => {
 		const db = await createTestDb();
 		const { adminUserId } = await completeSetup(db, input);
+
 		await expect(db.select().from(areaMemberships)).resolves.toStrictEqual([
 			{ areaId: await areaIdOf(db, 'Mitglieder'), level: 'edit', userId: adminUserId },
 		]);
@@ -168,6 +177,7 @@ describe(completeSetup, () => {
 	it('stores Mitglieder and Finanzen as members and partners area', async () => {
 		const db = await createTestDb();
 		await completeSetup(db, input);
+
 		await expect(getContactSettings(db)).resolves.toStrictEqual({
 			membersAreaId: await areaIdOf(db, 'Mitglieder'),
 			partnersAreaId: await areaIdOf(db, 'Finanzen'),
@@ -179,6 +189,7 @@ describe(completeSetup, () => {
 		const db = await createTestDb();
 		const { adminUserId } = await completeSetup(db, input);
 		const audit = await db.select().from(auditLog);
+
 		expect(audit.map((r) => r.action)).toStrictEqual(['setup.completed']);
 		expect(audit[0]).toMatchObject({ actorUserId: adminUserId, target: `user:${adminUserId}` });
 		expect(JSON.stringify(audit)).not.toContain('admin@verein.de');
@@ -188,6 +199,7 @@ describe(completeSetup, () => {
 		const db = await createTestDb();
 		const { adminUserId } = await completeSetup(db, input);
 		const marker = await setupMarker(db);
+
 		expect(Object.keys(marker).toSorted()).toStrictEqual(['adminUserId', 'at']);
 		expect(marker.adminUserId).toBe(adminUserId);
 		expect(new Date(marker.at).toISOString()).toBe(marker.at);
@@ -196,12 +208,14 @@ describe(completeSetup, () => {
 	it('stores the language of the setup request as the admin language', async () => {
 		const db = await createTestDb();
 		await completeSetup(db, { ...input, adminLocale: 'en' });
+
 		await expect(findUserByEmail(db, 'admin@verein.de')).resolves.toMatchObject({ locale: 'en' });
 	});
 
 	it('refuses a second setup', async () => {
 		const db = await createTestDb();
 		await completeSetup(db, input);
+
 		await expect(
 			completeSetup(db, { ...input, adminEmail: 'other@verein.de', adminName: 'Kim' }),
 		).rejects.toBeInstanceOf(SetupAlreadyDoneError);
@@ -217,8 +231,11 @@ describe(completeSetup, () => {
 	it('creates exactly one admin when submitted twice in parallel', async () => {
 		const db = await createTestDb();
 		const results = await Promise.allSettled([completeSetup(db, input), completeSetup(db, input)]);
+
 		expect(results.filter((r) => r.status === 'fulfilled')).toHaveLength(1);
+
 		const rejected = results.filter((r) => r.status === 'rejected');
+
 		expect(rejected).toHaveLength(1);
 		expect(rejected[0]?.reason).toBeInstanceOf(SetupAlreadyDoneError);
 		await expect(db.select().from(user)).resolves.toHaveLength(1);
@@ -236,6 +253,7 @@ describe(completeSetup, () => {
 		// An area that already exists makes the area step fail after the admin was inserted.
 		await db.insert(areas).values({ name: 'mitglieder' });
 		const error = await failureOf(completeSetup(db, input));
+
 		expect(error).toBeInstanceOf(Error);
 		expect(error).not.toBeInstanceOf(SetupAlreadyDoneError);
 		await expect(isSetupDone(db)).resolves.toBe(false);
@@ -246,8 +264,11 @@ describe(completeSetup, () => {
 describe(isSetupDone, () => {
 	it('is false before and true after the setup', async () => {
 		const db = await createTestDb();
+
 		await expect(isSetupDone(db)).resolves.toBe(false);
+
 		await completeSetup(db, input);
+
 		await expect(isSetupDone(db)).resolves.toBe(true);
 	});
 });

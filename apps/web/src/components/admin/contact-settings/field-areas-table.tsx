@@ -1,7 +1,8 @@
 import { useRouter } from '@tanstack/react-router';
 import { useServerFn } from '@tanstack/react-start';
-import { startTransition, useCallback, useId, useOptimistic } from 'react';
 import type { ReactNode } from 'react';
+import { startTransition, useCallback, useId, useOptimistic } from 'react';
+import type { Key } from 'react-aria-components';
 import {
 	Button,
 	CheckboxButton,
@@ -13,7 +14,6 @@ import {
 	Select,
 	SelectValue,
 } from 'react-aria-components';
-import type { Key } from 'react-aria-components';
 
 import type { Announce } from '@/components/announcements';
 import { CheckIcon, ChevronIcon } from '@/components/icons';
@@ -27,12 +27,12 @@ import {
 } from '@/components/styles';
 import { submitCustomFieldProtection, submitFieldAreas } from '@/functions/contact-settings';
 import { useT } from '@/i18n/use-t';
-import { CONTACT_KINDS, PROTECTIONS } from '@/server/contacts/fields';
 import type { ContactKind, Protection } from '@/server/contacts/fields';
+import { CONTACT_KINDS, PROTECTIONS } from '@/server/contacts/fields';
 import type { CustomFieldRecord } from '@/server/contacts/settings';
 
-import { areaNames, protectedFieldName, toggledAreaIds } from './field-areas';
 import type { ProtectedFieldRow, SettingsArea } from './field-areas';
+import { areaNames, protectedFieldName, toggledAreaIds } from './field-areas';
 
 const cellClass = 'px-3 py-2 align-middle';
 const headerCellClass = 'px-3 py-2 text-left font-semibold whitespace-nowrap';

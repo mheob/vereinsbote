@@ -3,21 +3,21 @@ import { describe, expect, it } from 'vite-plus/test';
 
 import type { Gender } from '@/server/contacts/fields';
 import { getImportState } from '@/server/contacts/import-state';
-import { listCustomFields, setFieldAreas } from '@/server/contacts/settings';
 import type { CustomFieldRecord } from '@/server/contacts/settings';
+import { listCustomFields, setFieldAreas } from '@/server/contacts/settings';
 import { setOptOut, setSuppression } from '@/server/contacts/suppressions';
 import { insertContact, setUpClub, userWith } from '@/server/contacts/testing';
 import type { Db } from '@/server/db/client';
-import { auditLog, contactOptOuts, contacts, contactSuppressions } from '@/server/db/schema';
 import type { ContactRecord } from '@/server/db/schema';
+import { auditLog, contactOptOuts, contacts, contactSuppressions } from '@/server/db/schema';
 import { createTestDb } from '@/server/db/test-db';
-import { ForbiddenError } from '@/server/permissions/principal';
 import type { Principal } from '@/server/permissions/principal';
+import { ForbiddenError } from '@/server/permissions/principal';
 
-import { savedMappingSchema } from './mapping';
 import type { MappedTarget } from './mapping';
-import { confirmPartnerImport, previewPartnerImport } from './partners';
+import { savedMappingSchema } from './mapping';
 import type { PartnerImportPreview } from './partners';
+import { confirmPartnerImport, previewPartnerImport } from './partners';
 import type { ImportPayload } from './payload';
 import type { ConfirmImportResult } from './plan';
 import { memberPayload, partnerPayload } from './testing';
@@ -300,6 +300,7 @@ describe('the partner import', () => {
 			ORGANIZATION_RULE,
 		);
 		const p = await preview(club, payload);
+
 		expect(p).toMatchObject({
 			blocking: [],
 			counts: { ...NO_COUNTS, updated: 1 },
@@ -351,6 +352,7 @@ describe('the partner import', () => {
 			ORGANIZATION_RULE,
 		);
 		const p = await preview(club, payload);
+
 		expect(p).toMatchObject({
 			changes: [
 				{
@@ -392,6 +394,7 @@ describe('the partner import', () => {
 			],
 			ORGANIZATION_RULE,
 		);
+
 		await expect(preview(club, payload)).resolves.toMatchObject({
 			changes: [],
 			counts: { ...NO_COUNTS, skipped: 1, unchanged: 1 },
@@ -417,6 +420,7 @@ describe('the partner import', () => {
 			],
 			ORGANIZATION_RULE,
 		);
+
 		await expect(preview(club, payload)).resolves.toMatchObject({
 			changes: [{ ...PLAIN, name: nameOf('Bäckerei Körner GmbH'), number: null, type: 'created' }],
 			counts: { ...NO_COUNTS, created: 1, skipped: 1 },
@@ -443,6 +447,7 @@ describe('the partner import', () => {
 			ORGANIZATION_RULE,
 		);
 		const p = await preview(club, payload);
+
 		expect(p).toMatchObject({
 			changes: [
 				{
@@ -462,7 +467,9 @@ describe('the partner import', () => {
 			counts: { changed: 1, created: 0, removed: 0, warnings: 0 },
 			ok: true,
 		});
+
 		const { contactKey, tags } = await storedPartner(db, id);
+
 		expect({
 			contactKey,
 			optOuts: await optOutKeys(db),
@@ -501,6 +508,7 @@ describe('the partner import', () => {
 			],
 			ORGANIZATION_RULE,
 		);
+
 		await expect(preview(club, payload)).resolves.toMatchObject({
 			counts: { ...NO_COUNTS, created: 1, takenOver: 1, unchanged: 1 },
 		});
@@ -542,6 +550,7 @@ describe('the partner import', () => {
 			],
 			ORGANIZATION_RULE,
 		);
+
 		await expect(preview(club, payload)).resolves.toMatchObject({
 			changes: [
 				{
@@ -580,6 +589,7 @@ describe('the partner import', () => {
 		});
 		const payload = partnerPayload([['100001', 'Berger', '-', 'lena@', 'weiblich']]);
 		const p = await preview(club, payload);
+
 		expect(p).toMatchObject({
 			changes: [],
 			counts: { ...NO_COUNTS, unchanged: 1 },
@@ -617,8 +627,11 @@ describe('the partner import', () => {
 			{ header: 'Branche', target: newField },
 			['Handwerk', 'Handel'],
 		);
+
 		await expect(importPartners(club, first)).resolves.toMatchObject({ counts: { created: 2 } });
+
 		const field = await onlyPartnerField(db);
+
 		expect(field).toMatchObject({ kind: 'partner', name: 'Branche', protection: 'protected' });
 
 		const savedField: MappedTarget = { customFieldId: field.id, type: 'customField' };
@@ -627,16 +640,19 @@ describe('the partner import', () => {
 			{ header: 'Branche', target: savedField },
 			['', 'Gastronomie'],
 		);
+
 		await expect(preview(club, next)).resolves.toMatchObject({
 			changes: [{ fields: [`custom:${field.id}`], number: '100002', type: 'changed' }],
 			counts: { ...NO_COUNTS, unchanged: 1, updated: 1 },
 			keptValues: [{ column: 'Branche', line: 2 }],
 		});
+
 		await importPartners(club, next);
 		const values = await db
 			.select({ customValues: contacts.customValues })
 			.from(contacts)
 			.orderBy(asc(contacts.customerNumber));
+
 		expect(values.map((row) => row.customValues)).toStrictEqual([
 			{ [field.id]: 'Handwerk' },
 			{ [field.id]: 'Gastronomie' },
@@ -665,6 +681,7 @@ describe('the partner import', () => {
 			[''],
 		);
 		const seer = await userWith(db, { [membersAreaId]: 'read', [partnersAreaId]: 'edit' });
+
 		await expect(preview(club, payload)).resolves.toMatchObject({
 			keptValues: [{ column: 'E-Mail', line: 2 }],
 		});
@@ -683,6 +700,7 @@ describe('the partner import', () => {
 			['', '-', '-', 'kontakt@ohne-namen.example', ''],
 			['100002', 'Berger', 'Lena', 'lena.berger@example.org', 'weiblich'],
 		]);
+
 		await expect(preview(club, payload)).resolves.toMatchObject({
 			changes: [{ ...PLAIN, name: nameOf('Lena Berger'), number: '100002', type: 'created' }],
 			counts: { ...NO_COUNTS, created: 1, skipped: 2 },
@@ -718,6 +736,7 @@ describe('the partner import', () => {
 			],
 			ORGANIZATION_RULE,
 		);
+
 		await expect(preview(club, payload)).resolves.toMatchObject({
 			changes: [
 				{ fields: ['email'], name: nameOf('Bäckerei Körner GmbH'), type: 'changed' },
@@ -733,7 +752,9 @@ describe('the partner import', () => {
 		await expect(importPartners(club, payload)).resolves.toMatchObject({
 			counts: { changed: 2, created: 0, removed: 0 },
 		});
+
 		const [bakery, person] = [await storedPartner(db, bakeryId), await storedPartner(db, personId)];
+
 		expect(
 			[bakery, person].map(({ firstName, lastName, organization }) => [
 				organization,
@@ -762,6 +783,7 @@ describe('the partner import', () => {
 			],
 			ORGANIZATION_RULE,
 		);
+
 		await expect(preview(club, payload)).resolves.toMatchObject({
 			changes: [
 				{
@@ -780,11 +802,13 @@ describe('the partner import', () => {
 		await expect(importPartners(club, payload)).resolves.toMatchObject({
 			counts: { changed: 1, created: 2, removed: 0 },
 		});
+
 		const rows = await db
 			.select()
 			.from(contacts)
 			.where(eq(contacts.kind, 'partner'))
 			.orderBy(asc(contacts.customerNumber));
+
 		expect(
 			rows.map(({ customerNumber, email, firstName, gender, lastName, organization }) => ({
 				customerNumber,
@@ -849,6 +873,7 @@ describe('the partner import', () => {
 			ORGANIZATION_RULE,
 		);
 		const p = await preview(club, payload);
+
 		expect(p).toMatchObject({ changes: [], counts: { ...NO_COUNTS, unchanged: 1 } });
 		expect(p.notInExport).toStrictEqual([
 			{ customerNumber: '100002', id: secondId, name: nameOf('Partner 100002') },
@@ -886,7 +911,9 @@ describe('the partner import', () => {
 			ORGANIZATION_RULE,
 		);
 		const p = await preview(club, payload);
+
 		expect(p.notInExport.map((partner) => partner.id)).toStrictEqual([listedId]);
+
 		const unknownId = '00000000-0000-4000-8000-000000000000';
 		const outcomes = [
 			await confirm(club, payload, { deleteIds: [manualId], stockVersion: p.stockVersion }),
@@ -896,6 +923,7 @@ describe('the partner import', () => {
 			}),
 			await confirm(club, payload, { deleteIds: [unknownId], stockVersion: p.stockVersion }),
 		];
+
 		expect(outcomes).toStrictEqual(outcomes.map(() => ({ failure: 'stockChanged', ok: false })));
 		await expect(storedPartners(db)).resolves.toStrictEqual([
 			['100001', 'Partner 100001'],
@@ -921,6 +949,7 @@ describe('the partner import', () => {
 			ORGANIZATION_RULE,
 		);
 		const p = await preview(club, payload);
+
 		// Without reliable keys the preview does not compare the file with the stock.
 		expect(p).toMatchObject({
 			blocking: [
@@ -976,6 +1005,7 @@ describe('the partner import', () => {
 			await confirm(club, payload, { deleteIds: [], stockVersion: p.stockVersion }),
 			await confirm(club, blocked, { deleteIds: [], stockVersion: fresh.stockVersion }),
 		];
+
 		expect(outcomes).toStrictEqual([
 			{ failure: 'stockChanged', ok: false },
 			{ failure: 'blocked', ok: false },
@@ -1005,16 +1035,21 @@ describe('the partner import', () => {
 			discardedHeaders: ['Typ'],
 		};
 		const p = await preview(club, payload);
+
 		await expect(getImportState(db, 'partner')).resolves.toStrictEqual({
 			kind: 'partner',
 			lastConfirmedAt: null,
 			mapping: null,
 			stockVersion: 0,
 		});
+
 		await confirm(club, payload, { deleteIds: [], stockVersion: p.stockVersion });
 		const state = await getImportState(db, 'partner');
+
 		expect(state).toMatchObject({ lastConfirmedAt: NOW, stockVersion: 1 });
+
 		const mapping = savedMappingSchema.parse(state.mapping);
+
 		expect(mapping.columns).toMatchObject({
 			'E-Mail': { field: 'email', type: 'field' },
 			'Nr.': { field: 'customerNumber', type: 'field' },
@@ -1050,11 +1085,14 @@ describe('the partner import', () => {
 			],
 			ORGANIZATION_RULE,
 		);
+
 		await expect(importPartners(club, payload, [missingId])).resolves.toStrictEqual({
 			counts: { changed: 2, created: 1, removed: 1, warnings: 1 },
 			ok: true,
 		});
+
 		const entries = await importAudit(db);
+
 		expect(entries).toStrictEqual([
 			[importer.userId, null, { created: 1, deleted: 1, takenOver: 1, updated: 1, warnings: 1 }],
 		]);
@@ -1085,6 +1123,7 @@ describe('the partner import', () => {
 			ORGANIZATION_RULE,
 		);
 		const p = await preview(club, payload);
+
 		expect({
 			counts: p.counts,
 			firstRowIssue: p.rowIssues[0],
@@ -1126,6 +1165,7 @@ describe('the partner import', () => {
 			confirmPartnerImport(db, importer, members, input, NOW),
 		];
 		const outcomes = attempts.map(async (attempt) => isForbidden(attempt));
+
 		await expect(Promise.all(outcomes)).resolves.toStrictEqual(attempts.map(() => true));
 		await expect(db.select().from(contacts)).resolves.toStrictEqual([]);
 		await expect(getImportState(db, 'partner')).resolves.toMatchObject({

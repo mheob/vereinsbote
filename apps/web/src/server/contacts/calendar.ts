@@ -1,5 +1,5 @@
-import { intlLocale } from '@/i18n/locale';
 import type { Locale } from '@/i18n/locale';
+import { intlLocale } from '@/i18n/locale';
 
 /** "Today" for the club is the calendar day here, never the server's (UTC) or the browser's. */
 const CLUB_TIME_ZONE = 'Europe/Berlin';

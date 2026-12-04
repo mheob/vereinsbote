@@ -6,8 +6,8 @@
  */
 import { formatClubDateTime } from '@/components/sending/schedule';
 import type { Locale } from '@/i18n/locale';
-import { translate } from '@/i18n/translate';
 import type { MessageKey } from '@/i18n/translate';
+import { translate } from '@/i18n/translate';
 import type { AreaDashboard, OtherwiseCase } from '@/server/dashboard/areas';
 import type { OperationsOverview, OutboxCounts } from '@/server/dashboard/operations';
 import type { DayProblem } from '@/server/date-rules/compile';

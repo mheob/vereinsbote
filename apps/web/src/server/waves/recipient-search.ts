@@ -3,8 +3,9 @@
  * recipients one by one, or the contact the preview shows. It needs `send` in the occasion's area
  * and the right to list contacts, searches base fields only and gives nothing else.
  */
-import { and, sql } from 'drizzle-orm';
+
 import type { SQL } from 'drizzle-orm';
+import { and, sql } from 'drizzle-orm';
 
 import { assertCanList, loadContactAccess } from '@/server/contacts/access';
 import { todayInClubZone } from '@/server/contacts/calendar';
@@ -15,8 +16,8 @@ import type { Db } from '@/server/db/client';
 import { contacts } from '@/server/db/schema';
 import type { Principal } from '@/server/permissions/principal';
 
-import { selectionCondition } from './recipients';
 import type { RecipientSelection } from './recipients';
+import { selectionCondition } from './recipients';
 import { sendableOccasion } from './waves';
 
 /** A contact the search found: base fields only. */

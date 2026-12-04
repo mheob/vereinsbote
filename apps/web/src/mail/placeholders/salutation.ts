@@ -3,8 +3,8 @@
  */
 import type { Gender } from '@/server/contacts/fields';
 
-import { parsePlaceholders } from './syntax';
 import type { PlaceholderRef } from './syntax';
+import { parsePlaceholders } from './syntax';
 
 type SalutationForm = 'du' | 'sie';
 

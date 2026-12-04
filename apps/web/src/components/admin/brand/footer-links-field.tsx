@@ -1,5 +1,5 @@
-import { useCallback, useEffect, useId, useRef, useState } from 'react';
 import type { ReactNode } from 'react';
+import { useCallback, useEffect, useId, useRef, useState } from 'react';
 import { Button, Label, RadioGroup } from 'react-aria-components';
 
 import { secondaryButtonClass } from '@/components/styles';
@@ -7,8 +7,8 @@ import { useT } from '@/i18n/use-t';
 import { MAX_FOOTER_LINKS } from '@/mail/brand/brand-schema';
 import { detectPlatform } from '@/mail/brand/social';
 
-import { newLinkDraft } from './brand-draft';
 import type { LinkDraft } from './brand-draft';
+import { newLinkDraft } from './brand-draft';
 import { BrandTextField } from './brand-text-field';
 import { Choice } from './choice';
 

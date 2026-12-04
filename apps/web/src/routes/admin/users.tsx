@@ -5,8 +5,8 @@ import { InviteForm } from '@/components/admin/invite-form';
 import { UsersTable } from '@/components/admin/users-table';
 import { Announcements, useAnnouncer } from '@/components/announcements';
 import { loadUsersPage } from '@/functions/users';
-import { adminPageHead } from '@/i18n/page-title';
 import type { AdminTitleContext } from '@/i18n/page-title';
+import { adminPageHead } from '@/i18n/page-title';
 import { useT } from '@/i18n/use-t';
 
 export const Route = createFileRoute('/admin/users')({

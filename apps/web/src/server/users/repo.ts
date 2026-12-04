@@ -1,11 +1,11 @@
 import { and, eq, isNull, or, sql } from 'drizzle-orm';
 
-import { DEFAULT_LOCALE } from '@/i18n/locale';
 import type { Locale } from '@/i18n/locale';
+import { DEFAULT_LOCALE } from '@/i18n/locale';
 import { normalizeEmail } from '@/server/auth/email';
 import type { Db } from '@/server/db/client';
-import { session, user } from '@/server/db/schema';
 import type { userStatuses } from '@/server/db/schema';
+import { session, user } from '@/server/db/schema';
 
 type UserStatus = (typeof userStatuses)[number];
 

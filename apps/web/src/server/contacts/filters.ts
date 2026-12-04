@@ -4,8 +4,9 @@
  * shows. The search covers base fields only; the one filter on a protected field (`exit`) is
  * the caller's to allow only for users who see the exit date.
  */
-import { and, eq, gt, ilike, isNull, lte, or, sql } from 'drizzle-orm';
+
 import type { SQL } from 'drizzle-orm';
+import { and, eq, gt, ilike, isNull, lte, or, sql } from 'drizzle-orm';
 
 import { contacts, contactSuppressions } from '@/server/db/schema';
 

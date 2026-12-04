@@ -6,8 +6,8 @@ import { auditLog } from '@/server/db/schema';
 import { createTestDb } from '@/server/db/test-db';
 import { getState } from '@/server/system-state';
 
-import { WARNING_RETRY_MS, deliverEach, deliverNotice, waitInMap } from './notice-delivery';
 import type { Notice, Recipient } from './notice-delivery';
+import { WARNING_RETRY_MS, deliverEach, deliverNotice, waitInMap } from './notice-delivery';
 import type { SystemMailer } from './system-mailer';
 import { CapturingMailer } from './testing';
 
@@ -116,6 +116,7 @@ describe(deliverNotice, () => {
 		const record = (step: string): void => {
 			journal.push(step);
 		};
+
 		await expect(deliverNotice(db, noticeFor(mailer, record))).resolves.toBe(true);
 		expect(journal).toStrictEqual(['claim', 'clear']);
 		expect(mailer.sent.map(({ to }) => to)).toStrictEqual(['eva@example.org', 'zoe@example.org']);
@@ -131,6 +132,7 @@ describe(deliverNotice, () => {
 		const record = (step: string): void => {
 			journal.push(step);
 		};
+
 		await expect(deliverNotice(db, noticeFor(mailer, record, false))).resolves.toBe(false);
 		expect({ journal, sent: mailer.sent }).toStrictEqual({ journal: ['claim'], sent: [] });
 		await expect(entries(db)).resolves.toStrictEqual([]);
@@ -144,6 +146,7 @@ describe(deliverNotice, () => {
 			journal.push(step);
 		};
 		const notice = noticeFor(refusingMailer(), record);
+
 		await expect(deliverNotice(db, notice)).resolves.toBe(false);
 		expect(journal).toStrictEqual(['claim', 'giveBack', 'start']);
 		expect(errors.mock.calls).toStrictEqual([
@@ -161,6 +164,7 @@ describe(deliverNotice, () => {
 			journal.push(step);
 		};
 		const notice = noticeFor(new CapturingMailer(), record);
+
 		await expect(deliverNotice(db, notice)).rejects.toThrow();
 		expect(journal).toStrictEqual(['claim', 'giveBack']);
 	});
@@ -182,8 +186,11 @@ describe(waitInMap, () => {
 		};
 		await at(NOW).clear();
 		await at(NOW, 'c').clear();
+
 		expect(waits).toStrictEqual({ afterAnHour: false, before: false, withinTheHour: true });
+
 		const end = new Date(NOW.getTime() + WARNING_RETRY_MS).toISOString();
+
 		await expect(getState(db, 'sending_warning_retry')).resolves.toStrictEqual({ b: end });
 	});
 
@@ -194,6 +201,7 @@ describe(waitInMap, () => {
 		await waitInMap(db, { map: 'sending_warning_retry', now: NOW, retryKey: 'b' }).start();
 		await waitInMap(db, { map: 'sending_warning_retry', now: anHourLater, retryKey: 'c' }).start();
 		const end = new Date(anHourLater.getTime() + WARNING_RETRY_MS).toISOString();
+
 		await expect(getState(db, 'sending_warning_retry')).resolves.toStrictEqual({ c: end });
 	});
 });
@@ -217,6 +225,7 @@ describe(deliverEach, () => {
 				label: 'test notice failed',
 			},
 		);
+
 		expect({ delivered, result }).toStrictEqual({
 			delivered: ['a', 'b'],
 			result: { moreWork: false },
@@ -238,6 +247,7 @@ describe(deliverEach, () => {
 				label: 'test notice failed',
 			},
 		);
+
 		expect({ delivered, result }).toStrictEqual({ delivered: ['a'], result: { moreWork: true } });
 	});
 
@@ -265,6 +275,7 @@ describe(deliverEach, () => {
 			idOf: ({ id }) => `id-${id}`,
 			label: 'test notice failed',
 		});
+
 		await expect(run).rejects.toThrow(AggregateError);
 		expect({ delivered, errors: errors.mock.calls }).toStrictEqual({
 			delivered: ['b'],

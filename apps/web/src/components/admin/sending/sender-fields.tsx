@@ -1,5 +1,6 @@
-import { useCallback, useMemo } from 'react';
 import type { ReactNode } from 'react';
+import { useCallback, useMemo } from 'react';
+import type { Key } from 'react-aria-components';
 import {
 	Button,
 	CheckboxGroup,
@@ -12,7 +13,6 @@ import {
 	SelectValue,
 	Text,
 } from 'react-aria-components';
-import type { Key } from 'react-aria-components';
 
 import { LimitField } from '@/components/admin/sending/limit-field';
 import { SenderTextField } from '@/components/admin/sending/sender-text-field';

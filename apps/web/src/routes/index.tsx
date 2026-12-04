@@ -1,7 +1,7 @@
 import { createFileRoute, Link, useLoaderData, useRouter } from '@tanstack/react-router';
 import { createServerFn } from '@tanstack/react-start';
-import { useCallback, useMemo } from 'react';
 import type { ReactNode } from 'react';
+import { useCallback, useMemo } from 'react';
 
 import { Announcements, useAnnouncer } from '@/components/announcements';
 import { AreaSection } from '@/components/dashboard/area-section';

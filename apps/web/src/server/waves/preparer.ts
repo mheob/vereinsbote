@@ -40,18 +40,18 @@ import type {
 	PrepareEntry,
 	PreparedMail,
 } from '@/server/sending/outbox';
-import { loadSender } from '@/server/sending/senders';
 import type { SenderSummary } from '@/server/sending/senders';
+import { loadSender } from '@/server/sending/senders';
 import type { MailAttachment, OutgoingMail } from '@/server/sending/transport';
-import { StorageNotConfiguredError } from '@/server/storage/storage';
 import type { ObjectStorage } from '@/server/storage/storage';
-import { sendingValueContext, sendingValues } from '@/server/templates/sending-values';
+import { StorageNotConfiguredError } from '@/server/storage/storage';
 import type { SendingValueContext } from '@/server/templates/sending-values';
+import { sendingValueContext, sendingValues } from '@/server/templates/sending-values';
 import { deriveUnsubscribeKey, unsubscribePayload } from '@/server/unsubscribe/token';
 import { unsubscribeUrl } from '@/server/unsubscribe/url';
 
-import { contactsWithMarks, exclusionOf } from './recipients';
 import type { ContactRow, ExclusionReason, SelectedRow } from './recipients';
+import { contactsWithMarks, exclusionOf } from './recipients';
 
 /** Why a contact of an entry gets no mail now: a reason of the summary, a new address, deleted. */
 type SkipReason = ExclusionReason | 'addressChanged' | 'deleted';

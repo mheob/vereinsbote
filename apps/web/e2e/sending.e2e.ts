@@ -3,6 +3,7 @@ import type { Browser, Locator, Page, TestInfo } from '@playwright/test';
 import { E2E_SERVER_ENV, E2E_URL } from './env';
 import { expectNoA11yViolations } from './helpers/a11y';
 import { newAdminContext, saveUserSession } from './helpers/admin-session';
+import type { ListedMessage } from './helpers/mailpit';
 import {
 	deleteAllMessages,
 	latestLink,
@@ -10,7 +11,6 @@ import {
 	messageDetails,
 	messagesTo,
 } from './helpers/mailpit';
-import type { ListedMessage } from './helpers/mailpit';
 import {
 	addNdr,
 	recordedRequests,

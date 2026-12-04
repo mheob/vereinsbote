@@ -1,11 +1,11 @@
-import { useCallback } from 'react';
 import type { ReactNode } from 'react';
+import { useCallback } from 'react';
 
 import { useT } from '@/i18n/use-t';
 import type { FontStackId } from '@/mail/brand/brand-schema';
 
-import { updateFonts } from './brand-draft';
 import type { BrandDraft, DraftUpdate } from './brand-draft';
+import { updateFonts } from './brand-draft';
 import { BrandTextField } from './brand-text-field';
 import { FontSelect } from './font-select';
 

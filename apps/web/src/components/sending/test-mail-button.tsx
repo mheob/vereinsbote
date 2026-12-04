@@ -1,5 +1,5 @@
-import { useCallback, useId, useTransition } from 'react';
 import type { ReactNode } from 'react';
+import { useCallback, useId, useTransition } from 'react';
 import { Button } from 'react-aria-components';
 
 import type { Announce } from '@/components/announcements';
@@ -7,8 +7,8 @@ import { FAILED, settle } from '@/components/settle';
 import { secondaryButtonClass } from '@/components/styles';
 import { useHydrated } from '@/components/use-hydrated';
 import { useT } from '@/i18n/use-t';
-import { placeholderNames } from '@/server/templates/editor-placeholders';
 import type { EditorPlaceholder } from '@/server/templates/editor-placeholders';
+import { placeholderNames } from '@/server/templates/editor-placeholders';
 import type { SendTestMailResult, WaveFailure } from '@/server/waves/failures';
 
 import { flowFailureOf, testMailMessage } from './send-messages';

@@ -1,11 +1,11 @@
 import { describe, expect, it, vi } from 'vite-plus/test';
 
-import { DEFAULT_BRAND } from '@/mail/brand/brand-schema';
 import type { Brand } from '@/mail/brand/brand-schema';
+import { DEFAULT_BRAND } from '@/mail/brand/brand-schema';
 import type { BrandState } from '@/server/brand/brand';
 
-import { composeSystemMail } from './system-mail';
 import type { SystemMailContent } from './system-mail';
+import { composeSystemMail } from './system-mail';
 
 const ORIGIN = 'https://bote.example.org';
 const LINK = 'https://bote.example.org/api/auth/magic-link/verify?token=abc123&callbackURL=%2F';
@@ -68,6 +68,7 @@ describe(composeSystemMail, () => {
 			ORIGIN,
 			'en',
 		);
+
 		expect(mail.layout).toBe('brand');
 		expect(
 			missingIn(mail.html, [
@@ -88,12 +89,14 @@ describe(composeSystemMail, () => {
 
 	it('renders the fixed texts of the layout in German', async () => {
 		const mail = await composeSystemMail(CONTENT, 'Betreff', BRAND, ORIGIN, 'de');
+
 		expect(mail.layout).toBe('brand');
 		expect(missingIn(mail.html, ['lang="de"', 'Impressum', 'Datenschutz'])).toStrictEqual([]);
 	});
 
 	it('falls back to the plain mail when a required brand value is missing', async () => {
 		const mail = await composeSystemMail(CONTENT, 'Betreff', NAMELESS, ORIGIN, 'de');
+
 		expect(mail).toMatchObject({ layout: 'plain', text: PLAIN_TEXT });
 		expect(
 			missingIn(mail.html, [
@@ -111,6 +114,7 @@ describe(composeSystemMail, () => {
 		// A local APP_URL in development: the blocks allow https links only.
 		const local = { ...CONTENT, button: { label: 'Sign in', url: 'http://localhost:3000/login' } };
 		const mail = await composeSystemMail(local, 'Betreff', BRAND, 'http://localhost:3000', 'de');
+
 		expect(mail.layout).toBe('plain');
 		expect(mail.text).toContain('Sign in:\nhttp://localhost:3000/login');
 		expect(mail.html).toContain('<a href="http://localhost:3000/login">Sign in</a>');
@@ -126,8 +130,10 @@ describe(composeSystemMail, () => {
 			version: 1,
 		};
 		const mail = await composeSystemMail(CONTENT, 'Betreff', unreadable, ORIGIN, 'de');
+
 		expect(mail).toMatchObject({ layout: 'plain', text: PLAIN_TEXT });
 		expect(warned).toHaveBeenCalledWith('system mail without the brand layout', 'Error');
+
 		warned.mockRestore();
 	});
 
@@ -140,11 +146,15 @@ describe(composeSystemMail, () => {
 		const subject = '<Betreff> & {{brand.name}}';
 		const brand = await composeSystemMail(hostile, subject, BRAND, ORIGIN, 'de');
 		const plain = await composeSystemMail(hostile, subject, NAMELESS, ORIGIN, 'de');
+
 		expect([brand.layout, plain.layout]).toStrictEqual(['brand', 'plain']);
+
 		const forbidden = ['<script>', '<img', '<b>', '<Betreff>'];
+
 		expect([...foundIn(brand.html, forbidden), ...foundIn(plain.html, forbidden)]).toStrictEqual(
 			[],
 		);
+
 		// A value is never read for placeholders: neither the subject nor a text.
 		const escaped = [
 			'&lt;script&gt;alert(1)&lt;/script&gt;',
@@ -153,6 +163,7 @@ describe(composeSystemMail, () => {
 			'<title>&lt;Betreff&gt; &amp; {{brand.name}}</title>',
 			'{{contact.email}}',
 		];
+
 		expect([...missingIn(brand.html, escaped), ...missingIn(plain.html, escaped)]).toStrictEqual(
 			[],
 		);
@@ -164,6 +175,7 @@ describe(composeSystemMail, () => {
 	it('does not link an address that is no web address in the plain mail', async () => {
 		const ftp = { ...CONTENT, button: { label: 'List', url: 'ftp://files.example.org/list.csv' } };
 		const mail = await composeSystemMail(ftp, 'Betreff', BRAND, ORIGIN, 'de');
+
 		expect(mail.layout).toBe('plain');
 		expect(mail.html).not.toContain('<a ');
 		expect(mail.html).toContain('<p>List: ftp://files.example.org/list.csv</p>');

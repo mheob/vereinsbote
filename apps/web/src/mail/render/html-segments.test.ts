@@ -2,8 +2,8 @@ import { describe, expect, it } from 'vite-plus/test';
 
 import { parsePlaceholders } from '@/mail/placeholders/syntax';
 
-import { cssValue, joinHtml, withStyleInHead } from './html-segments';
 import type { Segments } from './html-segments';
+import { cssValue, joinHtml, withStyleInHead } from './html-segments';
 
 /**
  * Parses a text with placeholders.
@@ -69,6 +69,7 @@ describe(joinHtml, () => {
 			origin: 'https://verein.example',
 			resolve,
 		});
+
 		expect(html).toBe("<img src='https://verein.example/media/x.png'><b>x</b>");
 	});
 });

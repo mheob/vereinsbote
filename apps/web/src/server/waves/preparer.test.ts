@@ -34,12 +34,12 @@ import { senderOn, testEnv } from '@/server/sending/testing';
 import type { OutgoingMail } from '@/server/sending/transport';
 import { createMemoryStorage } from '@/server/storage/memory';
 import type { ObjectStorage } from '@/server/storage/storage';
-import { deriveUnsubscribeKey, openUnsubscribe } from '@/server/unsubscribe/token';
 import type { UnsubscribePayload } from '@/server/unsubscribe/token';
+import { deriveUnsubscribeKey, openUnsubscribe } from '@/server/unsubscribe/token';
 
 import { occasionValuesOfEntry, wavePreparer } from './preparer';
-import { confirmTestWave, setUpWaveClub, waveEntryIds } from './testing';
 import type { WaveClub } from './testing';
+import { confirmTestWave, setUpWaveClub, waveEntryIds } from './testing';
 
 /** 10:00 in Berlin. */
 const NOW = new Date('2026-11-26T09:00:00.000Z');
@@ -404,6 +404,7 @@ describe('the wave preparer', () => {
 		// 00:30 on 27 November in Berlin, still the 26th in UTC.
 		const lateAtNight = new Date('2026-11-26T23:30:00.000Z');
 		await c.db.update(contacts).set({ exitDate: '2026-11-27' }).where(eq(contacts.id, id));
+
 		await expect(prepareFor(c, id, { now: NOW })).resolves.toMatchObject({ kind: 'send' });
 		await expect(prepareFor(c, id, { now: lateAtNight })).resolves.toStrictEqual({
 			kind: 'skip',
@@ -424,6 +425,7 @@ describe('the wave preparer', () => {
 		await confirmTestWave(c, NOW);
 		const entry = await entryOf(c.db, id);
 		await exclude(c, id, '1', reason);
+
 		await expect(
 			wavePreparer.prepare(c.db, entry, { env: testEnv(), now: NOW, storage: null }),
 		).resolves.toStrictEqual({ kind: 'skip', reason });
@@ -436,10 +438,13 @@ describe('the wave preparer', () => {
 		await confirmTestWave(c, NOW);
 		await exclude(c, first, '1', 'optedOutOccasion');
 		const { mail, recipient } = sent(await prepareFor(c, first));
+
 		expect({ recipient, to: mail.to }).toStrictEqual({ recipient: FAMILY, to: FAMILY });
 		expect(mail.html).toContain('Hallo Vorname-2');
 		await expect(payloadOf(mail.listUnsubscribe)).resolves.toStrictEqual(membersPayload(c, ['2']));
+
 		await exclude(c, second, '2', 'suppressed');
+
 		await expect(prepareFor(c, first)).resolves.toStrictEqual({
 			kind: 'skip',
 			reason: 'optedOutOccasion',
@@ -452,6 +457,7 @@ describe('the wave preparer', () => {
 		await confirmTestWave(c, NOW);
 		await c.db.update(contacts).set({ email: 'neu-1@example.org' }).where(eq(contacts.id, id));
 		const { mail, recipient } = sent(await prepareFor(c, id));
+
 		expect(recipient).toBe('neu-1@example.org');
 		expect(mail).toMatchObject({ listUnsubscribe: null, to: 'neu-1@example.org' });
 	});
@@ -466,6 +472,7 @@ describe('the wave preparer', () => {
 		await c.db.update(contacts).set(moved).where(eq(contacts.id, first));
 		await c.db.update(contacts).set(moved).where(eq(contacts.id, solo));
 		const { mail, recipient } = sent(await prepareFor(c, first));
+
 		expect(recipient).toBe(FAMILY);
 		expect(mail.html).toContain('Hallo Vorname-2');
 		await expect(payloadOf(mail.listUnsubscribe)).resolves.toStrictEqual(membersPayload(c, ['2']));
@@ -479,6 +486,7 @@ describe('the wave preparer', () => {
 		const c = await setUpWaveClub({ template: templateWith('contact.lastName') });
 		const id = await member(c.db, '1');
 		await confirmTestWave(c, NOW);
+
 		await expect(prepareFor(c, id)).resolves.toStrictEqual({
 			code: 'missing:contact.lastName',
 			kind: 'fail',
@@ -493,6 +501,7 @@ describe('the wave preparer', () => {
 		await c.db.update(contacts).set({ firstName: 'Erika' }).where(eq(contacts.id, first));
 		const { mail } = sent(await prepareFor(c, first));
 		const link = linkOf(mail);
+
 		expect(mail).toMatchObject({
 			bcc: null,
 			from: { address: 'verein@example.org', name: 'Verein' },
@@ -517,8 +526,11 @@ describe('the wave preparer', () => {
 		const first = await membersAt(c.db, numbers, FAMILY);
 		await confirmTestWave(c, NOW);
 		const { mail } = sent(await prepareFor(c, first));
+
 		expect(mail.listUnsubscribe).toBeNull();
+
 		const link = htmlLink(mail.html);
+
 		expect(`List-Unsubscribe: <${link}>`.length).toBeGreaterThan(998);
 		expect(mail.text).toContain(link);
 		await expect(payloadOf(link)).resolves.toStrictEqual(membersPayload(c, numbers));
@@ -530,6 +542,7 @@ describe('the wave preparer', () => {
 		await member(c.db, '2', FAMILY);
 		await confirmTestWave(c, NOW);
 		const once = sent(await prepareFor(c, first));
+
 		await expect(prepareFor(c, first)).resolves.toStrictEqual({ kind: 'send', ...once });
 	});
 
@@ -548,12 +561,15 @@ describe('the wave preparer', () => {
 		const run = startRun();
 		const entry = await entryOf(c.db, first);
 		const { mail } = sent(await prepareFor(c, first, { storage }, run));
+
 		expect(mail).toMatchObject({
 			attachments: [{ bytes, contentType: 'application/pdf', filename: 'flyer.pdf' }],
 			idempotencyKey: entry.id,
 			messageId: entry.messageId,
 		});
+
 		const other = sent(await prepareFor(c, second, { storage }, run)).mail;
+
 		expect(other.attachments).toStrictEqual(mail.attachments);
 		expect(reads()).toHaveLength(1);
 	});
@@ -577,6 +593,7 @@ describe('the wave preparer', () => {
 		const second = await entriesOfWave(c.db, await confirmTestWave(other, NOW, [program.id]));
 		const { reads, storage } = countingReads(memory);
 		const turns = takingTurns(first, second);
+
 		await expect(filesInTurn(c, startRun(), turns, storage)).resolves.toStrictEqual([
 			['einladung.pdf'],
 			['programm.pdf'],
@@ -595,8 +612,11 @@ describe('the wave preparer', () => {
 			name: 'flyer.pdf',
 		});
 		await confirmTestWave(c, NOW, [flyer.id]);
+
 		await expect(prepareFor(c, id, { storage: null })).rejects.toThrow(/storage/u);
+
 		await storage.delete(attachmentStorageKey(flyer.id));
+
 		await expect(prepareFor(c, id, { storage })).resolves.toStrictEqual({
 			code: 'attachmentMissing',
 			kind: 'fail',
@@ -621,17 +641,22 @@ describe('the occasion values of an automatic wave', () => {
 		const id = await insertMember(c.db, '1', { birthDate: '1986-03-12' });
 		await runDay(c.db, c.occasion, DAY, { appOrigin, now: NIGHT });
 		const entry = await entryOf(c.db, id);
+
 		await expect(occasionValuesOfEntry(c.db, entry.id)).resolves.toStrictEqual(
 			new Map([
 				['occasion.years', '40'],
 				['occasion.date', '12. März 2026'],
 			]),
 		);
+
 		const once = sent(await wavePreparer.prepare(c.db, entry, ctx));
+
 		expect(once.mail.subject).toBe('Alles Gute zum 12. März 2026');
 		expect(once.mail.html).toContain('Hallo 40');
+
 		// A corrected birth date changes nothing: the values were fixed when the wave was made.
 		await c.db.update(contacts).set({ birthDate: '1976-03-14' }).where(eq(contacts.id, id));
+
 		await expect(wavePreparer.prepare(c.db, entry, ctx)).resolves.toStrictEqual({
 			kind: 'send',
 			...once,
@@ -645,6 +670,7 @@ describe('the occasion values of an automatic wave', () => {
 		await runDay(c.db, c.occasion, DAY, { appOrigin, now: NIGHT });
 		await c.db.delete(dateRuleMails);
 		const entry = await entryOf(c.db, id);
+
 		await expect(occasionValuesOfEntry(c.db, entry.id)).resolves.toStrictEqual(new Map());
 		await expect(wavePreparer.prepare(c.db, entry, ctx)).resolves.toStrictEqual({
 			code: 'missing:occasion.years',
@@ -660,8 +686,11 @@ describe('the occasion values of an automatic wave', () => {
 		const id = await member(c.db, '1');
 		await confirmTestWave(c, NOW);
 		const entry = await entryOf(c.db, id);
+
 		await expect(occasionValuesOfEntry(c.db, entry.id)).resolves.toStrictEqual(new Map());
+
 		const { mail } = sent(await prepareFor(c, id));
+
 		expect(mail.html).toContain('Hallo Vorname-1');
 	});
 });

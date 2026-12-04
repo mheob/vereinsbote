@@ -1,13 +1,13 @@
 import { createFileRoute, useLoaderData, useRouter } from '@tanstack/react-router';
-import { startTransition, useCallback } from 'react';
 import type { ReactNode } from 'react';
+import { startTransition, useCallback } from 'react';
 
 import { CreateLayoutForm } from '@/components/admin/layouts/create-layout-form';
 import { LayoutsTable } from '@/components/admin/layouts/layouts-table';
 import { Announcements, useAnnouncer } from '@/components/announcements';
 import { loadLayoutList } from '@/functions/layouts';
-import { adminPageHead } from '@/i18n/page-title';
 import type { AdminTitleContext } from '@/i18n/page-title';
+import { adminPageHead } from '@/i18n/page-title';
 import { useT } from '@/i18n/use-t';
 
 /**

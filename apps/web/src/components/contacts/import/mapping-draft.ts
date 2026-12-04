@@ -2,8 +2,10 @@
  * The pieces of the mapping step that are no markup: the draft a file starts with, the keys of
  * the target select, the list of empty markers and the filter columns a file lacks.
  */
-import { CONTACT_FIELDS } from '@/server/contacts/fields';
+
 import type { ContactKind } from '@/server/contacts/fields';
+import { CONTACT_FIELDS } from '@/server/contacts/fields';
+import type { ColumnTarget, FilterRule, SavedMapping } from '@/server/contacts/import/mapping';
 import {
 	DEFAULT_IMPORT_OPTIONS,
 	isTargetOfKind,
@@ -12,7 +14,6 @@ import {
 	MAX_MARKER_LENGTH,
 	suggestMapping,
 } from '@/server/contacts/import/mapping';
-import type { ColumnTarget, FilterRule, SavedMapping } from '@/server/contacts/import/mapping';
 import { cleanText } from '@/server/contacts/import/values';
 import type { CustomFieldRecord } from '@/server/contacts/settings';
 

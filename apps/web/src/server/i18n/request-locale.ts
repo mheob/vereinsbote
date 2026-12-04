@@ -1,5 +1,5 @@
-import { LOCALE_COOKIE, resolveLocale } from '@/i18n/locale';
 import type { Locale } from '@/i18n/locale';
+import { LOCALE_COOKIE, resolveLocale } from '@/i18n/locale';
 
 /**
  * Reads one cookie from a `Cookie` header.

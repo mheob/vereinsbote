@@ -4,13 +4,13 @@
  */
 import { UnknownAreaError } from '@/server/contacts/errors';
 
+import type { OccasionProblem } from './errors';
 import {
 	OccasionChangedError,
 	OccasionInvalidError,
 	OccasionNameTakenError,
 	OccasionNotFoundError,
 } from './errors';
-import type { OccasionProblem } from './errors';
 
 /** Why a change of an occasion was refused. */
 type OccasionFailure = Readonly<

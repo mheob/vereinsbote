@@ -7,13 +7,14 @@ import { encryptSecret, secretAad } from '@/server/crypto/secrets';
 import type { Db } from '@/server/db/client';
 import { mailConnections } from '@/server/db/schema';
 import { createTestDb } from '@/server/db/test-db';
-import { parseEnv } from '@/server/env';
 import type { Env } from '@/server/env';
+import { parseEnv } from '@/server/env';
 import { errorLabel } from '@/server/error-label';
 import type { SmtpMail } from '@/server/mail/smtp-transport';
 
 import { quotaToday } from './quota';
 import { clearSystemSender, createSender, setSystemSender } from './senders';
+import type { SystemMail } from './system-mailer';
 import {
 	checkSystemSender,
 	createSystemMailer,
@@ -21,7 +22,6 @@ import {
 	MailerNotConfiguredError,
 	SystemMailNotSentError,
 } from './system-mailer';
-import type { SystemMail } from './system-mailer';
 import { fakeProviders, graphConnection, resendConnection, senderOn, testEnv } from './testing';
 
 /** What the SMTP double was handed. */
@@ -166,7 +166,9 @@ function sentBody(
 	path: string,
 ): unknown {
 	const sends = calls.filter((call) => call.url.endsWith(path));
+
 	expect(sends).toHaveLength(1);
+
 	return JSON.parse(sends[0]?.body ?? '');
 }
 
@@ -191,7 +193,9 @@ describe(createSystemMailer, () => {
 			},
 			saveToSentItems: false,
 		});
+
 		const { message } = graphMessage.parse(sentBody(providers.calls, '/sendMail'));
+
 		expect(
 			['Willkommen', 'lang="de"', `href="${LINK}"`].filter(
 				(fragment) => !message.body.content.includes(fragment),
@@ -226,6 +230,7 @@ describe(createSystemMailer, () => {
 		await mailer.send(MAIL);
 
 		const body = sentBody(providers.calls, '/emails');
+
 		expect(body).toMatchObject({ reply_to: 'vorstand@example.org', to: ['kim@example.org'] });
 		expect(JSON.stringify(body)).not.toContain('archiv@example.org');
 		await expect(quotaToday(db, `connection:${connectionId}`, NOW)).resolves.toMatchObject({
@@ -288,6 +293,7 @@ describe(createSystemMailer, () => {
 			// Without a transport the mail fails after the same statements.
 			const delivery = await mailer.prepare(MAIL).catch(() => null);
 			const withMail = queries.splice(0);
+
 			await expect(mailer.prepare(null)).resolves.toBeNull();
 
 			expect(withMail).not.toStrictEqual([]);
@@ -429,6 +435,7 @@ describe(createSystemMailer, () => {
 	it('throws MailerNotConfiguredError without system sender and smtp', async () => {
 		const db = await createTestDb();
 		const mailer = createSystemMailer({ db, env: testEnv(), now: () => NOW });
+
 		await expect(mailer.send(MAIL)).rejects.toBeInstanceOf(MailerNotConfiguredError);
 		await expect(mailer.prepare(null)).resolves.toBeNull();
 	});
@@ -476,13 +483,20 @@ describe(hasSystemSender, () => {
 	it('tells whether a sender sends the system mails', async () => {
 		const db = await createTestDb();
 		const { admin } = await setUpClub(db);
+
 		await expect(hasSystemSender(db)).resolves.toBe(false);
+
 		const connectionId = await graphConnection(db, admin);
 		const senderId = await senderOn(db, admin, connectionId, 'verein@example.org');
+
 		await expect(hasSystemSender(db)).resolves.toBe(false);
+
 		await setSystemSender(db, admin, senderId);
+
 		await expect(hasSystemSender(db)).resolves.toBe(true);
+
 		await clearSystemSender(db, admin, senderId);
+
 		await expect(hasSystemSender(db)).resolves.toBe(false);
 	});
 });

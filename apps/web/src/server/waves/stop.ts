@@ -13,8 +13,8 @@ import { and, eq, isNull } from 'drizzle-orm';
 import { writeAudit } from '@/server/audit/audit';
 import type { Db } from '@/server/db/client';
 import { outboxEntries, waves } from '@/server/db/schema';
-import { assertArea } from '@/server/permissions/principal';
 import type { Principal } from '@/server/permissions/principal';
+import { assertArea } from '@/server/permissions/principal';
 
 import {
 	WaveEntryNotFoundError,

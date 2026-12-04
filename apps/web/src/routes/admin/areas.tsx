@@ -5,8 +5,8 @@ import { AreasTable } from '@/components/admin/areas-table';
 import { CreateAreaForm } from '@/components/admin/create-area-form';
 import { Announcements, useAnnouncer } from '@/components/announcements';
 import { loadAreasPage } from '@/functions/areas';
-import { adminPageHead } from '@/i18n/page-title';
 import type { AdminTitleContext } from '@/i18n/page-title';
+import { adminPageHead } from '@/i18n/page-title';
 import { useT } from '@/i18n/use-t';
 
 export const Route = createFileRoute('/admin/areas')({

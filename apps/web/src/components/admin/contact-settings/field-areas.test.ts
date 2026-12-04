@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vite-plus/test';
 
-import { translate } from '@/i18n/translate';
 import type { MessageKey } from '@/i18n/translate';
+import { translate } from '@/i18n/translate';
 
 import { areaNames, protectedFieldName, protectedFieldRows, toggledAreaIds } from './field-areas';
 
@@ -74,6 +74,7 @@ describe(protectedFieldName, () => {
 
 	it('names a custom field by its name, else by its key', () => {
 		const key = 'custom:c0000000-0000-4000-8000-000000000001';
+
 		expect(protectedFieldName({ customName: 'Verein', key }, t)).toBe('Verein');
 		expect(protectedFieldName({ customName: null, key }, t)).toBe(key);
 	});
@@ -87,6 +88,7 @@ describe(protectedFieldRows, () => {
 			['address', [FINANCE, MEMBERS]],
 			[`custom:${customId}`, [YOUTH]],
 		] as const);
+
 		expect(protectedFieldRows(fieldAreas, [{ id: customId, name: 'Verein' }])).toStrictEqual([
 			{ areaIds: [MEMBERS], customName: null, key: 'birthDate' },
 			{ areaIds: [FINANCE, MEMBERS], customName: null, key: 'address' },

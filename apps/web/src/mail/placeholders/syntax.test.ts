@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vite-plus/test';
 
-import { formatPlaceholder, parsePlaceholders } from './syntax';
 import type { ParseResult, TextSegment } from './syntax';
+import { formatPlaceholder, parsePlaceholders } from './syntax';
 
 const text = (value: string): TextSegment => ({ kind: 'text', value });
 const ph = (key: string, fallback: string | null): TextSegment => ({
@@ -49,6 +49,7 @@ describe(formatPlaceholder, () => {
 
 	it('round-trips through the parser', () => {
 		const ref = { fallback: String.raw`ein "Wert" \ }}`, key: 'brand.name' };
+
 		expect(parsePlaceholders(formatPlaceholder(ref))).toStrictEqual({
 			ok: true,
 			segments: [{ kind: 'placeholder', ref }],

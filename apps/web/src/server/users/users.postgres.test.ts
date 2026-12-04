@@ -7,8 +7,8 @@ import { openPgDb } from '@/server/db/pg-client';
 import { waitForLockWaiters } from '@/server/db/postgres-testing';
 import { user } from '@/server/db/schema';
 import { CapturingMailer } from '@/server/mail/testing';
-import { loadPrincipal } from '@/server/permissions/principal';
 import type { Principal } from '@/server/permissions/principal';
+import { loadPrincipal } from '@/server/permissions/principal';
 
 import { insertUser } from './repo';
 import { disableUser, inviteUser, LastAdminError, resendInvitation, setAdmin } from './users';
@@ -96,12 +96,16 @@ describe.skipIf(serverUrl === '')('the last admin on PostgreSQL (needs TEST_POST
 		const results = await changes;
 
 		expect(results.map(({ status }) => status).toSorted()).toStrictEqual(['fulfilled', 'rejected']);
+
 		const refused = results.find((result) => result.status === 'rejected');
+
 		expect(refused?.reason).toBeInstanceOf(LastAdminError);
+
 		const activeAdmins = await db
 			.select({ id: user.id })
 			.from(user)
 			.where(and(eq(user.isAdmin, true), eq(user.status, 'active')));
+
 		expect(activeAdmins).toHaveLength(1);
 	});
 

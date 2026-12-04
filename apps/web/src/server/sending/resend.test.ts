@@ -1,11 +1,11 @@
 import { describe, expect, it } from 'vite-plus/test';
 
+import type { ResendDeps } from '@/server/sending/resend';
 import {
 	classifyResendResponse,
 	createResendTransport,
 	resendEndpoint,
 } from '@/server/sending/resend';
-import type { ResendDeps } from '@/server/sending/resend';
 import type { OutgoingMail } from '@/server/sending/transport';
 
 const NOW = new Date('2026-11-25T10:00:00Z');
@@ -69,6 +69,7 @@ describe(resendEndpoint, () => {
 	it('trims a long run of trailing slashes quickly', () => {
 		const started = performance.now();
 		const url = new URL(`http://localhost:4000/x${'/'.repeat(200_000)}`);
+
 		expect(resendEndpoint({ devProvidersUrl: url })).toBe('http://localhost:4000/x/resend');
 		expect(performance.now() - started).toBeLessThan(1000);
 	});
@@ -77,6 +78,7 @@ describe(resendEndpoint, () => {
 describe(createResendTransport, () => {
 	it('has no probe and no bounce query', () => {
 		const transport = createResendTransport(KEY, setup(() => Response.json({})).deps);
+
 		expect(transport.probe).toBeNull();
 		expect(transport.fetchBounces).toBeNull();
 	});
@@ -84,8 +86,11 @@ describe(createResendTransport, () => {
 	it('sends with an idempotency key and the unsubscribe headers', async () => {
 		const { deps, requests } = setup(() => Response.json({ id: 'prov-1' }));
 		const result = await createResendTransport(KEY, deps).send(MAIL);
+
 		expect(result).toStrictEqual({ ok: true, providerId: 'prov-1' });
+
 		const [request] = requests;
+
 		expect([request?.url, request?.hasSignal]).toStrictEqual(['https://resend.test/emails', true]);
 		expect(request?.headers.get('idempotency-key')).toBe('send-1');
 		expect(request?.headers.get('authorization')).toBe(`Bearer ${KEY}`);
@@ -105,15 +110,19 @@ describe(createResendTransport, () => {
 	it('adds the archive copy for regular mail only', async () => {
 		const regular = setup(() => Response.json({ id: 'x' }));
 		await createResendTransport(KEY, regular.deps).send(MAIL);
+
 		expect(regular.requests[0]?.body.bcc).toStrictEqual(['archiv@example.org']);
+
 		const system = setup(() => Response.json({ id: 'x' }));
 		await createResendTransport(KEY, system.deps).send({ ...MAIL, kind: 'system' });
+
 		expect(system.requests[0]?.body).not.toHaveProperty('bcc');
 	});
 
 	it('sends without an idempotency key when none is given', async () => {
 		const { deps, requests } = setup(() => Response.json({ id: 'x' }));
 		await createResendTransport(KEY, deps).send({ ...MAIL, idempotencyKey: null });
+
 		expect(requests[0]?.headers.has('idempotency-key')).toBe(false);
 	});
 
@@ -127,6 +136,7 @@ describe(createResendTransport, () => {
 	])('refuses an invalid %s without calling Resend', async (_name, patch) => {
 		const { deps, requests } = setup(() => Response.json({ id: 'x' }));
 		const result = await createResendTransport(KEY, deps).send({ ...MAIL, ...patch });
+
 		expect(result).toMatchObject({ code: 'mime.address', failure: 'rejected', ok: false });
 		expect(requests).toHaveLength(0);
 	});
@@ -137,6 +147,7 @@ describe(createResendTransport, () => {
 			...MAIL,
 			idempotencyKey: 'a\r\nb',
 		});
+
 		expect(result).toMatchObject({ failure: 'rejected', ok: false });
 		expect(requests).toHaveLength(0);
 	});
@@ -144,6 +155,7 @@ describe(createResendTransport, () => {
 	it('maps a network error to transient without leaking the key', async () => {
 		const { deps } = setup(() => new TypeError(`fetch failed ${KEY}`));
 		const result = await createResendTransport(KEY, deps).send(MAIL);
+
 		expect(result).toStrictEqual({
 			code: 'resend.network',
 			failure: 'transient',
@@ -156,6 +168,7 @@ describe(createResendTransport, () => {
 	it('names a request the platform refused to make', async () => {
 		const { deps } = setup(() => new Error('Too many subrequests.'));
 		const result = await createResendTransport(KEY, deps).send(MAIL);
+
 		expect(result).toStrictEqual({
 			code: 'platform.subrequests',
 			failure: 'transient',
@@ -210,6 +223,7 @@ describe(classifyResendResponse, () => {
 
 	it('reads Retry-After for transient failures only', () => {
 		const headers = new Headers({ 'retry-after': '7' });
+
 		expect(
 			classifyResendResponse(429, { name: 'rate_limit_exceeded' }, headers, NOW),
 		).toMatchObject({

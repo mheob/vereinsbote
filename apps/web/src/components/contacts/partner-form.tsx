@@ -1,7 +1,8 @@
 import { parseDate } from '@internationalized/date';
 import { useServerFn } from '@tanstack/react-start';
-import { useCallback, useEffect, useMemo, useRef, useState, useTransition } from 'react';
 import type { ReactNode } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState, useTransition } from 'react';
+import type { FormProps } from 'react-aria-components';
 import {
 	Button,
 	DateField,
@@ -17,7 +18,6 @@ import {
 	SelectValue,
 	TextField,
 } from 'react-aria-components';
-import type { FormProps } from 'react-aria-components';
 
 import type { Announce } from '@/components/announcements';
 import { ChevronIcon } from '@/components/icons';
@@ -36,10 +36,11 @@ import type { MessageKey } from '@/i18n/translate';
 import { useT } from '@/i18n/use-t';
 import { GENDERS } from '@/server/contacts/fields';
 import { MAX_LENGTH } from '@/server/contacts/import/values';
-import { invalidPartnerFields } from '@/server/contacts/partner-form';
 import type { PartnerFieldErrors } from '@/server/contacts/partner-form';
+import { invalidPartnerFields } from '@/server/contacts/partner-form';
 import type { PartnerForm as PartnerFormData } from '@/server/contacts/partners';
 
+import type { DateFieldSegments } from './partner-input';
 import {
 	customFieldName,
 	firstInvalidField,
@@ -49,7 +50,6 @@ import {
 	readPartnerInput,
 	withTag,
 } from './partner-input';
-import type { DateFieldSegments } from './partner-input';
 import { TagField } from './tag-field';
 
 /** The base text fields with their label and longest value, in form order. */

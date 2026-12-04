@@ -8,8 +8,8 @@ import { createTestDb } from '@/server/db/test-db';
 import { insertOccasion } from '@/server/occasions/testing';
 import { testEnv } from '@/server/sending/testing';
 
-import { handleOneClick } from './one-click';
 import type { OneClickServices } from './one-click';
+import { handleOneClick } from './one-click';
 import { deriveUnsubscribeKey, sealUnsubscribe } from './token';
 
 const NOW = new Date('2026-11-26T09:00:00.000Z');
@@ -123,14 +123,19 @@ describe(handleOneClick, () => {
 	it('opts the contacts of the mail out of the occasion and answers 200 without a body', async () => {
 		const { db, occasionId, token } = await mailed();
 		const response = await handleOneClick(oneClick(token), token, services(db).services);
+
 		expect(response.status).toBe(200);
 		await expect(response.text()).resolves.toBe('');
+
 		const rows = await db.select().from(contactOptOuts);
+
 		expect(
 			rows.map(({ contactKey, occasionId: id, scope }) => [scope, contactKey, id]),
 		).toStrictEqual([['occasion', 'nr:4711', occasionId]]);
+
 		// A second click changes nothing and answers the same.
 		const again = await handleOneClick(oneClick(token), token, services(db).services);
+
 		expect(again.status).toBe(200);
 		await expect(db.select().from(contactOptOuts)).resolves.toHaveLength(1);
 	});
@@ -138,9 +143,12 @@ describe(handleOneClick, () => {
 	it('takes the one-click POST as multipart form data as well', async () => {
 		const { db, occasionId, token } = await mailed();
 		const response = await handleOneClick(multipartOneClick(token), token, services(db).services);
+
 		expect(response.status).toBe(200);
 		await expect(response.text()).resolves.toBe('');
+
 		const rows = await db.select().from(contactOptOuts);
+
 		expect(rows.map(({ occasionId: id, scope }) => [scope, id])).toStrictEqual([
 			['occasion', occasionId],
 		]);
@@ -172,6 +180,7 @@ describe(handleOneClick, () => {
 	])('takes %s', async (_name, request) => {
 		const { db, token } = await mailed();
 		const response = await handleOneClick(request(token), token, services(db).services);
+
 		expect(response.status).toBe(200);
 		await expect(db.select().from(contactOptOuts)).resolves.toHaveLength(1);
 	});
@@ -196,6 +205,7 @@ describe(handleOneClick, () => {
 			'anything',
 			tracked.services,
 		);
+
 		expect(response.status).toBe(400);
 		await expect(response.text()).resolves.toBe('');
 		expect(tracked.opened()).toBe(0);
@@ -213,6 +223,7 @@ describe(handleOneClick, () => {
 	])('refuses multipart form data with %s with 400', async (_name, request) => {
 		const tracked = services(null);
 		const response = await handleOneClick(request(), 'anything', tracked.services);
+
 		expect(response.status).toBe(400);
 		await expect(response.text()).resolves.toBe('');
 		expect(tracked.opened()).toBe(0);
@@ -224,6 +235,7 @@ describe(handleOneClick, () => {
 		// The size check counts a copy; the body itself fails when it is read.
 		vi.spyOn(request, 'arrayBuffer').mockRejectedValue(new TypeError('The stream broke off.'));
 		const response = await handleOneClick(request, 'anything', tracked.services);
+
 		expect(response.status).toBe(400);
 		await expect(response.text()).resolves.toBe('');
 		expect(tracked.opened()).toBe(0);
@@ -232,6 +244,7 @@ describe(handleOneClick, () => {
 	it('answers 404 to a token that does not open, before any database work', async () => {
 		const tracked = services(null);
 		const response = await handleOneClick(oneClick('not-a-token'), 'not-a-token', tracked.services);
+
 		expect(response.status).toBe(404);
 		await expect(response.text()).resolves.toBe('');
 		expect(tracked.opened()).toBe(0);
@@ -240,6 +253,7 @@ describe(handleOneClick, () => {
 	it('answers 200 to the link of a test mail and changes nothing', async () => {
 		const tracked = services(null);
 		const response = await handleOneClick(oneClick('test'), 'test', tracked.services);
+
 		expect(response.status).toBe(200);
 		expect(tracked.opened()).toBe(0);
 	});
@@ -248,6 +262,7 @@ describe(handleOneClick, () => {
 		const { db, occasionId, token } = await mailed();
 		await db.delete(occasions).where(eq(occasions.id, occasionId));
 		const response = await handleOneClick(oneClick(token), token, services(db).services);
+
 		expect(response.status).toBe(200);
 		await expect(db.select().from(contactOptOuts)).resolves.toStrictEqual([]);
 	});
@@ -263,6 +278,7 @@ describe(handleOneClick, () => {
 			now: () => NOW,
 		};
 		const response = await handleOneClick(oneClick(token), token, failing);
+
 		expect(response.status).toBe(500);
 		await expect(response.text()).resolves.toBe('');
 		expect(JSON.stringify(logged.mock.calls)).not.toContain(token);

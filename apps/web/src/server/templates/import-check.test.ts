@@ -13,8 +13,8 @@ import { ForbiddenError } from '@/server/permissions/principal';
 import { createMemoryStorage } from '@/server/storage/memory';
 
 import { TemplateNotFoundError } from './errors';
-import { checkHtmlImport } from './import-check';
 import type { ImportCheckRequest } from './import-check';
+import { checkHtmlImport } from './import-check';
 import { APP_ORIGIN, createTemplate } from './testing';
 
 const UNKNOWN_ID = '00000000-0000-4000-8000-000000000000';
@@ -85,6 +85,7 @@ describe('checking HTML for an import', () => {
 	it('cleans the HTML of a template and reports what it removed', async () => {
 		const { areaId, db, editor } = await club();
 		const result = await check(db, editor, { areaId, html: DIRTY, target: 'template' });
+
 		expect(result.ok).toBe(true);
 		expect(cleanedHtml(result)).toContain('{{salutation}}');
 		expect(cleanedHtml(result)).not.toContain('script');
@@ -94,12 +95,14 @@ describe('checking HTML for an import', () => {
 	it('stores nothing', async () => {
 		const { areaId, db, editor } = await club();
 		await check(db, editor, { areaId, html: DIRTY, target: 'template' });
+
 		await expect(db.select().from(templates)).resolves.toStrictEqual([]);
 	});
 
 	it('needs edit in the area, which a reader and the admin role alone lack', async () => {
 		const { admin, areaId, db, reader } = await club();
 		const request = { areaId, html: DIRTY, target: 'template' } as const;
+
 		await expect(check(db, reader, request)).rejects.toBeInstanceOf(ForbiddenError);
 		await expect(check(db, admin, request)).rejects.toBeInstanceOf(ForbiddenError);
 	});
@@ -115,6 +118,7 @@ describe('checking HTML for an import', () => {
 			subject: 'Betreff',
 		});
 		const request = { html: DIRTY, target: 'template', templateId: id } as const;
+
 		await expect(check(db, editor, request)).resolves.toMatchObject({ ok: true });
 		await expect(check(db, reader, request)).rejects.toBeInstanceOf(ForbiddenError);
 		await expect(check(db, editor, { ...request, templateId: UNKNOWN_ID })).rejects.toBeInstanceOf(
@@ -126,7 +130,9 @@ describe('checking HTML for an import', () => {
 		const { areaId, db, editor } = await club();
 		const html = `<html><body>${'<p>Hallo Welt, ein Absatz.</p>'.repeat(11_000)}</body></html>`;
 		const checked = await check(db, editor, { areaId, html, target: 'template' });
+
 		expect(checked).toMatchObject({ ok: true });
+
 		const { id } = await createTemplate(db, editor, areaId, {
 			body: { html: cleanedHtml(checked), kind: 'html' },
 			name: 'Gross',
@@ -135,6 +141,7 @@ describe('checking HTML for an import', () => {
 			salutationTexts: DEFAULT_SALUTATIONS.du,
 			subject: 'Betreff',
 		});
+
 		expect(id).toHaveLength(36);
 	});
 
@@ -144,6 +151,7 @@ describe('checking HTML for an import', () => {
 			ok: false,
 			refusals: [{ key: 'contact.birthDate', kind: 'placeholderForbidden' }],
 		};
+
 		await expect(
 			check(db, editor, { areaId, html: '<p>{{contact.birthDate}}</p>', target: 'template' }),
 		).resolves.toStrictEqual(refused);
@@ -159,6 +167,7 @@ describe('checking HTML for an import', () => {
 	it('lets the own layout of a template use {{content}}, which a template may not', async () => {
 		const { areaId, db, editor } = await club();
 		const html = '<div>{{content}}</div>';
+
 		await expect(check(db, editor, { areaId, html, target: 'ownLayout' })).resolves.toMatchObject({
 			ok: true,
 		});
@@ -170,6 +179,7 @@ describe('checking HTML for an import', () => {
 	it('knows the protected fields an area sees', async () => {
 		const { admin, areaId, db, editor } = await club();
 		await setFieldAreas(db, admin, { areaIds: [areaId], fieldKey: 'birthDate', kind: 'member' });
+
 		await expect(
 			check(db, editor, { areaId, html: '<p>{{contact.birthDate}}</p>', target: 'template' }),
 		).resolves.toMatchObject({ ok: true });
@@ -185,6 +195,7 @@ describe('checking HTML for an import', () => {
 			{ bytes: pngBytes(600, 300, PNG_LENGTH), name: 'bild.png' },
 		);
 		const html = `<img src="/media/${stored.id}.png" alt="Bild">`;
+
 		await expect(check(db, editor, { areaId, html, target: 'template' })).resolves.toStrictEqual({
 			ok: false,
 			refusals: [{ kind: 'mediaForeign', mediaId: stored.id }],
@@ -200,12 +211,14 @@ describe('checking HTML for an import', () => {
 			html: '<div><p>{{brand.name}}</p>{{content}}</div>',
 			target: 'globalLayout',
 		} as const;
+
 		await expect(check(db, admin, request)).resolves.toMatchObject({ ok: true });
 		await expect(check(db, editor, request)).rejects.toBeInstanceOf(ForbiddenError);
 	});
 
 	it('refuses a global layout without {{content}}', async () => {
 		const { admin, db } = await club();
+
 		await expect(
 			check(db, admin, { html: '<p>Kein Inhalt</p>', target: 'globalLayout' }),
 		).resolves.toStrictEqual({ ok: false, refusals: [{ kind: 'contentMissing' }] });
@@ -213,6 +226,7 @@ describe('checking HTML for an import', () => {
 
 	it('needs a template or an area', async () => {
 		const { db, editor } = await club();
+
 		await expect(check(db, editor, { html: DIRTY, target: 'template' })).rejects.toBeInstanceOf(
 			TypeError,
 		);

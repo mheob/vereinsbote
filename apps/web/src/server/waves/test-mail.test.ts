@@ -8,13 +8,13 @@ import { storeAttachment } from '@/server/attachments/attachments';
 import { pdfBytes } from '@/server/attachments/testing';
 import { ContactNotFoundError } from '@/server/contacts/errors';
 import { insertContact, userWith } from '@/server/contacts/testing';
+import type { DateRuleClub } from '@/server/date-rules/testing';
 import {
 	greetingWith,
 	insertMember,
 	saveOccasionTemplate,
 	setUpDateRuleClub,
 } from '@/server/date-rules/testing';
-import type { DateRuleClub } from '@/server/date-rules/testing';
 import type { Db } from '@/server/db/client';
 import {
 	auditLog,
@@ -26,16 +26,16 @@ import {
 } from '@/server/db/schema';
 import { OccasionInvalidError } from '@/server/occasions/errors';
 import { removeOccasion } from '@/server/occasions/occasions';
-import { ForbiddenError } from '@/server/permissions/principal';
 import type { Principal } from '@/server/permissions/principal';
-import { fakeProviders, resendConnection, senderOn, testEnv } from '@/server/sending/testing';
+import { ForbiddenError } from '@/server/permissions/principal';
 import type { FakeCall } from '@/server/sending/testing';
+import { fakeProviders, resendConnection, senderOn, testEnv } from '@/server/sending/testing';
 import { createMemoryStorage } from '@/server/storage/memory';
 
 import { TestMailNotSentError } from './errors';
 import { sendTestMail, TEST_MAILS_PER_HOUR } from './test-mail';
-import { insertWave, setUpWaveClub } from './testing';
 import type { WaveClub } from './testing';
+import { insertWave, setUpWaveClub } from './testing';
 
 /** 10:00 in Berlin. */
 const NOW = new Date('2026-11-26T09:00:00.000Z');
@@ -204,6 +204,7 @@ async function testMailToErika(): Promise<{ c: WaveClub; payload: Record<string,
 describe('the test mail of the send flow', () => {
 	it('sends a test mail to the user with the preview contact values and a [Test] subject', async () => {
 		const { c, payload } = await testMailToErika();
+
 		expect(payload).toMatchObject({
 			subject: '[Test] Sommerfest',
 			to: [await addressOf(c.db, c.sender.userId)],
@@ -213,6 +214,7 @@ describe('the test mail of the send flow', () => {
 
 	it('links the page of test mails and names no address of the contact', async () => {
 		const { payload } = await testMailToErika();
+
 		expect(payload).toHaveProperty('html', expect.stringContaining(TEST_LINK));
 		expect(payload).toHaveProperty(['headers', 'List-Unsubscribe'], `<${TEST_LINK}>`);
 		expect(JSON.stringify(payload)).not.toContain('erika@example.org');
@@ -220,6 +222,7 @@ describe('the test mail of the send flow', () => {
 
 	it('logs the test mail without addresses and counts it against the daily limit', async () => {
 		const { c } = await testMailToErika();
+
 		await expect(testSentEntries(c.db)).resolves.toStrictEqual([
 			{
 				actorUserId: c.sender.userId,
@@ -244,6 +247,7 @@ describe('the test mail of the send flow', () => {
 				target: `occasion:${c.occasionId}`,
 			})),
 		);
+
 		await expect(testMail(c, fake.fetch, { contactId })).resolves.toStrictEqual({ ok: true });
 		await expect(claimsOf(c.db, c.sender.userId)).resolves.toBe(1);
 	});
@@ -254,16 +258,20 @@ describe('the test mail of the send flow', () => {
 		const fake = fakeProviders();
 		for (let sent = 0; sent < TEST_MAILS_PER_HOUR; sent += 1) {
 			const at = new Date(NOW.getTime() + sent * 1000);
+
 			// oxlint-disable-next-line no-await-in-loop -- the mails of one user, one after another
 			await expect(testMail(c, fake.fetch, { contactId }, at)).resolves.toStrictEqual({ ok: true });
 		}
 		const lastOfHour = new Date(NOW.getTime() + HOUR_MS - 1);
+
 		await expect(testMail(c, fake.fetch, { contactId }, lastOfHour)).resolves.toStrictEqual({
 			refused: 'rate',
 		});
 		expect(sends(fake.calls)).toHaveLength(TEST_MAILS_PER_HOUR);
+
 		// The first mail of the hour leaves the window: one is free again.
 		const anHourLater = new Date(NOW.getTime() + HOUR_MS + 1);
+
 		await expect(testMail(c, fake.fetch, { contactId }, anHourLater)).resolves.toStrictEqual({
 			ok: true,
 		});
@@ -281,6 +289,7 @@ describe('the test mail of the send flow', () => {
 			name: 'flyer.pdf',
 		});
 		const fake = fakeProviders();
+
 		await expect(
 			sendTestMail(
 				{ db: c.db, env: testEnv(), fetch: fake.fetch, now: () => NOW, storage },
@@ -303,6 +312,7 @@ describe('the test mail of the send flow', () => {
 			name: 'flyer.pdf',
 		});
 		const fake = fakeProviders();
+
 		await expect(
 			sendTestMail(
 				{ db: c.db, env: testEnv(), fetch: fake.fetch, now: () => NOW, storage },
@@ -310,7 +320,9 @@ describe('the test mail of the send flow', () => {
 				{ attachmentIds: [flyer.id], contactId, occasionId: c.occasionId },
 			),
 		).resolves.toStrictEqual({ ok: true });
+
 		const mime = Buffer.from(onlySend(fake.calls).body, 'base64').toString('utf8');
+
 		expect(mime).toContain('Subject: [Test] Sommerfest');
 		expect(mime).toContain('filename="flyer.pdf"');
 		await expect(testSentEntries(c.db)).resolves.toMatchObject([{ details: { attachments: 1 } }]);
@@ -324,6 +336,7 @@ describe('the test mail of the send flow', () => {
 		});
 		const contactId = await insertContact(c.db, { email: 'a@example.org', kind: 'member' });
 		const fake = fakeProviders();
+
 		await expect(testMail(c, fake.fetch, { contactId })).resolves.toStrictEqual({
 			keys: ['contact.firstName'],
 			refused: 'missing',
@@ -341,6 +354,7 @@ describe('the test mail of the send flow', () => {
 		});
 		const contactId = await insertContact(c.db, { email: 'a@example.org', kind: 'member' });
 		const fake = fakeProviders();
+
 		await expect(testMail(c, fake.fetch, { contactId })).resolves.toStrictEqual({
 			refused: 'compile',
 		});
@@ -351,6 +365,7 @@ describe('the test mail of the send flow', () => {
 		const c = await setUpWaveClub({ kind: 'personal', provider: 'resend' });
 		const contactId = await insertContact(c.db, { email: 'a@example.org', kind: 'member' });
 		const fake = fakeProviders();
+
 		await expect(testMail(c, fake.fetch, { contactId })).resolves.toStrictEqual({ ok: true });
 		expect(onlySend(fake.calls).body).not.toContain('/unsubscribe');
 	});
@@ -361,9 +376,12 @@ describe('the test mail of the send flow', () => {
 		const fake = fakeProviders();
 		const deps = { db: c.db, env: testEnv(), fetch: fake.fetch, now: () => NOW, storage: null };
 		const input = { attachmentIds: [], contactId, occasionId: c.occasionId };
+
 		await expect(sendTestMail(deps, c.editor, input)).rejects.toThrow(ForbiddenError);
 		await expect(sendTestMail(deps, c.admin, input)).rejects.toThrow(ForbiddenError);
+
 		await insertWave(c.db, c.occasionId);
+
 		await expect(removeOccasion(c.db, c.editor, c.occasionId, 1)).resolves.toBe('archived');
 		await expect(sendTestMail(deps, c.sender, input)).rejects.toThrow(OccasionInvalidError);
 		expect(sends(fake.calls)).toHaveLength(0);
@@ -372,6 +390,7 @@ describe('the test mail of the send flow', () => {
 	it('refuses a contact that is gone', async () => {
 		const c = await setUpWaveClub({ provider: 'resend' });
 		const fake = fakeProviders();
+
 		await expect(testMail(c, fake.fetch, { contactId: crypto.randomUUID() })).rejects.toThrow(
 			ContactNotFoundError,
 		);
@@ -382,15 +401,18 @@ describe('the test mail of the send flow', () => {
 		const c = await setUpWaveClub({ provider: 'resend' });
 		const contactId = await insertContact(c.db, { email: 'a@example.org', kind: 'member' });
 		const fake = fakeProviders({ send: HTTP_UNAUTHORIZED });
+
 		await expect(testMail(c, fake.fetch, { contactId })).rejects.toThrow(TestMailNotSentError);
 		// Nothing went out: the claim is deleted, and the activity log never got an entry.
 		await expect(claimsOf(c.db, c.sender.userId)).resolves.toBe(0);
 		await expect(testSentEntries(c.db)).resolves.toHaveLength(0);
 		await expect(quotaCount(c.db, `connection:${c.connectionId}`)).resolves.toBe(0);
+
 		const [connection] = await c.db
 			.select({ code: mailConnections.disturbedCode })
 			.from(mailConnections)
 			.where(eq(mailConnections.id, c.connectionId));
+
 		expect(connection?.code).not.toBeNull();
 	});
 
@@ -399,6 +421,7 @@ describe('the test mail of the send flow', () => {
 		const contactId = await insertContact(c.db, { email: 'a@example.org', kind: 'member' });
 		const fake = fakeProviders({ send: HTTP_BAD_GATEWAY });
 		const error = await testMail(c, fake.fetch, { contactId }).catch((error_: unknown) => error_);
+
 		expect(error).toBeInstanceOf(TestMailNotSentError);
 		expect(error).toHaveProperty('uncertain', true);
 		await expect(claimsOf(c.db, c.sender.userId)).resolves.toBe(1);
@@ -423,12 +446,15 @@ describe('the test mail of the send flow', () => {
 				userId: c.editor.userId,
 			})),
 		);
+
 		await expect(testMail(c, fake.fetch, { contactId })).resolves.toStrictEqual({ ok: true });
 		await expect(claimsOf(c.db, c.sender.userId)).resolves.toBe(1);
+
 		const [own] = await c.db
 			.select({ n: count() })
 			.from(auditLog)
 			.where(and(eq(auditLog.action, 'wave.test_sent'), eq(auditLog.actorUserId, c.sender.userId)));
+
 		expect(own?.n).toBe(1);
 	});
 });
@@ -487,8 +513,11 @@ describe('the test mail of an occasion with a date rule', () => {
 	it('goes to the user with the years of the next anniversary and a [Test] subject', async () => {
 		const c = await birthdayClub();
 		const fake = fakeProviders();
+
 		await expect(birthdayTestMail(c, fake.fetch)).resolves.toStrictEqual({ ok: true });
+
 		const payload = z.record(z.string(), z.unknown()).parse(JSON.parse(onlySend(fake.calls).body));
+
 		expect(payload).toMatchObject({
 			subject: '[Test] Herzlichen Glückwunsch',
 			to: [await addressOf(c.db, c.tester.userId)],
@@ -500,6 +529,7 @@ describe('the test mail of an occasion with a date rule', () => {
 	it('carries no files', async () => {
 		const c = await birthdayClub();
 		const fake = fakeProviders();
+
 		await expect(
 			birthdayTestMail(c, fake.fetch, { attachmentIds: ['flyer'] }),
 		).rejects.toMatchObject({ problem: 'trigger' });
@@ -510,8 +540,10 @@ describe('the test mail of an occasion with a date rule', () => {
 	it('counts against the test mails of the hour', async () => {
 		const c = await birthdayClub();
 		const fake = fakeProviders();
+
 		await expect(birthdayTestMail(c, fake.fetch)).resolves.toStrictEqual({ ok: true });
 		await expect(claimsOf(c.db, c.tester.userId)).resolves.toBe(1);
+
 		await c.db.insert(testMailClaims).values(
 			Array.from({ length: TEST_MAILS_PER_HOUR - 1 }, () => ({
 				at: AFTER_BIRTHDAY,
@@ -519,6 +551,7 @@ describe('the test mail of an occasion with a date rule', () => {
 				userId: c.tester.userId,
 			})),
 		);
+
 		await expect(birthdayTestMail(c, fake.fetch)).resolves.toStrictEqual({ refused: 'rate' });
 		expect(sends(fake.calls)).toHaveLength(1);
 	});
@@ -527,6 +560,7 @@ describe('the test mail of an occasion with a date rule', () => {
 		const c = await birthdayClub();
 		const partner = await insertContact(c.db, { birthDate: '1986-03-12', kind: 'partner' });
 		const fake = fakeProviders();
+
 		await expect(birthdayTestMail(c, fake.fetch, { contactId: partner })).rejects.toThrow(
 			ContactNotFoundError,
 		);
@@ -537,6 +571,7 @@ describe('the test mail of an occasion with a date rule', () => {
 		const c = await birthdayClub();
 		const undated = await insertMember(c.db, '2', { firstName: 'Max' });
 		const fake = fakeProviders();
+
 		await expect(birthdayTestMail(c, fake.fetch, { contactId: undated })).resolves.toStrictEqual({
 			keys: ['occasion.years'],
 			refused: 'missing',

@@ -1,5 +1,6 @@
-import { startTransition, useCallback, useMemo, useRef } from 'react';
 import type { ReactNode } from 'react';
+import { startTransition, useCallback, useMemo, useRef } from 'react';
+import type { Key } from 'react-aria-components';
 import {
 	Button,
 	GridList,
@@ -11,7 +12,6 @@ import {
 	Select,
 	SelectValue,
 } from 'react-aria-components';
-import type { Key } from 'react-aria-components';
 
 import { Announcements, useAnnouncer } from '@/components/announcements';
 import { ChevronIcon } from '@/components/icons';

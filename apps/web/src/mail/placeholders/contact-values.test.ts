@@ -3,8 +3,8 @@ import { describe, expect, it } from 'vite-plus/test';
 import type { FieldKey } from '@/server/contacts/fields';
 import type { CustomFieldRecord } from '@/server/contacts/settings';
 
-import { contactPlaceholderValues } from './contact-values';
 import type { ContactValueSource } from './contact-values';
+import { contactPlaceholderValues } from './contact-values';
 import { DEFAULT_SALUTATIONS } from './salutation';
 
 const member: ContactValueSource = {
@@ -52,6 +52,7 @@ const field = (
 describe(contactPlaceholderValues, () => {
 	it('delivers protected fields only when the area may see them', () => {
 		const values = contactPlaceholderValues(member, new Set<FieldKey>(['entryDate']), [], sie);
+
 		expect(Object.fromEntries(values)).toStrictEqual({
 			'contact.displayName': 'Anna Beispiel',
 			'contact.email': 'anna@example.org',
@@ -77,6 +78,7 @@ describe(contactPlaceholderValues, () => {
 			fields,
 			sie,
 		);
+
 		expect(Object.fromEntries(values)).toMatchObject({
 			'contact.birthDate': '17.05.1980',
 			'contact.city': 'Musterstadt',
@@ -99,6 +101,7 @@ describe(contactPlaceholderValues, () => {
 			[],
 			sie,
 		);
+
 		expect([...values.keys()]).not.toContain('contact.firstName');
 		expect(values.get('salutation')).toBe('Guten Tag');
 		expect(
@@ -113,6 +116,7 @@ describe(contactPlaceholderValues, () => {
 			[],
 			DEFAULT_SALUTATIONS.du,
 		);
+
 		expect([values.get('contact.firstName'), values.get('salutation')]).toStrictEqual([
 			'{{contact.email}}',
 			'Liebe {{contact.email}}',
@@ -126,6 +130,7 @@ describe(contactPlaceholderValues, () => {
 			[field('f1', 'd', { type: 'date' })],
 			sie,
 		);
+
 		expect(values.get('contact.custom.d')).toBe('kaputt');
 	});
 });

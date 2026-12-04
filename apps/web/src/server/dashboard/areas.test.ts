@@ -3,8 +3,8 @@ import { describe, expect, it } from 'vite-plus/test';
 
 import { setFieldAreas } from '@/server/contacts/settings';
 import { insertContact, userWith } from '@/server/contacts/testing';
-import { dateRuleOccasion, insertMember, setUpDateRuleClub } from '@/server/date-rules/testing';
 import type { DateRuleClub, MemberValues } from '@/server/date-rules/testing';
+import { dateRuleOccasion, insertMember, setUpDateRuleClub } from '@/server/date-rules/testing';
 import {
 	contactBounces,
 	contactSuppressions,
@@ -17,8 +17,8 @@ import type { OccasionRecord } from '@/server/occasions/occasions';
 import { insertOccasion } from '@/server/occasions/testing';
 import { insertWave } from '@/server/waves/testing';
 
-import { areaDashboards } from './areas';
 import type { AreaDashboard } from './areas';
+import { areaDashboards } from './areas';
 
 /** 10:00 on Thursday, 2026-03-12, in Berlin. */
 const NOW = new Date('2026-03-12T09:00:00.000Z');
@@ -193,6 +193,7 @@ describe(areaDashboards, () => {
 		await insertOccasion(c.db, c.admin, c.partnersAreaId, 'Rundschreiben');
 		const sender = await userWith(c.db, { [c.membersAreaId]: 'send', [c.partnersAreaId]: 'read' });
 		const dashboards = await areaDashboards(c.db, sender, NOW);
+
 		expect(
 			dashboards.map(({ areaId, automatic, canSend, name }) => ({
 				areaId,
@@ -209,16 +210,21 @@ describe(areaDashboards, () => {
 		await expect(areaDashboards(c.db, c.admin, NOW)).resolves.toMatchObject([
 			{ areaId: c.membersAreaId, canSend: false },
 		]);
+
 		// The admin role alone gives no area, and a user without an area gets nothing.
 		const adminWithoutArea = await userWith(c.db, {}, { isAdmin: true });
+
 		await expect(areaDashboards(c.db, adminWithoutArea, NOW)).resolves.toStrictEqual([]);
+
 		const nobody = await userWith(c.db, {});
+
 		await expect(areaDashboards(c.db, nobody, NOW)).resolves.toStrictEqual([]);
 	});
 
 	it('has no automatic part once the only occasion with a date rule is archived', async () => {
 		const c = await setUpDateRuleClub();
 		await c.db.update(occasions).set({ archivedAt: NOW }).where(eq(occasions.id, c.occasion.id));
+
 		await expect(membersDashboard(c)).resolves.toMatchObject({ automatic: null });
 	});
 
@@ -252,6 +258,7 @@ describe(areaDashboards, () => {
 			await logged(c, { ...member, birthDate: born(day) }, { day, logged: row });
 		}
 		const { otherwise, upcoming } = await automaticOf(c);
+
 		expect(linesOf(upcoming)).toStrictEqual([
 			`${TODAY} Frieda noAddress`,
 			'2026-03-14 Anna coming',
@@ -300,6 +307,7 @@ describe(areaDashboards, () => {
 		await insertMember(c.db, '7', { birthDate: '1991-03-05', firstName: 'Nils' });
 		await insertMember(c.db, '8', { birthDate: '1986-03-06', firstName: 'Olaf' });
 		const { missed } = await automaticOf(c);
+
 		expect(missed).toStrictEqual([
 			{ day: '2026-02-10', name: 'Hans', occasionName: 'Geburtstage', years: 40 },
 			{ day: '2026-03-05', name: 'Jana', occasionName: 'Geburtstage', years: 40 },
@@ -323,6 +331,7 @@ describe(areaDashboards, () => {
 		// Switched off: its days are not made any more.
 		await writeDays(c, entries.id, [{ day: TODAY, problem: 'compile', status: 'blocked' }]);
 		const { problems } = await automaticOf(c);
+
 		expect(problems).toStrictEqual([
 			{ day: '2026-03-10', occasionName: 'Geburtstage', problem: 'senderNotReleased' },
 			{ day: TODAY, occasionName: 'Geburtstage', problem: 'missingBrand' },
@@ -358,6 +367,7 @@ describe(areaDashboards, () => {
 			kind: 'member',
 		});
 		const automatic = await automaticOf(c);
+
 		expect(automatic).toMatchObject({
 			missed: [],
 			problems: [{ day: TODAY, occasionName: 'Geburtstage', problem: 'field' }],
@@ -369,6 +379,7 @@ describe(areaDashboards, () => {
 		expect(automatic.otherwise.map(({ day, name }) => `${day} ${name}`)).toStrictEqual([
 			'2026-03-09 Otto',
 		]);
+
 		const json = JSON.stringify(automatic);
 		for (const hidden of ['Anna', 'Mia', 'Clara', '2026-03-05', '2026-03-08', '2026-03-14']) {
 			expect(json).not.toContain(hidden);
@@ -384,6 +395,7 @@ describe(areaDashboards, () => {
 			kind: 'member',
 		});
 		const { upcoming } = await automaticOf(c);
+
 		expect(upcoming).toStrictEqual({
 			hidden: [{ id: c.occasion.id, name: 'Geburtstage' }],
 			problem: 'field',
@@ -417,6 +429,7 @@ describe(areaDashboards, () => {
 		]);
 		const reader = await userWith(c.db, { [c.membersAreaId]: 'read', [c.partnersAreaId]: 'read' });
 		const dashboards = await areaDashboards(c.db, reader, NOW);
+
 		expect(dashboards.map(({ name, sending }) => ({ name, sending }))).toStrictEqual([
 			{ name: 'Finanzen', sending: { bounces: 1, failed: 1, uncertain: 0 } },
 			{ name: 'Mitglieder', sending: { bounces: 1, failed: 2, uncertain: 1 } },

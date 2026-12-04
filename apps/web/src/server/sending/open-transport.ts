@@ -15,19 +15,19 @@ import { decryptSecret, deriveSecretsKey, secretAad } from '@/server/crypto/secr
 import type { Db } from '@/server/db/client';
 import { mailConnections, user } from '@/server/db/schema';
 import type { Env } from '@/server/env';
-import { assertAdmin } from '@/server/permissions/principal';
 import type { Principal } from '@/server/permissions/principal';
+import { assertAdmin } from '@/server/permissions/principal';
 
 import { ConnectionNotFoundError, SenderInvalidError, SenderNotFoundError } from './errors';
-import { checkMailboxRestriction, createGraphTransport, graphEndpoints } from './graph';
 import type { GraphDeps, GraphSettings, RestrictionResult } from './graph';
+import { checkMailboxRestriction, createGraphTransport, graphEndpoints } from './graph';
 import { DEFAULT_GRAPH_PER_MINUTE, DEFAULT_RESEND_PER_MINUTE } from './limits';
 import { countSent } from './quota';
 import { createResendTransport, resendEndpoint } from './resend';
-import { isMailAddress, loadSender } from './senders';
 import type { SenderSummary } from './senders';
-import { newMessageId } from './transport';
+import { isMailAddress, loadSender } from './senders';
 import type { SendResult, Transport } from './transport';
+import { newMessageId } from './transport';
 
 /** What the outbox counts a send against: a Graph sender alone, a Resend connection as a whole. */
 type QuotaScope = `connection:${string}` | `sender:${string}`;

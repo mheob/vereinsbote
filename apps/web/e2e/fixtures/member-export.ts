@@ -1,5 +1,5 @@
-import writeXlsxFile from 'write-excel-file/node';
 import type { Row, SheetData } from 'write-excel-file/node';
+import writeXlsxFile from 'write-excel-file/node';
 
 /*
  * A member export in the form of the club's member administration (design 1): one sheet, the

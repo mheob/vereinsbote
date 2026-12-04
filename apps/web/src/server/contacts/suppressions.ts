@@ -12,8 +12,8 @@ import {
 } from '@/server/db/schema';
 import type { Principal } from '@/server/permissions/principal';
 
-import { assertCanList, assertCanManage, loadContactAccess } from './access';
 import type { ContactAccess } from './access';
+import { assertCanList, assertCanManage, loadContactAccess } from './access';
 import { ContactNotFoundError, UnknownAreaError, UnknownOccasionError } from './errors';
 import type { ContactKind } from './fields';
 import { bumpStockVersion, lockImportState } from './import-state';

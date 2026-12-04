@@ -1,5 +1,5 @@
-import { useId, useMemo, useState } from 'react';
 import type { ReactNode } from 'react';
+import { useId, useMemo, useState } from 'react';
 
 import { MailPreview } from '@/components/preview/mail-preview';
 import { useCompiledPreview } from '@/components/preview/use-compiled-preview';
@@ -10,8 +10,8 @@ import { DEFAULT_SALUTATIONS } from '@/mail/placeholders/salutation';
 import type { MailSource } from '@/mail/render/compile';
 import { SAMPLE_BLOCKS, SAMPLE_CONTACTS } from '@/mail/sample';
 
-import { brandFromDraft } from './brand-draft';
 import type { BrandDraft } from './brand-draft';
+import { brandFromDraft } from './brand-draft';
 
 /** The contact the preview greets: a member who has every value the sample blocks use. */
 const PREVIEW_VALUES = contactPlaceholderValues(

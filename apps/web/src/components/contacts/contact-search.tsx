@@ -1,5 +1,6 @@
-import { useCallback, useMemo, useState } from 'react';
 import type { ReactNode } from 'react';
+import { useCallback, useMemo, useState } from 'react';
+import type { FormProps, Key } from 'react-aria-components';
 import {
 	Button,
 	CheckboxButton,
@@ -13,7 +14,6 @@ import {
 	SelectValue,
 	TextField,
 } from 'react-aria-components';
-import type { FormProps, Key } from 'react-aria-components';
 
 import { CheckIcon, ChevronIcon } from '@/components/icons';
 import { PostForm } from '@/components/post-form';

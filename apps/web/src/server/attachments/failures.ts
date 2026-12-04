@@ -6,13 +6,13 @@ import { UnknownAreaError } from '@/server/contacts/errors';
 import type { Db } from '@/server/db/client';
 import { OccasionInvalidError, OccasionNotFoundError } from '@/server/occasions/errors';
 import type { Principal } from '@/server/permissions/principal';
-import { StorageNotConfiguredError } from '@/server/storage/storage';
 import type { ObjectStorage } from '@/server/storage/storage';
+import { StorageNotConfiguredError } from '@/server/storage/storage';
 
-import { removeAttachment, storeAttachment } from './attachments';
 import type { AttachmentRecord } from './attachments';
-import { AttachmentInvalidError, AttachmentLockedError, AttachmentNotFoundError } from './errors';
+import { removeAttachment, storeAttachment } from './attachments';
 import type { AttachmentProblem } from './errors';
+import { AttachmentInvalidError, AttachmentLockedError, AttachmentNotFoundError } from './errors';
 
 /** Why an upload or a removal was refused; `archived`: the occasion sends no more waves. */
 type AttachmentFailure = Readonly<

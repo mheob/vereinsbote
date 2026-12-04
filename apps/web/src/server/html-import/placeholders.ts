@@ -12,8 +12,8 @@
  * `href`, without a fallback there (Design 12 of sub-plan 4).
  */
 import { BUILTIN_PLACEHOLDERS, CONTENT_KEY } from '@/mail/placeholders/registry';
-import { formatPlaceholder, parsePlaceholders } from '@/mail/placeholders/syntax';
 import type { PlaceholderRef, TextSegment } from '@/mail/placeholders/syntax';
+import { formatPlaceholder, parsePlaceholders } from '@/mail/placeholders/syntax';
 
 import type { ImportRefusal } from './import-html';
 import { URL_BRAND_KEYS, URL_SLOT_KEYS } from './media-refs';

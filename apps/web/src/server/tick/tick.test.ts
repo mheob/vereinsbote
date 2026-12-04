@@ -1,15 +1,15 @@
 import { sql } from 'drizzle-orm';
 import { describe, expect, it, vi } from 'vite-plus/test';
 
-import { createSubrequestBudget } from '@/platform/subrequests';
 import type { SubrequestBudget } from '@/platform/subrequests';
+import { createSubrequestBudget } from '@/platform/subrequests';
 import { createTestDb } from '@/server/db/test-db';
 import { parseEnv } from '@/server/env';
 import { createMemoryStorage } from '@/server/storage/memory';
 import { getState, setState } from '@/server/system-state';
 
-import { getLastTick, runTick, TICK_BUDGET_MS } from './tick';
 import type { CompletedTick, RunTickDeps, TickContext, TickReport, TickStep } from './tick';
+import { getLastTick, runTick, TICK_BUDGET_MS } from './tick';
 
 const env = parseEnv({
 	APP_SECRET: Buffer.alloc(32, 5).toString('base64'),
@@ -111,6 +111,7 @@ describe(runTick, () => {
 			env,
 			steps: [step('a', record('a')), step('b', record('b'))],
 		});
+
 		expect(order).toStrictEqual(['a', 'b']);
 		expect(report).toMatchObject({
 			moreWork: false,
@@ -128,6 +129,7 @@ describe(runTick, () => {
 		const last = await tick({ db, env, steps: [step('a', noWork)] });
 		const work = vi.fn<TickStep['run']>().mockResolvedValue({ moreWork: false });
 		const report = await tick({ db, env, record: false, steps: [step('kick', work)] });
+
 		expect(report).toMatchObject({
 			status: 'completed',
 			steps: [{ name: 'kick', outcome: 'done' }],
@@ -148,6 +150,7 @@ describe(runTick, () => {
 			return noWork(ctx);
 		};
 		await runTick({ budgetMs: 1000, db, env, now, steps: [step('a', capture)], storage });
+
 		expect(seen).toStrictEqual([
 			{ db, deadline: START + 1000, env, now, storage, subrequests: null },
 		]);
@@ -162,6 +165,7 @@ describe(runTick, () => {
 			return noWork(ctx);
 		};
 		await tick({ db, env, steps: [step('a', capture), step('b', capture)], subrequests });
+
 		expect(seen).toStrictEqual([subrequests, subrequests]);
 		expect(seen[0]).toBe(subrequests);
 	});
@@ -179,6 +183,7 @@ describe(runTick, () => {
 			now: () => new Date(current),
 			steps: [step('a', fiveSeconds)],
 		});
+
 		expect(report).toMatchObject({
 			finishedAt: new Date(START + 5000).toISOString(),
 			startedAt: new Date(START).toISOString(),
@@ -191,12 +196,14 @@ describe(runTick, () => {
 		const report = completedTick(
 			await tick({ db, env, steps: [step('a', broken), step('b', noWork)] }),
 		);
+
 		expect(report.steps).toStrictEqual([
 			{ error: 'kaputt', name: 'a', outcome: 'error' },
 			{ name: 'b', outcome: 'done' },
 		]);
 		expect(report.moreWork).toBe(false);
 		expect(log).toHaveBeenCalledWith('tick step failed', 'a', 'Error');
+
 		log.mockRestore();
 	});
 
@@ -204,10 +211,12 @@ describe(runTick, () => {
 		const db = await createTestDb();
 		const log = vi.spyOn(console, 'error').mockReturnValue();
 		const report = completedTick(await tick({ db, env, steps: [step('a', brokenQuery)] }));
+
 		expect(report.steps).toStrictEqual([
 			{ error: 'Failed query: select 1', name: 'a', outcome: 'error' },
 		]);
 		expect(JSON.stringify(log.mock.calls)).not.toContain('anna@verein.de');
+
 		log.mockRestore();
 	});
 
@@ -225,6 +234,7 @@ describe(runTick, () => {
 			now: () => new Date(current),
 			steps: [step('a', exhaustBudget), step('b', late)],
 		});
+
 		expect(late).not.toHaveBeenCalled();
 		expect(report).toMatchObject({
 			moreWork: true,
@@ -239,6 +249,7 @@ describe(runTick, () => {
 	it('propagates moreWork from a step', async () => {
 		const db = await createTestDb();
 		const report = await tick({ db, env, steps: [step('a', moreWork), step('b', noWork)] });
+
 		expect(report).toMatchObject({ moreWork: true, status: 'completed' });
 	});
 
@@ -252,10 +263,13 @@ describe(runTick, () => {
 		};
 		const first = tick({ db, env, holderId: 'A', steps: [step('slow', slow)] });
 		await started.promise;
+
 		await expect(tick({ db, env, holderId: 'B', steps: [] })).resolves.toStrictEqual({
 			status: 'locked',
 		});
+
 		gate.resolve({ moreWork: false });
+
 		await expect(first).resolves.toMatchObject({ status: 'completed' });
 		await expect(tick({ db, env, holderId: 'B', steps: [] })).resolves.toMatchObject({
 			status: 'completed',
@@ -267,6 +281,7 @@ describe(runTick, () => {
 		const lock = lockExpiringIn('X', ONE_MINUTE_MS);
 		await setState(db, 'tick_lock', lock);
 		const work = vi.fn<TickStep['run']>().mockResolvedValue({ moreWork: false });
+
 		await expect(tick({ db, env, holderId: 'B', steps: [step('a', work)] })).resolves.toStrictEqual(
 			{ status: 'locked' },
 		);
@@ -278,6 +293,7 @@ describe(runTick, () => {
 	it('takes over an expired lock', async () => {
 		const db = await createTestDb();
 		await setState(db, 'tick_lock', lockExpiringIn('X', -ONE_MINUTE_MS));
+
 		await expect(tick({ db, env, holderId: 'B', steps: [] })).resolves.toMatchObject({
 			status: 'completed',
 		});
@@ -286,6 +302,7 @@ describe(runTick, () => {
 	it('takes over a lock without a readable expiry', async () => {
 		const db = await createTestDb();
 		await setState(db, 'tick_lock', { holderId: 'X' });
+
 		await expect(tick({ db, env, holderId: 'B', steps: [] })).resolves.toMatchObject({
 			status: 'completed',
 		});
@@ -301,6 +318,7 @@ describe(runTick, () => {
 		const before = Date.now();
 		await tick({ budgetMs: 1000, db, env, holderId: 'A', steps: [step('peek', peek)] });
 		const [lock = null] = seen;
+
 		expect(lock).toMatchObject({ holderId: 'A' });
 		expect(expiryOf(lock)).toBeGreaterThanOrEqual(before + 1000 + ONE_MINUTE_MS - CLOCK_SLACK_MS);
 		expect(expiryOf(lock)).toBeLessThanOrEqual(Date.now() + 1000 + ONE_MINUTE_MS + CLOCK_SLACK_MS);
@@ -309,6 +327,7 @@ describe(runTick, () => {
 	it('releases the lock after the tick', async () => {
 		const db = await createTestDb();
 		await tick({ db, env, holderId: 'A', steps: [] });
+
 		await expect(getState(db, 'tick_lock')).resolves.toBeNull();
 	});
 
@@ -324,6 +343,7 @@ describe(runTick, () => {
 		await db.execute(sql`
 			create trigger reject_last_tick before insert or update on system_state
 			for each row execute function reject_last_tick()`);
+
 		await expect(tick({ db, env, holderId: 'A', steps: [] })).rejects.toMatchObject({
 			cause: { message: 'report rejected' },
 		});
@@ -338,6 +358,7 @@ describe(runTick, () => {
 			return noWork(ctx);
 		};
 		await tick({ db, env, holderId: 'A', steps: [step('steal', steal)] });
+
 		await expect(getState(db, 'tick_lock')).resolves.toStrictEqual(stolen);
 	});
 
@@ -351,10 +372,12 @@ describe(runTick, () => {
 			fetchFn,
 			steps: [],
 		});
+
 		expect(report.status).toBe('completed');
 		expect(fetchFn).toHaveBeenCalledExactlyOnceWith(HEARTBEAT_URL, expect.anything());
 		expect(log).toHaveBeenCalledWith('tick heartbeat failed', 'Error');
 		expect(JSON.stringify(log.mock.calls)).not.toContain('hc.example.org');
+
 		log.mockRestore();
 	});
 
@@ -368,8 +391,10 @@ describe(runTick, () => {
 			fetchFn,
 			steps: [],
 		});
+
 		expect(report.status).toBe('completed');
 		expect(log).toHaveBeenCalledWith('tick heartbeat failed', 'HTTP 503');
+
 		log.mockRestore();
 	});
 
@@ -379,6 +404,7 @@ describe(runTick, () => {
 		await tick({ db, env, fetchFn, steps: [] });
 		await setState(db, 'tick_lock', lockExpiringIn('X', ONE_MINUTE_MS));
 		await tick({ db, env: { ...env, heartbeatUrl: HEARTBEAT_URL }, fetchFn, steps: [] });
+
 		expect(fetchFn).not.toHaveBeenCalled();
 	});
 });
@@ -386,6 +412,7 @@ describe(runTick, () => {
 describe(getLastTick, () => {
 	it('returns null before the first tick', async () => {
 		const db = await createTestDb();
+
 		await expect(getLastTick(db)).resolves.toBeNull();
 	});
 });

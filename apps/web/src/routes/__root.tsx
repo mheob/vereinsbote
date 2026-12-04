@@ -1,13 +1,13 @@
 import { createRootRoute, HeadContent, Scripts, useMatch, useRouter } from '@tanstack/react-router';
 import { createServerFn } from '@tanstack/react-start';
-import { useCallback } from 'react';
 import type { ReactNode } from 'react';
+import { useCallback } from 'react';
 import { I18nProvider, RouterProvider } from 'react-aria-components';
 import { z } from 'zod';
 
 import { PageFrame } from '@/components/page-frame';
-import { DEFAULT_LOCALE, intlLocale } from '@/i18n/locale';
 import type { Locale } from '@/i18n/locale';
+import { DEFAULT_LOCALE, intlLocale } from '@/i18n/locale';
 import { pageHead } from '@/i18n/page-title';
 import { LocaleProvider } from '@/i18n/use-t';
 import { isUnsubscribePath } from '@/paths';

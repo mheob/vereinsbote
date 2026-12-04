@@ -1,5 +1,6 @@
-import { useCallback, useId, useMemo, useRef, useState, useTransition } from 'react';
 import type { ReactNode, RefObject } from 'react';
+import { useCallback, useId, useMemo, useRef, useState, useTransition } from 'react';
+import type { FormProps } from 'react-aria-components';
 import {
 	Button,
 	CheckboxButton,
@@ -9,7 +10,6 @@ import {
 	Label,
 	Text,
 } from 'react-aria-components';
-import type { FormProps } from 'react-aria-components';
 
 import { CheckIcon } from '@/components/icons';
 import { PostForm } from '@/components/post-form';
@@ -22,6 +22,7 @@ import type { PartnerImportPreview } from '@/server/contacts/import/partners';
 import { MAX_LISTED_ISSUES } from '@/server/contacts/import/plan';
 import type { CustomFieldRecord } from '@/server/contacts/settings';
 
+import type { KindPreview } from './import-messages';
 import {
 	blockingMessage,
 	changeText,
@@ -30,7 +31,6 @@ import {
 	rowIssueMessage,
 	withKeys,
 } from './import-messages';
-import type { KindPreview } from './import-messages';
 import { LabelledCheckbox } from './labelled-checkbox';
 
 /** What a confirm sends besides the payload. */

@@ -1,10 +1,10 @@
 import { Link, useLocation, useRouter } from '@tanstack/react-router';
-import { useCallback, useEffect, useId, useRef, useState } from 'react';
 import type { ReactNode } from 'react';
+import { useCallback, useEffect, useId, useRef, useState } from 'react';
 import { Button } from 'react-aria-components';
 
-import { Announcements } from '@/components/announcements';
 import type { Announce, Announcement } from '@/components/announcements';
+import { Announcements } from '@/components/announcements';
 import { linkClass, secondaryButtonClass } from '@/components/styles';
 import { useHydrated } from '@/components/use-hydrated';
 import type { PartnerFormPage } from '@/functions/contacts';

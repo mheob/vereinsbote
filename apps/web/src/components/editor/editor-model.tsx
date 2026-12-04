@@ -1,19 +1,21 @@
 /* oxlint-disable typescript/prefer-readonly-parameter-types -- the editor state holds the template input from zod, whose records are mutable */
-import { useCallback, useMemo, useRef, useState } from 'react';
+
 import type { RefObject } from 'react';
+import { useCallback, useMemo, useRef, useState } from 'react';
 
 import type { Announce } from '@/components/announcements';
 import type { TemplateEditorPage } from '@/functions/templates';
 import { useT } from '@/i18n/use-t';
-import { MAX_BLOCKS } from '@/mail/blocks/block-schema';
 import type { Block } from '@/mail/blocks/block-schema';
+import { MAX_BLOCKS } from '@/mail/blocks/block-schema';
 import type { TemplateInput, TemplateLayout } from '@/mail/templates/template-schema';
 import type { EditorMedia } from '@/server/templates/editor-data';
 import { placeholderLabel } from '@/server/templates/editor-placeholders';
 
-import { duplicateBlock, newBlock } from './block-factory';
 import type { BlockType } from './block-factory';
+import { duplicateBlock, newBlock } from './block-factory';
 import { blockLine } from './block-summary';
+import type { ColumnTarget, EditorAction, EditorState, SettingsPatch } from './editor-state';
 import {
 	countBlocks,
 	createEditorState,
@@ -22,7 +24,6 @@ import {
 	locateBlock,
 	moveAnnouncement,
 } from './editor-state';
-import type { ColumnTarget, EditorAction, EditorState, SettingsPatch } from './editor-state';
 import type { EditorActions, EditorView } from './editor-view';
 
 /** The index of the last item, for `at`. */

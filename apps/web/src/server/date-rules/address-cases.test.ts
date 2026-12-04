@@ -21,12 +21,12 @@ import type { TickContext } from '@/server/tick/tick';
 import { insertUser } from '@/server/users/repo';
 import { insertWave } from '@/server/waves/testing';
 
-import { addressCases, addressReasonOf, warnAddressCases } from './address-cases';
 import type { AddressCase, AddressCaseReason } from './address-cases';
+import { addressCases, addressReasonOf, warnAddressCases } from './address-cases';
 import { previewMarkerKey } from './preview-marker';
 import { createDateRulesStep } from './step';
-import { dateRuleOccasion, insertMember, setUpDateRuleClub } from './testing';
 import type { DateRuleClub } from './testing';
+import { dateRuleOccasion, insertMember, setUpDateRuleClub } from './testing';
 
 /** Thursday, 2026-12-03: the day of the tests' cases. */
 const DAY = '2026-12-03';
@@ -340,6 +340,7 @@ describe(addressCases, () => {
 			// oxlint-disable-next-line no-await-in-loop -- one member after another
 			await logCase(c, { firstName, logged, number: String(20 + index) });
 		}
+
 		await expect(addressCases(c.db, {})).resolves.toStrictEqual(found);
 	});
 
@@ -361,6 +362,7 @@ describe(addressCases, () => {
 			const cases = await addressCases(c.db, where);
 			return cases.map(({ rowId }) => rowId);
 		};
+
 		await expect(ids({ areaId: c.partnersAreaId })).resolves.toStrictEqual([]);
 		await expect(ids({ areaId: c.membersAreaId, since: DAY })).resolves.toStrictEqual([
 			told.rowId,
@@ -374,6 +376,7 @@ describe(addressCases, () => {
 		const before = await addressCases(c.db, {});
 		await hideBirthDate(c);
 		const after = await addressCases(c.db, {});
+
 		expect({
 			after: after.map(({ rowId }) => rowId),
 			before: before.map(({ rowId }) => rowId),
@@ -388,6 +391,7 @@ describe(addressCases, () => {
 			number: '1',
 		});
 		await c.db.delete(contacts).where(eq(contacts.id, contactId));
+
 		await expect(addressCases(c.db, {})).resolves.toMatchObject([{ contactId: null, name: '' }]);
 	});
 });
@@ -418,6 +422,7 @@ describe(warnAddressCases, () => {
 		const first = await warnAddressCases(tickAt(c.db, ON_THE_DAY), mailer);
 		await warnAddressCases(tickAt(c.db, minutesAfter(ON_THE_DAY, 15)), mailer);
 		const subject = 'Bitte anders gratulieren: Mitglieder in „Mitglieder“ ohne Mail';
+
 		expect({ first, sent: addressees(mailer.sent) }).toStrictEqual({
 			first: { moreWork: false },
 			sent: [
@@ -442,7 +447,9 @@ describe(warnAddressCases, () => {
 			ON_THE_DAY,
 			ON_THE_DAY,
 		]);
+
 		const entries = await warningEntries(c.db);
+
 		expect(entries).toMatchObject([
 			{
 				actorUserId: null,
@@ -464,6 +471,7 @@ describe(warnAddressCases, () => {
 		await logCase(c, { logged: { reason: 'noEmail', state: 'noAddress' }, number: '8' });
 		const mailer = new CapturingMailer();
 		await warnAddressCases(tickAt(c.db, ON_THE_DAY), mailer);
+
 		expect(caseLines(mailer.sent)).toStrictEqual([
 			[
 				'Mitglied 7 – Geburtstage am 03.12.2026: E-Mail-Adresse vom Anbieter abgelehnt',
@@ -526,6 +534,7 @@ describe(warnAddressCases, () => {
 			await c.db.update(outboxEntries).set(ended).where(inArray(outboxEntries.id, entry));
 			await warnAddressCases(tickAt(c.db, minutesAfter(ON_THE_DAY, 120)), mailer);
 			await warnAddressCases(tickAt(c.db, minutesAfter(ON_THE_DAY, 180)), mailer);
+
 			expect({ lines: caseLines(mailer.sent), whileWaiting }).toStrictEqual({
 				lines: [
 					['Dora Beispiel – Geburtstage am 03.12.2026: keine E-Mail-Adresse'],
@@ -548,6 +557,7 @@ describe(warnAddressCases, () => {
 		});
 		const mailer = new CapturingMailer();
 		await warnAddressCases(tickAt(c.db, ON_THE_DAY), mailer);
+
 		expect(mailer.sent).toStrictEqual([]);
 		await expect(reportedAt(c.db, [dora.rowId])).resolves.toStrictEqual([ON_THE_DAY]);
 		await expect(warningEntries(c.db)).resolves.toStrictEqual([]);
@@ -582,6 +592,7 @@ describe(warnAddressCases, () => {
 		await warnAddressCases(tickAt(c.db, later), mailer);
 		await warnAddressCases(tickAt(c.db, minutesAfter(later, 15)), mailer);
 		const eva = mailer.sent.filter(({ to }) => to === 'eva@example.org');
+
 		expect(caseLines(eva)).toStrictEqual([
 			['Emil Beispiel – Geburtstage am 03.12.2026: E-Mail-Adresse vom Anbieter abgelehnt'],
 			['Frida Beispiel – Geburtstage am 03.12.2026: Mail kam als unzustellbar zurück'],
@@ -608,6 +619,7 @@ describe(warnAddressCases, () => {
 		const withinTheHour = mailer.sent.length;
 		const anHourLater = minutesAfter(ON_THE_DAY, 60);
 		await warnAddressCases(tickAt(c.db, anHourLater), mailer);
+
 		expect({ nobody, withinTheHour }).toStrictEqual({
 			nobody: { reported: [null], sent: 0 },
 			withinTheHour: 0,
@@ -628,10 +640,13 @@ describe(warnAddressCases, () => {
 		breaking.send = async () => {
 			await c.db.execute(sql`alter table if exists audit_log rename to audit_log_gone`);
 		};
+
 		await expect(warnAddressCases(tickAt(c.db, ON_THE_DAY), breaking)).rejects.toThrow(
 			AggregateError,
 		);
+
 		await c.db.execute(sql`alter table audit_log_gone rename to audit_log`);
+
 		await expect(reportedAt(c.db, [dora.rowId])).resolves.toStrictEqual([null]);
 		expect(errors.mock.calls).toStrictEqual([
 			['date rule address warning failed', c.membersAreaId, 'Error (cause: 42P01)'],
@@ -648,6 +663,7 @@ describe(warnAddressCases, () => {
 		await hideBirthDate(c);
 		const mailer = new CapturingMailer();
 		await warnAddressCases(tickAt(c.db, ON_THE_DAY), mailer);
+
 		expect(mailer.sent).toStrictEqual([]);
 		await expect(reportedAt(c.db, [frida.rowId])).resolves.toStrictEqual([ON_THE_DAY]);
 		await expect(warningEntries(c.db)).resolves.toStrictEqual([]);
@@ -659,6 +675,7 @@ describe(warnAddressCases, () => {
 		const mailer = new CapturingMailer();
 		await warnAddressCases(tickAt(c.db, ON_THE_DAY), mailer);
 		const eva = mailer.sent.filter(({ to }) => to === 'eva@example.org');
+
 		expect(caseLines(eva)).toStrictEqual([
 			['Emil Beispiel – Jubiläen am 03.12.2026: E-Mail-Adresse vom Anbieter abgelehnt'],
 		]);
@@ -681,6 +698,7 @@ describe(warnAddressCases, () => {
 		const mailer = new CapturingMailer();
 		await warnAddressCases(tickAt(c.db, ON_THE_DAY), mailer);
 		const eva = mailer.sent.filter(({ to }) => to === 'eva@example.org');
+
 		expect(caseLines(eva)).toStrictEqual([
 			['Dora Beispiel – Archiviert am 03.12.2026: keine E-Mail-Adresse'],
 		]);
@@ -695,6 +713,7 @@ describe(warnAddressCases, () => {
 		});
 		const mailer = new CapturingMailer();
 		const ctx = { ...tickAt(c.db, ON_THE_DAY), deadline: ON_THE_DAY.getTime() };
+
 		await expect(warnAddressCases(ctx, mailer)).resolves.toStrictEqual({ moreWork: true });
 		expect(mailer.sent).toStrictEqual([]);
 		await expect(reportedAt(c.db, [dora.rowId])).resolves.toStrictEqual([null]);

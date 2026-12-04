@@ -21,12 +21,12 @@
  */
 import { eq } from 'drizzle-orm';
 
-import { DEFAULT_LOCALE } from '@/i18n/locale';
 import type { Locale } from '@/i18n/locale';
+import { DEFAULT_LOCALE } from '@/i18n/locale';
 import { translate } from '@/i18n/translate';
 import { cleanHeaderText } from '@/mail/escape';
-import { getBrand } from '@/server/brand/brand';
 import type { BrandState } from '@/server/brand/brand';
+import { getBrand } from '@/server/brand/brand';
 import { SecretDecryptError } from '@/server/crypto/secrets';
 import type { Db } from '@/server/db/client';
 import { mailConnections, senders } from '@/server/db/schema';
@@ -34,12 +34,12 @@ import type { Env } from '@/server/env';
 import type { SmtpMail, SmtpTransport } from '@/server/mail/smtp-transport';
 
 import { disturbanceReason } from './disturbance';
-import { openSenderTransport } from './open-transport';
 import type { SenderTransport } from './open-transport';
+import { openSenderTransport } from './open-transport';
 import { clearDisturbance, disturbConnection } from './outbox';
 import { countNothing, countSent } from './quota';
-import { composeSystemMail } from './system-mail';
 import type { SystemMailContent } from './system-mail';
+import { composeSystemMail } from './system-mail';
 import { newMessageId } from './transport';
 
 /** A mail the app itself sends, in the recipient's language. */

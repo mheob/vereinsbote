@@ -1,6 +1,6 @@
 import { useServerFn } from '@tanstack/react-start';
-import { useActionState, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { ReactNode } from 'react';
+import { useActionState, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { FieldError, Input, Label, RadioGroup, TextField } from 'react-aria-components';
 
 import { Choice } from '@/components/admin/brand/choice';
@@ -19,13 +19,13 @@ import { MAX_TEMPLATE_NAME_LENGTH, MAX_TEMPLATE_SUBJECT_LENGTH } from '@/server/
 import { AreaSelect } from './area-select';
 import { HtmlStart } from './html-start';
 import { resolveAreaId } from './resolve-area';
+import type { StartChoice, TemplateNames } from './start-defaults';
 import {
 	isStartChoice,
 	namesAfterStartChange,
 	START_CHOICES,
 	startDefaults,
 } from './start-defaults';
-import type { StartChoice, TemplateNames } from './start-defaults';
 
 /** The label of each way to start. */
 const START_LABELS: Readonly<Record<StartChoice, MessageKey>> = {

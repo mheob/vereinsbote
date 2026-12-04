@@ -1,5 +1,6 @@
-import { useCallback, useId } from 'react';
 import type { ReactNode } from 'react';
+import { useCallback, useId } from 'react';
+import type { Color } from 'react-aria-components';
 import {
 	ColorField,
 	ColorPicker,
@@ -9,7 +10,6 @@ import {
 	Label,
 	Text,
 } from 'react-aria-components';
-import type { Color } from 'react-aria-components';
 
 import { inputClass } from '@/components/styles';
 import type { ContrastFinding } from '@/mail/brand/contrast';

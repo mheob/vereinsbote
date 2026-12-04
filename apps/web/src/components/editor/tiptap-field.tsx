@@ -1,8 +1,9 @@
 /* oxlint-disable typescript/prefer-readonly-parameter-types -- Tiptap's editor and JSON content are mutable handles by design */
-import { EditorContent, useEditor } from '@tiptap/react';
+
 import type { Editor, Extensions, JSONContent } from '@tiptap/react';
-import { useEffect, useId, useMemo, useRef, useState } from 'react';
+import { EditorContent, useEditor } from '@tiptap/react';
 import type { ReactNode } from 'react';
+import { useEffect, useId, useMemo, useRef, useState } from 'react';
 
 /** The look of the editable area; a refused field gets a red border. */
 const contentClass =

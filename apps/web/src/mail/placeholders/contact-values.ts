@@ -5,13 +5,13 @@
 import { customPlaceholderKey } from '@/mail/placeholders/registry';
 import { formatCalendarDate } from '@/server/contacts/calendar';
 import { displayName } from '@/server/contacts/display-name';
-import { customFieldKey } from '@/server/contacts/fields';
 import type { FieldKey } from '@/server/contacts/fields';
+import { customFieldKey } from '@/server/contacts/fields';
 import type { CustomFieldRecord } from '@/server/contacts/settings';
 import type { ContactRecord } from '@/server/db/schema';
 
-import { salutationFor } from './salutation';
 import type { SalutationTexts } from './salutation';
+import { salutationFor } from './salutation';
 
 type ContactValueSource = Readonly<
 	Omit<

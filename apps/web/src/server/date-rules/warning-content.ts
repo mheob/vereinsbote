@@ -7,16 +7,16 @@
  * `day-warnings.ts` and `address-cases.ts` send them.
  */
 import type { Locale } from '@/i18n/locale';
-import { translate } from '@/i18n/translate';
 import type { MessageKey } from '@/i18n/translate';
+import { translate } from '@/i18n/translate';
 import { formatCalendarDate } from '@/server/contacts/calendar';
 import type { SystemMail } from '@/server/mail/system-mailer';
 
 import type { AddressCase, AddressCaseReason } from './address-cases';
 import type { DayProblem } from './compile';
 import { CATCH_UP_DAYS } from './limits';
-import { noticeNameText } from './notice-name';
 import type { NoticeName } from './notice-name';
+import { noticeNameText } from './notice-name';
 
 /** The index of the last item, for `Array#at`. */
 const LAST = -1;

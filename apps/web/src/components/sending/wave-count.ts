@@ -11,8 +11,8 @@ import { summarizeWave } from '@/functions/waves';
 import type { WaveFailure } from '@/server/waves/failures';
 
 import { selectionRequest } from './selection';
-import { summaryStateOf } from './summary-state';
 import type { CountRequest, SummaryAnswer, SummaryState } from './summary-state';
+import { summaryStateOf } from './summary-state';
 
 /**
  * Counts the wave of a request.

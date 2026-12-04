@@ -1,5 +1,6 @@
-import { useCallback, useEffect, useId, useMemo, useRef, useState, useTransition } from 'react';
 import type { ReactNode, RefObject } from 'react';
+import { useCallback, useEffect, useId, useMemo, useRef, useState, useTransition } from 'react';
+import type { FileDropItem, FileTriggerProps, Key } from 'react-aria-components';
 import {
 	Button,
 	DropZone,
@@ -12,7 +13,6 @@ import {
 	SelectValue,
 	Text,
 } from 'react-aria-components';
-import type { FileDropItem, FileTriggerProps, Key } from 'react-aria-components';
 
 import { ChevronIcon } from '@/components/icons';
 import {
@@ -26,8 +26,8 @@ import { useT } from '@/i18n/use-t';
 
 import type { SheetData } from './build-payload';
 import type { Message } from './import-messages';
-import { readImportFile } from './read-file';
 import type { SheetChoice } from './read-file';
+import { readImportFile } from './read-file';
 
 /** A read file: its name and the sheet to import. */
 type ReadFile = Readonly<{ name: string; sheet: SheetData }>;

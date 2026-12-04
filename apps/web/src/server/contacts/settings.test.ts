@@ -8,8 +8,8 @@ import { createTestDb } from '@/server/db/test-db';
 import { ForbiddenError } from '@/server/permissions/principal';
 
 import { NotProtectedFieldError, UnknownAreaError, UnknownCustomFieldError } from './errors';
-import { customFieldKey } from './fields';
 import type { ContactKind, FieldKey } from './fields';
+import { customFieldKey } from './fields';
 import {
 	areaFieldKeys,
 	FieldAreasEmptyError,
@@ -103,6 +103,7 @@ async function settingsChanges(db: Db): Promise<number> {
 describe(getContactSettings, () => {
 	it('has defaults without a row', async () => {
 		const db = await createTestDb();
+
 		await expect(getContactSettings(db)).resolves.toStrictEqual({
 			membersAreaId: null,
 			partnersAreaId: null,
@@ -114,6 +115,7 @@ describe(getContactSettings, () => {
 		const db = await createTestDb();
 		const { membersAreaId, partnersAreaId } = await setUpClub(db);
 		const settings = await getContactSettings(db);
+
 		expect(kindAreaId(settings, 'member')).toBe(membersAreaId);
 		expect(kindAreaId(settings, 'partner')).toBe(partnersAreaId);
 	});
@@ -123,6 +125,7 @@ describe(getContactSettings, () => {
 		const { admin, membersAreaId, partnersAreaId } = await setUpClub(db);
 		await setStaleImportWeeks(db, admin, 12);
 		await saveContactAreas(db, { membersAreaId: partnersAreaId, partnersAreaId: membersAreaId });
+
 		await expect(getContactSettings(db)).resolves.toStrictEqual({
 			membersAreaId: partnersAreaId,
 			partnersAreaId: membersAreaId,
@@ -135,6 +138,7 @@ describe(getFieldAreas, () => {
 	it('assigns protected fields to the area of their kind by default', async () => {
 		const db = await createTestDb();
 		const { membersAreaId, partnersAreaId } = await setUpClub(db);
+
 		await expect(getFieldAreas(db, 'member')).resolves.toStrictEqual(
 			new Map([
 				['birthDate', [membersAreaId]],
@@ -153,6 +157,7 @@ describe(getFieldAreas, () => {
 
 	it('has no areas while the area of the kind is not set', async () => {
 		const db = await createTestDb();
+
 		await expect(areasOf(db, 'member', 'birthDate')).resolves.toStrictEqual([]);
 	});
 
@@ -164,6 +169,7 @@ describe(getFieldAreas, () => {
 			fieldKey: 'birthDate',
 			kind: 'member',
 		});
+
 		// Sorted by area name: Finanzen (partners), Mitglieder (members).
 		await expect(areasOf(db, 'member', 'birthDate')).resolves.toStrictEqual([
 			partnersAreaId,
@@ -179,12 +185,14 @@ describe(getFieldAreas, () => {
 		const address = { fieldKey: 'address', kind: 'member' } as const;
 		await setFieldAreas(db, admin, { ...address, areaIds: [membersAreaId, partnersAreaId] });
 		await setFieldAreas(db, admin, { ...address, areaIds: [partnersAreaId, partnersAreaId] });
+
 		await expect(areasOf(db, 'member', 'address')).resolves.toStrictEqual([partnersAreaId]);
 	});
 
 	it('refuses to leave a protected field without an area', async () => {
 		const db = await createTestDb();
 		const { admin, membersAreaId } = await setUpClub(db);
+
 		await expect(
 			setFieldAreas(db, admin, { areaIds: [], fieldKey: 'birthDate', kind: 'member' }),
 		).rejects.toBeInstanceOf(FieldAreasEmptyError);
@@ -195,6 +203,7 @@ describe(getFieldAreas, () => {
 		const db = await createTestDb();
 		const { admin, membersAreaId } = await setUpClub(db);
 		const areaIds = [membersAreaId];
+
 		await expect(
 			setFieldAreas(db, admin, { areaIds, fieldKey: 'exitDate', kind: 'partner' }),
 		).rejects.toThrow('not a protected field');
@@ -208,13 +217,16 @@ describe(getFieldAreas, () => {
 		const { admin, membersAreaId } = await setUpClub(db);
 		const key = customFieldKey(await insertNote(db));
 		const areaIds = [membersAreaId];
+
 		await expect(
 			setFieldAreas(db, admin, { areaIds, fieldKey: key, kind: 'partner' }),
 		).rejects.toThrow('not a protected field');
+
 		await setCustomFieldProtection(db, admin, {
 			customFieldId: key.slice('custom:'.length),
 			protection: 'base',
 		});
+
 		await expect(
 			setFieldAreas(db, admin, { areaIds, fieldKey: key, kind: 'member' }),
 		).rejects.toThrow('not a protected field');
@@ -230,6 +242,7 @@ describe(getFieldAreas, () => {
 			kind: 'member',
 		});
 		await setContactAreas(db, admin, { membersAreaId: boardAreaId, partnersAreaId });
+
 		await expect(areasOf(db, 'member', 'exitDate')).resolves.toStrictEqual([boardAreaId]);
 		await expect(areasOf(db, 'member', 'birthDate')).resolves.toStrictEqual([
 			partnersAreaId,
@@ -248,6 +261,7 @@ describe(areaFieldKeys, () => {
 			fieldKey: 'address',
 			kind: 'member',
 		});
+
 		await expect(areaFieldKeys(db, membersAreaId)).resolves.toStrictEqual({
 			member: new Set(['birthDate', 'entryDate', 'exitDate', note]),
 			partner: new Set(),
@@ -262,6 +276,7 @@ describe(areaFieldKeys, () => {
 		const db = await createTestDb();
 		const { admin } = await setUpClub(db);
 		const { areaId } = await createArea(db, admin, 'Veranstaltungen');
+
 		await expect(areaFieldKeys(db, areaId)).resolves.toStrictEqual({
 			member: new Set(),
 			partner: new Set(),
@@ -286,6 +301,7 @@ describe('who may change the contact settings', () => {
 			setStaleImportWeeks(db, editor, 10),
 		];
 		const errors = await Promise.all(attempts.map(async (attempt) => failureOf(attempt)));
+
 		expect(errors.map((error) => error instanceof ForbiddenError)).toStrictEqual([
 			true,
 			true,
@@ -303,6 +319,7 @@ describe('who may change the contact settings', () => {
 		const db = await createTestDb();
 		const { membersAreaId } = await setUpClub(db);
 		const editor = await userWith(db, { [membersAreaId]: 'send' });
+
 		await expect(setStaleImportWeeks(db, editor, 10)).rejects.toBeInstanceOf(ForbiddenError);
 		await expect(
 			db.select().from(auditLog).where(eq(auditLog.action, 'contacts.settings_changed')),
@@ -318,6 +335,7 @@ describe('who may change the contact settings', () => {
 			partnersAreaId: membersAreaId,
 		});
 		const settings = await getContactSettings(db);
+
 		expect(kindAreaId(settings, 'member')).toBe(partnersAreaId);
 	});
 });
@@ -329,6 +347,7 @@ describe(setContactAreas, () => {
 		const { areaId: boardAreaId } = await createArea(db, admin, 'Vorstand');
 		await setContactAreas(db, admin, { membersAreaId: boardAreaId, partnersAreaId });
 		const entry = await lastAudit(db);
+
 		expect(entry?.action).toBe('contacts.settings_changed');
 		expect(entry?.actorUserId).toBe(admin.userId);
 		expect(entry?.details).toStrictEqual({ membersAreaId: boardAreaId, partnersAreaId });
@@ -345,6 +364,7 @@ describe(setFieldAreas, () => {
 			kind: 'member',
 		});
 		const entry = await lastAudit(db);
+
 		expect(entry?.action).toBe('contacts.settings_changed');
 		expect(entry?.details).toStrictEqual({
 			areaIds: [membersAreaId],
@@ -362,6 +382,7 @@ describe(setStaleImportWeeks, () => {
 			setStaleImportWeeks(db, admin, weeks),
 		);
 		const errors = await Promise.all(attempts.map(async (attempt) => failureOf(attempt)));
+
 		expect(errors.map((error) => error instanceof StaleImportWeeksInvalidError)).toStrictEqual([
 			true,
 			true,
@@ -376,10 +397,15 @@ describe(setStaleImportWeeks, () => {
 		const db = await createTestDb();
 		const { admin } = await setUpClub(db);
 		await setStaleImportWeeks(db, admin, 12);
+
 		await expect(getContactSettings(db)).resolves.toMatchObject({ staleImportWeeks: 12 });
+
 		await setStaleImportWeeks(db, admin, 1);
+
 		await expect(getContactSettings(db)).resolves.toMatchObject({ staleImportWeeks: 1 });
+
 		await setStaleImportWeeks(db, admin, 52);
+
 		await expect(getContactSettings(db)).resolves.toMatchObject({ staleImportWeeks: 52 });
 	});
 
@@ -387,6 +413,7 @@ describe(setStaleImportWeeks, () => {
 		const db = await createTestDb();
 		const { admin, membersAreaId, partnersAreaId } = await setUpClub(db);
 		await setStaleImportWeeks(db, admin, 20);
+
 		await expect(getContactSettings(db)).resolves.toStrictEqual({
 			membersAreaId,
 			partnersAreaId,
@@ -399,6 +426,7 @@ describe(setCustomFieldProtection, () => {
 	it('lists the custom fields of a kind', async () => {
 		const db = await createTestDb();
 		const id = await insertNote(db);
+
 		await expect(listCustomFields(db, 'member')).resolves.toStrictEqual([
 			{
 				id,
@@ -444,6 +472,7 @@ describe(setCustomFieldProtection, () => {
 			},
 		]);
 		const fields = await listCustomFields(db, 'partner');
+
 		expect(fields.map((field) => field.name)).toStrictEqual([
 			'ansprechpartner',
 			'Branche',
@@ -456,15 +485,20 @@ describe(setCustomFieldProtection, () => {
 		const { admin, membersAreaId } = await setUpClub(db);
 		const id = await insertNote(db);
 		const key = customFieldKey(id);
+
 		await expect(areasOf(db, 'member', key)).resolves.toStrictEqual([membersAreaId]);
 
 		await setCustomFieldProtection(db, admin, { customFieldId: id, protection: 'base' });
+
 		await expect(areasOf(db, 'member', key)).resolves.toBeUndefined();
+
 		const entry = await lastAudit(db);
+
 		expect(entry?.action).toBe('contacts.settings_changed');
 		expect(entry?.details).toStrictEqual({ customFieldId: id, protection: 'base' });
 
 		await setCustomFieldProtection(db, admin, { customFieldId: id, protection: 'protected' });
+
 		await expect(areasOf(db, 'member', key)).resolves.toStrictEqual([membersAreaId]);
 	});
 
@@ -474,15 +508,19 @@ describe(setCustomFieldProtection, () => {
 		const id = await insertNote(db);
 		const key = customFieldKey(id);
 		await setFieldAreas(db, admin, { areaIds: [partnersAreaId], fieldKey: key, kind: 'member' });
+
 		await expect(areasOf(db, 'member', key)).resolves.toStrictEqual([partnersAreaId]);
+
 		await setCustomFieldProtection(db, admin, { customFieldId: id, protection: 'base' });
 		await setCustomFieldProtection(db, admin, { customFieldId: id, protection: 'protected' });
+
 		await expect(areasOf(db, 'member', key)).resolves.toStrictEqual([membersAreaId]);
 	});
 
 	it('refuses an unknown custom field', async () => {
 		const db = await createTestDb();
 		const { admin } = await setUpClub(db);
+
 		await expect(
 			setCustomFieldProtection(db, admin, { customFieldId: UNKNOWN_ID, protection: 'base' }),
 		).rejects.toThrow('does not exist');
@@ -494,6 +532,7 @@ describe('a setting changed in another tab', () => {
 		const db = await createTestDb();
 		const { admin, membersAreaId, partnersAreaId } = await setUpClub(db);
 		const before = await settingsChanges(db);
+
 		await expect(
 			setContactAreas(db, admin, { membersAreaId: UNKNOWN_ID, partnersAreaId }),
 		).rejects.toBeInstanceOf(UnknownAreaError);
@@ -512,6 +551,7 @@ describe('a setting changed in another tab', () => {
 		const db = await createTestDb();
 		const { admin, membersAreaId } = await setUpClub(db);
 		const before = await settingsChanges(db);
+
 		await expect(
 			setFieldAreas(db, admin, {
 				areaIds: [membersAreaId, UNKNOWN_ID],
@@ -530,13 +570,16 @@ describe('a setting changed in another tab', () => {
 		await setCustomFieldProtection(db, admin, { customFieldId, protection: 'base' });
 		const before = await settingsChanges(db);
 		const key = customFieldKey(customFieldId);
+
 		await expect(
 			setFieldAreas(db, admin, { areaIds: [partnersAreaId], fieldKey: key, kind: 'member' }),
 		).rejects.toBeInstanceOf(NotProtectedFieldError);
 		await expect(areasOf(db, 'member', key)).resolves.toBeUndefined();
 		await expect(settingsChanges(db)).resolves.toBe(before);
+
 		// Protected again, it starts from the members area: nothing of the refused areas stayed.
 		await setCustomFieldProtection(db, admin, { customFieldId, protection: 'protected' });
+
 		await expect(areasOf(db, 'member', key)).resolves.toStrictEqual([membersAreaId]);
 	});
 
@@ -545,6 +588,7 @@ describe('a setting changed in another tab', () => {
 		const { admin } = await setUpClub(db);
 		const customFieldId = await insertNote(db);
 		const before = await settingsChanges(db);
+
 		await expect(
 			setCustomFieldProtection(db, admin, { customFieldId: UNKNOWN_ID, protection: 'base' }),
 		).rejects.toBeInstanceOf(UnknownCustomFieldError);

@@ -1,5 +1,5 @@
-import { streamOf } from './storage';
 import type { ObjectStorage } from './storage';
+import { streamOf } from './storage';
 import { guardStorage } from './storage-error';
 
 /** Where and how to reach the bucket (`S3_*`, see `src/server/env.ts`). */

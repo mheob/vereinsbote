@@ -1,16 +1,16 @@
-import { useCallback, useMemo } from 'react';
 import type { ReactNode, Ref } from 'react';
+import { useCallback, useMemo } from 'react';
 import { Label, RadioGroup, Text } from 'react-aria-components';
 
 import { Choice } from '@/components/admin/brand/choice';
 import { LabelledCheckbox } from '@/components/contacts/import/labelled-checkbox';
-import { AreaSelect } from '@/components/templates/area-select';
 import type { AreaChoice } from '@/components/templates/area-select';
+import { AreaSelect } from '@/components/templates/area-select';
 import type { MessageKey } from '@/i18n/translate';
 import { useT } from '@/i18n/use-t';
 import type { OccasionKind, OccasionTrigger } from '@/server/occasions/limits';
-import { overlappingNames } from '@/server/occasions/overlaps';
 import type { ActiveRule } from '@/server/occasions/overlaps';
+import { overlappingNames } from '@/server/occasions/overlaps';
 
 import { DateRuleFields } from './date-rule-fields';
 import { OverlapNote } from './occasion-details';

@@ -7,8 +7,8 @@ import type { ObjectStorage } from '@/server/storage/storage';
 
 import { mediaFileName } from './ids';
 import { storeImage } from './media';
-import { handleMediaRequest } from './media-request';
 import type { MediaServices } from './media-request';
+import { handleMediaRequest } from './media-request';
 import { pngBytes } from './testing';
 
 const MEDIA_HEADERS = {
@@ -81,9 +81,12 @@ describe(handleMediaRequest, () => {
 	it('serves a stored image for GET and HEAD', async () => {
 		const { file, services } = await clubWithImage();
 		const get = await handleMediaRequest(request('GET'), file, servicesOf(services));
+
 		expect(get.status).toBe(200);
 		expect(get.headers.get('content-type')).toBe('image/png');
+
 		const head = await handleMediaRequest(request('HEAD'), file, servicesOf(services));
+
 		expect(head.status).toBe(200);
 		expect(head.body).toBeNull();
 	});
@@ -92,19 +95,23 @@ describe(handleMediaRequest, () => {
 		const { services } = await clubWithImage();
 		const unknown = mediaFileName('A'.repeat(22), 'png');
 		const missing = await handleMediaRequest(request('GET'), unknown, servicesOf(services));
+
 		expect(missing.status).toBe(404);
+
 		const { file } = await clubWithImage();
 		const noStorage = await handleMediaRequest(
 			request('GET'),
 			file,
 			servicesOf({ ...services, storage: null }),
 		);
+
 		expect(noStorage.status).toBe(404);
 	});
 
 	it('refuses other methods with 405 and the image headers, without opening anything', async () => {
 		const services = vi.fn<() => Promise<MediaServices>>();
 		const response = await handleMediaRequest(request('POST'), 'x.png', services);
+
 		expect(response.status).toBe(405);
 		expect(response.headers.get('allow')).toBe('GET, HEAD');
 		expect(Object.fromEntries(response.headers)).toMatchObject(MEDIA_HEADERS);
@@ -118,6 +125,7 @@ describe(handleMediaRequest, () => {
 			'x.png',
 			vi.fn<() => Promise<MediaServices>>().mockRejectedValue(connectionError()),
 		);
+
 		expect(response.status).toBe(503);
 		await expect(response.text()).resolves.toBe('');
 		expect(Object.fromEntries(response.headers)).toMatchObject(MEDIA_HEADERS);
@@ -137,6 +145,7 @@ describe(handleMediaRequest, () => {
 			file,
 			servicesOf({ ...services, storage: failing }),
 		);
+
 		expect(response.status).toBe(503);
 		expect(log).toHaveBeenCalledExactlyOnceWith('media request failed', 'Error');
 	});

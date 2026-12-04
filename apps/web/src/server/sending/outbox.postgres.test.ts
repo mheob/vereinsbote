@@ -12,8 +12,8 @@ import { outboxEntries, senders } from '@/server/db/schema';
 import type { TickStep } from '@/server/tick/tick';
 
 import { openSenderTransport } from './open-transport';
-import { claimEntry } from './outbox';
 import type { EntryPreparer, PreparedMail } from './outbox';
+import { claimEntry } from './outbox';
 import { createOutboxStep } from './outbox-step';
 import { fakeProviders, graphConnection, senderOn, testEnv } from './testing';
 import type { Transport } from './transport';
@@ -212,6 +212,7 @@ describe.skipIf(serverUrl === '')(
 				),
 			);
 			const ids = claims.map((claim) => takenId(claim));
+
 			expect(ids.filter((id) => id !== undefined)).toHaveLength(CLAIMS);
 			expect(new Set(ids).size).toBe(CLAIMS);
 		});
@@ -224,6 +225,7 @@ describe.skipIf(serverUrl === '')(
 			const rows = await one
 				.select({ messageId: outboxEntries.messageId, status: outboxEntries.status })
 				.from(outboxEntries);
+
 			expect(sent).toHaveLength(ENTRIES);
 			expect(new Set(sent).size).toBe(ENTRIES);
 			expect(rows.map((row) => row.status)).toStrictEqual(rows.map(() => 'sent'));

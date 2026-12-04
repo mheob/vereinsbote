@@ -3,8 +3,8 @@ import type { useServerFn } from '@tanstack/react-start';
 import { beforeEach, describe, expect, it, vi } from 'vite-plus/test';
 
 import { renderHook } from '@/components/hook-harness';
-import { loadImages } from '@/functions/images';
 import type { LibraryPage } from '@/functions/images';
+import { loadImages } from '@/functions/images';
 
 import { useLibrary } from './use-library';
 
@@ -36,6 +36,7 @@ describe(useLibrary, () => {
 
 	it('starts with what the loader gave', () => {
 		const { result } = renderHook(() => useLibrary(FIRST));
+
 		expect(result.current).toMatchObject({ failed: false, loading: false, page: FIRST });
 	});
 
@@ -43,6 +44,7 @@ describe(useLibrary, () => {
 		loadMock.mockResolvedValue(SECOND);
 		const { result } = renderHook(() => useLibrary(null));
 		await result.current.reload();
+
 		expect(loadMock).toHaveBeenCalledWith({ data: {} });
 		expect(result.current).toMatchObject({ failed: false, loading: false, page: SECOND });
 	});
@@ -51,6 +53,7 @@ describe(useLibrary, () => {
 		loadMock.mockResolvedValue(SECOND);
 		const { result } = renderHook(() => useLibrary(FIRST));
 		await result.current.reload('area-1');
+
 		expect(loadMock).toHaveBeenCalledWith({ data: { areaId: 'area-1' } });
 		expect(result.current.page).toBe(SECOND);
 	});
@@ -59,6 +62,7 @@ describe(useLibrary, () => {
 		loadMock.mockRejectedValue(new Error('offline'));
 		const { result } = renderHook(() => useLibrary(FIRST));
 		await result.current.reload();
+
 		expect(result.current).toMatchObject({ failed: true, loading: false, page: FIRST });
 	});
 
@@ -66,6 +70,7 @@ describe(useLibrary, () => {
 		loadMock.mockResolvedValue(undefined as never);
 		const { result } = renderHook(() => useLibrary(FIRST));
 		await result.current.reload();
+
 		expect(result.current).toMatchObject({ failed: false, page: FIRST });
 	});
 });

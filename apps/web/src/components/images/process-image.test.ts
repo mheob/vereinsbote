@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from 'vite-plus/test';
 
-import { processImage } from './process-image';
 import type { DecodedImage, ImageDeps } from './process-image';
+import { processImage } from './process-image';
 
 type Overrides = Partial<Omit<DecodedImage, 'encode'>>;
 
@@ -36,6 +36,7 @@ describe(processImage, () => {
 	it('turns a large photo into a JPEG of at most 1200 px', async () => {
 		const { deps, encode } = fakeDeps();
 		const result = await processImage(file('urlaub.heic'), { allowSvg: false }, deps);
+
 		expect(encode).toHaveBeenCalledWith('image/jpeg', 0.85, 1200, 900);
 		expect(result).toMatchObject({
 			after: 100,
@@ -51,12 +52,14 @@ describe(processImage, () => {
 	it('keeps transparency as PNG', async () => {
 		const { deps, encode } = fakeDeps({ hasAlpha: true, height: 100, width: 200 });
 		const result = await processImage(file('logo.png', 'image/png'), { allowSvg: false }, deps);
+
 		expect(encode).toHaveBeenCalledWith('image/png', 0.85, 200, 100);
 		expect(result).toMatchObject({ name: 'logo.png', ok: true });
 	});
 
 	it('names a file without extension and with several dots', async () => {
 		const { deps } = fakeDeps();
+
 		await expect(processImage(file('Foto'), { allowSvg: false }, deps)).resolves.toMatchObject({
 			name: 'Foto.jpg',
 		});
@@ -71,11 +74,14 @@ describe(processImage, () => {
 	it('refuses SVG unless allowed', async () => {
 		const svg = { hasAlpha: true, isSvg: true };
 		const refused = fakeDeps(svg);
+
 		await expect(
 			processImage(file('logo.svg', 'image/svg+xml'), { allowSvg: false }, refused.deps),
 		).resolves.toStrictEqual({ ok: false, reason: 'svgNotAllowed' });
 		expect(refused.encode).not.toHaveBeenCalled();
+
 		const allowed = fakeDeps(svg);
+
 		await expect(
 			processImage(file('logo.svg', 'image/svg+xml'), { allowSvg: true }, allowed.deps),
 		).resolves.toMatchObject({ name: 'logo.png', ok: true });
@@ -84,6 +90,7 @@ describe(processImage, () => {
 
 	it('refuses an image taller than 4000 px after resizing', async () => {
 		const { deps, encode } = fakeDeps({ height: 10_000, width: 1 });
+
 		await expect(
 			processImage(file('banner.png'), { allowSvg: false }, deps),
 		).resolves.toStrictEqual({
@@ -95,6 +102,7 @@ describe(processImage, () => {
 
 	it('refuses a result larger than 2 MB', async () => {
 		const { deps } = fakeDeps({}, new Blob([new Uint8Array(2 * 1_048_576 + 1)]));
+
 		await expect(processImage(file('big.jpg'), { allowSvg: false }, deps)).resolves.toStrictEqual({
 			ok: false,
 			reason: 'tooLarge',
@@ -103,6 +111,7 @@ describe(processImage, () => {
 
 	it('flattens an animated GIF and says so', async () => {
 		const { deps } = fakeDeps({ animated: true, height: 100, width: 100 });
+
 		await expect(
 			processImage(file('tanz.gif', 'image/gif'), { allowSvg: false }, deps),
 		).resolves.toMatchObject({
@@ -114,6 +123,7 @@ describe(processImage, () => {
 
 	it('reports a file that cannot be decoded', async () => {
 		const deps: ImageDeps = { decode: vi.fn().mockResolvedValue(null) };
+
 		await expect(processImage(file('x.png'), { allowSvg: false }, deps)).resolves.toStrictEqual({
 			ok: false,
 			reason: 'unreadable',
@@ -124,8 +134,10 @@ describe(processImage, () => {
 		await expect(
 			processImage(file('x.png'), { allowSvg: false }, fakeDeps({ width: 0 }).deps),
 		).resolves.toStrictEqual({ ok: false, reason: 'unreadable' });
+
 		const failing = fakeDeps();
 		failing.encode.mockRejectedValue(new Error('canvas'));
+
 		await expect(
 			processImage(file('x.png'), { allowSvg: false }, failing.deps),
 		).resolves.toStrictEqual({

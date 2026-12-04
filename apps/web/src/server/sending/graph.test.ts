@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vite-plus/test';
 
 import { budgetedFetch, createSubrequestBudget } from '@/platform/subrequests';
+import type { GraphDeps, GraphSettings } from '@/server/sending/graph';
 import {
 	checkMailboxRestriction,
 	classifyGraphResponse,
@@ -10,7 +11,6 @@ import {
 	mailboxUrl,
 	parseNdr,
 } from '@/server/sending/graph';
-import type { GraphDeps, GraphSettings } from '@/server/sending/graph';
 import type { OutgoingMail, SendResult } from '@/server/sending/transport';
 
 const NOW = new Date('2026-11-25T10:00:00Z');
@@ -141,6 +141,7 @@ describe(graphEndpoints, () => {
 	it('trims a long run of trailing slashes quickly', () => {
 		const started = performance.now();
 		const url = new URL(`http://localhost:4010/${'/'.repeat(200_000)}x${'/'.repeat(200_000)}`);
+
 		expect(graphEndpoints({ devProvidersUrl: url }).graph).toBe(
 			`http://localhost:4010/${'/'.repeat(200_000)}x/graph/v1.0`,
 		);
@@ -170,6 +171,7 @@ describe('graph transport send', () => {
 		await createGraphTransport(SETTINGS, MAILBOX, deps).send(mail());
 
 		const request = requestTo(requests, '/oauth2/');
+
 		expect(request.url).toBe('https://login.test/tenant-1/oauth2/v2.0/token');
 		expect(Object.fromEntries(new URLSearchParams(request.body))).toStrictEqual({
 			client_id: 'client-id-1',
@@ -185,6 +187,7 @@ describe('graph transport send', () => {
 		await createGraphTransport(SETTINGS, MAILBOX, deps).send(mail());
 
 		const request = requestTo(requests, '/sendMail');
+
 		expect(request.url).toBe(`${MAILBOX_URL}/sendMail`);
 		expect(request.headers.get('content-type')).toBe('text/plain');
 		expect(request.headers.get('authorization')).toBe(`Bearer ${TOKEN}`);
@@ -205,6 +208,7 @@ describe('graph transport send', () => {
 		);
 
 		const request = requestTo(requests, '/sendMail');
+
 		expect(result).toStrictEqual({ ok: true, providerId: null });
 		expect(request.headers.get('content-type')).toBe('application/json');
 		expect(JSON.parse(request.body)).toMatchObject({
@@ -537,6 +541,7 @@ describe('graph transport fetchBounces', () => {
 		await createGraphTransport(SETTINGS, MAILBOX, deps).fetchBounces?.(since, 50);
 
 		const request = requestTo(requests, '/mailFolders/inbox/messages');
+
 		expect(request.url).toBe(inboxBouncesUrl(MAILBOX_URL, since, 50));
 		expect(request.url).toContain('REPORT.IPM.Note.NDR');
 		expect(request.url).toContain('2026-11-25T08%3A00%3A00.000Z');

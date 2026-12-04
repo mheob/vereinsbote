@@ -1,6 +1,6 @@
 import type { Locale } from '@/i18n/locale';
-import { translate } from '@/i18n/translate';
 import type { MessageKey } from '@/i18n/translate';
+import { translate } from '@/i18n/translate';
 import { formatCalendarDate } from '@/server/contacts/calendar';
 import type { ContactDetail, ProtectedValueField } from '@/server/contacts/contacts';
 

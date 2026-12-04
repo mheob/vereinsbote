@@ -9,14 +9,14 @@ import {
 	contactSuppressions,
 	protectedFieldAreas,
 } from '@/server/db/schema';
-import { getOccasion } from '@/server/occasions/occasions';
 import type { OccasionRecord } from '@/server/occasions/occasions';
+import { getOccasion } from '@/server/occasions/occasions';
 import { ForbiddenError } from '@/server/permissions/principal';
 
-import { resolveRecipients } from './recipients';
 import type { ExclusionReason, RecipientSelection } from './recipients';
-import { setUpWaveClub } from './testing';
+import { resolveRecipients } from './recipients';
 import type { WaveClub } from './testing';
+import { setUpWaveClub } from './testing';
 
 /** 10:00 in Berlin. */
 const NOW = new Date('2026-11-26T09:00:00.000Z');
@@ -144,6 +144,7 @@ describe(resolveRecipients, () => {
 			EVERY_MEMBER,
 			NOW,
 		);
+
 		expect(numbersOf(resolved)).toStrictEqual(['1']);
 		expect(resolved.excluded).toStrictEqual({ ...NO_EXCLUSION, [reason]: 1 });
 	});
@@ -166,6 +167,7 @@ describe(resolveRecipients, () => {
 			EVERY_MEMBER,
 			NOW,
 		);
+
 		expect(numbersOf(resolved)).toStrictEqual(['1']);
 		expect(resolved.excluded).toStrictEqual(NO_EXCLUSION);
 	});
@@ -181,6 +183,7 @@ describe(resolveRecipients, () => {
 			EVERY_MEMBER,
 			NOW,
 		);
+
 		expect(resolved.excluded).toStrictEqual({ ...NO_EXCLUSION, suppressed: 1 });
 	});
 
@@ -210,6 +213,7 @@ describe(resolveRecipients, () => {
 			);
 			return resolved.mailable.map(({ id }) => id).toSorted(compareCodePoints);
 		};
+
 		await expect(select({ filters: { group: 'Vorstand' } })).resolves.toStrictEqual([anna]);
 		await expect(select({ query: 'bertr' })).resolves.toStrictEqual([bert]);
 		await expect(select({ filters: { tag: 'sponsor' }, kind: 'partner' })).resolves.toStrictEqual([
@@ -230,6 +234,7 @@ describe(resolveRecipients, () => {
 			const resolved = await resolveRecipients(c.db, c.sender, occasion, selection, NOW);
 			return resolved.mailable.map(({ id }) => id).toSorted(compareCodePoints);
 		};
+
 		await expect(select([anna, partner])).resolves.toStrictEqual([anna]);
 		await expect(select([anna, bert])).resolves.toStrictEqual(
 			[anna, bert].toSorted(compareCodePoints),
@@ -250,13 +255,16 @@ describe(resolveRecipients, () => {
 			.values({ areaId: c.partnersAreaId, fieldKey: 'address', kind: 'member' });
 		const occasion = await occasionOf(c);
 		const byCity = { ...EVERY_MEMBER, query: 'Musterstadt' };
+
 		await expect(resolveRecipients(c.db, c.sender, occasion, byCity, NOW)).resolves.toMatchObject({
 			mailable: [],
 		});
+
 		const seesAddress = await userWith(c.db, {
 			[c.membersAreaId]: 'send',
 			[c.partnersAreaId]: 'read',
 		});
+
 		await expect(
 			resolveRecipients(c.db, seesAddress, occasion, byCity, NOW),
 		).resolves.toMatchObject({ mailable: [] });
@@ -269,6 +277,7 @@ describe(resolveRecipients, () => {
 		const c = await setUpWaveClub();
 		await member(c.db, '1');
 		const occasion = await occasionOf(c);
+
 		await expect(resolveRecipients(c.db, c.editor, occasion, EVERY_MEMBER, NOW)).rejects.toThrow(
 			ForbiddenError,
 		);

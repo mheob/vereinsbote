@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vite-plus/test';
 
-import { blockListSchema } from '@/mail/blocks/block-schema';
 import type { Block, ColumnsBlock } from '@/mail/blocks/block-schema';
+import { blockListSchema } from '@/mail/blocks/block-schema';
 import { DEFAULT_SALUTATIONS } from '@/mail/placeholders/salutation';
 import { checkTemplateForSave } from '@/server/templates/testing';
 
@@ -38,8 +38,10 @@ describe(newBlock, () => {
 			'columns',
 			'placeholderLine',
 		]);
+
 		for (const type of BLOCK_TYPES) {
 			const block = newBlock(type);
+
 			expect(block.type).toBe(type);
 			expect(block.id).toMatch(UUID);
 			expect(blockListSchema.safeParse([block]).success).toBe(true);
@@ -80,6 +82,7 @@ describe(newBlock, () => {
 			ALLOWED,
 			new Set(),
 		);
+
 		expect(problems).toStrictEqual([{ blockId: image.id, kind: 'altMissing' }]);
 	});
 });
@@ -93,6 +96,7 @@ describe(duplicateBlock, () => {
 			type: 'heading',
 		};
 		const copy = duplicateBlock(heading);
+
 		expect(copy).toStrictEqual({ ...heading, id: copy.id });
 		expect(copy.id).toMatch(UUID);
 	});
@@ -105,6 +109,7 @@ describe(duplicateBlock, () => {
 			type: 'columns',
 		};
 		const copy = columnsOf(duplicateBlock(columns));
+
 		expect(copy.id).not.toBe('c');
 		expect(copy.left).toStrictEqual([{ id: copy.left[0]?.id, type: 'divider' }]);
 		expect(copy.right).toStrictEqual([{ id: copy.right[0]?.id, size: 'small', type: 'spacer' }]);

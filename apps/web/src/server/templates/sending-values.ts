@@ -6,24 +6,24 @@
  */
 import { eq } from 'drizzle-orm';
 
-import { contactPlaceholderValues } from '@/mail/placeholders/contact-values';
 import type { ContactValueSource } from '@/mail/placeholders/contact-values';
+import { contactPlaceholderValues } from '@/mail/placeholders/contact-values';
 import { UNSUBSCRIBE_URL_KEY } from '@/mail/placeholders/registry';
 import type { SalutationTexts } from '@/mail/placeholders/salutation';
 import type { MailSource } from '@/mail/render/compile';
-import { mailSourceOf } from '@/mail/templates/mail-source';
 import type { LayoutHtml } from '@/mail/templates/mail-source';
+import { mailSourceOf } from '@/mail/templates/mail-source';
 import type { ContactKind } from '@/server/contacts/fields';
-import { areaFieldKeys, listCustomFields } from '@/server/contacts/settings';
 import type { CustomFieldRecord } from '@/server/contacts/settings';
+import { areaFieldKeys, listCustomFields } from '@/server/contacts/settings';
 import type { Db } from '@/server/db/client';
 import { layouts } from '@/server/db/schema';
 
-import { templatePlaceholders } from './allowed-placeholders';
 import type { AllowedPlaceholders } from './allowed-placeholders';
+import { templatePlaceholders } from './allowed-placeholders';
 import { areaImages } from './editor-data';
-import { mediaIdsOf } from './templates';
 import type { TemplateRecord } from './templates';
+import { mediaIdsOf } from './templates';
 
 /** What the values of an area's contacts depend on; loaded once per wave or run. */
 interface SendingValueContext {

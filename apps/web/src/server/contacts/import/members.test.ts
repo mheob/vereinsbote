@@ -3,24 +3,24 @@ import { describe, expect, it } from 'vite-plus/test';
 
 import { getContact } from '@/server/contacts/contacts';
 import { getImportState } from '@/server/contacts/import-state';
-import { getFieldAreas, listCustomFields, setFieldAreas } from '@/server/contacts/settings';
 import type { CustomFieldRecord } from '@/server/contacts/settings';
+import { getFieldAreas, listCustomFields, setFieldAreas } from '@/server/contacts/settings';
 import { setOptOut, setSuppression } from '@/server/contacts/suppressions';
 import { setUpClub, userWith } from '@/server/contacts/testing';
 import type { Db } from '@/server/db/client';
-import { auditLog, contacts, protectedFieldAreas } from '@/server/db/schema';
 import type { ContactRecord } from '@/server/db/schema';
+import { auditLog, contacts, protectedFieldAreas } from '@/server/db/schema';
 import { createTestDb } from '@/server/db/test-db';
-import { ForbiddenError } from '@/server/permissions/principal';
 import type { Principal } from '@/server/permissions/principal';
+import { ForbiddenError } from '@/server/permissions/principal';
 
-import { savedMappingSchema } from './mapping';
 import type { MappedTarget, SavedMapping } from './mapping';
-import { confirmMemberImport, needsSafetyConfirmation, previewMemberImport } from './members';
+import { savedMappingSchema } from './mapping';
 import type { MemberImportPreview } from './members';
+import { confirmMemberImport, needsSafetyConfirmation, previewMemberImport } from './members';
 import type { ImportPayload } from './payload';
-import { WRITE_BATCH_SIZE } from './plan';
 import type { ConfirmImportResult } from './plan';
+import { WRITE_BATCH_SIZE } from './plan';
 import { memberPayload, partnerPayload } from './testing';
 
 const NOW = new Date('2026-11-24T10:00:00Z');
@@ -348,6 +348,7 @@ describe('the member import', () => {
 		const club = await setUp();
 		const payload = membersFile(1, 3);
 		const p = await preview(club, payload);
+
 		expect(p).toMatchObject({
 			confirmation: { deletions: 0, required: false },
 			counts: { ...NO_COUNTS, created: 3 },
@@ -396,6 +397,7 @@ describe('the member import', () => {
 			memberRow(4),
 		]);
 		const p = await preview(club, payload);
+
 		expect(p).toMatchObject({
 			confirmation: { deletions: 1, required: true },
 			counts: { ...NO_COUNTS, changed: 1, created: 1, removed: 1, unchanged: 1 },
@@ -437,6 +439,7 @@ describe('the member import', () => {
 			// Left before and not in the stock: neither created nor counted.
 			memberRow(5, { until: '01.01.2026' }),
 		]);
+
 		await expect(preview(club, payload)).resolves.toMatchObject({
 			changes: [
 				{ ...PLAIN, exited: true, name: nameOf('Anna Beispiel 3'), number: '3', type: 'removed' },
@@ -459,11 +462,14 @@ describe('the member import', () => {
 		const payload = memberPayload([memberRow(1), memberRow(2, { until: '01.04.2026' })]);
 		// 23:30 on 31 March in Berlin: the exit date is tomorrow.
 		const evening = new Date('2026-03-31T21:30:00Z');
+
 		await expect(preview(club, payload, { now: evening })).resolves.toMatchObject({
 			counts: { created: 2, futureExit: 1 },
 		});
+
 		// 00:30 on 1 April in Berlin, still 31 March in UTC: the exit date is reached.
 		const midnight = new Date('2026-03-31T22:30:00Z');
+
 		await expect(preview(club, payload, { now: midnight })).resolves.toMatchObject({
 			counts: { created: 1, futureExit: 0 },
 		});
@@ -477,10 +483,13 @@ describe('the member import', () => {
 	it('imports members with a future exit date', async () => {
 		const club = await setUp();
 		const payload = memberPayload([memberRow(1, { until: '2027-06-30' }), memberRow(2)]);
+
 		await expect(preview(club, payload)).resolves.toMatchObject({
 			counts: { ...NO_COUNTS, created: 2, futureExit: 1 },
 		});
+
 		await importMembers(club, payload);
+
 		await expect(storedMember(club.db, '1')).resolves.toMatchObject({ exitDate: '2027-06-30' });
 		await expect(storedMember(club.db, '2')).resolves.toMatchObject({ exitDate: null });
 	});
@@ -488,16 +497,21 @@ describe('the member import', () => {
 	it('asks for confirmation when more than 20 % would be deleted', async () => {
 		const club = await setUp();
 		await stock(club, 10);
+
 		await expect(preview(club, membersFile(1, 8))).resolves.toMatchObject({
 			confirmation: { deletions: 2, required: false },
 		});
+
 		const seven = membersFile(1, 7);
 		const p = await preview(club, seven);
+
 		expect(p.confirmation).toStrictEqual({ deletions: 3, required: true });
+
 		const confirmWith = async (n: number | null): Promise<ConfirmImportResult> =>
 			confirm(club, seven, { confirmedDeletions: n, stockVersion: p.stockVersion });
 		const refused = [await confirmWith(null), await confirmWith(2)];
 		const kept = await storedMembers(club.db);
+
 		expect({ kept: kept.length, refused }).toStrictEqual({
 			kept: 10,
 			refused: [
@@ -512,6 +526,7 @@ describe('the member import', () => {
 	it('asks for confirmation when a file of the same size replaces most members', async () => {
 		const club = await setUp();
 		await stock(club, 10);
+
 		await expect(preview(club, membersFile(101, 110))).resolves.toMatchObject({
 			confirmation: { deletions: 10, required: true },
 		});
@@ -522,6 +537,7 @@ describe('the member import', () => {
 		await stock(club, 10);
 		const payload = membersFile(1, 9);
 		const p = await preview(club, payload);
+
 		expect(p.confirmation).toStrictEqual({ deletions: 1, required: false });
 		await expect(
 			confirm(club, payload, { confirmedDeletions: null, stockVersion: p.stockVersion }),
@@ -539,12 +555,15 @@ describe('the member import', () => {
 		const p = await preview(club, payload);
 		const [firstId = ''] = await memberIds(club.db, ['1']);
 		await setSuppression(club.db, club.admin, firstId, true);
+
 		await expect(
 			confirm(club, payload, { confirmedDeletions: null, stockVersion: p.stockVersion }),
 		).resolves.toStrictEqual({ failure: 'stockChanged', ok: false });
 		await expect(storedMember(club.db, '1')).resolves.toMatchObject({ lastName: 'Beispiel 1' });
+
 		// A new preview carries the new stock version and goes through.
 		const again = await preview(club, payload);
+
 		expect(again.stockVersion).toBe(p.stockVersion + 1);
 		await expect(
 			confirm(club, payload, { confirmedDeletions: null, stockVersion: again.stockVersion }),
@@ -561,6 +580,7 @@ describe('the member import', () => {
 			memberRow(2, { lastName: 'Zweimal' }),
 		]);
 		const p = await preview(club, payload);
+
 		// Without a reliable key the preview does not compare the file with the stock.
 		expect(p).toMatchObject({
 			blocking: [{ firstLine: 3, line: 4, reason: 'numberDuplicate' }],
@@ -586,15 +606,20 @@ describe('the member import', () => {
 		await setSuppression(db, importer, secondId, true);
 		await setOptOut(db, importer, { areaId: partnersAreaId, contactId: secondId, optedOut: true });
 		const withoutSecond = memberPayload([memberRow(1), memberRow(3)]);
+
 		await expect(importMembers(club, withoutSecond)).resolves.toMatchObject({
 			counts: { removed: 1 },
 		});
 		await expect(importMembers(club, membersFile(1, 3))).resolves.toMatchObject({
 			counts: { created: 1 },
 		});
+
 		const [backId = ''] = await memberIds(db, ['2']);
+
 		expect(backId).not.toBe(secondId);
+
 		const detail = await getContact(db, importer, backId);
+
 		expect(detail?.suppression).not.toBeNull();
 		expect(detail?.optOuts.map((optOut) => optOut.areaId)).toStrictEqual([partnersAreaId]);
 	});
@@ -603,18 +628,23 @@ describe('the member import', () => {
 		const club = await setUp();
 		const payload = { ...membersFile(1, 2), discardedHeaders: ['Typ'] };
 		const p = await preview(club, payload);
+
 		await expect(getImportState(club.db, 'member')).resolves.toStrictEqual({
 			kind: 'member',
 			lastConfirmedAt: null,
 			mapping: null,
 			stockVersion: 0,
 		});
+
 		await confirm(club, payload, { confirmedDeletions: null, stockVersion: p.stockVersion });
+
 		await expect(getImportState(club.db, 'member')).resolves.toMatchObject({
 			lastConfirmedAt: NOW,
 			stockVersion: 1,
 		});
+
 		const mapping = await savedMemberMapping(club.db);
+
 		expect(mapping.columns).toMatchObject({
 			Abteilungen: { type: 'groups' },
 			'Nr.': { field: 'memberNumber', type: 'field' },
@@ -627,6 +657,7 @@ describe('the member import', () => {
 		const club = await setUp();
 		await stock(club, 3);
 		const later = new Date('2026-12-01T10:00:00Z');
+
 		await expect(preview(club, membersFile(1, 3), { now: later })).resolves.toMatchObject({
 			changes: [],
 			counts: { ...NO_COUNTS, unchanged: 3 },
@@ -647,9 +678,12 @@ describe('the member import', () => {
 		const newField: MappedTarget = { name: ' Spind ', type: 'newCustomField', valueType: 'text' };
 		const payload = withSpind(membersFile(1, 2), newField, ['A-12', '-']);
 		await preview(club, payload);
+
 		await expect(listCustomFields(db, 'member')).resolves.toStrictEqual([]);
 		await expect(importMembers(club, payload)).resolves.toMatchObject({ ok: true });
+
 		const field = await onlyMemberField(db);
+
 		expect(field).toMatchObject({
 			kind: 'member',
 			name: 'Spind',
@@ -657,13 +691,17 @@ describe('the member import', () => {
 			protection: 'protected',
 			type: 'text',
 		});
+
 		const fieldAreas = await getFieldAreas(db, 'member');
 		const ownAreas = await db.select().from(protectedFieldAreas);
+
 		expect({ areas: fieldAreas.get(`custom:${field.id}`), ownAreas }).toStrictEqual({
 			areas: [membersAreaId],
 			ownAreas: [],
 		});
+
 		const mapping = await savedMemberMapping(db);
+
 		expect(mapping.columns.Spind).toStrictEqual({ customFieldId: field.id, type: 'customField' });
 	});
 
@@ -673,9 +711,12 @@ describe('the member import', () => {
 		const newField: MappedTarget = { name: 'Spind', type: 'newCustomField', valueType: 'text' };
 		await importMembers(club, withSpind(membersFile(1, 2), newField, ['A-12', '-']));
 		const { id } = await onlyMemberField(db);
+
 		await expect(customValuesOf(db, ['1', '2'])).resolves.toStrictEqual([{ [id]: 'A-12' }, {}]);
+
 		const [firstId = ''] = await memberIds(db, ['1']);
 		const detail = await getContact(db, importer, firstId);
+
 		expect(detail?.customValues).toStrictEqual([
 			{ id, name: 'Spind', type: 'text', value: 'A-12' },
 		]);
@@ -683,10 +724,13 @@ describe('the member import', () => {
 		// The next import maps the column to the saved field.
 		const savedField: MappedTarget = { customFieldId: id, type: 'customField' };
 		const next = withSpind(membersFile(1, 2), savedField, ['A-12', 'B-7']);
+
 		await expect(preview(club, next)).resolves.toMatchObject({
 			changes: [{ fields: [`custom:${id}`], number: '2', type: 'changed' }],
 		});
+
 		await importMembers(club, next);
+
 		await expect(customValuesOf(db, ['1', '2'])).resolves.toStrictEqual([
 			{ [id]: 'A-12' },
 			{ [id]: 'B-7' },
@@ -698,6 +742,7 @@ describe('the member import', () => {
 		await stock(club, 1);
 		const newField: MappedTarget = { name: 'Spind', type: 'newCustomField', valueType: 'text' };
 		const payload = withSpind(membersFile(1, 1), newField, ['A-12']);
+
 		await expect(preview(club, payload)).resolves.toMatchObject({
 			changes: [
 				{ fields: ['custom:new:Spind'], hiddenFields: false, number: '1', type: 'changed' },
@@ -717,6 +762,7 @@ describe('the member import', () => {
 		const seer = await userWith(db, { [membersAreaId]: 'edit', [partnersAreaId]: 'read' });
 		const payload = memberPayload([memberRow(1, { birthday: '18.05.1980', lastName: 'Neumann' })]);
 		const name = nameOf('Anna Neumann');
+
 		await expect(preview(club, payload)).resolves.toMatchObject({
 			changes: [
 				{
@@ -732,8 +778,10 @@ describe('the member import', () => {
 		await expect(preview(club, payload, { principal: seer })).resolves.toMatchObject({
 			changes: [{ fields: ['lastName', 'birthDate'], hiddenFields: false, type: 'changed' }],
 		});
+
 		// A change of a hidden field alone still counts, without naming the field.
 		const onlyHidden = memberPayload([memberRow(1, { birthday: '18.05.1980' })]);
+
 		await expect(preview(club, onlyHidden)).resolves.toMatchObject({
 			changes: [{ fields: [], hiddenFields: true, type: 'changed' }],
 			counts: { changed: 1 },
@@ -755,6 +803,7 @@ describe('the member import', () => {
 			memberRow(2),
 			memberRow(3, { until: '24.11.2026' }),
 		]);
+
 		await expect(preview(club, payload)).resolves.toMatchObject({
 			changes: [
 				{ exited: false, fields: [], hiddenFields: false, number: '3', type: 'removed' },
@@ -797,6 +846,7 @@ describe('the member import', () => {
 			confirmMemberImport(db, importer, partners, input, NOW),
 		];
 		const outcomes = attempts.map(async (attempt) => isForbidden(attempt));
+
 		await expect(Promise.all(outcomes)).resolves.toStrictEqual(attempts.map(() => true));
 		await expect(db.select().from(contacts)).resolves.toStrictEqual([]);
 		await expect(getImportState(db, 'member')).resolves.toMatchObject({
@@ -809,11 +859,14 @@ describe('the member import', () => {
 		const club = await setUp();
 		const { db, importer } = club;
 		const payload = memberPayload([memberRow(1), memberRow(2, { email: 'anna@' }), memberRow(3)]);
+
 		await expect(importMembers(club, payload)).resolves.toStrictEqual({
 			counts: { changed: 0, created: 3, removed: 0, warnings: 1 },
 			ok: true,
 		});
+
 		const entries = await db.select().from(auditLog).where(eq(auditLog.action, 'import.members'));
+
 		expect(entries.map((entry) => [entry.actorUserId, entry.target, entry.details])).toStrictEqual([
 			[importer.userId, null, { changed: 0, created: 3, removed: 0, warnings: 1 }],
 		]);
@@ -831,12 +884,15 @@ describe('the member import', () => {
 				status: '',
 			}),
 		]);
+
 		await expect(preview(club, payload)).resolves.toMatchObject({
 			changes: [{ name: nameOf('Beispiel 1'), type: 'created' }],
 			counts: { created: 1, withoutEmail: 1 },
 			fieldIssues: [{ column: 'Geschlecht', line: 2, reason: 'unknownGender' }],
 		});
+
 		await importMembers(club, payload);
+
 		await expect(storedMember(club.db, '1')).resolves.toMatchObject({
 			email: null,
 			firstName: null,
@@ -848,6 +904,7 @@ describe('the member import', () => {
 	it('caps the lists of the preview at 1 000 entries', async () => {
 		const club = await setUp();
 		const p = await preview(club, membersFile(1, 1005, { email: 'kein-at' }));
+
 		expect({
 			changes: p.changes.length,
 			counts: p.counts,
@@ -870,14 +927,17 @@ describe('the member import', () => {
 		// Three statements per kind of write: two full batches and one row.
 		const many = 2 * WRITE_BATCH_SIZE + 1;
 		await stock(club, many);
+
 		await expect(storedMembers(club.db)).resolves.toHaveLength(many);
 		await expect(
 			importMembers(club, membersFile(1, many, { lastName: 'Neu' })),
 		).resolves.toMatchObject({
 			counts: { changed: many, created: 0, removed: 0 },
 		});
+
 		const renamed = await storedMembers(club.db);
 		const lastNames = new Set(renamed.map(([, lastName]) => lastName));
+
 		expect([...lastNames]).toStrictEqual(['Neu']);
 		await expect(importMembers(club, membersFile(1, 1))).resolves.toMatchObject({
 			counts: { changed: 1, removed: many - 1 },

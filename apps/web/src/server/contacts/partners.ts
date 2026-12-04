@@ -10,20 +10,20 @@ import { compareCodePoints } from '@/server/compare-code-points';
 import type { Db } from '@/server/db/client';
 import { isUniqueViolation } from '@/server/db/errors';
 import { contacts } from '@/server/db/schema';
-import { ForbiddenError } from '@/server/permissions/principal';
 import type { Principal } from '@/server/permissions/principal';
+import { ForbiddenError } from '@/server/permissions/principal';
 
-import { assertCanManage, loadContactAccess } from './access';
 import type { ContactAccess } from './access';
-import { CONTACT_GONE, ContactNotFoundError } from './errors';
+import { assertCanManage, loadContactAccess } from './access';
 import type { ContactGone } from './errors';
-import { customFieldKey, protectedFieldOf } from './fields';
+import { CONTACT_GONE, ContactNotFoundError } from './errors';
 import type { Gender } from './fields';
+import { customFieldKey, protectedFieldOf } from './fields';
 import { bumpStockVersion, lockImportState } from './import-state';
-import { checkPartnerInput, normalizeTags } from './partner-form';
 import type { PartnerFieldErrors, PartnerInput, PartnerValues } from './partner-form';
-import { listCustomFields } from './settings';
+import { checkPartnerInput, normalizeTags } from './partner-form';
 import type { CustomFieldRecord } from './settings';
+import { listCustomFields } from './settings';
 import { auditTarget, copyContactKey, rekeyContactKey } from './suppressions';
 
 /** The form has fields the server refuses; `fields` names them, never their values. */

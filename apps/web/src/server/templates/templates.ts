@@ -7,18 +7,18 @@
  */
 import { and, eq, inArray, sql } from 'drizzle-orm';
 
-import { collectMediaIds } from '@/mail/blocks/block-schema';
 import type { Block, ColumnBlock } from '@/mail/blocks/block-schema';
-import { starterTemplate } from '@/mail/starters/starters';
+import { collectMediaIds } from '@/mail/blocks/block-schema';
 import type { StarterId } from '@/mail/starters/starters';
+import { starterTemplate } from '@/mail/starters/starters';
+import type { TemplateBody, TemplateInput, TemplateLayout } from '@/mail/templates/template-schema';
 import {
 	salutationTextsSchema,
 	templateBodySchema,
 	templateInputSchema,
 } from '@/mail/templates/template-schema';
-import type { TemplateBody, TemplateInput, TemplateLayout } from '@/mail/templates/template-schema';
-import { writeAudit } from '@/server/audit/audit';
 import type { AuditAction } from '@/server/audit/audit';
+import { writeAudit } from '@/server/audit/audit';
 import { UnknownAreaError } from '@/server/contacts/errors';
 import type { Db } from '@/server/db/client';
 import { isForeignKeyViolationOf, isUniqueViolation } from '@/server/db/errors';
@@ -35,13 +35,13 @@ import {
 import { importedMediaIds } from '@/server/html-import/import-html';
 import { swapHtmlMediaIds } from '@/server/html-import/media-refs';
 import { mediaStorageKey, newMediaId } from '@/server/media/ids';
-import { assertArea, canAccessArea } from '@/server/permissions/principal';
 import type { Principal } from '@/server/permissions/principal';
-import { StorageNotConfiguredError } from '@/server/storage/storage';
+import { assertArea, canAccessArea } from '@/server/permissions/principal';
 import type { ObjectStorage } from '@/server/storage/storage';
+import { StorageNotConfiguredError } from '@/server/storage/storage';
 
-import { allowedTemplatePlaceholders } from './allowed-placeholders';
 import type { AllowedPlaceholders } from './allowed-placeholders';
+import { allowedTemplatePlaceholders } from './allowed-placeholders';
 import {
 	LayoutNotFoundError,
 	TemplateChangedError,

@@ -1,8 +1,10 @@
 /* oxlint-disable typescript/prefer-readonly-parameter-types -- a date of @internationalized/date is an immutable value whose class the rule cannot see into */
-import { toCalendarDateTime } from '@internationalized/date';
+
 import type { CalendarDateTime } from '@internationalized/date';
-import { useCallback, useState } from 'react';
+import { toCalendarDateTime } from '@internationalized/date';
 import type { ReactNode } from 'react';
+import { useCallback, useState } from 'react';
+import type { DateValue } from 'react-aria-components';
 import {
 	DateField,
 	DateInput,
@@ -12,14 +14,13 @@ import {
 	RadioGroup,
 	Text,
 } from 'react-aria-components';
-import type { DateValue } from 'react-aria-components';
 
 import { Choice } from '@/components/admin/brand/choice';
 import { dateInputClass, dateSegmentClass } from '@/components/styles';
 import { useT } from '@/i18n/use-t';
 
-import { scheduleBounds } from './schedule';
 import type { When } from './schedule';
+import { scheduleBounds } from './schedule';
 
 const WHEN: readonly When[] = ['now', 'later'];
 

@@ -11,8 +11,8 @@ import { Row } from '@/mail/components/row';
 import { Spacer } from '@/mail/components/spacer';
 import { Text } from '@/mail/components/text';
 
-import { inlineText } from './inline-text';
 import type { ResolvePlaceholder } from './inline-text';
+import { inlineText } from './inline-text';
 import { TextDocContent } from './render-text-doc';
 import type { MailTheme } from './theme';
 

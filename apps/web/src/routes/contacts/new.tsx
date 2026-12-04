@@ -1,12 +1,12 @@
 import { createFileRoute, useLoaderData, useRouter } from '@tanstack/react-router';
-import { useCallback, useId } from 'react';
 import type { ReactNode } from 'react';
+import { useCallback, useId } from 'react';
 
 import { Announcements, useAnnouncer } from '@/components/announcements';
 import { PartnerForm } from '@/components/contacts/partner-form';
 import { loadPartnerForm } from '@/functions/contacts';
-import { contactsPageHead } from '@/i18n/page-title';
 import type { ContactsTitleContext } from '@/i18n/page-title';
+import { contactsPageHead } from '@/i18n/page-title';
 import { useT } from '@/i18n/use-t';
 
 /**

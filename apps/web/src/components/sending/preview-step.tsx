@@ -1,12 +1,12 @@
 import { useServerFn } from '@tanstack/react-start';
-import { useCallback, useMemo } from 'react';
 import type { ReactNode } from 'react';
+import { useCallback, useMemo } from 'react';
 
 import type { Announce } from '@/components/announcements';
 import { MailPreview } from '@/components/preview/mail-preview';
 import { useCompiledPreview } from '@/components/preview/use-compiled-preview';
-import { sendTestMail } from '@/functions/waves';
 import type { SendFlowPage } from '@/functions/waves';
+import { sendTestMail } from '@/functions/waves';
 import type { MessageKey } from '@/i18n/translate';
 import { useT } from '@/i18n/use-t';
 import type { MailSource } from '@/mail/render/compile';
@@ -17,8 +17,8 @@ import type { RecipientChoice } from '@/server/waves/recipient-search';
 import type { RecipientSelection } from '@/server/waves/recipients';
 
 import { RecipientPicker } from './recipient-picker';
-import { useRecipientValues } from './recipient-values';
 import type { ValuesState } from './recipient-values';
+import { useRecipientValues } from './recipient-values';
 import { TestMailButton } from './test-mail-button';
 
 const NO_VALUES: ReadonlyMap<string, string> = new Map();

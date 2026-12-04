@@ -1,7 +1,7 @@
 import { createFileRoute, Link, redirect, useLoaderData } from '@tanstack/react-router';
 import { createServerFn, useServerFn } from '@tanstack/react-start';
-import { useActionState, useCallback, useEffect, useId, useMemo, useRef } from 'react';
 import type { ReactNode } from 'react';
+import { useActionState, useCallback, useEffect, useId, useMemo, useRef } from 'react';
 import { FieldError, Input, Label, TextField } from 'react-aria-components';
 import { z } from 'zod';
 
@@ -12,6 +12,7 @@ import { useFormSubmit } from '@/components/use-form-submit';
 import { pageHead } from '@/i18n/page-title';
 import type { MessageKey } from '@/i18n/translate';
 import { useT } from '@/i18n/use-t';
+import type { SetupField } from '@/server/setup/form';
 import {
 	MAX_EMAIL_LENGTH,
 	MAX_NAME_LENGTH,
@@ -20,7 +21,6 @@ import {
 	isValidAdminEmail,
 	isValidAdminName,
 } from '@/server/setup/form';
-import type { SetupField } from '@/server/setup/form';
 
 /**
  * Why the server refused a submission: `fields` names the refused fields (a wrong token is one),

@@ -2,8 +2,9 @@
  * Payloads in the form of the club's exports. For tests only (also of the member and partner
  * import); all data in the tests is invented.
  */
-import { DEFAULT_IMPORT_OPTIONS } from './mapping';
+
 import type { ImportOptions, MappedTarget } from './mapping';
+import { DEFAULT_IMPORT_OPTIONS } from './mapping';
 import type { ImportPayload } from './payload';
 
 const field = (name: Extract<MappedTarget, { type: 'field' }>['field']): MappedTarget => ({

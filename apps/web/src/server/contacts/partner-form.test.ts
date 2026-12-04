@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vite-plus/test';
 
+import type { PartnerInput } from './partner-form';
 import {
 	checkPartnerInput,
 	invalidPartnerFields,
@@ -9,7 +10,6 @@ import {
 	normalizeTags,
 	partnerInputSchema,
 } from './partner-form';
-import type { PartnerInput } from './partner-form';
 
 const emptyPartner: PartnerInput = {
 	customerNumber: '',
@@ -99,9 +99,13 @@ describe(invalidPartnerFields, () => {
 
 	it('accepts the limits of tags and counts a tag once regardless of case', () => {
 		expect([MAX_TAGS, MAX_TAG_LENGTH]).toStrictEqual([20, 40]);
+
 		const atLimit = [...tags(MAX_TAGS - 1), 'x'.repeat(MAX_TAG_LENGTH)];
+
 		expect(invalidPartnerFields({ ...stadtwerke, tags: atLimit })).toStrictEqual({});
+
 		const repeated = [...tags(MAX_TAGS), 'TAG 1', ' tag 2 ', ''];
+
 		expect(invalidPartnerFields({ ...stadtwerke, tags: repeated })).toStrictEqual({});
 	});
 
@@ -117,6 +121,7 @@ describe(invalidPartnerFields, () => {
 			postalCode: '1'.repeat(20),
 			street: 's'.repeat(200),
 		};
+
 		expect(longest.email).toHaveLength(254);
 		expect(invalidPartnerFields(longest)).toStrictEqual({});
 		expect(
@@ -145,6 +150,7 @@ describe(invalidPartnerFields, () => {
 
 	it('checks custom values by the type of their field', () => {
 		const fields = [TEXT_FIELD, DATE_FIELD];
+
 		expect(
 			invalidPartnerFields(
 				{ ...stadtwerke, custom: { 'f-date': '30.02.2020', 'f-text': 'x'.repeat(501) } },
@@ -271,7 +277,9 @@ describe('the partner input schema', () => {
 			`0f8fad5b-d9cb-469f-a165-${String(index).padStart(12, '0')}`,
 			'x',
 		]);
+
 		expect(partnerInputSchema.safeParse({ ...full, street: long }).success).toBe(true);
+
 		const refused = [
 			{ ...full, street: `${long}s` },
 			{ ...full, tags: [`${long}s`] },
@@ -280,6 +288,7 @@ describe('the partner input schema', () => {
 			{ ...full, custom: Object.fromEntries(manyCustomValues) },
 			{ ...full, gender: 'robot' },
 		];
+
 		expect(refused.map((input) => partnerInputSchema.safeParse(input).success)).toStrictEqual([
 			false,
 			false,
