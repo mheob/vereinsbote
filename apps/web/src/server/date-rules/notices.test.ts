@@ -5,12 +5,14 @@ import type { Db } from '@/server/db/client';
 import { areaMemberships, dateRuleDays, dateRuleMails, systemState } from '@/server/db/schema';
 import { CapturingMailer } from '@/server/mail/testing';
 import { testEnv } from '@/server/sending/testing';
+import { setState } from '@/server/system-state';
 import { runTick } from '@/server/tick/tick';
 import type { TickContext } from '@/server/tick/tick';
 import { insertUser } from '@/server/users/repo';
 
 import { createDateRuleNoticesStep, dateRuleNotices } from './notices';
 import type { NoticePart } from './notices';
+import { previewMarkerKey } from './preview-marker';
 import { insertMember, setUpDateRuleClub } from './testing';
 import type { DateRuleClub } from './testing';
 
@@ -89,6 +91,22 @@ describe(createDateRuleNoticesStep, () => {
 		});
 		expect(report).toMatchObject({ steps: [{ name: 'date-rule-notices', outcome: 'done' }] });
 		expect(mailer.sent.map(({ to }) => to)).toStrictEqual(['eva@example.org']);
+	});
+
+	it('deletes the markers of previews more than eight weeks old after the warnings', async () => {
+		const c = await setUpClubWithWeek();
+		const old = previewMarkerKey(c.membersAreaId, '2026-09-27');
+		await setState(c.db, old, { named: [] });
+		await runTick({
+			db: c.db,
+			env: testEnv(),
+			now: () => SUNDAY,
+			steps: [createDateRuleNoticesStep({ mailer: () => new CapturingMailer() })],
+			storage: null,
+		});
+		await expect(markerKeys(c.db)).resolves.toStrictEqual([
+			previewMarkerKey(c.membersAreaId, '2026-11-29'),
+		]);
 	});
 
 	it('starts nothing past the deadline and asks for more work', async () => {

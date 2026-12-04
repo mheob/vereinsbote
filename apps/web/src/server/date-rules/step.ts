@@ -391,9 +391,11 @@ async function linkEntries(
 	await inChunks(links, async (chunk) => {
 		const cases = chunk.map(({ entryId, id }) => sql`when ${id}::uuid then ${entryId}::uuid`);
 		const ids = chunk.map(({ id }) => id);
+		const space = sql` `;
+		const whens = sql.join(cases, space);
 		await tx
 			.update(dateRuleMails)
-			.set({ entryId: sql`case ${dateRuleMails.id} ${sql.join(cases, sql` `)} end` })
+			.set({ entryId: sql`case ${dateRuleMails.id} ${whens} end` })
 			.where(inArray(dateRuleMails.id, ids));
 		return [];
 	});

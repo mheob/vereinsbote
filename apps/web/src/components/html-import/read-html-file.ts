@@ -281,7 +281,7 @@ function encodingOfMeta(attributes: readonly Attribute[]): string | null {
 function declaredEncoding(bytes: Uint8Array): string | null {
 	// Every byte as the character of the same value: the markup that counts is ASCII.
 	const scanner = new Scanner(String.fromCodePoint(...bytes.subarray(0, PRESCAN_BYTES)));
-	for (; !scanner.done; scanner.position += 1) {
+	while (!scanner.done) {
 		if (scanner.sees(META) && SPACE_OR_SLASH.has(scanner.at(META.length))) {
 			scanner.position += META.length;
 			const encoding = encodingOfMeta(scanner.readAttributes());
@@ -289,6 +289,7 @@ function declaredEncoding(bytes: Uint8Array): string | null {
 		} else if (scanner.at() === '<' && !scanner.skipMarkup()) {
 			return null;
 		}
+		scanner.position += 1;
 	}
 	return null;
 }

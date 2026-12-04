@@ -58,6 +58,8 @@ type ImportRefusal =
 	| { readonly kind: 'contentMissing' }
 	| { readonly kind: 'contentRepeated' }
 	| { readonly kind: 'mediaForeign'; readonly mediaId: string }
+	/** A character of `U+E000` to `U+E003` from an entity or a CSS escape (an icon font, a forgery). */
+	| { readonly kind: 'privateUse' }
 	| { readonly kind: 'syntax' };
 
 type ImportResult =

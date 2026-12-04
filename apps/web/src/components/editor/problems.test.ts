@@ -89,6 +89,11 @@ describe(problemPlace, () => {
 		).toBe('layout');
 	});
 
+	it('puts characters of the private use area at an own layout and nowhere for an import', () => {
+		expect(problemPlace({ kind: 'privateUse', where: 'layout' }, blocks)?.focusKey).toBe('layout');
+		expect(problemPlace({ kind: 'privateUse', where: 'html' }, blocks)).toBeNull();
+	});
+
 	it('puts the problems of the HTML of an import and a too big template nowhere', () => {
 		expect(
 			problemPlace({ key: 'contact.city', kind: 'placeholderForbidden', where: 'html' }, blocks),

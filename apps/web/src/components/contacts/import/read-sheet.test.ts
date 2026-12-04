@@ -19,6 +19,19 @@ vi.mock(import('read-excel-file/universal'), async (importOriginal) => {
 	return { ...actual, default: readXlsxFile };
 });
 
+/** What fflate's `unzipSync` was given, through the passthrough below (also from the helpers). */
+const unzipInputs = vi.hoisted((): unknown[] => []);
+
+vi.mock(import('fflate'), async (importOriginal) => {
+	const actual = await importOriginal();
+	const recordingUnzipSync: typeof actual.unzipSync = (data, options) => {
+		unzipInputs.push(data);
+		// oxlint-disable-next-line node/no-sync -- fflate, not fs
+		return actual.unzipSync(data, options);
+	};
+	return { ...actual, unzipSync: recordingUnzipSync };
+});
+
 const MAY_17_1980 = new Date(Date.UTC(1980, 4, 17));
 
 function utf8(text: string): Uint8Array<ArrayBuffer> {
@@ -87,6 +100,24 @@ function compressionMethods(zip: unknown): number[] {
 		},
 	});
 	return methods;
+}
+
+/**
+ * An archive of 98 bytes without a file whose ZIP64 end record claims some entries (Snyk
+ * SNYK-JS-FFLATE-23401432: fflate's `unzipSync` loops over every claimed entry).
+ *
+ * @param entries The number of entries it claims.
+ * @returns The archive as an `.xlsx` file.
+ */
+function zip64Workbook(entries: number): File {
+	const bytes = new Uint8Array(98);
+	const view = new DataView(bytes.buffer);
+	bytes.set(strToU8('PK\u0006\u0006'), 0);
+	view.setUint32(32, entries, true);
+	bytes.set(strToU8('PK\u0006\u0007'), 56);
+	bytes.set(strToU8('PK\u0005\u0006'), 76);
+	view.setUint16(84, 65_535, true);
+	return new File([bytes], 'export.xlsx');
 }
 
 /**
@@ -415,6 +446,24 @@ describe(readSheetFile, () => {
 		const methods = compressionMethods(workbookInputs[0]);
 		expect(methods.length).toBeGreaterThan(0);
 		expect(methods.every((method) => method === 0)).toBe(true);
+	});
+
+	it('refuses an archive that claims more entries than it holds before fflate reads it', async () => {
+		unzipInputs.length = 0;
+
+		await expect(readSheetFile(zip64Workbook(3))).resolves.toStrictEqual({
+			failure: 'unreadable',
+			ok: false,
+		});
+
+		expect(unzipInputs).toStrictEqual([]);
+	});
+
+	it('refuses a ZIP64 archive that claims four billion entries at once', async () => {
+		await expect(readSheetFile(zip64Workbook(4_294_967_295))).resolves.toStrictEqual({
+			failure: 'unreadable',
+			ok: false,
+		});
 	});
 
 	it.each([

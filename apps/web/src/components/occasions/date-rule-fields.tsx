@@ -58,6 +58,8 @@ type DraftChange = (patch: Readonly<Partial<DateRuleDraft>>) => void;
 const WHOLE_NUMBER: Intl.NumberFormatOptions = { maximumFractionDigits: 0, useGrouping: false };
 const fieldErrorClass = 'text-sm text-red-700';
 const helpClass = 'text-sm text-gray-700';
+// A set of strings, so a radio's value can be looked up without widening the list's type.
+const DATE_FIELD_VALUES: ReadonlySet<string> = new Set(DATE_FIELDS);
 
 /** The message at the single values for each of their problems. */
 const VALUES_MESSAGE: Readonly<Record<NonNullable<ReturnType<typeof valuesProblem>>, MessageKey>> =
@@ -74,7 +76,7 @@ const VALUES_MESSAGE: Readonly<Record<NonNullable<ReturnType<typeof valuesProble
  * @returns True for a date field.
  */
 function isDateField(value: string): value is DateField {
-	return DATE_FIELDS.some((field) => field === value);
+	return DATE_FIELD_VALUES.has(value);
 }
 
 /**

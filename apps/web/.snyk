@@ -13,4 +13,24 @@ ignore:
           files, and it is in none of the built server bundles. Update once a fixed version ships.
         expires: 2027-01-01T00:00:00.000Z
         created: 2026-12-01T00:00:00.000Z
+  SNYK-JS-FFLATE-23401432:
+    - '*':
+        reason: >-
+          Every published fflate version is affected (0.8.3 is the latest): unzipSync trusts the
+          entry count of a ZIP64 end record and loops over it. The app runs unzipSync only in the
+          browser, on the XLSX file the importing user picked, and checkZipEntryCount
+          (components/contacts/import/zip-entries.ts) refuses an archive that claims more entries
+          than it holds before fflate reads it. The other paths are dev tools (Vitest UI). Update
+          once a fixed version ships.
+        expires: 2027-01-04T00:00:00.000Z
+        created: 2026-12-04T00:00:00.000Z
+  SNYK-JS-PGPROTOCOL-23400642:
+    - '*':
+        reason: >-
+          Every published pg-protocol version is affected (1.16.1 is the latest): a NUL byte in a
+          connection parameter can add parameters to the startup message. The app's connection
+          parameters come only from the operator's DATABASE_URL (server/db/client.ts,
+          pg-client.ts), never from user input. Update once a fixed version ships.
+        expires: 2027-01-04T00:00:00.000Z
+        created: 2026-12-04T00:00:00.000Z
 patch: {}

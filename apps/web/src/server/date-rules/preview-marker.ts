@@ -2,7 +2,8 @@
  * The marker of an area's Sunday preview of the date rules in `system_state` (Design 9.3, 9.4): it
  * says that the preview of a Sunday went out (or is claimed), and names the members it listed as
  * „bitte anders gratulieren“, so the warnings about address cases name them no second time.
- * `preview-mail.ts` writes it, `address-cases.ts` reads it. Pure.
+ * `preview-mail.ts` writes it and deletes it after `PREVIEW_MARKER_KEEP_DAYS`, `address-cases.ts`
+ * reads it. Pure.
  */
 import type { StateKey } from '@/server/system-state';
 
@@ -12,6 +13,14 @@ import { addDays } from './rule';
 const WEEK_DAYS = 7;
 /** `Date#getUTCDay` of a Sunday. */
 const SUNDAY = 0;
+/** What every marker's key starts with. */
+const PREVIEW_MARKER_PREFIX = 'date_rule_preview:';
+/**
+ * How long a marker is kept after its Sunday: eight weeks. It serves the week its preview listed,
+ * while the warnings about address cases ask whom it named; a case is warned about within hours.
+ * A marker deleted too early costs at most one warning more.
+ */
+const PREVIEW_MARKER_KEEP_DAYS = 56;
 
 /**
  * The marker of a Sunday preview: the members it named as „bitte anders gratulieren“, each as
@@ -36,7 +45,7 @@ interface NamedMember {
  * @returns `date_rule_preview:<areaId>:<sunday>`.
  */
 function previewMarkerKey(areaId: string, sunday: string): StateKey {
-	return `date_rule_preview:${areaId}:${sunday}`;
+	return `${PREVIEW_MARKER_PREFIX}${areaId}:${sunday}`;
 }
 
 /**
@@ -62,5 +71,11 @@ function previewSundayOf(day: string): string {
 	return addDays(day, -(weekday === SUNDAY ? WEEK_DAYS : weekday));
 }
 
-export { namedKey, previewMarkerKey, previewSundayOf };
+export {
+	namedKey,
+	PREVIEW_MARKER_KEEP_DAYS,
+	PREVIEW_MARKER_PREFIX,
+	previewMarkerKey,
+	previewSundayOf,
+};
 export type { NamedMember, PreviewMarker };

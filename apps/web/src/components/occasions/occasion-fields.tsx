@@ -18,6 +18,9 @@ import type { DateRuleDraft } from './rule-input';
 
 const KINDS: readonly OccasionKind[] = ['personal', 'circular'];
 const TRIGGERS: readonly OccasionTrigger[] = ['manual', 'dateRule'];
+// Sets of strings, so a radio's value can be looked up without widening the lists' types.
+const KIND_VALUES: ReadonlySet<string> = new Set(KINDS);
+const TRIGGER_VALUES: ReadonlySet<string> = new Set(TRIGGERS);
 const helpClass = 'text-sm text-gray-700';
 
 /**
@@ -27,7 +30,7 @@ const helpClass = 'text-sm text-gray-700';
  * @returns True for a trigger.
  */
 function isTrigger(value: string): value is OccasionTrigger {
-	return TRIGGERS.some((trigger) => trigger === value);
+	return TRIGGER_VALUES.has(value);
 }
 
 /**
@@ -37,7 +40,7 @@ function isTrigger(value: string): value is OccasionTrigger {
  * @returns True for a kind.
  */
 function isKind(value: string): value is OccasionKind {
-	return KINDS.some((kind) => kind === value);
+	return KIND_VALUES.has(value);
 }
 
 /**
