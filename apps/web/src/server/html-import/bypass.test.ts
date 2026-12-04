@@ -462,8 +462,16 @@ describe('token characters written as an entity or an escape', () => {
 		],
 		['an entity in text', `${FORGED_INJECTION}<p>&#xE002;0&#xE003;</p>`],
 		['a compiler marker as an entity', '<p>&#xE000;0&#xE001;</p>'],
+		['an icon font character as an entity', '<p><span class="icon">&#xe002;</span> Hinweis</p>'],
+		['an icon font character as a CSS escape', `<p style='font-family:"\\E001"'>x</p>`],
 	])('are refused: %s', (_name, body) => {
-		expect(refusalsOf(run(body))).toContainEqual({ kind: 'syntax' });
+		expect(refusalsOf(run(body))).toContainEqual({ kind: 'privateUse' });
+	});
+
+	it('names the characters, not a placeholder syntax, for an icon font character', () => {
+		expect(refusalsOf(run('<p><span class="icon">&#xe002;</span> Hinweis</p>'))).toStrictEqual([
+			{ kind: 'privateUse' },
+		]);
 	});
 });
 

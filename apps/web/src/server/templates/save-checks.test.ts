@@ -298,6 +298,11 @@ const CASES: readonly Case[] = [
 		name: 'a placeholder hidden by a removed node',
 	},
 	{
+		expected: [{ kind: 'privateUse', where: 'html' }],
+		input: withBody({ html: '<p>{{salutation}} &#xe002;</p>', kind: 'html' }),
+		name: 'an icon font character from the private use area',
+	},
+	{
 		expected: [{ kind: 'tooDeep' }],
 		input: withBody({ html: '<div>'.repeat(5000), kind: 'html' }),
 		name: 'HTML that is nested too deeply',

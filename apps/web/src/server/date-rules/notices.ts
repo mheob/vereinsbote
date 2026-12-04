@@ -2,9 +2,9 @@
  * The tick step of the date rules' notices to the responsibles of the areas (Design 9.3–9.5): the
  * Sunday preview (`preview-mail.ts`), then the warnings about blocked and missed days
  * (`day-warnings.ts`) and about the members who got no mail because of their address
- * (`address-cases.ts`). The preview comes first, so the warnings know whom it named. The parts run
- * one after another and use the database and the system mailer of the tick. No part starts past
- * the tick's deadline; a part that stopped at it reports more work, and what is left follows with
+ * (`address-cases.ts`). The preview comes first, so the warnings know whom it named; last, the
+ * markers of old previews are deleted (`prunePreviewMarkers`). The parts run one after another and
+ * use the database and the system mailer of the tick. No part starts past the tick's deadline; a part that stopped at it reports more work, and what is left follows with
  * the next tick. A failing part does not stop the others: it is logged by its codes, and the step
  * reports the failures at its end. The step comes last in the tick, after the sending warnings.
  */
@@ -15,11 +15,11 @@ import type { TickContext, TickStep } from '@/server/tick/tick';
 
 import { warnAddressCases } from './address-cases';
 import { warnBlockedDays, warnMissedDays } from './day-warnings';
-import { sendSundayPreviews } from './preview-mail';
+import { prunePreviewMarkers, sendSundayPreviews } from './preview-mail';
 
 /**
- * One part of the notices: it mails the responsibles of the areas that need it, within the tick's
- * deadline, and says whether the deadline left work.
+ * One part of the notices: it mails the responsibles of the areas that need it (or cleans up after
+ * them), within the tick's deadline, and says whether the deadline left work.
  */
 type NoticePart = (
 	ctx: TickContext,
@@ -33,6 +33,7 @@ const NOTICE_PARTS: readonly NoticePart[] = [
 	warnBlockedDays,
 	warnMissedDays,
 	warnAddressCases,
+	prunePreviewMarkers,
 ];
 
 /**

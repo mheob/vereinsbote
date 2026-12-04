@@ -485,6 +485,8 @@ export const de = {
 		'Der Platzhalter „{name}“ darf nicht in einem Outlook-Kommentar stehen.',
 	'editor.problem.placeholderUnknown': 'Den Platzhalter „{name}“ gibt es nicht.',
 	'editor.problem.preheaderTooLong': 'Der Vorschautext darf höchstens 200 Zeichen lang sein.',
+	'editor.problem.privateUse':
+		'Das HTML enthält Zeichen aus dem privaten Unicode-Bereich (U+E000 bis U+E003), etwa aus einer Icon-Schrift. Vereinsbote braucht diese Zeichen selbst. Bitte entferne sie.',
 	'editor.problem.subjectEmpty': 'Bitte gib einen Betreff ein.',
 	'editor.problem.subjectTooLong': 'Der Betreff darf höchstens 200 Zeichen lang sein.',
 	'editor.problem.syntax':

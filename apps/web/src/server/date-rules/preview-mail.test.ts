@@ -3,6 +3,7 @@ import { afterEach, describe, expect, it, vi } from 'vite-plus/test';
 
 import type { Locale } from '@/i18n/locale';
 import { setAreaNoticeEmail } from '@/server/areas/areas';
+import { compareCodePoints } from '@/server/compare-code-points';
 import { recordConfirmedImport } from '@/server/contacts/import-state';
 import { setFieldAreas } from '@/server/contacts/settings';
 import { tickMailer } from '@/server/contacts/stale-import';
@@ -14,14 +15,15 @@ import {
 	dateRuleMails,
 	systemState,
 } from '@/server/db/schema';
+import { createTestDb } from '@/server/db/test-db';
 import type { SystemMail } from '@/server/mail/system-mailer';
 import { CapturingMailer } from '@/server/mail/testing';
 import { testEnv } from '@/server/sending/testing';
-import { getState } from '@/server/system-state';
+import { getState, setState } from '@/server/system-state';
 import type { TickContext } from '@/server/tick/tick';
 import { insertUser } from '@/server/users/repo';
 
-import { sendSundayPreviews } from './preview-mail';
+import { prunePreviewMarkers, sendSundayPreviews } from './preview-mail';
 import { previewMarkerKey } from './preview-marker';
 import type { PreviewMarker } from './preview-marker';
 import { dateRuleOccasion, insertMember, setUpDateRuleClub } from './testing';
@@ -466,5 +468,45 @@ describe(sendSundayPreviews, () => {
 		await expect(previewEntries(c.db)).resolves.toMatchObject([
 			{ details: { hidden: 1, mails: 1, otherwise: 1, sent: 3 } },
 		]);
+	});
+});
+
+/**
+ * The keys left in `system_state`, sorted.
+ *
+ * @param db The database.
+ * @returns The keys.
+ */
+async function stateKeys(db: Db): Promise<string[]> {
+	const rows = await db.select({ key: systemState.key }).from(systemState);
+	return rows.map(({ key }) => key).toSorted(compareCodePoints);
+}
+
+describe(prunePreviewMarkers, () => {
+	const AREA = '00000000-0000-4000-8000-0000000000a1';
+
+	it('deletes the markers of Sundays more than eight weeks back and keeps the rest', async () => {
+		const db = await createTestDb();
+		// 2026-11-29 minus 56 days is 2026-10-04.
+		await setState(db, previewMarkerKey(AREA, '2026-09-27'), { named: ['o|nr:1|2026'] });
+		await setState(db, previewMarkerKey(AREA, '2026-10-04'), { named: [] });
+		await setState(db, previewMarkerKey(AREA, SUNDAY_DAY), { named: [] });
+		await setState(db, 'date_rule_preview_retry', { [AREA]: '2026-01-01T00:00:00.000Z' });
+		await expect(prunePreviewMarkers(tickAt(db, SUNDAY))).resolves.toStrictEqual({
+			moreWork: false,
+		});
+		await expect(stateKeys(db)).resolves.toStrictEqual([
+			previewMarkerKey(AREA, '2026-10-04'),
+			previewMarkerKey(AREA, SUNDAY_DAY),
+			'date_rule_preview_retry',
+		]);
+	});
+
+	it('judges the age by the day on the club clock, also on a weekday', async () => {
+		const db = await createTestDb();
+		await setState(db, previewMarkerKey(AREA, '2026-10-04'), { named: [] });
+		// 00:30 on Tuesday, 2026-12-01, in Berlin: 58 days after the marker's Sunday.
+		await prunePreviewMarkers(tickAt(db, new Date('2026-11-30T23:30:00Z')));
+		await expect(stateKeys(db)).resolves.toStrictEqual([]);
 	});
 });

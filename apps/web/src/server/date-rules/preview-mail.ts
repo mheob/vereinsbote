@@ -12,13 +12,16 @@
  * activity log, which names the area and counts only. A preview that reached nobody gives the
  * marker back and waits an hour (`WARNING_RETRY_MS`); one whose log entry fails gives it back and
  * fails. Names appear in the mail only; logs carry codes and ids.
+ *
+ * `prunePreviewMarkers` deletes the markers of Sundays more than eight weeks back
+ * (`PREVIEW_MARKER_KEEP_DAYS`), as the last part of the notices step.
  */
-import { and, eq, isNotNull, isNull } from 'drizzle-orm';
+import { and, eq, isNotNull, isNull, sql } from 'drizzle-orm';
 
 import { todayInClubZone } from '@/server/contacts/calendar';
 import { getImportFreshness } from '@/server/contacts/stale-import';
 import type { Db } from '@/server/db/client';
-import { areas, occasions } from '@/server/db/schema';
+import { areas, occasions, systemState } from '@/server/db/schema';
 import { deliverEach, deliverNotice, waitInMap } from '@/server/mail/notice-delivery';
 import type { NoticeWait } from '@/server/mail/notice-delivery';
 import type { SystemMailer } from '@/server/mail/system-mailer';
@@ -28,7 +31,12 @@ import type { TickContext } from '@/server/tick/tick';
 import { clubInstant, isSundayInClubZone } from './clock';
 import { PREVIEW_TIME } from './limits';
 import { previewMail } from './preview-content';
-import { namedKey, previewMarkerKey } from './preview-marker';
+import {
+	namedKey,
+	PREVIEW_MARKER_KEEP_DAYS,
+	PREVIEW_MARKER_PREFIX,
+	previewMarkerKey,
+} from './preview-marker';
 import type { PreviewMarker } from './preview-marker';
 import { areaResponsibles } from './responsibles';
 import { addDays } from './rule';
@@ -279,4 +287,26 @@ async function sendSundayPreviews(
 	});
 }
 
-export { sendSundayPreviews };
+/**
+ * Deletes the preview markers of Sundays more than `PREVIEW_MARKER_KEEP_DAYS` before the club's
+ * today, in one statement. After that a marker only holds member keys that nobody reads. The
+ * Sunday is the third part of the key (`date_rule_preview:<areaId>:<sunday>`); ISO days compare as
+ * text.
+ *
+ * @param ctx The tick.
+ * @returns No work left.
+ */
+async function prunePreviewMarkers(ctx: TickContext): Promise<{ moreWork: boolean }> {
+	const cutoff = addDays(todayInClubZone(ctx.now()), -PREVIEW_MARKER_KEEP_DAYS);
+	await ctx.db
+		.delete(systemState)
+		.where(
+			and(
+				sql`starts_with(${systemState.key}, ${PREVIEW_MARKER_PREFIX})`,
+				sql`split_part(${systemState.key}, ':', 3) < ${cutoff}`,
+			),
+		);
+	return { moreWork: false };
+}
+
+export { prunePreviewMarkers, sendSundayPreviews };

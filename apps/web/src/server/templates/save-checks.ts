@@ -54,6 +54,7 @@ type SaveProblem =
 			readonly where: string;
 	  }
 	| { readonly kind: 'placeholderHidden'; readonly where: string }
+	| { readonly kind: 'privateUse'; readonly where: string }
 	| { readonly kind: 'tooDeep' }
 	| { readonly kind: 'contentMissing' }
 	| { readonly kind: 'contentRepeated' }
@@ -211,7 +212,9 @@ function problemOfRefusal(refusal: ImportRefusal, where: HtmlPlace): SaveProblem
 	}
 	if (refusal.kind === 'placeholderInComment')
 		return { key: refusal.key, kind: refusal.kind, where };
-	if (refusal.kind === 'placeholderHidden') return { kind: refusal.kind, where };
+	if (refusal.kind === 'placeholderHidden' || refusal.kind === 'privateUse') {
+		return { kind: refusal.kind, where };
+	}
 	if (refusal.kind === 'mediaForeign') return { kind: refusal.kind, mediaId: refusal.mediaId };
 	return refusal.kind === 'syntax' ? { kind: 'syntax', where } : { kind: refusal.kind };
 }

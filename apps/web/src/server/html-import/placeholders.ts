@@ -56,8 +56,8 @@ const PRIVATE_USE: ReadonlySet<string> = new Set(
 );
 const TOKEN_START = privateUse(TOKEN_START_OFFSET);
 const TOKEN_END = privateUse(TOKEN_END_OFFSET);
-const TOKEN = new RegExp(`${TOKEN_START}(?<index>\\d+)${TOKEN_END}`, 'gu');
-const LEADING_TOKEN = new RegExp(`^${TOKEN_START}(?<index>\\d+)${TOKEN_END}`, 'u');
+const TOKEN = new RegExp(String.raw`${TOKEN_START}(?<index>\d+)${TOKEN_END}`, 'gu');
+const LEADING_TOKEN = new RegExp(String.raw`^${TOKEN_START}(?<index>\d+)${TOKEN_END}`, 'u');
 const CSS_TOKEN = /vbph(?<index>\d+)x/gu;
 const FALLBACK_REFERENCE = /[\w#]/u;
 /** The brand values; with `unsubscribe.url` in an `href` the only placeholders outside text. */
@@ -373,7 +373,7 @@ function cssNameAt(index: number): string {
  * @returns The text.
  */
 function noPrivateUse(state: State, text: string): string {
-	if (hasPrivateUse(text)) refuse(state, { kind: 'syntax' });
+	if (hasPrivateUse(text)) refuse(state, { kind: 'privateUse' });
 	return text;
 }
 

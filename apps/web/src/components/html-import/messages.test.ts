@@ -63,6 +63,7 @@ describe(refusalMessages, () => {
 			{ kind: 'contentRepeated' },
 			{ kind: 'mediaForeign', mediaId: 'abc' },
 			{ kind: 'syntax' },
+			{ kind: 'privateUse' },
 		];
 		const messages = refusalMessages(refusals, 'template', t).map(({ text }) => text);
 		expect(messages).toStrictEqual([
@@ -78,6 +79,7 @@ describe(refusalMessages, () => {
 			expect.stringContaining('nur einmal'),
 			expect.stringContaining('Bildersammlung'),
 			expect.stringContaining('geschweifte Klammern'),
+			expect.stringContaining('privaten Unicode-Bereich'),
 		]);
 	});
 

@@ -126,6 +126,7 @@ function problemPlace(problem: SaveProblem, blocks: readonly Block[]): ProblemPl
 		case 'placeholderHidden':
 		case 'placeholderInComment':
 		case 'placeholderUnknown':
+		case 'privateUse':
 		case 'syntax': {
 			return placeOfWhere(problem.where);
 		}

@@ -474,6 +474,8 @@ export const en: Record<keyof typeof de, string> = {
 		'The placeholder “{name}” must not stand in an Outlook comment.',
 	'editor.problem.placeholderUnknown': 'The placeholder “{name}” does not exist.',
 	'editor.problem.preheaderTooLong': 'The preview text may be at most 200 characters long.',
+	'editor.problem.privateUse':
+		'The HTML contains characters from the Unicode private use area (U+E000 to U+E003), for example from an icon font. Vereinsbote needs these characters itself. Please remove them.',
 	'editor.problem.subjectEmpty': 'Please enter a subject.',
 	'editor.problem.subjectTooLong': 'The subject may be at most 200 characters long.',
 	'editor.problem.syntax': 'The text contains curly braces that are no valid placeholder.',
