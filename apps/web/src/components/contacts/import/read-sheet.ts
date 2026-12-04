@@ -10,6 +10,7 @@ import { MAX_COLUMNS, MAX_HEADER_LENGTH } from '@/server/contacts/import/mapping
 import { cleanText } from '@/server/contacts/import/values';
 
 import { keepLeadingZeros } from './leading-zeros';
+import { checkZipEntryCount } from './zip-entries';
 
 /**
  * A row of the file with a cell per column. `line` is its row number in the file, from 1: the
@@ -225,7 +226,9 @@ async function loadCsvReader(): Promise<GridReader> {
  * Loads fflate and read-excel-file and returns the workbook reader. read-excel-file unzips with
  * fflate's async `unzip`, which inflates an entry of 512 KB or more in a Worker from a `blob:`
  * URL; a CSP without `worker-src blob:` blocks it and the read never ends. So the reader inflates
- * the workbook itself, synchronously, and hands it over with stored (uncompressed) entries.
+ * the workbook itself, synchronously, and hands it over with stored (uncompressed) entries. An
+ * archive that claims more entries than it holds is refused before fflate reads it
+ * (`checkZipEntryCount`): `unzipSync` would loop over every claimed entry.
  *
  * @returns The reader; it reads the chosen sheet (when absent or unknown, the first one with text,
  *   so an empty cover sheet does not hide the others) and throws for a file that is not a workbook.
@@ -237,6 +240,7 @@ async function loadWorkbookReader(): Promise<GridReader> {
 		import('read-excel-file/universal'),
 	]);
 	return async (bytes, sheetName) => {
+		checkZipEntryCount(bytes);
 		// oxlint-disable-next-line node/no-sync -- fflate, not fs: its async API inflates in a Worker (see above)
 		const entries = unzipSync(bytes, { filter: ({ name }) => WORKBOOK_ENTRY.test(name) });
 		// oxlint-disable-next-line node/no-sync -- see above; level 0 stores the entries
