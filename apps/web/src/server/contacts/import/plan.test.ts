@@ -2,8 +2,8 @@ import { describe, expect, it } from 'vite-plus/test';
 
 import type { ContactRecord } from '@/server/db/schema';
 
-import { changedFields, diffValues, mergedValues, storedValues } from './plan';
 import type { ChangedField, StoredContact } from './plan';
+import { changedFields, diffValues, mergedValues, storedValues } from './plan';
 import type { ImportedRow } from './rows';
 
 const SPIND_ID = '0b9a4c39-3f6e-4d0b-9a64-0c4c3b0f7a11';
@@ -90,6 +90,7 @@ describe(changedFields, () => {
 			groups: null,
 			values: { lastName: 'Beispiel', memberNumber: '1' },
 		};
+
 		expect(changedFields(MEMBER, row)).toStrictEqual([
 			'firstName',
 			'email',
@@ -107,6 +108,7 @@ describe(changedFields, () => {
 			groups: ['Fußball', 'Aktiv'],
 			values: { ...SAME_ROW.values, exitDate: '2027-06-30', street: 'Hauptstraße 1' },
 		};
+
 		expect(changedFields(MEMBER, row)).toStrictEqual([
 			'exitDate',
 			'street',
@@ -119,8 +121,11 @@ describe(changedFields, () => {
 
 	it('narrows an unknown gender to unspecified', () => {
 		const row: ImportedRow = { ...SAME_ROW, values: { ...SAME_ROW.values, gender: 'other' } };
+
 		expect(changedFields(MEMBER, row)).toStrictEqual(['gender']);
+
 		const unspecified: ContactRecord = { ...MEMBER, gender: 'unspecified' };
+
 		expect(changedFields(unspecified, row)).toStrictEqual([]);
 	});
 });
@@ -143,6 +148,7 @@ describe(mergedValues, () => {
 			},
 		};
 		const stored: ContactRecord = { ...PARTNER, firstName: 'Lena', lastName: 'Körner' };
+
 		expect(mergedChanges(stored, row)).toStrictEqual([
 			'customerNumber',
 			'lastName',
@@ -165,6 +171,7 @@ describe(mergedValues, () => {
 			groups: null,
 			values: { memberNumber: '1' },
 		};
+
 		expect(mergedChanges(MEMBER, row)).toStrictEqual([]);
 	});
 });

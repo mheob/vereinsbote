@@ -1,20 +1,20 @@
 import { useServerFn } from '@tanstack/react-start';
-import { useCallback, useEffect, useId, useMemo, useState } from 'react';
 import type { ReactNode } from 'react';
+import { useCallback, useEffect, useId, useMemo, useState } from 'react';
 
 import type { Announce } from '@/components/announcements';
 import { MailPreview } from '@/components/preview/mail-preview';
 import { useCompiledPreview } from '@/components/preview/use-compiled-preview';
-import { ContactPicker } from '@/components/sending/recipient-picker';
 import type { ContactSearch } from '@/components/sending/recipient-picker';
+import { ContactPicker } from '@/components/sending/recipient-picker';
 import { TestMailButton } from '@/components/sending/test-mail-button';
 import { FAILED, settle } from '@/components/settle';
+import type { AutomaticPreviewResult, AutomaticSection } from '@/functions/date-rules';
 import {
 	loadAutomaticPreview,
 	searchPreviewMembers,
 	submitAutomaticTestMail,
 } from '@/functions/date-rules';
-import type { AutomaticPreviewResult, AutomaticSection } from '@/functions/date-rules';
 import type { MessageKey } from '@/i18n/translate';
 import { useT } from '@/i18n/use-t';
 import type { MailSource } from '@/mail/render/compile';

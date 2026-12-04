@@ -2,8 +2,9 @@
  * What the form „Neue Vorlage“ prefills: a starter brings its own name and subject, an empty
  * template none. What the user typed stays when the start changes.
  */
-import { STARTER_IDS, starterTemplate } from '@/mail/starters/starters';
+
 import type { StarterId } from '@/mail/starters/starters';
+import { STARTER_IDS, starterTemplate } from '@/mail/starters/starters';
 
 /** How a new template starts: empty, from a starter or from imported HTML. */
 type StartChoice = 'empty' | 'html' | StarterId;

@@ -1,5 +1,5 @@
-import { useMemo } from 'react';
 import type { ReactNode } from 'react';
+import { useMemo } from 'react';
 
 import { useT } from '@/i18n/use-t';
 import type { Block } from '@/mail/blocks/block-schema';

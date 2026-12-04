@@ -27,6 +27,7 @@ describe('secrets', () => {
 	it('round-trips text including umlauts', async () => {
 		const key = await deriveSecretsKey(appSecret);
 		const token = await encryptSecret('Grüße & Geheimnis', key, aad);
+
 		expect(token.startsWith('v2.')).toBe(true);
 		await expect(decryptSecret(token, key, aad)).resolves.toBe('Grüße & Geheimnis');
 	});
@@ -34,6 +35,7 @@ describe('secrets', () => {
 	it('round-trips with the same associated data', async () => {
 		const key = await deriveSecretsKey(appSecret);
 		const token = await encryptSecret('geheim', key, aad);
+
 		await expect(
 			decryptSecret(token, key, secretAad('mail_connections', 'a', 'client_secret')),
 		).resolves.toBe('geheim');
@@ -46,12 +48,14 @@ describe('secrets', () => {
 	])('refuses a ciphertext moved to %s', async (_name, otherAad) => {
 		const key = await deriveSecretsKey(appSecret);
 		const token = await encryptSecret('geheim', key, aad);
+
 		await expect(decryptSecret(token, key, otherAad)).rejects.toBeInstanceOf(SecretDecryptError);
 	});
 
 	it('refuses the old v1 format', async () => {
 		const key = await deriveSecretsKey(appSecret);
 		const [, iv = '', ct = ''] = await splitToken(key);
+
 		await expect(decryptSecret(['v1', iv, ct].join('.'), key, aad)).rejects.toBeInstanceOf(
 			SecretDecryptError,
 		);
@@ -67,6 +71,7 @@ describe('secrets', () => {
 		const key = await deriveSecretsKey(appSecret);
 		const first = await encryptSecret('x', key, aad);
 		const second = await encryptSecret('x', key, aad);
+
 		expect(first).not.toBe(second);
 	});
 
@@ -76,6 +81,7 @@ describe('secrets', () => {
 		// The first base64url character carries 6 full data bits, so any other character is a real change.
 		const first = alphabet.indexOf(ct.charAt(0));
 		const flipped = `${alphabet[(first + 1) % alphabet.length]}${ct.slice(1)}`;
+
 		await expect(decryptSecret([v, iv, flipped].join('.'), key, aad)).rejects.toBeInstanceOf(
 			SecretDecryptError,
 		);
@@ -84,11 +90,13 @@ describe('secrets', () => {
 	it('rejects a token encrypted with another key', async () => {
 		const token = await encryptSecret('x', await deriveSecretsKey(appSecret), aad);
 		const other = await deriveSecretsKey(otherSecret);
+
 		await expect(decryptSecret(token, other, aad)).rejects.toBeInstanceOf(SecretDecryptError);
 	});
 
 	it('rejects unknown versions', async () => {
 		const key = await deriveSecretsKey(appSecret);
+
 		await expect(decryptSecret('v9.a.b', key, aad)).rejects.toBeInstanceOf(SecretDecryptError);
 	});
 
@@ -104,6 +112,7 @@ describe('secrets', () => {
 	])('rejects malformed token: %s', async (_name, build) => {
 		const key = await deriveSecretsKey(appSecret);
 		const parts = await splitToken(key);
+
 		await expect(decryptSecret(build(parts), key, aad)).rejects.toBeInstanceOf(SecretDecryptError);
 	});
 
@@ -111,6 +120,7 @@ describe('secrets', () => {
 		const key = await deriveSecretsKey(appSecret);
 		const token = await encryptSecret('top-secret-value', key, aad);
 		const other = await deriveSecretsKey(otherSecret);
+
 		// A fixed message that matches in full cannot contain the token or the plaintext.
 		await expect(decryptSecret(token, other, aad)).rejects.toThrow(
 			/^Secret could not be decrypted$/u,
@@ -119,6 +129,7 @@ describe('secrets', () => {
 
 	it('derives a stable auth secret per app secret', async () => {
 		const first = await deriveAuthSecret(appSecret);
+
 		await expect(deriveAuthSecret(appSecret)).resolves.toBe(first);
 		await expect(deriveAuthSecret(otherSecret)).resolves.not.toBe(first);
 	});
@@ -133,6 +144,7 @@ describe('login window hash', () => {
 		const first = await deriveLoginWindowKey(appSecret);
 		const second = await deriveLoginWindowKey(appSecret);
 		const hash = await hashLoginWindowEmail(first, 'anna@verein.de');
+
 		await expect(hashLoginWindowEmail(second, 'anna@verein.de')).resolves.toBe(hash);
 	});
 
@@ -140,6 +152,7 @@ describe('login window hash', () => {
 		const key = await deriveLoginWindowKey(appSecret);
 		const hash = await hashLoginWindowEmail(key, 'anna@verein.de');
 		const otherKey = await deriveLoginWindowKey(otherSecret);
+
 		await expect(hashLoginWindowEmail(otherKey, 'anna@verein.de')).resolves.not.toBe(hash);
 		await expect(hashLoginWindowEmail(key, 'kim@verein.de')).resolves.not.toBe(hash);
 	});
@@ -147,6 +160,7 @@ describe('login window hash', () => {
 	it('is the base64url of 32 bytes and hides the address', async () => {
 		const key = await deriveLoginWindowKey(appSecret);
 		const hash = await hashLoginWindowEmail(key, 'anna@verein.de');
+
 		expect(hash).toMatch(/^[\w-]{43}$/u);
 		expect(hash).not.toContain('anna');
 	});

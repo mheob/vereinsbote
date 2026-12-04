@@ -18,8 +18,8 @@ import { createMemoryStorage } from '@/server/storage/memory';
 import { APP_ORIGIN } from '@/server/templates/testing';
 
 import { deriveFlowKey, flowRequestId } from './flow-key';
-import { loadSendFlowPage } from './send-flow-page';
 import type { SendFlowPage } from './send-flow-page';
+import { loadSendFlowPage } from './send-flow-page';
 import { insertWave, setUpWaveClubOn } from './testing';
 
 /**
@@ -91,6 +91,7 @@ describe(loadSendFlowPage, () => {
 			.from(user)
 			.where(eq(user.id, c.sender.userId));
 		const page = await pageOf(db, c.sender, c.occasionId);
+
 		expect(page).toMatchObject({
 			appOrigin: APP_ORIGIN,
 			attachments: [{ id: flyer.id, name: 'flyer.pdf', own: true, waveId: null }],
@@ -109,9 +110,12 @@ describe(loadSendFlowPage, () => {
 
 	it('needs send in the area and an occasion that is not archived', async () => {
 		const c = await setUpWaveClubOn(await createTestDb());
+
 		await expect(pageOf(c.db, c.editor, c.occasionId)).rejects.toThrow(ForbiddenError);
+
 		await insertWave(c.db, c.occasionId);
 		await removeOccasion(c.db, c.editor, c.occasionId, 1);
+
 		await expect(pageOf(c.db, c.sender, c.occasionId)).rejects.toThrow(OccasionInvalidError);
 	});
 
@@ -128,6 +132,7 @@ describe(loadSendFlowPage, () => {
 			},
 		});
 		const page = pageOf(c.db, c.sender, occasionId);
+
 		await expect(page).rejects.toThrow(OccasionInvalidError);
 		await expect(page).rejects.toMatchObject({ problem: 'trigger' });
 	});
@@ -145,12 +150,15 @@ describe(loadSendFlowPage, () => {
 			name: 'theirs.pdf',
 		});
 		const page = await pageOf(c.db, c.sender, c.occasionId);
+
 		expect(page.attachments.map(({ id, own }) => ({ id, own }))).toStrictEqual([
 			{ id: mine.id, own: true },
 			{ id: theirs.id, own: false },
 		]);
+
 		// The colleague sees it the other way round; the page names no user.
 		const theirPage = await pageOf(c.db, colleague, c.occasionId);
+
 		expect(theirPage.attachments.map(({ own }) => own)).toStrictEqual([false, true]);
 		expect(JSON.stringify(theirPage.attachments)).not.toContain(c.sender.userId);
 	});
@@ -162,6 +170,7 @@ describe(loadSendFlowPage, () => {
 		// Two tabs before a confirmation share the key.
 		const first = await pageOf(c.db, c.sender, c.occasionId);
 		const secondTab = await pageOf(c.db, c.sender, c.occasionId);
+
 		expect(secondTab.requestId).toBe(first.requestId);
 		await expect(
 			flowRequestId(flowKey, {
@@ -170,15 +179,19 @@ describe(loadSendFlowPage, () => {
 				userId: c.sender.userId,
 			}),
 		).resolves.toBe(first.requestId);
+
 		// Another user has a flow of its own.
 		const theirs = await pageOf(c.db, colleague, c.occasionId);
+
 		expect(theirs.requestId).not.toBe(first.requestId);
+
 		// After a wave the next flow gets a new key, from the newest wave.
 		await insertWave(c.db, c.occasionId, { createdAt: new Date('2026-11-01T10:00:00Z') });
 		const newest = await insertWave(c.db, c.occasionId, {
 			createdAt: new Date('2026-11-02T10:00:00Z'),
 		});
 		const afterWave = await pageOf(c.db, c.sender, c.occasionId);
+
 		expect(afterWave.requestId).not.toBe(first.requestId);
 		await expect(
 			flowRequestId(flowKey, {

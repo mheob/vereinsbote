@@ -13,6 +13,15 @@ import { contacts } from '@/server/db/schema';
 import type { Principal } from '@/server/permissions/principal';
 
 import type { ImportPayload } from './payload';
+import type {
+	ChangedField,
+	ConfirmImportResult,
+	ContactValues,
+	ImportChange,
+	StoredContact,
+	WithFieldIds,
+	WrittenCounts,
+} from './plan';
 import {
 	authorizeImport,
 	changedFields,
@@ -28,15 +37,6 @@ import {
 	storedValues,
 	toImportChange,
 	updateContacts,
-} from './plan';
-import type {
-	ChangedField,
-	ConfirmImportResult,
-	ContactValues,
-	ImportChange,
-	StoredContact,
-	WithFieldIds,
-	WrittenCounts,
 } from './plan';
 import type { BlockingIssue, FieldIssue, ImportedRow } from './rows';
 

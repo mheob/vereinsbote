@@ -1,5 +1,6 @@
-import { useCallback, useMemo } from 'react';
 import type { ReactNode } from 'react';
+import { useCallback, useMemo } from 'react';
+import type { DragAndDropOptions, DropTarget, Key, Selection } from 'react-aria-components';
 import {
 	Button,
 	DropIndicator,
@@ -12,7 +13,6 @@ import {
 	Text,
 	useDragAndDrop,
 } from 'react-aria-components';
-import type { DragAndDropOptions, DropTarget, Key, Selection } from 'react-aria-components';
 
 import { DragIcon, MoreIcon } from '@/components/icons';
 import { optionClass, popoverClass, secondaryButtonClass } from '@/components/styles';

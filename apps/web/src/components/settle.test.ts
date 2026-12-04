@@ -14,6 +14,7 @@ describe(settle, () => {
 
 	it('gives `failed` for a call that failed', async () => {
 		const failed = Promise.reject(new Error('Network down.'));
+
 		await expect(settle(failed)).resolves.toBe(FAILED);
 	});
 });

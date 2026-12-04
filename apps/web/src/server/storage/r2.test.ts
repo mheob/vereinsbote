@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vite-plus/test';
 
-import { createR2Storage } from './r2';
 import type { R2BucketLike } from './r2';
+import { createR2Storage } from './r2';
 import { describeStorageContract, expectStorageFailures } from './storage-contract';
 
 // A bucket as R2's binding behaves: reads give the body, the size and the stored type.
@@ -43,6 +43,7 @@ describe(createR2Storage, () => {
 		const bucket = createFakeBucket();
 		await bucket.put('media/x', new Uint8Array(1));
 		const stored = await createR2Storage(bucket).get('media/x');
+
 		expect(stored?.contentType).toBe('application/octet-stream');
 	});
 

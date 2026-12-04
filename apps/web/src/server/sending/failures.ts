@@ -2,6 +2,8 @@
  * The expected refusals of the connection and sender functions as the results the server
  * functions return. Anything else is no expected refusal and stays an error.
  */
+
+import type { ConnectionField, SenderField } from './errors';
 import {
 	ConnectionChangedError,
 	ConnectionInUseError,
@@ -15,7 +17,6 @@ import {
 	SenderInvalidError,
 	SenderNotFoundError,
 } from './errors';
-import type { ConnectionField, SenderField } from './errors';
 
 /** Why a change of a connection or sender was refused. */
 type SendingFailure = Readonly<

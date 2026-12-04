@@ -26,13 +26,13 @@ import {
 	waves,
 } from '@/server/db/schema';
 import { levelAtLeast } from '@/server/permissions/levels';
-import { assertArea, canAccessArea } from '@/server/permissions/principal';
 import type { Principal } from '@/server/permissions/principal';
+import { assertArea, canAccessArea } from '@/server/permissions/principal';
 import type { EntryStatus } from '@/server/sending/outbox';
 
 import { WaveNotFoundError } from './errors';
-import { exitDateSight, shownReason } from './shown-reasons';
 import type { ExitDateSight } from './shown-reasons';
+import { exitDateSight, shownReason } from './shown-reasons';
 
 /** Where a wave stands (Design 16): planned, running, done or stopped. */
 type WaveState = 'done' | 'planned' | 'running' | 'stopped';

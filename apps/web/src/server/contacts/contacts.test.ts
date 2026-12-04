@@ -13,11 +13,11 @@ import {
 } from '@/server/db/schema';
 import { createTestDb } from '@/server/db/test-db';
 import { insertOccasion } from '@/server/occasions/testing';
-import { ForbiddenError } from '@/server/permissions/principal';
 import type { Principal } from '@/server/permissions/principal';
+import { ForbiddenError } from '@/server/permissions/principal';
 
-import { getContact, listContacts } from './contacts';
 import type { ContactDetail, ContactFilters, ContactListPage } from './contacts';
+import { getContact, listContacts } from './contacts';
 import type { ContactKind, CustomFieldType, Protection } from './fields';
 import { CONTACTS_PAGE_SIZE, MAX_SEARCH_LENGTH } from './list-query';
 import { insertContact, setUpClub, userWith } from './testing';
@@ -144,6 +144,7 @@ describe(getContact, () => {
 			street: 'Lindenweg 3',
 		});
 		const seen = await detail(db, await userWith(db, { [partnersAreaId]: 'read' }), id);
+
 		expect(seen.protectedValues).toStrictEqual({});
 		expect(JSON.stringify(seen)).not.toMatch(/1980-05-17|2030-01-01|Lindenweg/u);
 		expect(seen).toMatchObject({
@@ -153,7 +154,9 @@ describe(getContact, () => {
 			memberNumber: '7',
 			name: { primary: 'Anna Abel', secondary: null },
 		});
+
 		const members = await detail(db, await userWith(db, { [membersAreaId]: 'read' }), id);
+
 		expect(members.protectedValues).toStrictEqual({
 			birthDate: '1980-05-17',
 			exitDate: '2030-01-01',
@@ -174,6 +177,7 @@ describe(getContact, () => {
 			street: 'Marktplatz 1',
 		});
 		const members = await detail(db, await userWith(db, { [membersAreaId]: 'read' }), id);
+
 		expect(members.protectedValues).toStrictEqual({});
 		expect(JSON.stringify(members)).not.toMatch(/1975-03-02|Marktplatz|Musterstadt|"99441"/u);
 		expect(members).toMatchObject({
@@ -182,7 +186,9 @@ describe(getContact, () => {
 			name: { primary: 'Körner GmbH', secondary: null },
 			organization: 'Körner GmbH',
 		});
+
 		const finance = await detail(db, await userWith(db, { [partnersAreaId]: 'read' }), id);
+
 		expect(finance.protectedValues).toStrictEqual({
 			birthDate: '1975-03-02',
 			city: 'Musterstadt',
@@ -231,10 +237,12 @@ describe(getContact, () => {
 		const size = { id: sizeId, name: 'Trikotgröße', type: 'text', value: 'XL' };
 
 		const finance = await detail(db, await userWith(db, { [partnersAreaId]: 'read' }), id);
+
 		expect(finance.customValues).toStrictEqual([size]);
 		expect(JSON.stringify(finance)).not.toMatch(/Knie-OP|Fremdwert/u);
 
 		const members = await detail(db, await userWith(db, { [membersAreaId]: 'read' }), id);
+
 		expect(members.customValues).toStrictEqual([
 			{ id: noteId, name: 'Notiz', type: 'text', value: 'Knie-OP' },
 			size,
@@ -275,6 +283,7 @@ describe(getContact, () => {
 		]);
 
 		const reader = await detail(db, await userWith(db, { [membersAreaId]: 'read' }), id);
+
 		expect(reader).toMatchObject({
 			areas: [],
 			canManage: false,
@@ -287,6 +296,7 @@ describe(getContact, () => {
 		});
 
 		const manager = await detail(db, await userWith(db, { [membersAreaId]: 'edit' }), id);
+
 		expect(manager).toMatchObject({
 			areas: [
 				{ id: partnersAreaId, name: 'Finanzen' },
@@ -297,6 +307,7 @@ describe(getContact, () => {
 		});
 
 		const partnerManager = await userWith(db, { [partnersAreaId]: 'edit' });
+
 		await expect(detail(db, partnerManager, other)).resolves.toMatchObject({
 			areas: [],
 			canManage: false,
@@ -325,6 +336,7 @@ describe(getContact, () => {
 			{ contactKey: 'nr:8', kind: 'member', occasionId: open, scope: 'occasion' },
 		]);
 		const reader = await detail(db, await userWith(db, { [membersAreaId]: 'read' }), id);
+
 		expect(reader.occasionChoices).toStrictEqual([]);
 		expect(reader.occasionOptOuts).toMatchObject([
 			{ archived: false, areaName: 'Finanzen', occasionId: old, occasionName: 'alte Feier' },
@@ -336,7 +348,9 @@ describe(getContact, () => {
 				occasionName: 'Archiv',
 			},
 		]);
+
 		const manager = await detail(db, await userWith(db, { [membersAreaId]: 'edit' }), id);
+
 		expect(manager.occasionChoices).toStrictEqual([
 			{ areaName: 'Finanzen', id: old, name: 'alte Feier' },
 			{ areaName: 'Mitglieder', id: open, name: 'Einladungen' },
@@ -377,9 +391,11 @@ describe(getContact, () => {
 			bounce: { at: '2026-05-04T11:00:00.000Z', canClear: true },
 		});
 		await expect(detail(db, editor, moved)).resolves.toMatchObject({ bounce: null });
+
 		const page = await list(db, await userWith(db, { [partnersAreaId]: 'read' }), {
 			kind: 'member',
 		});
+
 		// Without names the list sorts by address: "acht.neu@…" first.
 		expect(page.items.map((item) => [item.number, item.invalidEmail])).toStrictEqual([
 			['8', false],
@@ -390,6 +406,7 @@ describe(getContact, () => {
 	it('returns null for an unknown or malformed id', async () => {
 		const db = await createTestDb();
 		const { admin } = await setUpClub(db);
+
 		await expect(getContact(db, admin, UNKNOWN_ID)).resolves.toBeNull();
 		await expect(getContact(db, admin, 'not-a-uuid')).resolves.toBeNull();
 	});
@@ -399,6 +416,7 @@ describe(getContact, () => {
 		await setUpClub(db);
 		const id = await insertContact(db, { kind: 'member', memberNumber: '7' });
 		const nobody = await userWith(db, {}, { isAdmin: true });
+
 		await expect(getContact(db, nobody, id)).rejects.toBeInstanceOf(ForbiddenError);
 		await expect(getContact(db, nobody, UNKNOWN_ID)).rejects.toBeInstanceOf(ForbiddenError);
 	});
@@ -450,6 +468,7 @@ describe(listContacts, () => {
 			byNumber: await member('8'),
 			otherKind: await member('körner'),
 		};
+
 		expect(members).toStrictEqual({
 			byFirstName: ['8'],
 			byFullName: ['7'],
@@ -457,6 +476,7 @@ describe(listContacts, () => {
 			byNumber: ['8'],
 			otherKind: [],
 		});
+
 		const partners = {
 			all: await partner(''),
 			byCustomerNumber: await partner('  100001 '),
@@ -464,6 +484,7 @@ describe(listContacts, () => {
 			byOrganization: await partner('körner'),
 			byPartOfNumber: await partner('10000'),
 		};
+
 		expect(partners).toStrictEqual({
 			all: ['Adler AG', 'Clara Christ', 'Körner GmbH'],
 			byCustomerNumber: ['Körner GmbH'],
@@ -478,6 +499,7 @@ describe(listContacts, () => {
 		const { admin } = await setUpClub(db);
 		const longName = 'L'.repeat(MAX_SEARCH_LENGTH);
 		await insertContact(db, { kind: 'member', lastName: longName, memberNumber: '1' });
+
 		await expect(
 			listNumbers(db, admin, { kind: 'member', query: `${longName}Q` }),
 		).resolves.toStrictEqual(['1']);
@@ -495,6 +517,7 @@ describe(listContacts, () => {
 			percent: await partner('%'),
 			underscore: await partner('10_'),
 		};
+
 		expect(before).toStrictEqual({ backslash: [], percent: [], underscore: ['10_0'] });
 
 		// Unescaped, `a\` would match "Extra%" (`\%` is a literal percent) and `k\s` would miss
@@ -510,6 +533,7 @@ describe(listContacts, () => {
 			backslashInside: await partner(String.raw`k\s`),
 			percent: await partner('%'),
 		};
+
 		expect(after).toStrictEqual({ backslash: [], backslashInside: ['201'], percent: ['200'] });
 	});
 
@@ -519,6 +543,7 @@ describe(listContacts, () => {
 		await insertContact(db, { exitDate: '2026-01-01', kind: 'member', memberNumber: '1' });
 		const finance = await userWith(db, { [partnersAreaId]: 'read' });
 		const members = await userWith(db, { [membersAreaId]: 'read' });
+
 		await expect(
 			list(db, finance, { filters: { exit: 'reached' }, kind: 'member' }),
 		).rejects.toBeInstanceOf(ForbiddenError);
@@ -535,6 +560,7 @@ describe(listContacts, () => {
 			membersMembers: membersPage.canFilterExit,
 			membersPartners: partnersPage.canFilterExit,
 		};
+
 		expect(offered).toStrictEqual({
 			financeMembers: false,
 			membersMembers: true,
@@ -600,6 +626,7 @@ describe(listContacts, () => {
 			listNumbers(db, reader, { filters, kind: 'member' });
 
 		const all = await list(db, reader, { kind: 'member' });
+
 		expect(all.items.map((item) => [item.number, item.suppressed])).toStrictEqual([
 			['1', false],
 			['2', false],
@@ -618,6 +645,7 @@ describe(listContacts, () => {
 			groups: ['Fußball', 'Aktiv'],
 			tags: [],
 		});
+
 		const results = {
 			exitPlanned: await filtered({ exit: 'planned' }),
 			exitReached: await filtered({ exit: 'reached' }),
@@ -628,6 +656,7 @@ describe(listContacts, () => {
 			uncheckedBoxes: await filtered({ suppressed: false, withoutEmail: false }),
 			withoutEmail: await filtered({ withoutEmail: true }),
 		};
+
 		expect(results).toStrictEqual({
 			exitPlanned: ['6'],
 			exitReached: ['4', '5'],
@@ -658,6 +687,7 @@ describe(listContacts, () => {
 		await insertContact(db, { customerNumber: '3', kind: 'partner' });
 		const reader = await userWith(db, { [partnersAreaId]: 'read' });
 		const all = await list(db, reader, { kind: 'partner' });
+
 		// One entry per tag ignoring case, spelled as the oldest partner spells it.
 		expect(all.tags).toStrictEqual(['Presse', 'Sponsor']);
 		expect(all.groups).toStrictEqual([]);
@@ -685,9 +715,12 @@ describe(listContacts, () => {
 			{ firstName: 'Anna', kind: 'member', lastName: 'zimmer', memberNumber: 'A' },
 			{ kind: 'member', lastName: 'Zorn', memberNumber: 'Z', organization: 'Adler AG' },
 		]);
+
 		expect(CONTACTS_PAGE_SIZE).toBe(50);
+
 		const first = await list(db, admin, { kind: 'member' });
 		const firstNumbers = first.items.map((item) => item.number);
+
 		expect({
 			count: firstNumbers.length,
 			head: firstNumbers.slice(0, 3),
@@ -705,6 +738,7 @@ describe(listContacts, () => {
 		});
 
 		const second = await list(db, admin, { kind: 'member', page: 2 });
+
 		expect({
 			numbers: second.items.map((item) => item.number),
 			page: second.page,
@@ -721,6 +755,7 @@ describe(listContacts, () => {
 	it('refuses a page below 1 or between two pages', async () => {
 		const db = await createTestDb();
 		const { admin } = await setUpClub(db);
+
 		await expect(list(db, admin, { kind: 'member', page: 0 })).rejects.toThrow('page');
 		await expect(list(db, admin, { kind: 'member', page: 1.5 })).rejects.toThrow('page');
 	});
@@ -729,6 +764,7 @@ describe(listContacts, () => {
 		const db = await createTestDb();
 		const { admin } = await setUpClub(db);
 		const nobody = await userWith(db, {}, { isAdmin: true });
+
 		await expect(list(db, nobody, { kind: 'member' })).rejects.toBeInstanceOf(ForbiddenError);
 		await expect(list(db, admin, { kind: 'member' })).resolves.toMatchObject({ total: 0 });
 	});

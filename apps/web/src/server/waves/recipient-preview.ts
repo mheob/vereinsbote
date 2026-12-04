@@ -14,10 +14,10 @@ import { previewValues } from '@/server/templates/preview-values';
 import { getTemplate } from '@/server/templates/templates';
 
 import { planMails } from './merge';
-import { contactsWithMarks, exclusionOf, resolveRecipients } from './recipients';
 import type { RecipientSelection, ShownExclusion } from './recipients';
-import { shownReason } from './shown-reasons';
+import { contactsWithMarks, exclusionOf, resolveRecipients } from './recipients';
 import type { ExitDateSight } from './shown-reasons';
+import { shownReason } from './shown-reasons';
 import { sendableOccasion } from './waves';
 
 /** What the preview shows for a contact of the selection. */

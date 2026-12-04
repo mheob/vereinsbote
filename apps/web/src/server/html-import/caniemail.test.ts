@@ -39,6 +39,7 @@ describe(extractOutlookCss, () => {
 			],
 			last_update_date: '2026-01-01',
 		};
+
 		expect(extractOutlookCss(data)).toStrictEqual({
 			functions: ['clamp()', 'lch()', 'oklch()'],
 			properties: ['column-gap', 'float', 'gap', 'min-width', 'row-gap'],
@@ -48,6 +49,7 @@ describe(extractOutlookCss, () => {
 
 	it('uses the newest result', () => {
 		const data = { data: [feature('opacity', 'y')], last_update_date: '2026-01-01' };
+
 		expect(extractOutlookCss(data).properties).toStrictEqual([]);
 	});
 

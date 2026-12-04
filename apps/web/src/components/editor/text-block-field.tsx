@@ -10,12 +10,12 @@ import { Paragraph } from '@tiptap/extension-paragraph';
 import { Text } from '@tiptap/extension-text';
 import { UndoRedo } from '@tiptap/extensions';
 import type { Editor, Extensions } from '@tiptap/react';
-import { useCallback, useRef, useState } from 'react';
 import type { ReactNode } from 'react';
+import { useCallback, useRef, useState } from 'react';
 
 import { useT } from '@/i18n/use-t';
-import { isAllowedHref } from '@/mail/blocks/text-doc';
 import type { TextDoc } from '@/mail/blocks/text-doc';
+import { isAllowedHref } from '@/mail/blocks/text-doc';
 import type { EditorPlaceholder } from '@/server/templates/editor-placeholders';
 
 import { textDocFromJson, textDocToJson } from './editor-content';

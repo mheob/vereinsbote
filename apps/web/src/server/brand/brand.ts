@@ -1,14 +1,14 @@
 /* oxlint-disable max-classes-per-file -- the plan's interface defines both errors in this module */
 import { eq, inArray } from 'drizzle-orm';
 
-import { brandSchema, DEFAULT_BRAND } from '@/mail/brand/brand-schema';
 import type { Brand, BrandLogo } from '@/mail/brand/brand-schema';
+import { brandSchema, DEFAULT_BRAND } from '@/mail/brand/brand-schema';
 import { writeAudit } from '@/server/audit/audit';
 import type { Db } from '@/server/db/client';
 import { brandSettings, media } from '@/server/db/schema';
 import { errorLabel } from '@/server/error-label';
-import { assertAdmin } from '@/server/permissions/principal';
 import type { Principal } from '@/server/permissions/principal';
+import { assertAdmin } from '@/server/permissions/principal';
 
 const SINGLETON_ID = 1;
 

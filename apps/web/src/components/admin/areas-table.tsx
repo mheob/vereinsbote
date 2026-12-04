@@ -1,7 +1,7 @@
 import { useRouter } from '@tanstack/react-router';
 import { useServerFn } from '@tanstack/react-start';
-import { useActionState, useCallback, useEffect, useId, useMemo, useRef } from 'react';
 import type { ReactNode } from 'react';
+import { useActionState, useCallback, useEffect, useId, useMemo, useRef } from 'react';
 import { Button, FieldError, Input, Text, TextField } from 'react-aria-components';
 
 import type { Announce } from '@/components/announcements';
@@ -14,8 +14,8 @@ import { useT } from '@/i18n/use-t';
 import { MAX_AREA_NAME_LENGTH } from '@/server/areas/form';
 import { MAX_EMAIL_LENGTH, isValidUserEmail } from '@/server/users/form';
 
-import { areaNameField, useAreaNameErrors, useAreaNameValidation } from './area-name';
 import type { AreaFormState } from './area-name';
+import { areaNameField, useAreaNameErrors, useAreaNameValidation } from './area-name';
 
 type AreaRow = Readonly<{ id: string; name: string; noticeEmail: string }>;
 

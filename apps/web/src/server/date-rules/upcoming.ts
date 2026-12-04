@@ -19,19 +19,19 @@ import { todayInClubZone } from '@/server/contacts/calendar';
 import { displayName } from '@/server/contacts/display-name';
 import type { Db } from '@/server/db/client';
 import { dateRuleMails, outboxEntries } from '@/server/db/schema';
-import { areaSeesField, liveDateRuleOccasions } from '@/server/occasions/occasions';
 import type { OccasionRecord } from '@/server/occasions/occasions';
-import { assertArea } from '@/server/permissions/principal';
+import { areaSeesField, liveDateRuleOccasions } from '@/server/occasions/occasions';
 import type { Principal } from '@/server/permissions/principal';
+import { assertArea } from '@/server/permissions/principal';
 
-import { addressReasonOf } from './address-cases';
 import type { AddressReason } from './address-cases';
-import { loggedMembersOn, membersOn } from './candidates';
+import { addressReasonOf } from './address-cases';
 import type { Candidate, Decided } from './candidates';
-import { UPCOMING_DAYS } from './limits';
+import { loggedMembersOn, membersOn } from './candidates';
 import type { DateField } from './limits';
-import { noticeNameOf } from './notice-name';
+import { UPCOMING_DAYS } from './limits';
 import type { NoticeName } from './notice-name';
+import { noticeNameOf } from './notice-name';
 import { addDays } from './rule';
 
 /**

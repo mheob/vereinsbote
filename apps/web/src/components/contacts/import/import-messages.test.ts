@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vite-plus/test';
 
-import { translate } from '@/i18n/translate';
 import type { MessageKey, MessageParams } from '@/i18n/translate';
+import { translate } from '@/i18n/translate';
 import type { MemberImportPreview } from '@/server/contacts/import/members';
 import type { PartnerImportPreview } from '@/server/contacts/import/partners';
 import type { ImportChange } from '@/server/contacts/import/plan';
@@ -100,6 +100,7 @@ describe(readFailureMessage, () => {
 		['unsupportedType', 'Bitte wähle eine CSV- oder XLSX-Datei.'],
 	] as const)('names the read failure %s', (failure, text) => {
 		const { key, params } = readFailureMessage(failure);
+
 		expect(de(key, params)).toBe(text);
 		expect(en(key, params)).not.toBe(text);
 	});
@@ -216,6 +217,7 @@ describe(changeText, () => {
 			hiddenFields: true,
 			type: 'changed',
 		});
+
 		expect(changeText(de, { change: changed, customFields: [LOCKER], kind: 'member' })).toBe(
 			'Geändert: 1001 Anna Berg – Felder: E-Mail, Gruppen, Spind, Schlüssel, Zusatzfeld, weitere Felder, die du nicht sehen darfst',
 		);
@@ -228,6 +230,7 @@ describe(changeText, () => {
 			number: null,
 			type: 'changed',
 		});
+
 		expect(changeText(de, { change: updated, customFields: [], kind: 'partner' })).toBe(
 			'Aktualisiert: Bäckerei Körner GmbH (Lena Müller) – Felder: Nachname',
 		);
@@ -245,10 +248,12 @@ describe(countRows, () => {
 			{ label: 'import.count.withoutEmail', value: 5 },
 			{ label: 'import.count.futureExit', value: 1 },
 		]);
+
 		const hiddenExit = {
 			...MEMBER_PREVIEW,
 			counts: { ...MEMBER_PREVIEW.counts, futureExit: null, removedExited: null },
 		};
+
 		expect(
 			countRows({ kind: 'member', preview: hiddenExit }).map(({ label }) => label),
 		).not.toContain('import.count.futureExit');

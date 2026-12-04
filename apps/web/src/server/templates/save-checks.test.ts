@@ -1,6 +1,5 @@
 import { describe, expect, it } from 'vite-plus/test';
 
-import { MAX_TEMPLATE_JSON_BYTES } from '@/mail/blocks/block-schema';
 import type {
 	Block,
 	ButtonBlock,
@@ -8,19 +7,20 @@ import type {
 	ImageBlock,
 	TextBlock,
 } from '@/mail/blocks/block-schema';
+import { MAX_TEMPLATE_JSON_BYTES } from '@/mail/blocks/block-schema';
 import type { InlineNode } from '@/mail/blocks/text-doc';
 import { DEFAULT_SALUTATIONS } from '@/mail/placeholders/salutation';
 import type { TemplateBody, TemplateInput } from '@/mail/templates/template-schema';
 
-import { templatePlaceholders } from './allowed-placeholders';
 import type { AllowedPlaceholders } from './allowed-placeholders';
+import { templatePlaceholders } from './allowed-placeholders';
 import {
 	MAX_TEMPLATE_NAME_LENGTH,
 	MAX_TEMPLATE_PREHEADER_LENGTH,
 	MAX_TEMPLATE_SUBJECT_LENGTH,
 } from './limits';
-import { blockWhere } from './save-checks';
 import type { SaveProblem } from './save-checks';
+import { blockWhere } from './save-checks';
 import { checkTemplateForSave, prepareTemplateForSave } from './testing';
 
 const OWN_IMAGE = 'a'.repeat(22);
@@ -420,11 +420,13 @@ describe(checkTemplateForSave, () => {
 		const input = withBlocks([
 			placeholderHeading('h', 'contact.birthDate', 'contact.custom.notiz'),
 		]);
+
 		expect(checkTemplateForSave(input, MEMBERS, AREA_IMAGES)).toStrictEqual([]);
 	});
 
 	it('accepts a decorative image without alt text and an image not chosen yet', () => {
 		const blocks = [image({ alt: '', decorative: true }), image({ id: 'empty', mediaId: null })];
+
 		expect(checkTemplateForSave(withBlocks(blocks), EVENTS, AREA_IMAGES)).toStrictEqual([]);
 	});
 
@@ -439,21 +441,27 @@ describe(checkTemplateForSave, () => {
 	it('counts the size of the template in bytes', () => {
 		// Two bytes per character in UTF-8: half the characters reach the limit.
 		const input = withBlocks([textBlock('ä'.repeat(MAX_TEMPLATE_JSON_BYTES / 2))]);
+
 		expect(checkTemplateForSave(input, EVENTS, AREA_IMAGES)).toStrictEqual([{ kind: 'tooBig' }]);
 	});
 
 	it('applies the 256 KB limit to blocks, not to HTML', () => {
 		// About 300 KB of HTML: above the click editor's limit, below the import's 500 KB.
 		const html = `<html><body>${'<p>Hallo Welt, ein Absatz.</p>'.repeat(11_000)}</body></html>`;
+
 		expect(html.length).toBeGreaterThan(MAX_TEMPLATE_JSON_BYTES);
+
 		const body = { html, kind: 'html' } as const;
+
 		expect(checkTemplateForSave(withBody(body), EVENTS, AREA_IMAGES)).toStrictEqual([]);
+
 		const own = { html: `${html}<div>{{content}}</div>`, kind: 'own' } as const;
 		const withOwnLayout = withBody({
 			blocks: [heading('h', [text('x')])],
 			kind: 'blocks',
 			layout: own,
 		});
+
 		expect(checkTemplateForSave(withOwnLayout, EVENTS, AREA_IMAGES)).toStrictEqual([]);
 	});
 
@@ -463,6 +471,7 @@ describe(checkTemplateForSave, () => {
 			salutationForm: 'sie',
 			salutationTexts: DEFAULT_SALUTATIONS.sie,
 		};
+
 		expect(checkTemplateForSave(sie, EVENTS, AREA_IMAGES)).toStrictEqual([]);
 	});
 
@@ -473,6 +482,7 @@ describe(checkTemplateForSave, () => {
 				kind: 'html',
 			});
 			const { input, problems } = prepareTemplateForSave(dirty, EVENTS, AREA_IMAGES);
+
 			expect(problems).toStrictEqual([]);
 			expect(input.body).toStrictEqual({
 				html: "<!DOCTYPE html><html lang='de'><head></head><body><p>Hallo {{salutation}}</p></body></html>",
@@ -488,6 +498,7 @@ describe(checkTemplateForSave, () => {
 				layout: { html: '<div>{{content}}</div><script>alert(1)</script>', kind: 'own' },
 			});
 			const { input, problems } = prepareTemplateForSave(dirty, EVENTS, AREA_IMAGES);
+
 			expect(problems).toStrictEqual([]);
 			expect(JSON.stringify(input.body)).not.toContain('script');
 		});
@@ -495,6 +506,7 @@ describe(checkTemplateForSave, () => {
 		it('leaves a template with problems as it is', () => {
 			const dirty = withBody({ html: '<p>{{foo.bar}}</p><script>x()</script>', kind: 'html' });
 			const { input, problems } = prepareTemplateForSave(dirty, EVENTS, AREA_IMAGES);
+
 			expect(problems).toHaveLength(1);
 			expect(input).toBe(dirty);
 		});

@@ -3,8 +3,8 @@ import type { ReactNode } from 'react';
 
 import { ImportPage } from '@/components/contacts/import/import-wizard';
 import { loadImportPage } from '@/functions/contact-import';
-import { contactsPageHead } from '@/i18n/page-title';
 import type { ContactsTitleContext } from '@/i18n/page-title';
+import { contactsPageHead } from '@/i18n/page-title';
 
 /**
  * The import of the members (design 7 and 8). The server function checks the right itself and

@@ -4,31 +4,32 @@
  * see), the batched writes and the confirm skeleton (authorize, lock, compare the stock version,
  * create new custom fields, save the mapping, write the audit entry).
  */
-import { eq, inArray, sql } from 'drizzle-orm';
-import type { SQL } from 'drizzle-orm';
 
-import { writeAudit } from '@/server/audit/audit';
+import type { SQL } from 'drizzle-orm';
+import { eq, inArray, sql } from 'drizzle-orm';
+
 import type { AuditAction } from '@/server/audit/audit';
-import { assertCanManage, loadContactAccess } from '@/server/contacts/access';
+import { writeAudit } from '@/server/audit/audit';
 import type { ContactAccess } from '@/server/contacts/access';
-import { displayName } from '@/server/contacts/display-name';
+import { assertCanManage, loadContactAccess } from '@/server/contacts/access';
 import type { DisplayName } from '@/server/contacts/display-name';
-import { CONTACT_FIELDS, GENDERS, protectedFieldOf } from '@/server/contacts/fields';
+import { displayName } from '@/server/contacts/display-name';
 import type { ContactField, ContactKind, FieldKey, Gender } from '@/server/contacts/fields';
+import { CONTACT_FIELDS, GENDERS, protectedFieldOf } from '@/server/contacts/fields';
 import { lockImportState, recordConfirmedImport } from '@/server/contacts/import-state';
 import { placeholderKeyFromName } from '@/server/contacts/placeholder-key';
 import { listCustomFields } from '@/server/contacts/settings';
 import type { Db } from '@/server/db/client';
-import { contacts, customFields } from '@/server/db/schema';
 import type { ContactRecord } from '@/server/db/schema';
-import { ForbiddenError } from '@/server/permissions/principal';
+import { contacts, customFields } from '@/server/db/schema';
 import type { Principal } from '@/server/permissions/principal';
+import { ForbiddenError } from '@/server/permissions/principal';
 
 import type { ColumnTarget, SavedMapping } from './mapping';
-import { toSavedMapping } from './payload';
 import type { ImportPayload } from './payload';
-import { transformRows } from './rows';
+import { toSavedMapping } from './payload';
 import type { ImportedRow, TransformResult } from './rows';
+import { transformRows } from './rows';
 import { cleanText } from './values';
 
 /** At most this many changes in a preview (decision 9 of the plan); the rest is counted. */

@@ -26,6 +26,7 @@ describe(summaryStateOf, () => {
 	it('counts until the answer to the current request is in', () => {
 		const selection = { contactIds: null, filters: {}, kind: 'member', query: '' } as const;
 		const request = { attachmentIds: [], recount: 1, selection };
+
 		expect(summaryStateOf(request, null)).toStrictEqual({ status: 'counting' });
 		expect(
 			summaryStateOf(request, {

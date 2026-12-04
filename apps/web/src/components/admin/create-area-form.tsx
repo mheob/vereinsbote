@@ -1,7 +1,7 @@
 import { useRouter } from '@tanstack/react-router';
 import { useServerFn } from '@tanstack/react-start';
-import { useActionState, useEffect, useId, useRef } from 'react';
 import type { ReactNode } from 'react';
+import { useActionState, useEffect, useId, useRef } from 'react';
 import { FieldError, Input, Label, TextField } from 'react-aria-components';
 
 import type { Announce } from '@/components/announcements';
@@ -13,8 +13,8 @@ import { submitCreateArea } from '@/functions/areas';
 import { useT } from '@/i18n/use-t';
 import { MAX_AREA_NAME_LENGTH } from '@/server/areas/form';
 
-import { areaNameField, useAreaNameErrors, useAreaNameValidation } from './area-name';
 import type { AreaFormState } from './area-name';
+import { areaNameField, useAreaNameErrors, useAreaNameValidation } from './area-name';
 
 /**
  * Creates an area. A refused name shows its message at the field and gets the focus; after a

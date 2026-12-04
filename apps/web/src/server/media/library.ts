@@ -10,13 +10,13 @@ import type { Db } from '@/server/db/client';
 import { isForeignKeyViolationOf } from '@/server/db/errors';
 import { media, templateMedia, templates } from '@/server/db/schema';
 import { errorLabelWithCause } from '@/server/error-label';
-import { assertArea } from '@/server/permissions/principal';
 import type { Principal } from '@/server/permissions/principal';
+import { assertArea } from '@/server/permissions/principal';
 import type { ObjectStorage } from '@/server/storage/storage';
 
 import { mediaStorageKey } from './ids';
-import { toRecord } from './media';
 import type { MediaRecord } from './media';
+import { toRecord } from './media';
 
 const MAX_NAME_LENGTH = 200;
 /** The foreign key from `template_media.media_id`, which keeps an image in use from being deleted. */

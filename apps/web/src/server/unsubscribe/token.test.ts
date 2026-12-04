@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vite-plus/test';
 
+import type { UnsubscribePayload } from './token';
 import {
 	deriveUnsubscribeKey,
 	MAX_TOKEN_LENGTH,
@@ -8,7 +9,6 @@ import {
 	unsubscribePayload,
 	unsubscribeTokenLength,
 } from './token';
-import type { UnsubscribePayload } from './token';
 
 const APP_SECRET = new Uint8Array(32).fill(9);
 const BASE64URL = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_';
@@ -71,6 +71,7 @@ describe('the unsubscribe token', () => {
 	it('round-trips and hides the member number', async () => {
 		const key = await deriveUnsubscribeKey(APP_SECRET);
 		const token = await sealUnsubscribe(key, PAYLOAD);
+
 		expect(token).toMatch(/^[\w-]{40,}$/u);
 		expect(decoded(token)).not.toMatch(/nr:|4711|familie/u);
 		await expect(openUnsubscribe(key, token)).resolves.toStrictEqual(PAYLOAD);
@@ -79,8 +80,11 @@ describe('the unsubscribe token', () => {
 	it('seals the same payload to the same token, so a retried mail keeps its link', async () => {
 		const key = await deriveUnsubscribeKey(APP_SECRET);
 		const token = await sealUnsubscribe(key, PAYLOAD);
+
 		await expect(sealUnsubscribe(key, PAYLOAD)).resolves.toBe(token);
+
 		const fewer = { ...PAYLOAD, contacts: PAYLOAD.contacts.slice(0, 1) };
+
 		await expect(sealUnsubscribe(key, fewer)).resolves.not.toBe(token);
 	});
 
@@ -93,10 +97,13 @@ describe('the unsubscribe token', () => {
 			),
 		);
 		const token = String(tokens.find((each) => each.length % 4 !== 0));
+
 		await expect(openUnsubscribe(key, token)).resolves.not.toBeNull();
+
 		// The last character carries unused low bits, all 0; setting one keeps the bytes.
 		const last = BASE64URL.indexOf(token.slice(-1));
 		const nonCanonical = `${token.slice(0, -1)}${BASE64URL.charAt(last + 1)}`;
+
 		await expect(openUnsubscribe(key, nonCanonical)).resolves.toBeNull();
 	});
 
@@ -113,6 +120,7 @@ describe('the unsubscribe token', () => {
 		const key = await deriveUnsubscribeKey(APP_SECRET);
 		const token = await sealUnsubscribe(key, PAYLOAD);
 		const foreign = await sealUnsubscribe(await deriveUnsubscribeKey(OTHER_SECRET), PAYLOAD);
+
 		await expect(openUnsubscribe(key, tampered(how, token, foreign))).resolves.toBeNull();
 	});
 
@@ -123,11 +131,14 @@ describe('the unsubscribe token', () => {
 			{ contactKey: 'nr:4711', kind: 'member' },
 			{ contactKey: 'email:familie@example.org', kind: 'partner' },
 		]);
+
 		expect(payload.contacts).toStrictEqual([
 			{ key: 'email:familie@example.org', kind: 'partner' },
 			{ key: 'nr:4711', kind: 'member' },
 		]);
+
 		const token = await sealUnsubscribe(key, payload);
+
 		expect(unsubscribeTokenLength(payload)).toBe(token.length);
 	});
 
@@ -142,6 +153,7 @@ describe('the unsubscribe token', () => {
 			many,
 		);
 		const token = await sealUnsubscribe(key, payload);
+
 		expect(token.length).toBeLessThanOrEqual(MAX_TOKEN_LENGTH);
 		await expect(openUnsubscribe(key, token)).resolves.toStrictEqual(payload);
 		// The first contacts in their order; one more would not fit.
@@ -151,12 +163,14 @@ describe('the unsubscribe token', () => {
 				kind: 'member',
 			})),
 		);
+
 		const oneMore = {
 			...payload,
 			contacts: many
 				.slice(0, payload.contacts.length + 1)
 				.map(({ contactKey }) => ({ key: contactKey, kind: 'member' as const })),
 		};
+
 		expect(unsubscribeTokenLength(oneMore)).toBeGreaterThan(MAX_TOKEN_LENGTH);
 		await expect(sealUnsubscribe(key, oneMore)).rejects.toThrow(RangeError);
 	});

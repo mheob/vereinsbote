@@ -1,7 +1,8 @@
 /* oxlint-disable typescript/prefer-readonly-parameter-types -- a time of @internationalized/date is an immutable value whose class the rule cannot see into */
 import type { Time } from '@internationalized/date';
-import { useCallback, useId, useMemo } from 'react';
 import type { ReactNode, Ref } from 'react';
+import { useCallback, useId, useMemo } from 'react';
+import type { Key } from 'react-aria-components';
 import {
 	Button,
 	DateInput,
@@ -20,7 +21,6 @@ import {
 	TextField,
 	TimeField,
 } from 'react-aria-components';
-import type { Key } from 'react-aria-components';
 
 import { Choice } from '@/components/admin/brand/choice';
 import { ChevronIcon } from '@/components/icons';
@@ -34,14 +34,15 @@ import {
 } from '@/components/styles';
 import type { MessageKey } from '@/i18n/translate';
 import { useT } from '@/i18n/use-t';
+import type { DateField } from '@/server/date-rules/limits';
 import {
 	DATE_FIELDS,
 	MAX_RULE_VALUES,
 	MAX_RULE_YEARS,
 	MIN_RULE_YEARS,
 } from '@/server/date-rules/limits';
-import type { DateField } from '@/server/date-rules/limits';
 
+import type { DateRuleDraft } from './rule-input';
 import {
 	groupChoices,
 	groupKey,
@@ -50,7 +51,6 @@ import {
 	valuesProblem,
 	yearsOf,
 } from './rule-input';
-import type { DateRuleDraft } from './rule-input';
 
 /** A change of some of the rule's fields. */
 type DraftChange = (patch: Readonly<Partial<DateRuleDraft>>) => void;

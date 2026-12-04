@@ -32,6 +32,7 @@ describe(logPoolErrorsUntilEnd, () => {
 			code: 'ECONNRESET',
 		});
 		pool.emit('error', error);
+
 		expect(logged).toHaveBeenCalledExactlyOnceWith('db pool error', 'ECONNRESET');
 	});
 
@@ -40,6 +41,7 @@ describe(logPoolErrorsUntilEnd, () => {
 		const pool = new FakePool();
 		logPoolErrorsUntilEnd(pool);
 		pool.emit('error', new Event('error'));
+
 		expect(logged).toHaveBeenCalledExactlyOnceWith('db pool error', 'Event error');
 	});
 
@@ -47,6 +49,7 @@ describe(logPoolErrorsUntilEnd, () => {
 		const pool = new FakePool();
 		const end = logPoolErrorsUntilEnd(pool);
 		await end();
+
 		expect(pool.ended).toBe(1);
 	});
 
@@ -57,6 +60,7 @@ describe(logPoolErrorsUntilEnd, () => {
 		const end = logPoolErrorsUntilEnd(pool);
 		await end();
 		pool.emit('error', new Error('late'));
+
 		expect(logged).not.toHaveBeenCalled();
 	});
 });

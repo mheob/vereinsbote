@@ -1,13 +1,13 @@
-import { useCallback } from 'react';
 import type { ReactNode } from 'react';
+import { useCallback } from 'react';
 import { Label, RadioGroup } from 'react-aria-components';
 
 import { useT } from '@/i18n/use-t';
 import type { IconVariant } from '@/mail/brand/brand-schema';
 import { ICON_VARIANTS } from '@/mail/brand/brand-schema';
 
-import { recommendsLegalLinks, updateFooter, updateFooterText } from './brand-draft';
 import type { BrandDraft, DraftUpdate, FooterTextField, LinkDraft } from './brand-draft';
+import { recommendsLegalLinks, updateFooter, updateFooterText } from './brand-draft';
 import { BrandTextField } from './brand-text-field';
 import { Choice } from './choice';
 import { FooterLinksField } from './footer-links-field';

@@ -26,8 +26,8 @@ import {
 	waveFailure,
 } from './failures';
 import type { TestMailDeps } from './test-mail';
-import { confirmTestWave, insertWave, setUpWaveClub, waveEntryIds } from './testing';
 import type { WaveClub } from './testing';
+import { confirmTestWave, insertWave, setUpWaveClub, waveEntryIds } from './testing';
 
 const NOW = new Date('2026-11-26T09:00:00.000Z');
 const HTTP_UNPROCESSABLE = 422;
@@ -55,6 +55,7 @@ describe(summarizeWaveResult, () => {
 		const c = await setUpWaveClub();
 		await insertContact(c.db, { email: 'anna@example.org', kind: 'member', memberNumber: '1' });
 		const input = { attachmentIds: [], occasionId: c.occasionId, selection: EVERY_MEMBER };
+
 		await expect(
 			summarizeWaveResult(c.db, c.sender, input, APP_ORIGIN, NOW),
 		).resolves.toMatchObject({ ok: true, summary: { mails: 1, problem: null } });
@@ -92,6 +93,7 @@ describe(confirmWaveResult, () => {
 			requestId: randomUUID(),
 			selection: EVERY_MEMBER,
 		};
+
 		await expect(
 			confirmWaveResult(
 				c.db,
@@ -104,8 +106,10 @@ describe(confirmWaveResult, () => {
 		await expect(
 			confirmWaveResult(c.db, c.sender, confirmation, APP_ORIGIN, NOW),
 		).resolves.toMatchObject({ mails: 1, ok: true });
+
 		await insertWave(c.db, c.occasionId);
 		await removeOccasion(c.db, c.editor, c.occasionId, 1);
+
 		await expect(
 			confirmWaveResult(
 				c.db,
@@ -123,6 +127,7 @@ describe(stopWaveResult, () => {
 		const c = await setUpWaveClub();
 		await insertContact(c.db, { email: 'anna@example.org', kind: 'member', memberNumber: '1' });
 		const waveId = await confirmTestWave(c, NOW);
+
 		await expect(stopWaveResult(c.db, c.sender, waveId)).resolves.toStrictEqual({
 			cancelled: 1,
 			ok: true,
@@ -140,14 +145,17 @@ describe(resendUncertainResult, () => {
 		const c = await setUpWaveClub();
 		await insertContact(c.db, { email: 'anna@example.org', kind: 'member', memberNumber: '1' });
 		const [id = ''] = await waveEntryIds(c.db, await confirmTestWave(c, NOW));
+
 		await expect(resendUncertainResult(c.db, c.sender, id)).resolves.toStrictEqual({
 			failure: 'notUncertain',
 			ok: false,
 		});
+
 		await c.db
 			.update(outboxEntries)
 			.set({ messageId: '<unklar@example.org>', status: 'uncertain' })
 			.where(eq(outboxEntries.id, id));
+
 		await expect(resendUncertainResult(c.db, c.sender, id)).resolves.toStrictEqual({ ok: true });
 		await expect(resendUncertainResult(c.db, c.sender, randomUUID())).resolves.toStrictEqual({
 			failure: 'gone',
@@ -166,6 +174,7 @@ describe(resendUncertainResult, () => {
 			.set({ messageId: '<unklar@example.org>', status: 'uncertain' })
 			.where(eq(outboxEntries.id, id));
 		await stopWaveResult(c.db, c.sender, waveId);
+
 		await expect(resendUncertainResult(c.db, c.sender, id)).resolves.toStrictEqual({
 			failure: 'stopped',
 			ok: false,
@@ -178,6 +187,7 @@ describe(searchRecipientsResult, () => {
 		const c = await setUpWaveClub();
 		const anna = await insertContact(c.db, { email: 'anna@example.org', kind: 'member' });
 		const input = { occasionId: c.occasionId, selection: EVERY_MEMBER, term: '' };
+
 		await expect(searchRecipientsResult(c.db, c.sender, input, NOW)).resolves.toMatchObject({
 			contacts: [{ id: anna }],
 			ok: true,
@@ -196,6 +206,7 @@ describe(recipientPreviewResult, () => {
 		const c = await setUpWaveClub();
 		const anna = await insertContact(c.db, { email: 'anna@example.org', kind: 'member' });
 		const input = { contactId: anna, occasionId: c.occasionId, selection: EVERY_MEMBER };
+
 		await expect(recipientPreviewResult(c.db, c.sender, input, NOW)).resolves.toMatchObject({
 			ok: true,
 			preview: { contactId: anna, excluded: null },
@@ -231,14 +242,19 @@ describe(sendTestMailResult, () => {
 		const anna = await insertContact(c.db, { email: 'anna@example.org', kind: 'member' });
 		const input = { attachmentIds: [], contactId: anna, occasionId: c.occasionId };
 		const { fetch } = fakeProviders();
+
 		await expect(
 			sendTestMailResult(testMailDeps(c, fetch), c.sender, input),
 		).resolves.toStrictEqual({ ok: true });
+
 		const gone = { ...input, contactId: randomUUID() };
+
 		await expect(sendTestMailResult(testMailDeps(c, fetch), c.sender, gone)).resolves.toStrictEqual(
 			{ failure: 'contactGone', ok: false },
 		);
+
 		const noFile = { ...input, attachmentIds: ['x'.repeat(22)] };
+
 		await expect(
 			sendTestMailResult(testMailDeps(c, fetch), c.sender, noFile),
 		).resolves.toStrictEqual({ failure: 'attachmentsGone', ok: false });
@@ -252,10 +268,13 @@ describe(sendTestMailResult, () => {
 		const anna = await insertContact(c.db, { email: 'anna@example.org', kind: 'member' });
 		const input = { attachmentIds: [], contactId: anna, occasionId: c.occasionId };
 		const refusing = fakeProviders({ send: HTTP_UNPROCESSABLE }).fetch;
+
 		await expect(
 			sendTestMailResult(testMailDeps(c, refusing), c.sender, input),
 		).resolves.toStrictEqual({ failure: 'notSent', ok: false });
+
 		const unclear = fakeProviders({ send: HTTP_BAD_GATEWAY }).fetch;
+
 		await expect(
 			sendTestMailResult(testMailDeps(c, unclear), c.sender, input),
 		).resolves.toStrictEqual({ failure: 'uncertain', ok: false });
@@ -271,6 +290,7 @@ describe(sendTestMailResult, () => {
 		});
 		const input = { attachmentIds: [flyer.id], contactId: anna, occasionId: c.occasionId };
 		const { fetch } = fakeProviders();
+
 		await expect(
 			sendTestMailResult(testMailDeps(c, fetch, storage), c.sender, input),
 		).resolves.toStrictEqual({ failure: 'refused', keys: [], ok: false, reason: 'graphTooLarge' });

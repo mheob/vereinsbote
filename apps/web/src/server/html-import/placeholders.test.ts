@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vite-plus/test';
 
-import { importHtml } from './import-html';
 import type { ImportKind, ImportResult } from './import-html';
+import { importHtml } from './import-html';
 import { htmlOf, refusalsOf } from './testing';
 
 const KEYS = [
@@ -50,6 +50,7 @@ function importedHtml(body: string, kind: ImportKind = TEMPLATE): string {
 describe('placeholders in text', () => {
 	it('stays as it is written', () => {
 		const html = importedHtml('<p>{{salutation}}, {{ contact.firstName | "Mitglied" }}!</p>');
+
 		expect(html).toContain('<p>{{salutation}}, {{contact.firstName | "Mitglied"}}!</p>');
 	});
 
@@ -75,6 +76,7 @@ describe('placeholders in text', () => {
 
 	it('names every refused key once', () => {
 		const result = run('<p>{{contact.nickname}} {{contact.nickname}} {{contact.birthDate}}</p>');
+
 		expect(result).toMatchObject({ ok: false });
 		expect(refusalsOf(result)).toHaveLength(2);
 	});
@@ -98,6 +100,7 @@ describe('placeholders in text', () => {
 			String.fromCodePoint(codePoint),
 		);
 		const html = importedHtml(`<p>a${start} 0${end}b ${tokenStart} 0${tokenEnd}</p>`);
+
 		expect(html).toContain('<p>a 0b  0</p>');
 	});
 });
@@ -107,19 +110,23 @@ describe('placeholders outside text', () => {
 		const html = importedHtml(
 			"<style>p{color:{{brand.primaryColor}}}</style><p style='color:{{brand.primaryColor}};font-family:{{brand.fontFamily}}'>x</p>",
 		);
+
 		expect(html).toContain('<style>p{color:{{brand.primaryColor}}}</style>');
 		expect(html).toContain(`style='color:{{brand.primaryColor}};font-family:{{brand.fontFamily}}'`);
 	});
 
 	it('allows a brand value in an attribute and in the title', () => {
 		const html = importedHtml('<a href="{{brand.website}}" title="{{brand.name}}">x</a>');
+
 		expect(html).toContain("href='{{brand.website}}'");
 		expect(html).toContain("title='{{brand.name}}'");
+
 		const withTitle = importHtml(
 			'<html lang="de"><head><title>{{brand.name}}</title></head><body></body></html>',
 			TEMPLATE,
 			ORIGIN,
 		);
+
 		expect(withTitle).toMatchObject({ ok: true });
 	});
 
@@ -132,6 +139,7 @@ describe('placeholders outside text', () => {
 		['content', '<a href="{{content}}">x</a>', 'href'],
 	])('refuses contact data in %s', (_name, body, attribute) => {
 		const result = run(body, LAYOUT);
+
 		expect(refusalsOf(result)).toContainEqual(
 			expect.objectContaining({ attribute, kind: 'placeholderInAttribute' }),
 		);
@@ -143,6 +151,7 @@ describe('placeholders outside text', () => {
 			TEMPLATE,
 			ORIGIN,
 		);
+
 		expect(refusalsOf(result)).toStrictEqual([
 			{ attribute: 'title', key: 'contact.firstName', kind: 'placeholderInAttribute' },
 		]);
@@ -150,11 +159,13 @@ describe('placeholders outside text', () => {
 
 	it('refuses an unknown key in an attribute', () => {
 		const result = run('<a href="{{brand.nope}}">x</a>');
+
 		expect(refusalsOf(result)).toStrictEqual([{ key: 'brand.nope', kind: 'placeholderUnknown' }]);
 	});
 
 	it('refuses a fallback with a single quote in an attribute', () => {
 		const result = run(`<p style="color:{{brand.primaryColor | "a'b"}}">x</p>`);
+
 		expect(refusalsOf(result)).toStrictEqual([{ kind: 'syntax' }]);
 	});
 });
@@ -210,6 +221,7 @@ describe('{{content}} in a layout', () => {
 			brandMediaIds: new Set(),
 			kind: 'globalLayout',
 		};
+
 		expect(run('<p>{{brand.name}}</p><p>{{content}}</p>', global)).toMatchObject({ ok: true });
 		expect(run('<p>{{salutation}}</p><p>{{content}}</p>', global)).toStrictEqual({
 			ok: false,

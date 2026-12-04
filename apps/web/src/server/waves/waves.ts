@@ -27,22 +27,22 @@ import {
 	OccasionInvalidError,
 	OccasionNotFoundError,
 } from '@/server/occasions/errors';
-import { getOccasion } from '@/server/occasions/occasions';
 import type { OccasionRecord } from '@/server/occasions/occasions';
-import { assertArea } from '@/server/permissions/principal';
+import { getOccasion } from '@/server/occasions/occasions';
 import type { Principal } from '@/server/permissions/principal';
+import { assertArea } from '@/server/permissions/principal';
 import { GRAPH_REQUEST_LIMIT_BYTES, graphRequestBytes } from '@/server/sending/mime';
 import { estimateDays, inScope, quotaToday } from '@/server/sending/quota';
 import { getTemplate } from '@/server/templates/templates';
 import { standInUnsubscribeLink } from '@/server/unsubscribe/url';
 
-import { compileTemplate } from './compile-template';
 import type { CompiledTemplate, TemplateProblem } from './compile-template';
+import { compileTemplate } from './compile-template';
 import { WaveAttachmentsGoneError } from './errors';
-import { planMails } from './merge';
 import type { PlannedMail } from './merge';
-import { resolveRecipients } from './recipients';
+import { planMails } from './merge';
 import type { ExclusionReason, RecipientSelection, ShownExclusion } from './recipients';
+import { resolveRecipients } from './recipients';
 
 interface WaveSummaryInput {
 	occasionId: string;

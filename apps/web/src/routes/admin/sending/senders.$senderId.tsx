@@ -5,8 +5,8 @@ import {
 	useLocation,
 	useRouter,
 } from '@tanstack/react-router';
-import { startTransition, useCallback, useEffect, useState } from 'react';
 import type { ReactNode } from 'react';
+import { startTransition, useCallback, useEffect, useState } from 'react';
 
 import { DeleteSendingDialog } from '@/components/admin/sending/delete-sending-dialog';
 import { SelfTest } from '@/components/admin/sending/self-test-result';
@@ -16,8 +16,8 @@ import { Announcements, useAnnouncer } from '@/components/announcements';
 import { clearHistoryNotice } from '@/components/contacts/history-notice';
 import { linkClass } from '@/components/styles';
 import { loadSenderPage } from '@/functions/sending';
-import { adminPageHead } from '@/i18n/page-title';
 import type { AdminTitleContext } from '@/i18n/page-title';
+import { adminPageHead } from '@/i18n/page-title';
 import { useT } from '@/i18n/use-t';
 import type { SelfTestResult } from '@/server/sending/open-transport';
 

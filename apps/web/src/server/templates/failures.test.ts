@@ -62,6 +62,7 @@ describe(duplicateFailure, () => {
 		const error = new TemplateInvalidError([
 			{ key: 'contact.birthDate', kind: 'placeholderForbidden', where: 'subject' },
 		]);
+
 		expect(duplicateFailure(error)).toStrictEqual({
 			failure: 'forbiddenPlaceholders',
 			keys: ['contact.birthDate'],
@@ -116,6 +117,7 @@ describe(saveFailure, () => {
 
 	it('returns the problems of a template that does not pass the save checks', () => {
 		const problems = [{ kind: 'subjectEmpty' }, { blockId: 'image', kind: 'altMissing' }] as const;
+
 		expect(saveFailure(new TemplateInvalidError(problems))).toStrictEqual({
 			failure: 'invalid',
 			ok: false,
@@ -134,6 +136,7 @@ describe(createHtmlFailure, () => {
 		const problems = [
 			{ key: 'contact.birthDate', kind: 'placeholderForbidden', where: 'html' },
 		] as const;
+
 		expect(createHtmlFailure(new TemplateInvalidError(problems))).toStrictEqual({
 			failure: 'invalid',
 			ok: false,

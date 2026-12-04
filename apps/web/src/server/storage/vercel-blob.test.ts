@@ -1,8 +1,8 @@
 import { describe, expect, it, vi } from 'vite-plus/test';
 
 import { describeStorageContract, expectStorageFailures } from './storage-contract';
-import { createVercelBlobStorage } from './vercel-blob';
 import type { VercelBlobClient } from './vercel-blob';
+import { createVercelBlobStorage } from './vercel-blob';
 
 const TOKEN = 'vercel_blob_rw_test_token';
 
@@ -60,6 +60,7 @@ describe(createVercelBlobStorage, () => {
 		await storage.put('media/a', new Uint8Array(1), { contentType: 'image/png' });
 		await storage.get('media/a');
 		await storage.delete('media/a');
+
 		expect(calls).toStrictEqual([
 			{
 				operation: 'put',
@@ -88,6 +89,7 @@ describe(createVercelBlobStorage, () => {
 			},
 			TOKEN,
 		);
+
 		await expect(storage.get('media/a')).resolves.toBeNull();
 	});
 

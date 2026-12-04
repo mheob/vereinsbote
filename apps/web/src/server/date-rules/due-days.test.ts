@@ -20,6 +20,7 @@ describe('planDays function', () => {
 			'2026-11-24',
 			'2026-11-25',
 		]);
+
 		expect(
 			planDays({ activeSince: '2026-11-20', finished, latestFinished: '2026-11-25', today: TODAY }),
 		).toStrictEqual({ due: ['2026-11-26', '2026-11-27', '2026-11-28', TODAY], missed: [] });
@@ -79,6 +80,7 @@ describe('planDays function', () => {
 			latestFinished: null,
 			today: TODAY,
 		});
+
 		expect(plan.missed).toHaveLength(366);
 		expect(plan.missed.at(-1)).toBe('2026-11-25');
 	});

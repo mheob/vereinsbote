@@ -40,6 +40,7 @@ describe(translate, () => {
 	it('does not take params from the prototype chain', () => {
 		// oxlint-disable-next-line typescript/no-unsafe-assignment -- Object.create returns any; the param must sit on the prototype
 		const inherited: MessageParams = Object.create({ email: 'kim@v.de' });
+
 		expect(() => translate('en', 'auth.linkSent', inherited)).toThrow(/email/u);
 	});
 
@@ -77,7 +78,9 @@ describe(translate, () => {
 	it('uses the same placeholders in de and en for every key', () => {
 		// oxlint-disable-next-line typescript/no-unsafe-type-assertion -- Object.keys loses the key type of `de`
 		const keys = Object.keys(de) as MessageKey[];
+
 		expect(keys.length).toBeGreaterThan(0);
+
 		for (const key of keys) {
 			expect({ key, placeholders: placeholders(en[key]) }).toStrictEqual({
 				key,

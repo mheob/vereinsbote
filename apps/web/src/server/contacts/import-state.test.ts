@@ -12,6 +12,7 @@ import {
 describe('import state', () => {
 	it('counts the stock version per kind and records a confirmed import', async () => {
 		const db = await createTestDb();
+
 		await expect(getImportState(db, 'member')).resolves.toStrictEqual({
 			kind: 'member',
 			lastConfirmedAt: null,
@@ -21,11 +22,13 @@ describe('import state', () => {
 
 		await bumpStockVersion(db, 'member');
 		await bumpStockVersion(db, 'member');
+
 		await expect(getImportState(db, 'member')).resolves.toMatchObject({ stockVersion: 2 });
 		await expect(getImportState(db, 'partner')).resolves.toMatchObject({ stockVersion: 0 });
 
 		const at = new Date('2026-11-24T10:00:00Z');
 		await recordConfirmedImport(db, 'member', { at, mapping: { a: 1 } });
+
 		await expect(getImportState(db, 'member')).resolves.toStrictEqual({
 			kind: 'member',
 			lastConfirmedAt: at,
@@ -44,9 +47,12 @@ describe('import state', () => {
 				mapping: null,
 				stockVersion: 0,
 			});
+
 			await bumpStockVersion(tx, 'partner');
+
 			await expect(lockImportState(tx, 'partner')).resolves.toMatchObject({ stockVersion: 1 });
 		});
+
 		await expect(getImportState(db, 'partner')).resolves.toMatchObject({ stockVersion: 1 });
 	});
 });

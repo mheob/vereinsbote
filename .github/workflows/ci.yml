@@ -66,7 +66,7 @@ jobs:
     # workflow holds no password.
     services:
       postgres:
-        image: postgres:19@sha256:766ddae4967301b9802b341bb596905f11dd5c558149690a7a4d80c2f61bbcf9
+        image: postgres:19@sha256:4ea94de574c17f0372722806c949757050fbb1cd7648410fe45d6bba275cc00e
         env:
           POSTGRES_DB: vereinsbote
           POSTGRES_HOST_AUTH_METHOD: trust
@@ -79,7 +79,7 @@ jobs:
       # S3 storage for the images (apps/web/e2e/env.ts, TEST_S3_URL). The image starts `weed mini`
       # and creates the bucket; the credentials are fixed test values.
       seaweedfs:
-        image: chrislusf/seaweedfs:4.55@sha256:7ca46aeae2f223b37e5d91593c17ab37738eec6df6ab69b48a0487f7643342b9
+        image: chrislusf/seaweedfs:4.56@sha256:01e431db4f26c46be5c9a038e52931e7a067066b4d1fa3cbf08f720481f8466d
         env:
           AWS_ACCESS_KEY_ID: vereinsbote
           AWS_SECRET_ACCESS_KEY: vereinsbote-dev-secret
@@ -197,7 +197,7 @@ jobs:
     # database trusts every connection and ignores the password of the tests' URL.
     services:
       postgres:
-        image: postgres:19@sha256:766ddae4967301b9802b341bb596905f11dd5c558149690a7a4d80c2f61bbcf9
+        image: postgres:19@sha256:4ea94de574c17f0372722806c949757050fbb1cd7648410fe45d6bba275cc00e
         env:
           POSTGRES_DB: vereinsbote_e2e
           POSTGRES_HOST_AUTH_METHOD: trust
@@ -208,14 +208,14 @@ jobs:
         ports:
           - 5432:5432
       mailpit:
-        image: axllent/mailpit:v1.34.0@sha256:23a2ef85bc50853ab3093645d1d64679afd8887e89da5e48a88940c172591a4e
+        image: axllent/mailpit:v1.34.1@sha256:1c0beb8db617aa61841cfcbb166529a6c246f606059038e3b0bf08d609fbfb3d
         ports:
           - 1025:1025
           - 8025:8025
       # S3 storage for the images (S3_* in apps/web/e2e/env.ts). The image starts `weed mini`
       # and creates the bucket; the credentials are fixed test values.
       seaweedfs:
-        image: chrislusf/seaweedfs:4.55@sha256:7ca46aeae2f223b37e5d91593c17ab37738eec6df6ab69b48a0487f7643342b9
+        image: chrislusf/seaweedfs:4.56@sha256:01e431db4f26c46be5c9a038e52931e7a067066b4d1fa3cbf08f720481f8466d
         env:
           AWS_ACCESS_KEY_ID: vereinsbote
           AWS_SECRET_ACCESS_KEY: vereinsbote-dev-secret

@@ -8,8 +8,8 @@ import { mergeAttributes, Node } from '@tiptap/core';
 
 import type { Translate } from '@/i18n/translate';
 import type { PlaceholderRef } from '@/mail/placeholders/syntax';
-import { placeholderLabel } from '@/server/templates/editor-placeholders';
 import type { EditorPlaceholder } from '@/server/templates/editor-placeholders';
+import { placeholderLabel } from '@/server/templates/editor-placeholders';
 
 import { describePlaceholder } from './describe-placeholder';
 

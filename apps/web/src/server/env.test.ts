@@ -34,6 +34,7 @@ const envErrorFor = (source: Readonly<Record<string, string | undefined>>): EnvE
 describe(parseEnv, () => {
 	it('accepts a minimal env with defaults', () => {
 		const env = parseEnv(valid);
+
 		expect(env.tickIntervalMs).toBe(900_000);
 		expect(env.microsoftLogin).toBeNull();
 		expect(env.setupToken).toBeNull();
@@ -42,6 +43,7 @@ describe(parseEnv, () => {
 
 	it('derives appUrl as URL and appSecret as decoded bytes', () => {
 		const env = parseEnv(valid);
+
 		expect(env.appUrl).toBeInstanceOf(URL);
 		expect(env.appUrl.host).toBe('bote.example.org');
 		expect(env.appSecret).toStrictEqual(new Uint8Array(32).fill(7));
@@ -49,6 +51,7 @@ describe(parseEnv, () => {
 
 	it('leaves optional integrations unset by default', () => {
 		const env = parseEnv(valid);
+
 		expect(env.devSmtpUrl).toBeNull();
 		expect(env.heartbeatUrl).toBeNull();
 	});
@@ -87,6 +90,7 @@ describe(parseEnv, () => {
 
 	it('reads a complete S3 group', () => {
 		const env = parseEnv({ ...valid, ...s3 });
+
 		expect(env.s3).toStrictEqual({
 			accessKeyId: 'key',
 			bucket: 'vereinsbote',
@@ -126,6 +130,7 @@ describe(parseEnv, () => {
 			MS_LOGIN_CLIENT_SECRET: 'secret',
 			MS_LOGIN_TENANT_ID: TENANT_ID,
 		});
+
 		expect(env.microsoftLogin).toStrictEqual({
 			clientId: 'id',
 			clientSecret: 'secret',
@@ -142,6 +147,7 @@ describe(parseEnv, () => {
 				MS_LOGIN_CLIENT_SECRET: 'secret',
 				MS_LOGIN_TENANT_ID: tenantId,
 			});
+
 			expect(error.variables).toStrictEqual(['MS_LOGIN_TENANT_ID']);
 			expect(error.message).not.toContain(tenantId);
 		},
@@ -154,6 +160,7 @@ describe(parseEnv, () => {
 			MS_LOGIN_CLIENT_SECRET: 'secret',
 			MS_LOGIN_TENANT_ID: TENANT_ID.toUpperCase(),
 		});
+
 		expect(env.microsoftLogin?.tenantId).toBe(TENANT_ID.toUpperCase());
 	});
 
@@ -168,6 +175,7 @@ describe(parseEnv, () => {
 			MS_LOGIN_TENANT_ID: ` ${TENANT_ID} `,
 			SETUP_TOKEN: '   ',
 		});
+
 		expect(env.appUrl.href).toBe('https://bote.example.org/');
 		expect(env.cronSecret).toBe(valid.CRON_SECRET);
 		expect(env.databaseUrl).toBe(valid.DATABASE_URL);
@@ -200,6 +208,7 @@ describe(parseEnv, () => {
 
 	it('reports variable names but never secret values', () => {
 		const error = envErrorFor({ ...valid, APP_SECRET: 'geheim-zu-kurz' });
+
 		expect(String(error)).not.toContain('geheim-zu-kurz');
 		expect(error.variables).toStrictEqual(['APP_SECRET']);
 	});
@@ -214,6 +223,7 @@ describe(parseEnv, () => {
 			MS_LOGIN_TENANT_ID: TENANT_ID,
 			SETUP_TOKEN: 'kurz',
 		});
+
 		expect(error.variables).toStrictEqual([
 			'DATABASE_URL',
 			'CRON_SECRET',
@@ -236,6 +246,7 @@ describe(parseEnv, () => {
 			APP_URL: 'http://localhost:8787',
 			DEV_NEON_WS_PROXY: 'localhost:4444/v1',
 		});
+
 		expect(env.devNeonWsProxy).toBe('localhost:4444/v1');
 	});
 
@@ -245,6 +256,7 @@ describe(parseEnv, () => {
 		['http://localhost:8787', 'localhost:4444/v1?address=x'],
 	])('rejects the local Neon proxy with APP_URL %s and %s', (appUrl, proxy) => {
 		const error = envErrorFor({ ...valid, APP_URL: appUrl, DEV_NEON_WS_PROXY: proxy });
+
 		expect(error.variables).toStrictEqual(['DEV_NEON_WS_PROXY']);
 	});
 
@@ -258,6 +270,7 @@ describe(parseEnv, () => {
 			APP_URL: 'http://localhost:3100',
 			DEV_PROVIDERS_URL: 'http://localhost:3200',
 		});
+
 		expect(env.devProvidersUrl?.origin).toBe('http://localhost:3200');
 	});
 
@@ -269,6 +282,7 @@ describe(parseEnv, () => {
 				APP_URL: appUrl,
 				DEV_PROVIDERS_URL: 'http://localhost:3200',
 			});
+
 			expect(error.variables).toContain('DEV_PROVIDERS_URL');
 		},
 	);
@@ -286,11 +300,13 @@ describe(parseEnv, () => {
 			APP_URL: 'http://localhost:3100',
 			DEV_PROVIDERS_URL: value,
 		});
+
 		expect(error.variables).toStrictEqual(['DEV_PROVIDERS_URL']);
 	});
 
 	it.each(['cloudflare', 'vercel'] as const)('refuses DEV_PROVIDERS_URL on %s', (platform) => {
 		const source = { APP_URL: 'http://localhost:3100', DEV_PROVIDERS_URL: 'http://localhost:3200' };
+
 		expect(misplacedProvidersUrl(source, platform)).toStrictEqual(['DEV_PROVIDERS_URL']);
 		expect(misplacedProvidersUrl(source, 'node')).toStrictEqual([]);
 		expect(misplacedProvidersUrl({ APP_URL: 'https://x.example' }, platform)).toStrictEqual([]);
@@ -298,6 +314,7 @@ describe(parseEnv, () => {
 
 	it('treats empty optional values as unset', () => {
 		const env = parseEnv({ ...valid, DEV_SMTP_URL: '', SETUP_TOKEN: '', TICK_INTERVAL_MS: '' });
+
 		expect(env.setupToken).toBeNull();
 		expect(env.devSmtpUrl).toBeNull();
 		expect(env.tickIntervalMs).toBe(900_000);

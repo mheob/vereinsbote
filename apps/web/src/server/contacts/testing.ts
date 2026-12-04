@@ -3,8 +3,8 @@ import { randomUUID } from 'node:crypto';
 import type { Db } from '@/server/db/client';
 import { areaMemberships, contacts } from '@/server/db/schema';
 import type { AccessLevel } from '@/server/permissions/levels';
-import { loadPrincipal } from '@/server/permissions/principal';
 import type { Principal } from '@/server/permissions/principal';
+import { loadPrincipal } from '@/server/permissions/principal';
 import { completeSetup } from '@/server/setup/setup';
 import { insertUser } from '@/server/users/repo';
 

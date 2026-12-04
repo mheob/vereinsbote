@@ -6,6 +6,7 @@ import { auditLog, mailConnections, outboxEntries } from '@/server/db/schema';
 import { createTestDb } from '@/server/db/test-db';
 import { ForbiddenError } from '@/server/permissions/principal';
 
+import type { ConnectionInput } from './connections';
 import {
 	createConnection,
 	deleteConnection,
@@ -14,7 +15,6 @@ import {
 	sendingOverview,
 	updateConnection,
 } from './connections';
-import type { ConnectionInput } from './connections';
 import {
 	ConnectionChangedError,
 	ConnectionInUseError,
@@ -47,6 +47,7 @@ describe('connection management', () => {
 		const id = await graphConnection(db, admin);
 		const key = await testKey();
 		const input = graphInput({ clientSecret: 's' });
+
 		await expect(listConnections(db, editor)).rejects.toThrow(ForbiddenError);
 		await expect(getConnection(db, editor, id)).rejects.toThrow(ForbiddenError);
 		await expect(createConnection(db, editor, input, key)).rejects.toThrow(ForbiddenError);
@@ -61,6 +62,7 @@ describe('connection management', () => {
 		const resendId = await resendConnection(db, admin);
 		const rows = await db.select().from(mailConnections);
 		const resend = rows.find((row) => row.id === resendId);
+
 		expect(rows.every((row) => row.secretCiphertext.startsWith('v2.'))).toBe(true);
 		expect(rows.some((row) => row.secretCiphertext.includes(SECRET))).toBe(false);
 		expect(resend?.webhookSecretCiphertext?.startsWith('v2.')).toBe(true);
@@ -74,6 +76,7 @@ describe('connection management', () => {
 		const listed = await listConnections(db, admin);
 		const detail = await getConnection(db, admin, graphId);
 		const json = JSON.stringify([listed, detail]);
+
 		expect(json).not.toContain(SECRET);
 		expect(json).not.toContain('re_test_key_1');
 		expect(json).not.toContain('v2.');
@@ -86,6 +89,7 @@ describe('connection management', () => {
 		await graphConnection(db, admin);
 		const entries = await db.select().from(auditLog);
 		const logged = entries.filter((entry) => entry.action !== 'setup.completed');
+
 		expect(logged.map((entry) => entry.action)).toStrictEqual(['connection.created']);
 		expect(JSON.stringify(logged)).not.toContain(SECRET);
 	});
@@ -104,6 +108,7 @@ describe('connection management', () => {
 			await testKey(),
 		);
 		const [after] = await db.select().from(mailConnections).where(eq(mailConnections.id, id));
+
 		expect(version).toBe(2);
 		expect(after?.secretCiphertext).toBe(before?.secretCiphertext);
 		expect(after).toMatchObject({
@@ -127,6 +132,7 @@ describe('connection management', () => {
 			await testKey(),
 		);
 		const [after] = await db.select().from(mailConnections).where(eq(mailConnections.id, id));
+
 		expect(after?.secretCiphertext).not.toBe(before?.secretCiphertext);
 	});
 
@@ -135,6 +141,7 @@ describe('connection management', () => {
 		const { admin } = await setUpClub(db);
 		const id = await graphConnection(db, admin);
 		await senderOn(db, admin, id, 'verein@example.org');
+
 		await expect(deleteConnection(db, admin, id)).rejects.toThrow(ConnectionInUseError);
 		await expect(deleteConnection(db, admin, id)).rejects.toMatchObject({ senders: 1 });
 	});
@@ -146,6 +153,7 @@ describe('connection management', () => {
 		const senderId = await senderOn(db, admin, id, 'verein@example.org');
 		await deleteSender(db, admin, senderId);
 		await deleteConnection(db, admin, id);
+
 		await expect(listConnections(db, admin)).resolves.toStrictEqual([]);
 		await expect(deleteConnection(db, admin, id)).rejects.toThrow(ConnectionNotFoundError);
 	});
@@ -156,6 +164,7 @@ describe('connection management', () => {
 		const id = await graphConnection(db, admin);
 		const key = await testKey();
 		await updateConnection(db, admin, id, graphInput({ name: 'Again' }), 1, key);
+
 		await expect(updateConnection(db, admin, id, graphInput(), 1, key)).rejects.toThrow(
 			ConnectionChangedError,
 		);
@@ -164,6 +173,7 @@ describe('connection management', () => {
 	it('refuses an unknown connection', async () => {
 		const db = await createTestDb();
 		const { admin } = await setUpClub(db);
+
 		await expect(
 			updateConnection(db, admin, UNKNOWN_ID, graphInput(), 1, await testKey()),
 		).rejects.toThrow(ConnectionNotFoundError);
@@ -173,6 +183,7 @@ describe('connection management', () => {
 		const db = await createTestDb();
 		const { admin } = await setUpClub(db);
 		await graphConnection(db, admin, 'Microsoft 365');
+
 		await expect(graphConnection(db, admin, ' MICROSOFT 365 ')).rejects.toThrow(
 			ConnectionNameTakenError,
 		);
@@ -186,6 +197,7 @@ describe('connection management', () => {
 			overrides: Partial<Extract<ConnectionInput, { kind: 'graph' }>>,
 		): Promise<{ id: string }> =>
 			createConnection(db, admin, graphInput({ clientSecret: 's', ...overrides }), key);
+
 		await expect(create({ clientSecret: null })).rejects.toThrow(ConnectionInvalidError);
 		await expect(create({ secretExpiresOn: '2027-02-30' })).rejects.toMatchObject({
 			field: 'secretExpiresOn',
@@ -204,6 +216,7 @@ describe('connection management', () => {
 			perMinute: 5,
 			webhookSecret: null,
 		} as const;
+
 		await expect(createConnection(db, admin, input, await testKey())).rejects.toMatchObject({
 			field: 'dailyLimit',
 		});
@@ -262,12 +275,14 @@ describe(sendingOverview, () => {
 		const { admin, db, graphId, resendId } = await setUpOverview();
 		const { connections } = await sendingOverview(db, admin, OVERVIEW_NOW, await testKey());
 		const days = new Map(connections.map(({ daysToExpiry, id }) => [id, daysToExpiry]));
+
 		expect([days.get(graphId), days.get(resendId)]).toStrictEqual([10, null]);
 	});
 
 	it('counts the queue per sender and today against the limit', async () => {
 		const { admin, db } = await setUpOverview();
 		const { senders } = await sendingOverview(db, admin, OVERVIEW_NOW, await testKey());
+
 		expect(
 			senders.map(({ email, failed, open, quota, uncertain }) => [
 				email,
@@ -299,6 +314,7 @@ describe(sendingOverview, () => {
 		const broken = new Map(
 			connections.map(({ id, webhookSecretBroken }) => [id, webhookSecretBroken]),
 		);
+
 		expect([broken.get(resendId), broken.get(other), broken.get(graphId)]).toStrictEqual([
 			true,
 			false,
@@ -309,8 +325,11 @@ describe(sendingOverview, () => {
 	it('carries no recipient and is for admins only', async () => {
 		const { admin, db } = await setUpOverview();
 		const overview = await sendingOverview(db, admin, OVERVIEW_NOW, await testKey());
+
 		expect(JSON.stringify(overview)).not.toContain('member@example.org');
+
 		const outsider = await userWith(db, {});
+
 		await expect(sendingOverview(db, outsider, OVERVIEW_NOW, await testKey())).rejects.toThrow(
 			ForbiddenError,
 		);

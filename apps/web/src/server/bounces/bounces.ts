@@ -9,8 +9,9 @@
  * Who has `edit` in the area of the wave the mark came from or in the area of the contact's kind
  * (ruling R21) may clear it.
  */
-import { and, eq, ne } from 'drizzle-orm';
+
 import type { SQL } from 'drizzle-orm';
+import { and, eq, ne } from 'drizzle-orm';
 
 import { writeAudit } from '@/server/audit/audit';
 import { normalizeEmail } from '@/server/auth/email';
@@ -21,10 +22,10 @@ import { bumpStockVersion, lockImportState } from '@/server/contacts/import-stat
 import { getContactSettings, kindAreaId } from '@/server/contacts/settings';
 import { auditTarget, auditTargetsOfKeys, optOutByKey } from '@/server/contacts/suppressions';
 import type { Db } from '@/server/db/client';
-import { contactBounces, contacts, outboxEntries, waveContacts, waves } from '@/server/db/schema';
 import type { ContactRecord } from '@/server/db/schema';
-import { canAccessArea, ForbiddenError } from '@/server/permissions/principal';
+import { contactBounces, contacts, outboxEntries, waveContacts, waves } from '@/server/db/schema';
 import type { Principal } from '@/server/permissions/principal';
+import { canAccessArea, ForbiddenError } from '@/server/permissions/principal';
 
 /** Where a bounce was reported. */
 type BounceSource = (typeof contactBounces.$inferInsert)['source'];

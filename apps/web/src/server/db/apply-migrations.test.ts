@@ -3,8 +3,8 @@ import { readMigrationFiles } from 'drizzle-orm/migrator';
 import { drizzle } from 'drizzle-orm/pglite';
 import { describe, expect, it } from 'vite-plus/test';
 
-import { MIGRATION_LOCK_KEY, applyMigrations } from './apply-migrations';
 import type { Migration } from './apply-migrations';
+import { MIGRATION_LOCK_KEY, applyMigrations } from './apply-migrations';
 import type { Db } from './client';
 import { migrationsFolder } from './migrate';
 // oxlint-disable-next-line import/no-namespace -- Drizzle needs the whole schema module
@@ -37,12 +37,17 @@ describe(applyMigrations, () => {
 			};
 			const db: Db = drizzle(client, { logger, schema });
 			await applyMigrations(db, [...readMigrationFiles({ migrationsFolder }), lockProbe]);
+
 			expect(queries[0]).toBe(`select pg_advisory_xact_lock(${MIGRATION_LOCK_KEY})`);
+
 			const { rows } = await client.query<{ n: number }>('select n from lock_probe');
+
 			expect(rows).toStrictEqual([{ n: 1 }]);
+
 			const locks = await client.query<{ n: number }>(
 				`select count(*)::int as n from pg_locks where locktype = 'advisory'`,
 			);
+
 			// Released with the transaction.
 			expect(locks.rows).toStrictEqual([{ n: 0 }]);
 		},

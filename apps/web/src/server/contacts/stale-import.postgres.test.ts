@@ -110,6 +110,7 @@ describe.skipIf(serverUrl === '')(
 				.select({ details: auditLog.details })
 				.from(auditLog)
 				.where(eq(auditLog.action, 'import.stale_warning'));
+
 			expect(delivered.sent.map((mail) => mail.to)).toStrictEqual(['admin@example.org']);
 			expect(entries).toMatchObject([{ details: { failed: 1, sent: 1 } }]);
 		});

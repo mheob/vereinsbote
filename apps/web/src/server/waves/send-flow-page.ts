@@ -7,8 +7,8 @@
  * flow.
  */
 import type { Brand } from '@/mail/brand/brand-schema';
-import { freeAttachmentsOf } from '@/server/attachments/attachments';
 import type { FreeAttachment } from '@/server/attachments/attachments';
+import { freeAttachmentsOf } from '@/server/attachments/attachments';
 import { assertCanList, loadContactAccess } from '@/server/contacts/access';
 import { listGroups } from '@/server/contacts/contacts';
 import { listTags } from '@/server/contacts/partners';
@@ -18,8 +18,8 @@ import type { Principal } from '@/server/permissions/principal';
 import type { ConnectionKind } from '@/server/sending/connections';
 import { SenderNotFoundError } from '@/server/sending/errors';
 import { loadSender } from '@/server/sending/senders';
-import { loadTemplateEditorData, previewTemplateOf } from '@/server/templates/editor-data';
 import type { PreviewTemplate } from '@/server/templates/editor-data';
+import { loadTemplateEditorData, previewTemplateOf } from '@/server/templates/editor-data';
 import type { EditorPlaceholder } from '@/server/templates/editor-placeholders';
 
 import { currentFlowRequestId } from './flow-key';

@@ -47,6 +47,7 @@ async function render(path: string, locale: Locale): Promise<string> {
 describe('the router defaults', () => {
 	it('shows a failed loader as a generic, translated error page', async () => {
 		const html = await render('/', 'de');
+
 		expect(html).toContain('<h1');
 		expect(html).toContain('Ein Fehler ist aufgetreten');
 		expect(html).toContain('Zur Startseite');
@@ -56,6 +57,7 @@ describe('the router defaults', () => {
 
 	it('shows an unknown path as a translated not-found page', async () => {
 		const html = await render('/no-such-page', 'en');
+
 		expect(html).toContain('Page not found');
 		expect(html).toContain('This page does not exist.');
 		expect(html).toContain('href="/"');

@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vite-plus/test';
 
-import { translate } from '@/i18n/translate';
 import type { Translate } from '@/i18n/translate';
+import { translate } from '@/i18n/translate';
 
 import { ruleSummary, ruleTiming, triggerText } from './rule-summary';
 

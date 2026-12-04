@@ -78,6 +78,7 @@ describe('contactKey and auditTarget', () => {
 		const numbered = await insertContact(db, { customerNumber: '100001', kind: 'partner' });
 		const byMail = await insertContact(db, { email: 'info@example.org', kind: 'partner' });
 		const rows = await db.select().from(contacts).orderBy(contacts.contactKey);
+
 		expect(rows.map((row) => [row.contactKey, contactKey(row)])).toStrictEqual([
 			['email:info@example.org', 'email:info@example.org'],
 			['nr:100001', 'nr:100001'],
@@ -88,6 +89,7 @@ describe('contactKey and auditTarget', () => {
 
 	it('gives no key without an identifying column', () => {
 		const none = { customerNumber: null, email: null, memberNumber: null };
+
 		expect(contactKey({ ...none, kind: 'member' })).toBeNull();
 		expect(contactKey({ ...none, kind: 'partner' })).toBeNull();
 		// A member never uses an address or a customer number.
@@ -96,6 +98,7 @@ describe('contactKey and auditTarget', () => {
 
 	it('names the number in the audit target, else the id', () => {
 		const base = { customerNumber: null, id: 'abc', memberNumber: null };
+
 		expect(auditTarget({ ...base, kind: 'member', memberNumber: '42' })).toBe('member:42');
 		expect(auditTarget({ ...base, customerNumber: '7', kind: 'partner' })).toBe('partner:7');
 		expect(auditTarget({ ...base, kind: 'partner' })).toBe('contact:abc');
@@ -115,8 +118,11 @@ describe(setSuppression, () => {
 			expect(setSuppression(db, principal, id, true)).rejects.toBeInstanceOf(ForbiddenError),
 		);
 		await Promise.all(refused);
+
 		await expect(setSuppression(db, editor, id, true)).resolves.toBeUndefined();
+
 		const rows = await db.select().from(contactSuppressions);
+
 		expect(rows.map((row) => [row.kind, row.contactKey, row.createdByUserId])).toStrictEqual([
 			['member', 'nr:1', editor.userId],
 		]);
@@ -126,14 +132,17 @@ describe(setSuppression, () => {
 		const db = await createTestDb();
 		const { membersAreaId } = await setUpClub(db);
 		const editor = await userWith(db, { [membersAreaId]: 'edit' });
+
 		await expect(setSuppression(db, editor, UNKNOWN_ID, true)).rejects.toBeInstanceOf(
 			ContactNotFoundError,
 		);
+
 		const optOut = setOptOut(db, editor, {
 			areaId: membersAreaId,
 			contactId: UNKNOWN_ID,
 			optedOut: true,
 		});
+
 		await expect(optOut).rejects.toBeInstanceOf(ContactNotFoundError);
 	});
 
@@ -151,6 +160,7 @@ describe(setSuppression, () => {
 			{ filters: { suppressed: true }, kind: 'member', page: 1, query: '' },
 			NOW,
 		);
+
 		expect(page.items.map((item) => [item.number, item.suppressed])).toStrictEqual([['42', true]]);
 	});
 
@@ -161,10 +171,13 @@ describe(setSuppression, () => {
 		const id = await insertContact(db, { email: 'info@example.org', kind: 'partner' });
 		await setSuppression(db, editor, id, true);
 		const rows = await db.select().from(contactSuppressions);
+
 		expect(rows.map((row) => [row.kind, row.contactKey])).toStrictEqual([
 			['partner', 'email:info@example.org'],
 		]);
+
 		await setSuppression(db, editor, id, false);
+
 		await expect(db.select().from(contactSuppressions)).resolves.toStrictEqual([]);
 	});
 
@@ -175,11 +188,16 @@ describe(setSuppression, () => {
 		const id = await insertContact(db, { kind: 'member', memberNumber: '5' });
 		await setSuppression(db, editor, id, true);
 		await setSuppression(db, editor, id, true);
+
 		await expect(stockVersions(db)).resolves.toStrictEqual([1, 0]);
+
 		await setSuppression(db, editor, id, false);
 		await setSuppression(db, editor, id, false);
+
 		await expect(stockVersions(db)).resolves.toStrictEqual([2, 0]);
+
 		const entries = await contactAudit(db);
+
 		expect(entries.map((entry) => [entry.action, entry.target])).toStrictEqual([
 			['contact.suppressed', 'member:5'],
 			['contact.unsuppressed', 'member:5'],
@@ -195,6 +213,7 @@ describe(setSuppression, () => {
 		await setSuppression(db, editor, byMail, true);
 		await setSuppression(db, editor, numbered, true);
 		const entries = await contactAudit(db);
+
 		expect(entries.map((entry) => entry.target)).toStrictEqual([
 			`contact:${byMail}`,
 			'partner:100001',
@@ -213,8 +232,11 @@ describe(setOptOut, () => {
 		await setOptOut(db, editor, { areaId: youthId, contactId: id, optedOut: true });
 		await setOptOut(db, editor, { areaId: youthId, contactId: id, optedOut: true });
 		const before = await getContact(db, editor, id);
+
 		expect(before?.optOuts.map((optOut) => optOut.areaName)).toStrictEqual(['Jugend']);
+
 		const entries = await contactAudit(db);
+
 		expect(entries.map((entry) => [entry.action, entry.target, entry.details])).toStrictEqual([
 			['contact.opted_out', 'member:9', { areaId: youthId }],
 		]);
@@ -222,6 +244,7 @@ describe(setOptOut, () => {
 
 		await db.execute(`delete from areas where id = '${youthId}'`);
 		const after = await getContact(db, editor, id);
+
 		expect(after?.optOuts).toStrictEqual([]);
 		await expect(db.select().from(contactOptOuts)).resolves.toStrictEqual([]);
 	});
@@ -235,8 +258,11 @@ describe(setOptOut, () => {
 		await setOptOut(db, editor, { areaId: youthId, contactId: id, optedOut: true });
 		await setOptOut(db, editor, { areaId: youthId, contactId: id, optedOut: false });
 		await setOptOut(db, editor, { areaId: youthId, contactId: id, optedOut: false });
+
 		await expect(stockVersions(db)).resolves.toStrictEqual([2, 0]);
+
 		const entries = await contactAudit(db);
+
 		expect(entries.map((entry) => entry.action)).toStrictEqual([
 			'contact.opted_out',
 			'contact.opt_out_removed',
@@ -249,12 +275,15 @@ describe(setOptOut, () => {
 		const id = await insertContact(db, { email: 'info@example.org', kind: 'partner' });
 		const partnerEditor = await userWith(db, { [partnersAreaId]: 'edit' });
 		const set = setOptOut(db, partnerEditor, { areaId: UNKNOWN_ID, contactId: id, optedOut: true });
+
 		await expect(set).rejects.toThrow(new UnknownAreaError());
+
 		const clear = setOptOut(db, partnerEditor, {
 			areaId: UNKNOWN_ID,
 			contactId: id,
 			optedOut: false,
 		});
+
 		await expect(clear).rejects.toBeInstanceOf(UnknownAreaError);
 		await expect(db.select().from(contactOptOuts)).resolves.toStrictEqual([]);
 		await expect(contactAudit(db)).resolves.toStrictEqual([]);
@@ -266,6 +295,7 @@ describe(setOptOut, () => {
 		const { membersAreaId, partnersAreaId } = await setUpClub(db);
 		const reader = await userWith(db, { [membersAreaId]: 'read', [partnersAreaId]: 'edit' });
 		const id = await insertContact(db, { kind: 'member', memberNumber: '9' });
+
 		await expect(
 			setOptOut(db, reader, { areaId: partnersAreaId, contactId: id, optedOut: true }),
 		).rejects.toBeInstanceOf(ForbiddenError);
@@ -296,8 +326,11 @@ describe(optOutByKey, () => {
 			await optOutByKey(db, ofArea),
 			await optOutByKey(db, ofArea),
 		];
+
 		expect(made).toStrictEqual([true, false, true, false]);
+
 		const rows = await db.select().from(contactOptOuts).orderBy(contactOptOuts.scope);
+
 		expect(
 			rows.map((row) => [
 				row.scope,
@@ -354,11 +387,14 @@ describe(rekeyContactKey, () => {
 		);
 
 		const suppressions = await db.select().from(contactSuppressions);
+
 		expect(suppressions.map((row) => `${row.kind} ${row.contactKey}`).toSorted()).toStrictEqual([
 			'member email:x@example.org',
 			'partner nr:100009',
 		]);
+
 		const optOuts = await db.select().from(contactOptOuts);
+
 		expect(
 			optOuts.map((row) => `${row.contactKey} ${row.scope} ${row.areaId}`).toSorted(),
 		).toStrictEqual(
@@ -427,11 +463,14 @@ describe(copyContactKey, () => {
 		);
 
 		const suppressions = await db.select().from(contactSuppressions);
+
 		expect(suppressions.map((row) => row.contactKey).toSorted()).toStrictEqual([
 			'email:x@example.org',
 			'email:y@example.org',
 		]);
+
 		const optOuts = await db.select().from(contactOptOuts);
+
 		expect(optOuts.map((row) => `${row.contactKey} ${row.areaId}`).toSorted()).toStrictEqual(
 			[
 				`email:x@example.org ${partnersAreaId}`,
@@ -499,6 +538,7 @@ describe(setOccasionOptOut, () => {
 		await setOccasionOptOut(c.db, editor, input);
 		await setOccasionOptOut(c.db, editor, input);
 		const rows = await c.db.select().from(contactOptOuts);
+
 		expect(rows).toMatchObject([
 			{
 				areaId: null,
@@ -509,7 +549,9 @@ describe(setOccasionOptOut, () => {
 				scope: 'occasion',
 			},
 		]);
+
 		const entries = await contactAudit(c.db);
+
 		expect(entries.map((entry) => [entry.action, entry.target, entry.details])).toStrictEqual([
 			['contact.opted_out', 'member:9', { occasionId: c.occasion.id }],
 		]);
@@ -528,8 +570,11 @@ describe(setOccasionOptOut, () => {
 			.where(eq(occasions.id, c.occasion.id));
 		await setOccasionOptOut(c.db, editor, { ...input, optedOut: false });
 		await setOccasionOptOut(c.db, editor, { ...input, optedOut: false });
+
 		await expect(c.db.select().from(contactOptOuts)).resolves.toStrictEqual([]);
+
 		const entries = await contactAudit(c.db);
+
 		expect(entries.map((entry) => [entry.action, entry.details])).toStrictEqual([
 			['contact.opted_out', { occasionId: c.occasion.id }],
 			['contact.opt_out_removed', { occasionId: c.occasion.id }],
@@ -546,7 +591,9 @@ describe(setOccasionOptOut, () => {
 			occasionId: UNKNOWN_ID,
 			optedOut: true,
 		});
+
 		await expect(unknown).rejects.toThrow(new UnknownOccasionError());
+
 		const archived = await dateRuleOccasion(c, 'Archiv');
 		await c.db
 			.update(occasions)
@@ -557,6 +604,7 @@ describe(setOccasionOptOut, () => {
 			occasionId: archived.id,
 			optedOut: true,
 		});
+
 		await expect(set).rejects.toBeInstanceOf(UnknownOccasionError);
 		await expect(c.db.select().from(contactOptOuts)).resolves.toStrictEqual([]);
 		await expect(contactAudit(c.db)).resolves.toStrictEqual([]);
@@ -568,6 +616,7 @@ describe(setOccasionOptOut, () => {
 		const reader = await userWith(c.db, { [c.membersAreaId]: 'read', [c.partnersAreaId]: 'edit' });
 		const editor = await userWith(c.db, { [c.membersAreaId]: 'edit' });
 		const id = await insertMember(c.db, '9');
+
 		await expect(
 			setOccasionOptOut(c.db, reader, {
 				contactId: id,
@@ -598,6 +647,7 @@ describe(setOccasionOptOut, () => {
 		await c.db.delete(contacts).where(eq(contacts.id, id));
 		await insertMember(c.db, '1', { birthDate });
 		const found = await membersOn(c.db, c.occasion, '2026-03-12');
+
 		expect(found.map(({ decision, reason }) => [decision, reason])).toStrictEqual([
 			['excluded', 'optedOutOccasion'],
 		]);

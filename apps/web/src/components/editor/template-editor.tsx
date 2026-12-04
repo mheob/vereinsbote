@@ -1,14 +1,14 @@
 import { useBlocker } from '@tanstack/react-router';
 import { useServerFn } from '@tanstack/react-start';
-import { useCallback, useEffect, useMemo, useRef, useState, useTransition } from 'react';
 import type { ReactNode, RefObject } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState, useTransition } from 'react';
 
 import type { Announce, Announcement } from '@/components/announcements';
 import { FAILED, settle } from '@/components/settle';
 import type { RemovedTemplate } from '@/components/templates/delete-template-dialog';
 import type { SubmitHandler } from '@/components/use-form-submit';
-import { submitTemplate } from '@/functions/templates';
 import type { SaveTemplateResult, TemplateEditorPage } from '@/functions/templates';
+import { submitTemplate } from '@/functions/templates';
 import { useT } from '@/i18n/use-t';
 import { blockWarnings } from '@/mail/checks/block-checks';
 import { mailSourceOf } from '@/mail/templates/mail-source';
@@ -17,13 +17,13 @@ import type { SaveProblem } from '@/server/templates/save-checks';
 import { BlockPane } from './block-pane';
 import { ChangedDialog, LeaveDialog } from './editor-dialogs';
 import { EditorHead } from './editor-head';
-import { EditorLayout } from './editor-layout';
 import type { EditorTab } from './editor-layout';
-import { useEditorModel } from './editor-model';
+import { EditorLayout } from './editor-layout';
 import type { SavedHandler } from './editor-model';
+import { useEditorModel } from './editor-model';
 import { PreviewPanel } from './preview-panel';
-import { indexProblems, problemDescriber } from './problems';
 import type { ProblemPlace } from './problems';
+import { indexProblems, problemDescriber } from './problems';
 import { SettingsPanel } from './settings-panel';
 
 /** How many frames a problem jump waits for its field (an editor starts after its form). */

@@ -1,5 +1,5 @@
-import { Fragment } from 'react';
 import type { ReactNode } from 'react';
+import { Fragment } from 'react';
 
 import type { Locale } from '@/i18n/locale';
 import { translate } from '@/i18n/translate';

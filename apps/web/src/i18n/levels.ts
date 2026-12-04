@@ -1,5 +1,5 @@
-import { accessLevels } from '@/server/permissions/levels';
 import type { AccessLevel } from '@/server/permissions/levels';
+import { accessLevels } from '@/server/permissions/levels';
 
 import type { MessageKey } from './translate';
 

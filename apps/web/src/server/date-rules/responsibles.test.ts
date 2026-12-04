@@ -6,8 +6,8 @@ import { areaMemberships, user } from '@/server/db/schema';
 import { createTestDb } from '@/server/db/test-db';
 import type { AccessLevel } from '@/server/permissions/levels';
 import { loadPrincipal } from '@/server/permissions/principal';
-import { insertUser } from '@/server/users/repo';
 import type { UserStatus } from '@/server/users/repo';
+import { insertUser } from '@/server/users/repo';
 
 import { areaResponsibles } from './responsibles';
 
@@ -51,6 +51,7 @@ describe(areaResponsibles, () => {
 		await member(db, areaId, 'ed@example.org', { level: 'edit' });
 		await member(db, areaId, 'rea@example.org', { level: 'read' });
 		await member(db, areaId, 'neu@example.org', { status: 'invited' });
+
 		await expect(areaResponsibles(db, areaId)).resolves.toStrictEqual([
 			{ email: 'eva@example.org', locale: 'de', name: 'eva' },
 			{ email: 'zoe@example.org', locale: 'en', name: 'zoe' },
@@ -60,6 +61,7 @@ describe(areaResponsibles, () => {
 	it('gives the admin role no place without a level in the area', async () => {
 		const db = await createTestDb();
 		const { areaId } = await setup(db);
+
 		await expect(areaResponsibles(db, areaId)).resolves.toStrictEqual([]);
 	});
 
@@ -68,6 +70,7 @@ describe(areaResponsibles, () => {
 		const { admin, areaId } = await setup(db);
 		await member(db, areaId, 'eva@example.org');
 		await setAreaNoticeEmail(db, admin, areaId, 'Hinweise@example.org');
+
 		await expect(areaResponsibles(db, areaId)).resolves.toStrictEqual([
 			{ email: 'eva@example.org', locale: 'de', name: 'eva' },
 			{ email: 'hinweise@example.org', locale: 'de', name: '' },
@@ -79,6 +82,7 @@ describe(areaResponsibles, () => {
 		const { admin, areaId } = await setup(db);
 		await member(db, areaId, 'eva@example.org', { locale: 'en' });
 		await setAreaNoticeEmail(db, admin, areaId, 'EVA@example.org');
+
 		await expect(areaResponsibles(db, areaId)).resolves.toStrictEqual([
 			{ email: 'eva@example.org', locale: 'en', name: 'eva' },
 		]);
@@ -90,6 +94,7 @@ describe(areaResponsibles, () => {
 		const { areaId: other } = await createArea(db, admin, 'Finanzen');
 		await member(db, other, 'eva@example.org');
 		await setAreaNoticeEmail(db, admin, other, 'hinweise@example.org');
+
 		await expect(areaResponsibles(db, areaId)).resolves.toStrictEqual([]);
 		await expect(db.select().from(user)).resolves.toHaveLength(2);
 	});

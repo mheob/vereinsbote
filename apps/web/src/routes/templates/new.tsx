@@ -1,6 +1,6 @@
 import { createFileRoute, useLoaderData, useRouter } from '@tanstack/react-router';
-import { startTransition, useCallback, useMemo } from 'react';
 import type { ReactNode } from 'react';
+import { startTransition, useCallback, useMemo } from 'react';
 
 import { CreateTemplateForm } from '@/components/templates/create-template-form';
 import { loadNewTemplate } from '@/functions/templates';

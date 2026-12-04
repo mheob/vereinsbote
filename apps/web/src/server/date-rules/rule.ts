@@ -5,8 +5,8 @@
  */
 import { CalendarDate, parseDate } from '@internationalized/date';
 
-import { DATE_FIELDS, MAX_RULE_VALUES, MAX_RULE_YEARS, MIN_RULE_YEARS } from './limits';
 import type { DateField } from './limits';
+import { DATE_FIELDS, MAX_RULE_VALUES, MAX_RULE_YEARS, MIN_RULE_YEARS } from './limits';
 
 /** A checked date rule. */
 interface DateRule {

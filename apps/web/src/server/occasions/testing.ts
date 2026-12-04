@@ -16,8 +16,8 @@ import type { Principal } from '@/server/permissions/principal';
 import { graphConnection, senderOn } from '@/server/sending/testing';
 import { APP_ORIGIN, createTemplate } from '@/server/templates/testing';
 
-import { createOccasion as create, updateOccasion as update } from './occasions';
 import type { DateRuleInput } from './occasions';
+import { createOccasion as create, updateOccasion as update } from './occasions';
 
 /** What `insertOccasion` makes besides a manual circular. */
 interface TestOccasionOptions {

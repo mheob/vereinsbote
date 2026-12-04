@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vite-plus/test';
 import type { ContactField } from '@/server/contacts/fields';
 import type { CustomFieldRecord } from '@/server/contacts/settings';
 
+import type { ColumnTarget, FilterRule, SavedMapping } from './mapping';
 import {
 	DEFAULT_IMPORT_OPTIONS,
 	mappingChanges,
@@ -18,7 +19,6 @@ import {
 	suggestMapping,
 	suggestTarget,
 } from './mapping';
-import type { ColumnTarget, FilterRule, SavedMapping } from './mapping';
 
 const SPIND_ID = '0b9a4c39-3f6e-4d0b-9a64-0c4c3b0f7a11';
 const GONE_ID = '5d1f8f2e-7c2a-4f55-8a0e-2b7d9c6e4a22';
@@ -90,6 +90,7 @@ describe(suggestTarget, () => {
 
 	it('stays fast on a header of many dots', () => {
 		const started = performance.now();
+
 		expect(suggestTarget(`${'.'.repeat(500)}x`, 'member')).toStrictEqual({ type: 'discard' });
 		expect(performance.now() - started).toBeLessThan(1000);
 	});
@@ -157,6 +158,7 @@ describe(suggestMapping, () => {
 
 	it('prefers the saved mapping and reports missing and new columns', () => {
 		const saved = savedWith({ Nachname: DISCARD, Notiz: GROUPS, 'Nr.': field('memberNumber') });
+
 		expect(suggestMapping(['Nr.', 'Nachname', 'Ort'], 'member', saved, [])).toStrictEqual({
 			Nachname: DISCARD,
 			'Nr.': field('memberNumber'),
@@ -170,6 +172,7 @@ describe(suggestMapping, () => {
 
 	it('keeps a saved custom field that still exists', () => {
 		const saved = savedWith({ Schrank: { customFieldId: SPIND_ID, type: 'customField' } });
+
 		expect(suggestMapping(['Schrank'], 'member', saved, [SPIND])).toStrictEqual({
 			Schrank: { customFieldId: SPIND_ID, type: 'customField' },
 		});
@@ -180,6 +183,7 @@ describe(suggestMapping, () => {
 			Notiz: { customFieldId: GONE_ID, type: 'customField' },
 			Ort: { customFieldId: GONE_ID, type: 'customField' },
 		});
+
 		expect(suggestMapping(['Ort', 'Notiz'], 'member', saved, [SPIND])).toStrictEqual({
 			Notiz: DISCARD,
 			Ort: field('city'),
@@ -189,6 +193,7 @@ describe(suggestMapping, () => {
 	it('drops a saved custom field of the other kind', () => {
 		const partnerField: CustomFieldRecord = { ...SPIND, kind: 'partner' };
 		const saved = savedWith({ Spind: { customFieldId: SPIND_ID, type: 'customField' } });
+
 		expect(suggestMapping(['Spind'], 'member', saved, [partnerField])).toStrictEqual({
 			Spind: DISCARD,
 		});
@@ -196,6 +201,7 @@ describe(suggestMapping, () => {
 
 	it('drops a saved target the kind does not have', () => {
 		const saved = savedWith({ Abteilungen: GROUPS, 'Nr.': field('memberNumber') });
+
 		expect(suggestMapping(['Nr.', 'Abteilungen'], 'partner', saved, [])).toStrictEqual({
 			Abteilungen: DISCARD,
 			'Nr.': field('customerNumber'),
@@ -210,7 +216,9 @@ describe(suggestMapping, () => {
 				Email: DISCARD,
 			},
 		);
+
 		const saved = savedWith({ Mail: field('email') });
+
 		expect(suggestMapping(['E-Mail', 'Mail'], 'member', saved, [])).toStrictEqual({
 			'E-Mail': DISCARD,
 			Mail: field('email'),
@@ -229,11 +237,13 @@ describe(suggestMapping, () => {
 describe(mappingChanges, () => {
 	it('reports no change for the same columns', () => {
 		const saved = savedWith({ Nachname: DISCARD, 'Nr.': field('memberNumber') });
+
 		expect(mappingChanges(['Nachname', 'Nr.'], saved)).toStrictEqual({ added: [], missing: [] });
 	});
 
 	it('does not miss a discarded column', () => {
 		const saved = savedWith({ 'Nr.': field('memberNumber'), Typ: DISCARD });
+
 		expect(mappingChanges(['Nr.'], saved)).toStrictEqual({ added: [], missing: [] });
 	});
 });
@@ -246,6 +256,7 @@ describe(rowPassesFilters, () => {
 			{ column: 'Status', operator: 'is', value: 'Aktiv' },
 			{ column: 'Typ', operator: 'isNot', value: 'Kontakt' },
 		];
+
 		expect(rowPassesFilters({ Status: 'Aktiv', Typ: 'Mitglied' }, rules, MARKERS)).toBe(true);
 		expect(rowPassesFilters({ Status: 'Passiv', Typ: 'Mitglied' }, rules, MARKERS)).toBe(false);
 		expect(rowPassesFilters({ Status: 'Aktiv', Typ: 'Kontakt' }, rules, MARKERS)).toBe(false);
@@ -260,6 +271,7 @@ describe(rowPassesFilters, () => {
 
 	it('treats missing cells and empty markers as empty', () => {
 		const notEmpty: FilterRule[] = [{ column: 'Status', operator: 'isNot', value: '-' }];
+
 		expect(rowPassesFilters({}, notEmpty, MARKERS)).toBe(false);
 		expect(rowPassesFilters({ Status: null }, notEmpty, MARKERS)).toBe(false);
 		expect(rowPassesFilters({ Status: 'Aktiv' }, notEmpty, MARKERS)).toBe(true);
@@ -267,6 +279,7 @@ describe(rowPassesFilters, () => {
 
 	it('compares cleaned values without case', () => {
 		const rules: FilterRule[] = [{ column: 'Status', operator: 'is', value: ' aktiv' }];
+
 		expect(rowPassesFilters({ Status: 'Aktiv\t' }, rules, MARKERS)).toBe(true);
 	});
 });
@@ -285,6 +298,7 @@ describe('the saved mapping schema', () => {
 			options: { ...DEFAULT_IMPORT_OPTIONS, genderValues: { weiblich: 'female' } },
 		};
 		const stored = structuredClone(saved);
+
 		expect(savedMappingSchema.parse(stored)).toStrictEqual(saved);
 	});
 

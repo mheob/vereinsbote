@@ -8,10 +8,10 @@ import { parseCalendarDate } from '@/server/contacts/calendar';
 import type { ContactField, ContactKind, CustomFieldType } from '@/server/contacts/fields';
 import type { CustomFieldRecord } from '@/server/contacts/settings';
 
-import { MAX_CUSTOM_FIELD_NAME_LENGTH } from './mapping';
 import type { ImportOptions, MappedTarget } from './mapping';
-import { MAX_IMPORT_ROWS } from './payload';
+import { MAX_CUSTOM_FIELD_NAME_LENGTH } from './mapping';
 import type { ImportPayload } from './payload';
+import { MAX_IMPORT_ROWS } from './payload';
 import {
 	cleanText,
 	isEmptyWith,

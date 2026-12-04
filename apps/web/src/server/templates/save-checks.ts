@@ -4,17 +4,18 @@
  * template always passes them; it can only become invalid through changes elsewhere (field
  * protection, a deleted image), which the editor reports when it opens the template.
  */
-import { collectPlaceholderRefs, MAX_TEMPLATE_JSON_BYTES } from '@/mail/blocks/block-schema';
+
 import type { Block, ColumnBlock } from '@/mail/blocks/block-schema';
-import { SALUTATION_CASES } from '@/mail/placeholders/salutation';
+import { collectPlaceholderRefs, MAX_TEMPLATE_JSON_BYTES } from '@/mail/blocks/block-schema';
 import type { SalutationTexts } from '@/mail/placeholders/salutation';
+import { SALUTATION_CASES } from '@/mail/placeholders/salutation';
 import { parsePlaceholders } from '@/mail/placeholders/syntax';
 import type { TemplateBody, TemplateInput } from '@/mail/templates/template-schema';
-import { importHtml } from '@/server/html-import/import-html';
 import type { ImportKind, ImportRefusal } from '@/server/html-import/import-html';
+import { importHtml } from '@/server/html-import/import-html';
 
-import { allowedLayoutPlaceholders } from './allowed-placeholders';
 import type { AllowedPlaceholders } from './allowed-placeholders';
+import { allowedLayoutPlaceholders } from './allowed-placeholders';
 import {
 	MAX_TEMPLATE_NAME_LENGTH,
 	MAX_TEMPLATE_PREHEADER_LENGTH,

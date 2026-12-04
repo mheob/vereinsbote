@@ -14,18 +14,18 @@ import {
 	waves,
 } from '@/server/db/schema';
 import { insertOccasion } from '@/server/occasions/testing';
-import { ForbiddenError } from '@/server/permissions/principal';
 import type { Principal } from '@/server/permissions/principal';
+import { ForbiddenError } from '@/server/permissions/principal';
 import { testEnv } from '@/server/sending/testing';
 import { stopWave } from '@/server/waves/stop';
 
 import { dateRuleFailure } from './failures';
-import { runDay } from './step';
 import type { DayOutcome } from './step';
-import { releaseDateRuleMail, stopDateRuleMail } from './stop';
+import { runDay } from './step';
 import type { StopInput } from './stop';
-import { insertMember, setUpDateRuleClub } from './testing';
+import { releaseDateRuleMail, stopDateRuleMail } from './stop';
 import type { DateRuleClub, OccasionOptions } from './testing';
+import { insertMember, setUpDateRuleClub } from './testing';
 import { upcomingMails } from './upcoming';
 
 /** The day the tests' birthdays fall on, a Wednesday. */
@@ -262,13 +262,16 @@ describe('stop and release for other contact kinds', () => {
 	it('answers a partner like a gone contact and leaves the member with the same number alone', async () => {
 		const c = await stopClub();
 		const member = await insertMember(c.db, '1', { birthDate: BORN });
+
 		await expect(stop(c, inputFor(c, member), SUNDAY)).resolves.toBe('stopped');
+
 		const partner = await insertContact(c.db, {
 			birthDate: BORN,
 			customerNumber: '1',
 			email: 'partner-1@example.org',
 			kind: 'partner',
 		});
+
 		await expect(release(c, inputFor(c, partner), TUESDAY)).resolves.toStrictEqual(GONE);
 		await expect(stop(c, inputFor(c, partner), SUNDAY)).resolves.toStrictEqual(GONE);
 		await expect(stateOf(c)).resolves.toStrictEqual({
@@ -289,6 +292,7 @@ describe(stopDateRuleMail, () => {
 			await stop(c, inputFor(c, released), SUNDAY),
 		];
 		const [row] = await c.db.select().from(dateRuleMails).where(eq(dateRuleMails.contactId, kept));
+
 		expect({ outcomes, row }).toMatchObject({
 			outcomes: ['stopped', 'stopped'],
 			row: {
@@ -304,8 +308,10 @@ describe(stopDateRuleMail, () => {
 		});
 		await expect(release(c, inputFor(c, released), TUESDAY)).resolves.toBe('released');
 		await expect(runAt(c, NIGHT)).resolves.toBe('done');
+
 		const actor = c.sender.userId;
 		const details = { occasionId: c.occasion.id, year: YEAR };
+
 		expect({ audit: await auditOf(c), ...(await stateOf(c)) }).toStrictEqual({
 			audit: [
 				{ action: 'occasion.mail_stopped', actor, details, target: 'member:1' },
@@ -331,12 +337,15 @@ describe(stopDateRuleMail, () => {
 			await stop(c, inputFor(c, releasedToday), MORNING),
 			await stop(c, inputFor(c, releasedLate), MORNING),
 		];
+
 		expect({ logbook: await logbookOf(c), outcomes }).toStrictEqual({
 			logbook: ['nr:1 stopped - cancelled', 'nr:2 stopped - cancelled'],
 			outcomes: ['cancelled', 'cancelled'],
 		});
 		await expect(release(c, inputFor(c, releasedToday), LATE_EVENING)).resolves.toBe('released');
+
 		await runAt(c, LATE_EVENING);
+
 		await expect(release(c, inputFor(c, releasedLate), NEXT_DAY)).resolves.toStrictEqual(TOO_LATE);
 		await expect(stateOf(c)).resolves.toStrictEqual({
 			logbook: ['nr:1 mail - planned', 'nr:2 stopped - cancelled'],
@@ -365,6 +374,7 @@ describe(stopDateRuleMail, () => {
 			// oxlint-disable-next-line no-await-in-loop -- one stop after another
 			outcomes.push(await stop(c, inputFor(c, id), NOON));
 		}
+
 		expect({ outcomes, ...(await stateOf(c)) }).toStrictEqual({
 			logbook: ['nr:1 mail - sending', 'nr:2 mail - sent', 'nr:3 mail - failed'],
 			logged: [],
@@ -391,6 +401,7 @@ describe(stopDateRuleMail, () => {
 			partner: await stop(c, inputFor(c, partner), SUNDAY),
 			withoutDate: await stop(c, inputFor(c, withoutDate), SUNDAY),
 		};
+
 		expect({ ...refused, logbook: await logbookOf(c) }).toStrictEqual({
 			dayPassed: NOT_DUE,
 			lastYear: NOT_DUE,
@@ -419,6 +430,7 @@ describe(stopDateRuleMail, () => {
 			.where(inArray(contacts.id, [leftChoir, hidden, sending]));
 		await setEntryStatus(c, 'nr:3', 'sending');
 		const shown = upcomingMails(c.db, c.sender, c.membersAreaId, { days: 1, from: DAY });
+
 		await expect(shown).resolves.toMatchObject({
 			hidden: [],
 			mails: [
@@ -429,12 +441,14 @@ describe(stopDateRuleMail, () => {
 		await expect(stop(c, inputFor(c, leftChoir), MORNING)).resolves.toBe('cancelled');
 		// Only a planned mail: one on its way is not due any more.
 		await expect(stop(c, inputFor(c, sending), MORNING)).resolves.toStrictEqual(NOT_DUE);
+
 		// Behind the field gate like every other stop.
 		await setFieldAreas(c.db, c.admin, {
 			areaIds: [c.partnersAreaId],
 			fieldKey: 'birthDate',
 			kind: 'member',
 		});
+
 		await expect(stop(c, inputFor(c, hidden), MORNING)).resolves.toStrictEqual(NOT_DUE);
 		await expect(stateOf(c)).resolves.toStrictEqual({
 			logbook: ['nr:1 stopped - cancelled', 'nr:2 mail - planned', 'nr:3 mail - sending'],
@@ -452,6 +466,7 @@ describe(stopDateRuleMail, () => {
 			fieldKey: 'birthDate',
 			kind: 'member',
 		});
+
 		await expect(stop(c, inputFor(c, due), SUNDAY)).resolves.toStrictEqual(NOT_DUE);
 		await expect(stateOf(c)).resolves.toStrictEqual({ logbook: [], logged: [], waves: [] });
 	});
@@ -460,6 +475,7 @@ describe(stopDateRuleMail, () => {
 		const c = await stopClub();
 		const id = await insertMember(c.db, '1', { birthDate: '1987-01-02' });
 		const lastDays = new Date('2026-12-30T09:00:00.000Z');
+
 		await expect(stop(c, inputFor(c, id, 2027), lastDays)).resolves.toBe('stopped');
 		await expect(c.db.select().from(dateRuleMails)).resolves.toStrictEqual([
 			expect.objectContaining({
@@ -475,11 +491,14 @@ describe(stopDateRuleMail, () => {
 		const c = await stopClub();
 		const id = await insertMember(c.db, '1', { birthDate: BORN, email: null });
 		await runAt(c, NIGHT);
+
 		await expect(logbookOf(c)).resolves.toStrictEqual(['nr:1 noAddress noEmail -']);
 		await expect(stop(c, inputFor(c, id), MORNING)).resolves.toBe('stopped');
+
 		// An address the same day no longer brings the mail.
 		await c.db.update(contacts).set({ email: 'mitglied-1@example.org' }).where(eq(contacts.id, id));
 		await runAt(c, NOON);
+
 		await expect(stateOf(c)).resolves.toStrictEqual({
 			logbook: ['nr:1 stopped - -'],
 			logged: ['occasion.mail_stopped member:1'],
@@ -503,6 +522,7 @@ describe(stopDateRuleMail, () => {
 			.select({ by: dateRuleMails.stoppedByUserId })
 			.from(dateRuleMails)
 			.orderBy(asc(dateRuleMails.contactKey));
+
 		expect({ stoppedBy, ...(await stateOf(c)) }).toStrictEqual({
 			logbook: ['nr:1 stopped - -', 'nr:2 stopped - cancelled'],
 			logged: ['occasion.mail_stopped member:1', 'occasion.mail_stopped member:2'],
@@ -527,6 +547,7 @@ describe(stopDateRuleMail, () => {
 				ForbiddenError,
 			);
 		}
+
 		await expect(stateOf(c)).resolves.toStrictEqual({
 			logbook: ['nr:1 stopped - -'],
 			logged: ['occasion.mail_stopped member:1'],
@@ -550,6 +571,7 @@ describe(stopDateRuleMail, () => {
 				await release(c, unknownOccasion, SUNDAY),
 			],
 		};
+
 		expect({ ...refused, logbook: await logbookOf(c) }).toStrictEqual({
 			deletedContact: [GONE, GONE],
 			logbook: ['nr:1 stopped - -'],
@@ -565,12 +587,15 @@ describe(releaseDateRuleMail, () => {
 		const releasedLate = await insertMember(c.db, '2', { birthDate: BORN });
 		await runAt(c, NIGHT);
 		await stopWave(c.db, c.sender, await onlyWave(c));
+
 		await expect(logbookOf(c)).resolves.toStrictEqual([
 			'nr:1 mail - cancelled',
 			'nr:2 mail - cancelled',
 		]);
 		await expect(release(c, inputFor(c, releasedToday), LATE_EVENING)).resolves.toBe('released');
+
 		await runAt(c, LATE_EVENING);
+
 		await expect(release(c, inputFor(c, releasedLate), NEXT_DAY)).resolves.toStrictEqual(TOO_LATE);
 		await expect(stateOf(c)).resolves.toStrictEqual({
 			logbook: ['nr:1 mail - planned', 'nr:2 mail - cancelled'],
@@ -584,8 +609,10 @@ describe(releaseDateRuleMail, () => {
 		const coming = await insertMember(c.db, '1', { birthDate: BORN });
 		const noAddress = await insertMember(c.db, '2', { birthDate: BORN, email: null });
 		const sent = await insertMember(c.db, '3', { birthDate: BORN });
+
 		// No row yet.
 		await expect(release(c, inputFor(c, coming), SUNDAY)).resolves.toStrictEqual(NOT_STOPPED);
+
 		await runAt(c, NIGHT);
 		await setEntryStatus(c, 'nr:3', 'sent');
 		const outcomes = [];
@@ -593,6 +620,7 @@ describe(releaseDateRuleMail, () => {
 			// oxlint-disable-next-line no-await-in-loop -- one release after another
 			outcomes.push(await release(c, inputFor(c, id), MORNING));
 		}
+
 		expect({ outcomes, ...(await stateOf(c)) }).toStrictEqual({
 			logbook: ['nr:1 mail - planned', 'nr:2 noAddress noEmail -', 'nr:3 mail - sent'],
 			logged: [],

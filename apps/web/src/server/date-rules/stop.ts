@@ -25,13 +25,13 @@ import { todayInClubZone } from '@/server/contacts/calendar';
 import { ContactNotFoundError } from '@/server/contacts/errors';
 import { auditTarget } from '@/server/contacts/suppressions';
 import type { Db } from '@/server/db/client';
-import { contacts, dateRuleMails, occasions, outboxEntries } from '@/server/db/schema';
 import type { ContactRecord } from '@/server/db/schema';
+import { contacts, dateRuleMails, occasions, outboxEntries } from '@/server/db/schema';
 import { OccasionNotFoundError } from '@/server/occasions/errors';
-import { areaSeesField, getOccasion } from '@/server/occasions/occasions';
 import type { OccasionDateRule, OccasionRecord } from '@/server/occasions/occasions';
-import { assertArea } from '@/server/permissions/principal';
+import { areaSeesField, getOccasion } from '@/server/occasions/occasions';
 import type { Principal } from '@/server/permissions/principal';
+import { assertArea } from '@/server/permissions/principal';
 
 import { memberOn } from './candidates';
 import { nextAnniversary } from './rule';

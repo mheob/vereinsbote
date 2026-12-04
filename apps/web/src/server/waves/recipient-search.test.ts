@@ -35,6 +35,7 @@ describe(searchRecipients, () => {
 			{ occasionId: c.occasionId, selection: EVERY_MEMBER, term: 'anna' },
 			NOW,
 		);
+
 		expect(found).toStrictEqual([
 			{ email: 'anna@example.org', id: anna, kind: 'member', name: 'Anna Muster' },
 		]);
@@ -46,10 +47,13 @@ describe(searchRecipients, () => {
 		await insertContact(c.db, { firstName: 'Anne', kind: 'member' });
 		const chosen = { ...EVERY_MEMBER, contactIds: [anna], kind: 'both' } as const;
 		const input = { occasionId: c.occasionId, selection: chosen, term: 'ann' };
+
 		await expect(searchRecipients(c.db, c.sender, input, NOW)).resolves.toMatchObject([
 			{ id: anna },
 		]);
+
 		const none = { ...input, selection: { ...chosen, contactIds: [] } };
+
 		await expect(searchRecipients(c.db, c.sender, none, NOW)).resolves.toStrictEqual([]);
 	});
 
@@ -77,6 +81,7 @@ describe(searchRecipients, () => {
 			{ occasionId: c.occasionId, selection: EVERY_MEMBER, term: '' },
 			NOW,
 		);
+
 		expect(found).toHaveLength(MAX_RECIPIENT_CHOICES);
 		expect(found.map(({ name }) => name).slice(0, 3)).toStrictEqual(['Anton', 'Ben', 'Eva']);
 	});
@@ -84,6 +89,7 @@ describe(searchRecipients, () => {
 	it('needs send in the area of the occasion', async () => {
 		const c = await setUpWaveClub();
 		const input = { occasionId: c.occasionId, selection: EVERY_MEMBER, term: '' };
+
 		await expect(searchRecipients(c.db, c.editor, input, NOW)).rejects.toThrow(ForbiddenError);
 		await expect(searchRecipients(c.db, c.admin, input, NOW)).rejects.toThrow(ForbiddenError);
 	});

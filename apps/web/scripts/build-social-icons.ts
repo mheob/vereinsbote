@@ -14,8 +14,9 @@ import path from 'node:path';
 import { promisify } from 'node:util';
 import { crc32, deflate } from 'node:zlib';
 
-import { chromium } from '@playwright/test';
 import type { Page } from '@playwright/test';
+import { chromium } from '@playwright/test';
+import type { SimpleIcon } from 'simple-icons';
 import {
 	siBluesky,
 	siFacebook,
@@ -27,10 +28,9 @@ import {
 	siX,
 	siYoutube,
 } from 'simple-icons';
-import type { SimpleIcon } from 'simple-icons';
 
-import { ICON_VARIANTS, SOCIAL_PLATFORMS } from '@/mail/brand/brand-schema';
 import type { IconVariant, SocialPlatform } from '@/mail/brand/brand-schema';
+import { ICON_VARIANTS, SOCIAL_PLATFORMS } from '@/mail/brand/brand-schema';
 
 const SIZE = 48;
 const OUT_DIR = path.join(import.meta.dirname, '..', 'public', 'social');

@@ -7,8 +7,8 @@ import type { Db } from '@/server/db/client';
 import { isUniqueViolation } from '@/server/db/errors';
 import { areaMemberships, areas } from '@/server/db/schema';
 import type { AccessLevel } from '@/server/permissions/levels';
-import { assertAdmin } from '@/server/permissions/principal';
 import type { Principal } from '@/server/permissions/principal';
+import { assertAdmin } from '@/server/permissions/principal';
 import { isValidUserEmail } from '@/server/users/form';
 
 import { isValidAreaName } from './form';

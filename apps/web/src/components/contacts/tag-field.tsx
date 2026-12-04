@@ -1,5 +1,6 @@
-import { useCallback, useMemo, useRef } from 'react';
 import type { ReactNode } from 'react';
+import { useCallback, useMemo, useRef } from 'react';
+import type { Key } from 'react-aria-components';
 import {
 	Button,
 	ComboBox,
@@ -14,7 +15,6 @@ import {
 	TagList,
 	Text,
 } from 'react-aria-components';
-import type { Key } from 'react-aria-components';
 
 import type { Announce } from '@/components/announcements';
 import { CloseIcon } from '@/components/icons';

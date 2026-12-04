@@ -1,6 +1,6 @@
 import { createFileRoute, Link, useLoaderData, useRouter } from '@tanstack/react-router';
-import { startTransition, useCallback, useMemo } from 'react';
 import type { ReactNode } from 'react';
+import { startTransition, useCallback, useMemo } from 'react';
 
 import { Announcements, useAnnouncer } from '@/components/announcements';
 import type { ConfirmedWave } from '@/components/sending/confirm-dialog';

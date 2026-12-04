@@ -7,8 +7,8 @@
  * and never repeats the rule.
  */
 import type { AccessLevel } from '@/server/permissions/levels';
-import { canAccessArea } from '@/server/permissions/principal';
 import type { Principal } from '@/server/permissions/principal';
+import { canAccessArea } from '@/server/permissions/principal';
 
 import type { OccasionRecord } from './occasions';
 

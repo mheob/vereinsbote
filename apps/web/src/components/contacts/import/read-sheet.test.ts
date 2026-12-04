@@ -1,7 +1,7 @@
 import { strFromU8, strToU8, unzipSync, zipSync } from 'fflate';
 import { describe, expect, it, vi } from 'vite-plus/test';
-import writeXlsxFile from 'write-excel-file/node';
 import type { SheetData } from 'write-excel-file/node';
+import writeXlsxFile from 'write-excel-file/node';
 
 import { MAX_COLUMNS, MAX_HEADER_LENGTH } from '@/server/contacts/import/mapping';
 
@@ -154,6 +154,7 @@ function withChartSheetFirst(workbook: Uint8Array): File {
 describe(decodeCsvBytes, () => {
 	it('decodes UTF-8 with and without BOM and falls back to Windows-1252', () => {
 		const withBom = utf8('\uFEFFMüller');
+
 		expect(decodeCsvBytes(withBom)).toBe('Müller');
 		expect(decodeCsvBytes(utf8('Müller'))).toBe('Müller');
 		expect(decodeCsvBytes(latin1('Müller;Straße'))).toBe('Müller;Straße');
@@ -166,6 +167,7 @@ describe(decodeCsvBytes, () => {
 
 	it('keeps a file with a BOM in UTF-8 even when a byte is broken', () => {
 		const broken = Uint8Array.of(...utf8('\uFEFFA'), 255);
+
 		expect(decodeCsvBytes(broken)).toBe('A\uFFFD');
 	});
 });
@@ -183,6 +185,7 @@ describe(normalizeCell, () => {
 
 	it('writes a date as its calendar day', () => {
 		const earlyDate = new Date(Date.UTC(812, 0, 3));
+
 		expect(normalizeCell(MAY_17_1980)).toBe('1980-05-17');
 		expect(normalizeCell(earlyDate)).toBe('0812-01-03');
 	});
@@ -271,6 +274,7 @@ describe(toSheet, () => {
 describe(readSheetFile, () => {
 	it.each([';', ',', '\t'])('detects the delimiter %j', async (delimiter) => {
 		const file = csv(`Nr.${delimiter}Name\r\n1${delimiter}Anna\r\n`);
+
 		await expect(readSheetFile(file)).resolves.toMatchObject({
 			ok: true,
 			sheet: { headers: ['Nr.', 'Name'], rows: [{ cells: ['1', 'Anna'], line: 2 }] },
@@ -279,6 +283,7 @@ describe(readSheetFile, () => {
 
 	it('honours RFC 4180 quotes', async () => {
 		const file = csv('Name;Zitat;Notiz\r\n"Abel; Anna";"Er sagte ""Hallo""";"zwei\r\nZeilen"\r\n');
+
 		await expect(readSheetFile(file)).resolves.toMatchObject({
 			ok: true,
 			sheet: {
@@ -290,6 +295,7 @@ describe(readSheetFile, () => {
 
 	it('reads a Windows-1252 file and counts blank lines', async () => {
 		const file = csv(latin1('Name;Ort\r\n\r\nMüller;Köln\r\n'), 'partner.csv');
+
 		await expect(readSheetFile(file)).resolves.toStrictEqual({
 			ok: true,
 			sheet: { headers: ['Name', 'Ort'], rows: [{ cells: ['Müller', 'Köln'], line: 3 }] },
@@ -300,6 +306,7 @@ describe(readSheetFile, () => {
 
 	it('reads a file of one column', async () => {
 		const file = csv('E-Mail\r\nanna@example.org\r\n');
+
 		await expect(readSheetFile(file)).resolves.toMatchObject({
 			ok: true,
 			sheet: { headers: ['E-Mail'], rows: [{ cells: ['anna@example.org'], line: 2 }] },
@@ -320,6 +327,7 @@ describe(readSheetFile, () => {
 				{ format: 'dd.mm.yyyy', type: Date, value: MAY_17_1980 },
 			],
 		]);
+
 		await expect(readSheetFile(file)).resolves.toMatchObject({
 			ok: true,
 			sheet: {
@@ -340,6 +348,7 @@ describe(readSheetFile, () => {
 				{ type: Number, value: 100_001 },
 			],
 		]);
+
 		await expect(readSheetFile(file)).resolves.toMatchObject({
 			sheet: { rows: [{ cells: ['01067', '000123', '100001'], line: 2 }] },
 		});
@@ -356,6 +365,7 @@ describe(readSheetFile, () => {
 				{ format: '0.00', type: Number, value: 7 },
 			],
 		]);
+
 		await expect(readSheetFile(file)).resolves.toMatchObject({
 			sheet: { rows: [{ cells: ['12.5', '1234567', '-42', '7'], line: 2 }] },
 		});
@@ -367,6 +377,7 @@ describe(readSheetFile, () => {
 			{ data: [['PLZ'], [], [{ format: '00000', type: Number, value: 1067 }]], sheet: 'Partner' },
 		]).toBuffer();
 		const file = new File([Uint8Array.from(workbook)], 'export.xlsx');
+
 		await expect(readSheetFile(file, 'Partner')).resolves.toMatchObject({
 			sheet: { rows: [{ cells: ['01067'], line: 3 }] },
 		});
@@ -381,6 +392,7 @@ describe(readSheetFile, () => {
 			{ data: [['Kundennummer'], [], [{ type: Number, value: 100_001 }]], sheet: 'Partner' },
 		]).toBuffer();
 		const file = new File([Uint8Array.from(workbook)], 'export.xlsx');
+
 		await expect(readSheetFile(file, 'Partner')).resolves.toStrictEqual({
 			ok: true,
 			sheet: { headers: ['Kundennummer'], rows: [{ cells: ['100001'], line: 3 }] },
@@ -403,6 +415,7 @@ describe(readSheetFile, () => {
 			{ data: [['Nr.'], [{ type: Number, value: 1001 }]], sheet: 'Mitglieder' },
 		]).toBuffer();
 		const file = new File([Uint8Array.from(workbook)], 'export.xlsx');
+
 		await expect(readSheetFile(file)).resolves.toMatchObject({
 			sheet: { headers: ['Nr.'] },
 			sheetName: 'Mitglieder',
@@ -420,6 +433,7 @@ describe(readSheetFile, () => {
 			{ data: [['Nr.'], [{ type: Number, value: 1001 }]], sheet: 'Mitglieder' },
 		]).toBuffer();
 		const file = withChartSheetFirst(Uint8Array.from(workbook));
+
 		await expect(readSheetFile(file)).resolves.toStrictEqual({
 			ok: true,
 			sheet: { headers: ['Nr.'], rows: [{ cells: ['1001'], line: 2 }] },
@@ -437,13 +451,17 @@ describe(readSheetFile, () => {
 		// Worker from a `blob:` URL, which a CSP without `worker-src blob:` blocks.
 		const file = await xlsx([['Nr.'], [{ type: Number, value: 1 }]]);
 		const original = new Uint8Array(await file.arrayBuffer());
+
 		expect(compressionMethods(original)).toContain(8);
+
 		workbookInputs.length = 0;
 
 		await readSheetFile(file);
 
 		expect(workbookInputs).toHaveLength(1);
+
 		const methods = compressionMethods(workbookInputs[0]);
+
 		expect(methods.length).toBeGreaterThan(0);
 		expect(methods.every((method) => method === 0)).toBe(true);
 	});
@@ -494,6 +512,7 @@ describe(readSheetFile, () => {
 
 	it('refuses a header longer than a mapping takes', async () => {
 		const longest = 'x'.repeat(MAX_HEADER_LENGTH);
+
 		await expect(readSheetFile(csv(`Nr.;${longest}\r\n`))).resolves.toMatchObject({ ok: true });
 		await expect(readSheetFile(csv(`Nr.;${longest}x\r\n`))).resolves.toStrictEqual({
 			failure: 'headerTooLong',

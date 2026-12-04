@@ -1,7 +1,7 @@
 import { useRouter } from '@tanstack/react-router';
 import { useServerFn } from '@tanstack/react-start';
-import { useActionState, useCallback, useEffect, useId, useMemo, useRef } from 'react';
 import type { ReactNode } from 'react';
+import { useActionState, useCallback, useEffect, useId, useMemo, useRef } from 'react';
 import {
 	Button,
 	CheckboxButton,
@@ -30,19 +30,19 @@ import {
 } from '@/components/styles';
 import { SubmitButton } from '@/components/submit-button';
 import { useFormSubmit } from '@/components/use-form-submit';
-import { submitInvite } from '@/functions/users';
 import type { InviteFieldError, InviteFieldErrors } from '@/functions/users';
-import { isLocale, SUPPORTED_LOCALES } from '@/i18n/locale';
+import { submitInvite } from '@/functions/users';
 import type { Locale } from '@/i18n/locale';
+import { isLocale, SUPPORTED_LOCALES } from '@/i18n/locale';
 import type { MessageKey } from '@/i18n/translate';
 import { useT } from '@/i18n/use-t';
+import type { InviteField } from '@/server/users/form';
 import {
 	MAX_EMAIL_LENGTH,
 	MAX_NAME_LENGTH,
 	isValidUserEmail,
 	isValidUserName,
 } from '@/server/users/form';
-import type { InviteField } from '@/server/users/form';
 
 /** The fields of the invitation form, in form order. */
 const INVITE_FIELDS: readonly InviteField[] = ['name', 'email'];

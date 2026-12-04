@@ -1,8 +1,9 @@
 import { describe, expect, it } from 'vite-plus/test';
 
-import { DEFAULT_BRAND, MAX_FOOTER_LINKS } from '@/mail/brand/brand-schema';
 import type { BrandLogo } from '@/mail/brand/brand-schema';
+import { DEFAULT_BRAND, MAX_FOOTER_LINKS } from '@/mail/brand/brand-schema';
 
+import type { BrandDraft, LinkDraft } from './brand-draft';
 import {
 	brandFromDraft,
 	contrastAnnouncement,
@@ -16,7 +17,6 @@ import {
 	updateFonts,
 	updateFooter,
 } from './brand-draft';
-import type { BrandDraft, LinkDraft } from './brand-draft';
 
 const LOGO: BrandLogo = {
 	alt: 'Wappen',
@@ -66,16 +66,21 @@ describe(newLinkDraft, () => {
 			{ display: 'icon', label: '', url: 'https://www.instagram.com/verein' },
 		] as const;
 		const base = draftFromBrand({ ...DEFAULT_BRAND, footer: { ...DEFAULT_BRAND.footer, links } });
+
 		expect(base.footer.links.map((link) => link.id)).toStrictEqual([0, 1]);
 		expect(brandFromDraft(base)).toMatchObject({ brand: { footer: { links } }, ok: true });
 	});
 
 	it('starts with id 0 and gives a new link an id no other link has, also after a removal', () => {
 		expect(newLinkDraft([])).toStrictEqual({ ...text, id: 0 });
+
 		const three: LinkDraft[] = [0, 1, 2].map((id) => ({ display: 'text', id, label: '', url: '' }));
 		const withoutMiddle = three.filter((link) => link.id !== 1);
+
 		expect(newLinkDraft(withoutMiddle).id).toBe(3);
+
 		const withoutLast = three.filter((link) => link.id !== 2);
+
 		expect(newLinkDraft(withoutLast).id).toBe(2);
 	});
 });
@@ -83,6 +88,7 @@ describe(newLinkDraft, () => {
 describe(brandFromDraft, () => {
 	it('accepts a valid draft', () => {
 		const result = brandFromDraft(draft({ headerLogo: LOGO, name: ' Sportverein ' }));
+
 		expect(result).toStrictEqual({
 			brand: { ...DEFAULT_BRAND, headerLogo: LOGO, name: 'Sportverein' },
 			ok: true,
@@ -91,36 +97,44 @@ describe(brandFromDraft, () => {
 
 	it('turns empty optional values into null', () => {
 		const result = brandFromDraft(withFooter({ imprintUrl: '', websiteUrl: '  ' }));
+
 		expect(result).toStrictEqual({ brand: DEFAULT_BRAND, ok: true });
 	});
 
 	it('refuses an empty name', () => {
 		const result = brandFromDraft(draft({ name: '  ' }));
+
 		expect(result).toStrictEqual({ errors: { name: 'brand.nameInvalid' }, ok: false });
 	});
 
 	it('refuses an address that is no https or mailto link', () => {
 		const result = brandFromDraft(withFooter({ imprintUrl: 'http://example.org/impressum' }));
+
 		expect(result).toStrictEqual({ errors: { imprintUrl: 'brand.urlInvalid' }, ok: false });
 	});
 
 	it('refuses a colour that is no hex value', () => {
 		const base = draftFromBrand(DEFAULT_BRAND);
 		const result = brandFromDraft({ ...base, colors: { ...base.colors, text: 'red' } });
+
 		expect(result).toStrictEqual({ errors: { textColor: 'brand.colorInvalid' }, ok: false });
 	});
 
 	it('refuses a wish font without a letter or with other characters', () => {
 		const base = draftFromBrand(DEFAULT_BRAND);
 		const digits = brandFromDraft({ ...base, fonts: { ...base.fonts, textWish: '123' } });
+
 		expect(digits).toStrictEqual({ errors: { textWish: 'brand.wishFontInvalid' }, ok: false });
+
 		const quote = brandFromDraft({ ...base, fonts: { ...base.fonts, headingWish: 'Open";Sans' } });
+
 		expect(quote).toStrictEqual({ errors: { headingWish: 'brand.wishFontInvalid' }, ok: false });
 	});
 
 	it('accepts a wish font and keeps empty ones as null', () => {
 		const base = draftFromBrand(DEFAULT_BRAND);
 		const result = brandFromDraft({ ...base, fonts: { ...base.fonts, textWish: 'Open Sans' } });
+
 		expect(result).toMatchObject({
 			brand: { fonts: { headingWish: null, textWish: 'Open Sans' } },
 		});
@@ -131,12 +145,15 @@ describe(brandFromDraft, () => {
 		const five = brandFromDraft(
 			withFooter({ links: Array.from({ length: MAX_FOOTER_LINKS }, (_, id) => ({ ...link, id })) }),
 		);
+
 		expect(five.ok).toBe(true);
+
 		const six = brandFromDraft(
 			withFooter({
 				links: Array.from({ length: MAX_FOOTER_LINKS + 1 }, (_, id) => ({ ...link, id })),
 			}),
 		);
+
 		expect(six).toStrictEqual({ errors: { links: 'brand.tooManyLinks' }, ok: false });
 	});
 
@@ -149,6 +166,7 @@ describe(brandFromDraft, () => {
 				],
 			}),
 		);
+
 		expect(result).toStrictEqual({
 			errors: { linkLabel1: 'brand.linkLabelInvalid', linkUrl1: 'brand.urlInvalid' },
 			ok: false,
@@ -165,6 +183,7 @@ describe(brandFromDraft, () => {
 
 	it('refuses a logo text that is too long', () => {
 		const result = brandFromDraft(draft({ headerLogo: { ...LOGO, alt: 'x'.repeat(201) } }));
+
 		expect(result).toStrictEqual({ errors: { headerLogoAlt: 'brand.altTooLong' }, ok: false });
 	});
 });
@@ -177,6 +196,7 @@ describe(draftFromBrand, () => {
 			footer: { ...DEFAULT_BRAND.footer, imprintUrl: 'https://example.org/impressum' },
 			footerLogo: LOGO,
 		};
+
 		expect(brandFromDraft(draftFromBrand(brand))).toStrictEqual({ brand, ok: true });
 	});
 });
@@ -196,6 +216,7 @@ describe(recommendsLegalLinks, () => {
 describe('the updates', () => {
 	it('change one part and keep the rest', () => {
 		const base = draftFromBrand(DEFAULT_BRAND);
+
 		expect(updateDraft({ name: 'Neu' })(base)).toStrictEqual({ ...base, name: 'Neu' });
 		expect(updateColor('text', '#000000')(base).colors).toStrictEqual({
 			...base.colors,
@@ -214,6 +235,7 @@ describe('the updates', () => {
 	it('leave the draft they were applied to unchanged', () => {
 		const base = draftFromBrand(DEFAULT_BRAND);
 		updateColor('text', '#000000')(base);
+
 		expect(base.colors.text).toBe(DEFAULT_BRAND.colors.text);
 	});
 });
@@ -227,6 +249,7 @@ describe(contrastWarnings, () => {
 
 	it('warns at both fields of a weak pair', () => {
 		const warnings = contrastWarnings(GREY_TEXT);
+
 		expect(Object.keys(warnings).toSorted()).toStrictEqual(['background', 'text']);
 		expect(warnings.text).toStrictEqual(warnings.background);
 		expect(warnings.text?.map(({ pair }) => pair)).toStrictEqual(['textOnBackground']);
@@ -235,6 +258,7 @@ describe(contrastWarnings, () => {
 
 	it('names both pairs at the background when it weakens text and links', () => {
 		const warnings = contrastWarnings({ ...DEFAULT_BRAND.colors, background: '#555555' });
+
 		expect(warnings.background?.map(({ pair }) => pair)).toStrictEqual([
 			'textOnBackground',
 			'linkOnBackground',
@@ -245,6 +269,7 @@ describe(contrastWarnings, () => {
 
 	it('never flags the primary and secondary colour: their text is black or white', () => {
 		const grey = { ...DEFAULT_BRAND.colors, primary: '#777777', secondary: '#777777' };
+
 		expect(contrastWarnings(grey)).toStrictEqual({});
 	});
 });
@@ -252,6 +277,7 @@ describe(contrastWarnings, () => {
 describe(contrastWarningText, () => {
 	it('names the pair and the ratio, cut to two digits, in the language', () => {
 		const finding = { pair: 'textOnBackground', ratio: 4.4999 } as const;
+
 		expect(contrastWarningText('de', finding)).toBe(
 			'Text auf Hintergrund: Kontrast 4,49:1, empfohlen mindestens 4,5:1.',
 		);
@@ -292,6 +318,7 @@ describe(contrastAnnouncement, () => {
 
 	it('announces a new ratio of a pair that stays weak, but not a change it does not show', () => {
 		const greyer = { ...GREY_TEXT, text: '#888888' };
+
 		expect(contrastAnnouncement('de', GREY_TEXT, greyer)).toMatch(
 			/^Text auf Hintergrund: Kontrast 3,5\d:1/u,
 		);
@@ -306,6 +333,7 @@ describe(contrastAnnouncement, () => {
 
 	it('names every changed pair of one change, in the order of the layout', () => {
 		const dark = { ...DEFAULT_BRAND.colors, background: '#555555' };
+
 		expect(contrastAnnouncement('de', DEFAULT_BRAND.colors, dark)).toMatch(
 			/^Text auf Hintergrund: .+\. Links auf Hintergrund: .+\.$/u,
 		);

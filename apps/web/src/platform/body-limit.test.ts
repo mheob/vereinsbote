@@ -179,6 +179,7 @@ describe(checkBodySize, () => {
 	it('refuses a declared length above the limit or one that is no number', async () => {
 		const declaredLarge = formPost('x', { 'content-length': '11' });
 		const declaredNonsense = formPost('x', { 'content-length': 'many' });
+
 		await expect(checkBodySize(declaredLarge, LIMIT)).resolves.toBe('tooLarge');
 		await expect(checkBodySize(declaredNonsense, LIMIT)).resolves.toBe('tooLarge');
 	});
@@ -186,12 +187,14 @@ describe(checkBodySize, () => {
 	it('counts a body without declared length', async () => {
 		const above = formPost(chunks([4, 4, 3]));
 		const within = formPost(chunks([4, 4, 2]));
+
 		await expect(checkBodySize(above, LIMIT)).resolves.toBe('tooLarge');
 		await expect(checkBodySize(within, LIMIT)).resolves.toBe('within');
 	});
 
 	it('counts the body even when the declared length is small', async () => {
 		const request = formPost(chunks([6, 6]), { 'content-length': '5' });
+
 		await expect(checkBodySize(request, LIMIT)).resolves.toBe('tooLarge');
 	});
 
@@ -202,12 +205,14 @@ describe(checkBodySize, () => {
 	it('cancels the source of a body above the limit', async () => {
 		const cancel = vi.fn<() => void>();
 		const request = formPost(endless(4, cancel));
+
 		await expect(checkBodySize(request, LIMIT)).resolves.toBe('tooLarge');
 		expect(cancel).toHaveBeenCalledOnce();
 	});
 
 	it('reads a body that breaks off as unreadable instead of throwing', async () => {
 		const request = formPost(broken());
+
 		await expect(checkBodySize(request, LIMIT)).resolves.toBe('unreadable');
 	});
 });
@@ -222,6 +227,7 @@ describe('the form body limit', () => {
 
 	it('leaves a body within the limit readable for the handler', async () => {
 		const body = 'x'.repeat(LIMIT);
+
 		await expect(run([limitStep], formPost(body))).resolves.toStrictEqual({
 			read: body,
 			status: OK,
@@ -231,6 +237,7 @@ describe('the form body limit', () => {
 	it('cancels the source of a refused body, so the connection holds no buffer', async () => {
 		const cancel = vi.fn<() => void>();
 		const request = formPost(endless(MEGABYTE, cancel));
+
 		await expect(run([limitStep], request)).resolves.toStrictEqual({
 			read: null,
 			status: PAYLOAD_TOO_LARGE,
@@ -240,6 +247,7 @@ describe('the form body limit', () => {
 
 	it('answers 400 to a body that breaks off, without throwing', async () => {
 		const request = formPost(broken());
+
 		await expect(run([limitStep], request)).resolves.toStrictEqual({
 			read: null,
 			status: BAD_REQUEST,
@@ -252,6 +260,7 @@ describe('the form body limit', () => {
 			headers: { 'content-type': 'application/json' },
 			method: 'POST',
 		});
+
 		await expect(run([limitStep], json)).resolves.toMatchObject({ status: OK });
 		await expect(run([limitStep], formPost(TOO_LARGE), 'router')).resolves.toMatchObject({
 			status: OK,
@@ -272,6 +281,7 @@ describe('the body limit of the app', () => {
 			...SAME_ORIGIN,
 			'content-length': String(MAX_FORM_BODY_BYTES + 1),
 		});
+
 		await expect(run(steps, request)).resolves.toStrictEqual({
 			read: null,
 			status: PAYLOAD_TOO_LARGE,
@@ -281,6 +291,7 @@ describe('the body limit of the app', () => {
 	it('passes form data within it to the handler', async () => {
 		const { requestMiddleware = [] } = await startInstance.getOptions();
 		const steps = requestMiddleware.map((middleware) => asStep(middleware.options.server));
+
 		await expect(run(steps, formPost('payload', SAME_ORIGIN))).resolves.toStrictEqual({
 			read: 'payload',
 			status: OK,

@@ -10,11 +10,11 @@ import { and, eq } from 'drizzle-orm';
 import type { CompiledMail } from '@/mail/render/compile';
 import type { Db } from '@/server/db/client';
 import { senderAreas } from '@/server/db/schema';
-import { areaSeesField } from '@/server/occasions/occasions';
 import type { OccasionRecord } from '@/server/occasions/occasions';
+import { areaSeesField } from '@/server/occasions/occasions';
 import { loadTemplate } from '@/server/templates/templates';
-import { compileTemplate } from '@/server/waves/compile-template';
 import type { CompiledTemplate } from '@/server/waves/compile-template';
+import { compileTemplate } from '@/server/waves/compile-template';
 
 /**
  * Why no wave of an occasion can be made, the code that blocks its days: the area no longer sees the field (`field`), the template does

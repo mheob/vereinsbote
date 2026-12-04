@@ -14,8 +14,8 @@ import type { Db } from '@/server/db/client';
 import { OccasionNotFoundError } from '@/server/occasions/errors';
 import type { Principal } from '@/server/permissions/principal';
 
-import { DateRuleMailStateError, releaseDateRuleMail, stopDateRuleMail } from './stop';
 import type { DateRuleMailProblem, StopInput } from './stop';
+import { DateRuleMailStateError, releaseDateRuleMail, stopDateRuleMail } from './stop';
 
 /** Why a stop or a release was refused. */
 type DateRuleFailure = Readonly<{ ok: false; failure: 'gone' | DateRuleMailProblem }>;

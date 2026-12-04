@@ -1,6 +1,7 @@
 import { useServerFn } from '@tanstack/react-start';
-import { useCallback, useMemo, useState, useTransition } from 'react';
 import type { ReactNode } from 'react';
+import { useCallback, useMemo, useState, useTransition } from 'react';
+import type { FileTriggerProps } from 'react-aria-components';
 import {
 	Button,
 	FieldError,
@@ -10,7 +11,6 @@ import {
 	TextArea,
 	TextField,
 } from 'react-aria-components';
-import type { FileTriggerProps } from 'react-aria-components';
 
 import { Announcements, useAnnouncer } from '@/components/announcements';
 import { sampleValues } from '@/components/editor/preview-source';
@@ -19,8 +19,8 @@ import { useCompiledPreview } from '@/components/preview/use-compiled-preview';
 import { FAILED, settle } from '@/components/settle';
 import { inputClass, primaryButtonClass, secondaryButtonClass } from '@/components/styles';
 import { useHydrated } from '@/components/use-hydrated';
-import { checkHtmlImport } from '@/functions/templates';
 import type { CheckHtmlImportResult } from '@/functions/templates';
+import { checkHtmlImport } from '@/functions/templates';
 import { useT } from '@/i18n/use-t';
 import type { Brand } from '@/mail/brand/brand-schema';
 import type { SalutationTexts } from '@/mail/placeholders/salutation';
@@ -28,8 +28,8 @@ import type { MailSource } from '@/mail/render/compile';
 import { MAX_IMPORT_BYTES } from '@/server/html-import/limits';
 
 import { ImportFindings } from './import-findings';
-import { findingGroups, refusalMessages } from './messages';
 import type { ImportTarget } from './messages';
+import { findingGroups, refusalMessages } from './messages';
 import { decodeHtmlBytes } from './read-html-file';
 
 /** What is imported and where it goes; the server decides from it what the HTML may use. */

@@ -2,8 +2,8 @@ import { describe, expect, it } from 'vite-plus/test';
 
 import { createArea } from '@/server/areas/areas';
 import { customFieldKey } from '@/server/contacts/fields';
-import { setFieldAreas } from '@/server/contacts/settings';
 import type { CustomFieldRecord } from '@/server/contacts/settings';
+import { setFieldAreas } from '@/server/contacts/settings';
 import { setUpClub } from '@/server/contacts/testing';
 import type { Db } from '@/server/db/client';
 import { customFields } from '@/server/db/schema';
@@ -99,6 +99,7 @@ describe(allowedTemplatePlaceholders, () => {
 		const { eventsAreaId, membersAreaId } = await club(db);
 		const members = await allowedTemplatePlaceholders(db, membersAreaId);
 		const events = await allowedTemplatePlaceholders(db, eventsAreaId);
+
 		expect(lacking(members.keys, [...EVERYWHERE, ...PROTECTED_KEYS])).toStrictEqual([]);
 		expect(lacking(events.keys, EVERYWHERE)).toStrictEqual([]);
 		expect([
@@ -124,6 +125,7 @@ describe(allowedTemplatePlaceholders, () => {
 			kind: 'partner',
 		});
 		const events = await allowedTemplatePlaceholders(db, eventsAreaId);
+
 		expect(having(events.keys, PROTECTED_KEYS)).toStrictEqual(['contact.birthDate']);
 		expect(events.deliveredByKind).toStrictEqual({
 			member: new Set(),
@@ -149,6 +151,7 @@ describe(allowedTemplatePlaceholders, () => {
 		const members = await allowedTemplatePlaceholders(db, membersAreaId);
 		const events = await allowedTemplatePlaceholders(db, eventsAreaId);
 		const custom = ['contact.custom.notiz', 'contact.custom.trikotgroesse'];
+
 		expect(having(members.keys, custom)).toStrictEqual(custom);
 		expect(having(events.keys, custom)).toStrictEqual(['contact.custom.trikotgroesse']);
 		expect(having(events.known, custom)).toStrictEqual(custom);
@@ -172,6 +175,7 @@ describe(templatePlaceholders, () => {
 				{ ...shared, id: fieldId, kind: 'partner', protection: 'protected' },
 			],
 		);
+
 		expect(allowed.keys).toContain('contact.custom.notiz');
 	});
 
@@ -179,6 +183,7 @@ describe(templatePlaceholders, () => {
 		const template = templatePlaceholders({ member: new Set(), partner: new Set() }, []);
 		const global = allowedLayoutPlaceholders('global', []);
 		const keys = ['occasion.years', 'occasion.date'];
+
 		expect(having(template.keys, keys)).toStrictEqual(keys);
 		expect(having(template.known, keys)).toStrictEqual(keys);
 		expect(having(allowedLayoutPlaceholders('template', template).keys, keys)).toStrictEqual(keys);
@@ -190,6 +195,7 @@ describe(templatePlaceholders, () => {
 		const template = templatePlaceholders({ member: new Set(), partner: new Set() }, []);
 		const own = allowedLayoutPlaceholders('template', template);
 		const global = allowedLayoutPlaceholders('global', []);
+
 		expect(
 			[template.keys, own.keys, global.keys].map((keys) => keys.has('unsubscribe.url')),
 		).toStrictEqual([true, true, true]);
@@ -211,6 +217,7 @@ const field = (placeholderKey: string, protection: 'base' | 'protected'): Custom
 describe(allowedLayoutPlaceholders, () => {
 	it('limits global layouts to brand, base fields and content', () => {
 		const { keys } = allowedLayoutPlaceholders('global', []);
+
 		expect(
 			lacking(keys, [...BASE_KEYS, 'content', 'brand.name', 'brand.primaryColor']),
 		).toStrictEqual([]);
@@ -222,6 +229,7 @@ describe(allowedLayoutPlaceholders, () => {
 			field('verein', 'base'),
 			field('notiz', 'protected'),
 		]);
+
 		expect(having(keys, ['contact.custom.verein', 'contact.custom.notiz'])).toStrictEqual([
 			'contact.custom.verein',
 		]);
@@ -239,6 +247,7 @@ describe(allowedLayoutPlaceholders, () => {
 			[],
 		);
 		const { keys, known } = allowedLayoutPlaceholders('template', template);
+
 		expect(
 			having(keys, ['content', 'contact.birthDate', 'salutation', 'contact.city']),
 		).toStrictEqual(['content', 'contact.birthDate', 'salutation']);

@@ -6,22 +6,23 @@
  * counts, instants, step names and flags only, since the admin role alone gives no area
  * (Design 11). A database that is down cannot show here; the heartbeat tells about that.
  */
-import { and, eq, gte, inArray, isNull, lte, or, sql } from 'drizzle-orm';
+
 import type { SQL } from 'drizzle-orm';
+import { and, eq, gte, inArray, isNull, lte, or, sql } from 'drizzle-orm';
 
 import { getImportState } from '@/server/contacts/import-state';
-import { getImportFreshness } from '@/server/contacts/stale-import';
 import type { ImportFreshness } from '@/server/contacts/stale-import';
+import { getImportFreshness } from '@/server/contacts/stale-import';
 import type { Db } from '@/server/db/client';
 import { outboxEntries } from '@/server/db/schema';
 import type { Env } from '@/server/env';
 import { hasSystemSender } from '@/server/mail/system-mailer';
-import { assertAdmin } from '@/server/permissions/principal';
 import type { Principal } from '@/server/permissions/principal';
-import { sendingNotice } from '@/server/sending/warnings';
+import { assertAdmin } from '@/server/permissions/principal';
 import type { SendingNotice } from '@/server/sending/warnings';
-import { getLastTick } from '@/server/tick/tick';
+import { sendingNotice } from '@/server/sending/warnings';
 import type { CompletedTick } from '@/server/tick/tick';
+import { getLastTick } from '@/server/tick/tick';
 
 /** A last run older than this is a disturbance: the tick runs every 15 minutes (Design 10.1). */
 const TICK_STALE_MS = 3_600_000;

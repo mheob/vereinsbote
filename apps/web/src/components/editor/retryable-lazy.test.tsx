@@ -33,6 +33,7 @@ describe(retryableLazy, () => {
 		const load = vi.fn<Load>().mockResolvedValue(Field);
 		const field = retryableLazy(load);
 		const Loaded = field.current();
+
 		await expect(rendered(<Loaded label="Betreff" />)).resolves.toBe('<p>Betreff</p>');
 		expect(load).toHaveBeenCalledOnce();
 	});
@@ -41,10 +42,13 @@ describe(retryableLazy, () => {
 		const load = vi.fn<Load>().mockRejectedValueOnce(new Error('offline')).mockResolvedValue(Field);
 		const field = retryableLazy(load);
 		const First = field.current();
+
 		await expect(rendered(<First label="Betreff" />)).rejects.toThrow('offline');
+
 		// React keeps a failed lazy component failed: only a new one loads again.
 		field.retry();
 		const Second = field.current();
+
 		expect(Second).not.toBe(First);
 		await expect(rendered(<Second label="Betreff" />)).resolves.toBe('<p>Betreff</p>');
 		expect(load).toHaveBeenCalledTimes(2);
@@ -56,6 +60,7 @@ describe(retryableLazy, () => {
 		const Loaded = field.current();
 		await rendered(<Loaded label="Betreff" />);
 		field.retry();
+
 		expect(field.current()).toBe(Loaded);
 		await expect(rendered(<Loaded label="Vorschautext" />)).resolves.toBe('<p>Vorschautext</p>');
 		expect(load).toHaveBeenCalledOnce();
@@ -69,7 +74,9 @@ describe(retryableLazy, () => {
 			.mockImplementationOnce(async () => running.promise);
 		const field = retryableLazy(load);
 		const First = field.current();
+
 		await expect(rendered(<First label="Betreff" />)).rejects.toThrow('offline');
+
 		field.retry();
 		const Second = field.current();
 		const html = rendered(<Second label="Betreff" />);
@@ -78,8 +85,11 @@ describe(retryableLazy, () => {
 		});
 		// The other field's retry while the new load runs.
 		field.retry();
+
 		expect(field.current()).toBe(Second);
+
 		running.resolve(Field);
+
 		await expect(html).resolves.toBe('<p>Betreff</p>');
 		expect(load).toHaveBeenCalledTimes(2);
 	});

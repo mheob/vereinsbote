@@ -21,6 +21,7 @@ describe(withoutTrailingSlashes, () => {
 
 	it('handles a long run of slashes in linear time', () => {
 		const value = `${'/'.repeat(100_000)}a${'/'.repeat(100_000)}`;
+
 		expect(withoutTrailingSlashes(value)).toBe(`${'/'.repeat(100_000)}a`);
 	});
 });

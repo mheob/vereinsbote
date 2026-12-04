@@ -1,30 +1,30 @@
 import { useRouter } from '@tanstack/react-router';
 import { useServerFn } from '@tanstack/react-start';
-import { useCallback, useEffect, useId, useRef, useState } from 'react';
 import type { ReactNode } from 'react';
+import { useCallback, useEffect, useId, useRef, useState } from 'react';
 
-import { Announcements, useAnnouncer } from '@/components/announcements';
 import type { Announce } from '@/components/announcements';
+import { Announcements, useAnnouncer } from '@/components/announcements';
 import { FAILED, settle } from '@/components/settle';
-import { confirmImport, previewImport } from '@/functions/contact-import';
 import type { ImportPage as ImportPageData, PreviewImportResult } from '@/functions/contact-import';
+import { confirmImport, previewImport } from '@/functions/contact-import';
 import type { MessageKey, Translate } from '@/i18n/translate';
 import { useLocale, useT } from '@/i18n/use-t';
 import { formatClubDate } from '@/server/contacts/calendar';
 import type { ContactKind } from '@/server/contacts/fields';
 import { toImportFormData } from '@/server/contacts/import/form-data';
-import { encodeImportPayload, ImportPayloadError } from '@/server/contacts/import/payload';
 import type { ImportPayload } from '@/server/contacts/import/payload';
+import { encodeImportPayload, ImportPayloadError } from '@/server/contacts/import/payload';
 
-import { buildPayload } from './build-payload';
 import type { MappingDraft } from './build-payload';
-import { FileStep } from './file-step';
+import { buildPayload } from './build-payload';
 import type { ReadFile } from './file-step';
+import { FileStep } from './file-step';
 import { problemMessage, recomputedMessage } from './import-messages';
 import { initialDraft } from './mapping-draft';
 import { MappingStep } from './mapping-step';
-import { PreviewStep } from './preview-step';
 import type { ConfirmInput } from './preview-step';
+import { PreviewStep } from './preview-step';
 import { ResultStep } from './result-step';
 import { createStepGuard } from './step-guard';
 

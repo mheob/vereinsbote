@@ -1,5 +1,6 @@
-import { useCallback } from 'react';
 import type { ReactNode } from 'react';
+import { useCallback } from 'react';
+import type { Key } from 'react-aria-components';
 import {
 	Button,
 	Label,
@@ -9,7 +10,6 @@ import {
 	Select,
 	SelectValue,
 } from 'react-aria-components';
-import type { Key } from 'react-aria-components';
 
 import { ChevronIcon } from '@/components/icons';
 import { optionClass, popoverClass, selectButtonClass } from '@/components/styles';

@@ -36,6 +36,7 @@ describe(placeholderNodeOptions, () => {
 
 	it('says what happens when the value is missing', () => {
 		const name = 'mail.placeholder.contact.firstName';
+
 		expect(options.describe({ fallback: null, key: 'contact.firstName' })).toBe(
 			`editor.placeholderRequired${JSON.stringify({ name })}`,
 		);
@@ -78,6 +79,7 @@ describe('the placeholder node', () => {
 
 	it('shows the name with a prefix for screen readers and the fallback in the title', () => {
 		const placeholder = placeholderType().create({ fallback: null, key: 'contact.firstName' });
+
 		expect(placeholderType().spec.toDOM?.(placeholder)).toStrictEqual([
 			'span',
 			expect.objectContaining({

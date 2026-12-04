@@ -1,6 +1,7 @@
 import { useServerFn } from '@tanstack/react-start';
-import { useCallback, useEffect, useMemo, useState } from 'react';
 import type { ReactNode } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
+import type { Key } from 'react-aria-components';
 import {
 	Button,
 	Label,
@@ -12,7 +13,6 @@ import {
 	ToggleButton,
 	ToggleButtonGroup,
 } from 'react-aria-components';
-import type { Key } from 'react-aria-components';
 
 import type { Announce } from '@/components/announcements';
 import { ChevronIcon } from '@/components/icons';
@@ -27,8 +27,8 @@ import {
 	selectButtonClass,
 } from '@/components/styles';
 import { useDebouncedValue } from '@/components/use-debounced-value';
-import { loadPreviewValues } from '@/functions/templates';
 import type { TemplateEditorPage } from '@/functions/templates';
+import { loadPreviewValues } from '@/functions/templates';
 import { useT } from '@/i18n/use-t';
 import type { SalutationTexts } from '@/mail/placeholders/salutation';
 import type { MailSource } from '@/mail/render/compile';
@@ -37,8 +37,8 @@ import type { PreviewContact } from '@/server/templates/preview-values';
 
 import { PreviewContactPicker } from './preview-contact-picker';
 import { sampleValues } from './preview-source';
-import { contactValuesState } from './preview-values-state';
 import type { ContactValuesResult, ContactValuesState } from './preview-values-state';
+import { contactValuesState } from './preview-values-state';
 
 type PreviewChoice = 'sample' | 'real';
 

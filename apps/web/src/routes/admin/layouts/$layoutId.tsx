@@ -5,8 +5,8 @@ import { ReplaceLayoutForm } from '@/components/admin/layouts/replace-layout-for
 import { Announcements, useAnnouncer } from '@/components/announcements';
 import { linkClass } from '@/components/styles';
 import { loadLayoutPage } from '@/functions/layouts';
-import { adminPageHead } from '@/i18n/page-title';
 import type { AdminTitleContext } from '@/i18n/page-title';
+import { adminPageHead } from '@/i18n/page-title';
 import { useT } from '@/i18n/use-t';
 
 /**

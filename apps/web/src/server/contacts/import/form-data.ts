@@ -5,8 +5,8 @@
  */
 import { z } from 'zod';
 
-import { CONTACT_KINDS } from '@/server/contacts/fields';
 import type { ContactKind } from '@/server/contacts/fields';
+import { CONTACT_KINDS } from '@/server/contacts/fields';
 
 import { MAX_IMPORT_ROWS } from './payload';
 

@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vite-plus/test';
 
-import { cleanDeclarations, cleanStyleSheet } from './css';
 import type { CssReport } from './css';
+import { cleanDeclarations, cleanStyleSheet } from './css';
 
 /**
  * A report that records what it is told.
@@ -35,6 +35,7 @@ describe(cleanStyleSheet, () => {
 			'p{margin:0;color:#333}@media (max-width:600px){.vb-column{display:block!important}}',
 			report,
 		);
+
 		expect(css).toBe(
 			'p{margin:0;color:#333}@media (max-width:600px){.vb-column{display:block!important}}',
 		);
@@ -63,6 +64,7 @@ describe(cleanStyleSheet, () => {
 		['image-set', 'p{background:image-set("a.png" 1x);color:red}'],
 	])('removes the declaration with %s', (_name, source) => {
 		const { report, seen } = record();
+
 		expect(cleanStyleSheet(source, report)).toBe('p{color:red}');
 		expect(seen.removed).toBeGreaterThan(0);
 	});
@@ -70,17 +72,20 @@ describe(cleanStyleSheet, () => {
 	it('keeps an https url and reports its host', () => {
 		const { report, seen } = record();
 		const css = cleanStyleSheet('p{background:url(https://cdn.example/x.png)}', report);
+
 		expect(css).toBe('p{background:url(https://cdn.example/x.png)}');
 		expect(seen.hosts).toStrictEqual(['cdn.example']);
 	});
 
 	it('drops garbage after a rule, so it cannot close the style element', () => {
 		const css = cleanStyleSheet('a{b:c} </*x*/style><script>alert(1)</script>', record().report);
+
 		expect(css).toBe('a{b:c}');
 	});
 
 	it('writes no less-than sign', () => {
 		const css = cleanStyleSheet('a::after{content:"</style><script>"}', record().report);
+
 		expect(css).not.toContain('<');
 	});
 
@@ -90,6 +95,7 @@ describe(cleanStyleSheet, () => {
 			'p{display:flex;float:left;color:red;display:block;background:linear-gradient(red,blue)}',
 			report,
 		);
+
 		expect(seen.outlook).toStrictEqual(['display', 'float', 'linear-gradient()']);
 	});
 

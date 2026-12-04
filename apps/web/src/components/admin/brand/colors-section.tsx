@@ -1,12 +1,12 @@
-import { useCallback } from 'react';
 import type { ReactNode } from 'react';
+import { useCallback } from 'react';
 
 import { useLocale, useT } from '@/i18n/use-t';
 import type { Brand } from '@/mail/brand/brand-schema';
 import type { ContrastFinding } from '@/mail/brand/contrast';
 
-import { COLOR_KEYS, contrastAnnouncement, contrastWarnings, updateColor } from './brand-draft';
 import type { ColorKey, DraftUpdate } from './brand-draft';
+import { COLOR_KEYS, contrastAnnouncement, contrastWarnings, updateColor } from './brand-draft';
 import { BrandColorField } from './color-field';
 
 /** No weak pair: one array for every colour without a warning, so no row re-renders for it. */

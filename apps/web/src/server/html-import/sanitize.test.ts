@@ -1,9 +1,9 @@
 import { describe, expect, it } from 'vite-plus/test';
 
-import { importHtml } from './import-html';
 import type { ImportFinding, ImportKind } from './import-html';
-import { findingsOf, findUnsafe, htmlOf, imported } from './testing';
+import { importHtml } from './import-html';
 import type { Imported } from './testing';
+import { findingsOf, findUnsafe, htmlOf, imported } from './testing';
 
 const KEYS = [
 	'brand.name',
@@ -250,6 +250,7 @@ describe('the XSS corpus', () => {
 
 	it.each(corpus)('gives the same HTML when it is imported again: $name', ({ body, head }) => {
 		const first = clean(body, head);
+
 		expect(importHtml(first.html, KIND, ORIGIN)).toMatchObject({ html: first.html, ok: true });
 	});
 
@@ -257,24 +258,28 @@ describe('the XSS corpus', () => {
 		const { html } = clean(
 			'<!--[if mso]><table><tr><td><p onclick="x()">Outlook</p><script>alert(1)</script></td></tr></table><![endif]--><p>x</p>',
 		);
+
 		expect(html).toMatch(/<!--\[if mso\]>.*Outlook.*<!\[endif\]-->/u);
 		expect(html).not.toMatch(/onclick|<script/u);
 	});
 
 	it('keeps the markers of a downlevel-revealed conditional comment', () => {
 		const { html } = clean('<!--[if !mso]><!--><p>Not Outlook</p><!--<![endif]-->');
+
 		expect(html).toContain('<!--[if !mso]><!-->');
 		expect(html).toContain('<!--<![endif]-->');
 	});
 
 	it('removes other comments and counts them', () => {
 		const result = clean('<!-- a note --><p>x</p><!-- [if mso] but not really -->');
+
 		expect(result.html).not.toContain('a note');
 		expect(result.findings).toContainEqual({ count: 2, kind: 'removed', what: 'comment' });
 	});
 
 	it('removes a conditional comment with an unsafe condition', () => {
 		const { html } = clean('<!--[if mso><script>alert(1)</script>]><p>a</p><![endif]--><p>x</p>');
+
 		expect(html).not.toContain('<script');
 	});
 
@@ -285,6 +290,7 @@ describe('the XSS corpus', () => {
 		const values = [...html.matchAll(/<!--(?<value>.*?)-->/gsu)].map(
 			(match) => match.groups?.value,
 		);
+
 		expect(values.filter((value) => value?.includes('--') === true)).toStrictEqual([]);
 	});
 
@@ -305,6 +311,7 @@ describe('the XSS corpus', () => {
 		const { html } = clean(
 			'<img src="https://cdn.example/a.png" alt="A" id="a" data-x="1"><p id="b">x</p>',
 		);
+
 		expect(html).not.toMatch(/data-x| id=/u);
 	});
 
@@ -312,12 +319,14 @@ describe('the XSS corpus', () => {
 		const findings = findingsOf(
 			importHtml('<script>a()</script><iframe src="https://x.example"></iframe>', KIND, ORIGIN),
 		);
+
 		expect(findings).toContainEqual({ count: 1, kind: 'removed', what: 'script' });
 		expect(findings).toContainEqual({ count: 1, kind: 'removed', what: 'frame' });
 	});
 
 	it('refuses a document that is too large', () => {
 		const result = importHtml(`<p>${'x'.repeat(500 * 1024)}</p>`, KIND, ORIGIN);
+
 		expect(result).toStrictEqual({ ok: false, refusals: [{ kind: 'tooLarge' }] });
 	});
 });

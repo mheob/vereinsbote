@@ -3,8 +3,9 @@
  * Resend connection counts for all its senders (`QuotaScope`). The day is the club's calendar day
  * in Europe/Berlin. Personal mails due today keep a reserve that group mails may not use.
  */
-import { and, count, eq, isNull, lt, lte, or, sql } from 'drizzle-orm';
+
 import type { SQL } from 'drizzle-orm';
+import { and, count, eq, isNull, lt, lte, or, sql } from 'drizzle-orm';
 
 import { CLUB_TIME_ZONE, todayInClubZone } from '@/server/contacts/calendar';
 import type { Db } from '@/server/db/client';

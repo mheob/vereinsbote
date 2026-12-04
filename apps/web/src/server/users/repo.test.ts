@@ -13,6 +13,7 @@ describe('user locale', () => {
 		for (const locale of SUPPORTED_LOCALES) {
 			// oxlint-disable-next-line no-await-in-loop -- one user after the other on the single test connection
 			const { id } = await insertUser(db, { email: `${locale}@verein.de`, locale, name: locale });
+
 			// oxlint-disable-next-line no-await-in-loop -- see above
 			await expect(findUserById(db, id)).resolves.toMatchObject({ locale });
 		}
@@ -21,6 +22,7 @@ describe('user locale', () => {
 	it('rejects an unsupported locale in the database', async () => {
 		const db = await createTestDb();
 		const { id } = await insertUser(db, { email: 'anna@verein.de', name: 'Anna' });
+
 		await expect(
 			db.execute(sql`update ${user} set locale = 'fr' where ${user.id} = ${id}`),
 		).rejects.toThrow();
@@ -33,9 +35,12 @@ describe('user locale', () => {
 			const anna = await insertUser(db, { email: 'anna@verein.de', name: 'Anna' });
 			const kim = await insertUser(db, { email: 'kim@verein.de', name: 'Kim' });
 			await setUserLocale(db, anna.id, 'en');
+
 			await expect(findUserById(db, anna.id)).resolves.toMatchObject({ locale: 'en' });
 			await expect(findUserById(db, kim.id)).resolves.toMatchObject({ locale: 'de' });
+
 			const [row] = await db.select({ locale: user.locale }).from(user).where(eq(user.id, anna.id));
+
 			expect(row).toStrictEqual({ locale: 'en' });
 		});
 	});
@@ -63,15 +68,20 @@ describe(recordSignIn, () => {
 	it('activates an invited user and keeps the time of the first sign-in', async () => {
 		const db = await createTestDb();
 		const { id } = await insertUser(db, { email: 'anna@verein.de', name: 'Anna' });
+
 		await expect(signInState(db, id)).resolves.toStrictEqual({
 			firstSignInAt: null,
 			status: 'invited',
 		});
+
 		await recordSignIn(db, id);
 		const first = await signInState(db, id);
+
 		expect(first?.status).toBe('active');
 		expect(first?.firstSignInAt).toBeInstanceOf(Date);
+
 		await recordSignIn(db, id);
+
 		await expect(signInState(db, id)).resolves.toStrictEqual(first);
 	});
 
@@ -80,6 +90,7 @@ describe(recordSignIn, () => {
 		const { id } = await insertUser(db, { email: 'alex@verein.de', name: 'A', status: 'active' });
 		await recordSignIn(db, id);
 		const state = await signInState(db, id);
+
 		expect(state?.status).toBe('active');
 		expect(state?.firstSignInAt).toBeInstanceOf(Date);
 	});

@@ -1,5 +1,5 @@
-import { isLocale } from '@/i18n/locale';
 import type { Locale } from '@/i18n/locale';
+import { isLocale } from '@/i18n/locale';
 
 interface ChangeLocaleDeps {
 	/** Stores the language (cookie and, when signed in, the user's language). */

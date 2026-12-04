@@ -17,8 +17,8 @@ import {
 	graphRequestBytes,
 	MimeAddressError,
 } from '@/server/sending/mime';
-import { retryAfterMs } from '@/server/sending/transport';
 import type { BounceReport, OutgoingMail, SendResult, Transport } from '@/server/sending/transport';
+import { retryAfterMs } from '@/server/sending/transport';
 
 interface GraphSettings {
 	readonly tenantId: string;

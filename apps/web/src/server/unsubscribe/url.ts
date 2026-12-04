@@ -5,8 +5,8 @@
 import { UNSUBSCRIBE_PATH } from '@/paths';
 import type { ContactKind } from '@/server/contacts/fields';
 
-import { sealUnsubscribe, unsubscribePayload, unsubscribeTokenLength } from './token';
 import type { UnsubscribePayload } from './token';
+import { sealUnsubscribe, unsubscribePayload, unsubscribeTokenLength } from './token';
 
 /**
  * The link to the unsubscribe page with a token.

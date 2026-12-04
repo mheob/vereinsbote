@@ -7,8 +7,8 @@
  * sends.
  */
 import { UNSUBSCRIBE_URL_KEY } from '@/mail/placeholders/registry';
-import { fillMail } from '@/mail/render/fill';
 import type { FilledMail } from '@/mail/render/fill';
+import { fillMail } from '@/mail/render/fill';
 import { TEST_UNSUBSCRIBE_PATH } from '@/paths';
 import { AttachmentMissingError, readAttachments } from '@/server/attachments/attachments';
 import { ContactNotFoundError } from '@/server/contacts/errors';
@@ -17,12 +17,12 @@ import type { Db } from '@/server/db/client';
 import type { OccasionRecord } from '@/server/occasions/occasions';
 import type { Principal } from '@/server/permissions/principal';
 import { SenderNotFoundError } from '@/server/sending/errors';
-import { loadSender } from '@/server/sending/senders';
 import type { SenderSummary } from '@/server/sending/senders';
-import { newMessageId } from '@/server/sending/transport';
+import { loadSender } from '@/server/sending/senders';
 import type { MailAttachment, OutgoingMail } from '@/server/sending/transport';
-import { StorageNotConfiguredError } from '@/server/storage/storage';
+import { newMessageId } from '@/server/sending/transport';
 import type { ObjectStorage } from '@/server/storage/storage';
+import { StorageNotConfiguredError } from '@/server/storage/storage';
 import { previewValues } from '@/server/templates/preview-values';
 import { findUserById } from '@/server/users/repo';
 

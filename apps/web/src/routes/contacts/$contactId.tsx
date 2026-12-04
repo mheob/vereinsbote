@@ -4,8 +4,8 @@ import type { ReactNode } from 'react';
 import { useAnnouncer } from '@/components/announcements';
 import { ContactDetails } from '@/components/contacts/contact-details';
 import { loadContact, loadPartnerForm } from '@/functions/contacts';
-import { contactsPageHead } from '@/i18n/page-title';
 import type { ContactsTitleContext } from '@/i18n/page-title';
+import { contactsPageHead } from '@/i18n/page-title';
 
 /**
  * One contact (design 12): the fields the user sees, the suppression and the opt-outs; a partner

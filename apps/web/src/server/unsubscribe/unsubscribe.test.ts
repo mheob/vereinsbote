@@ -178,19 +178,24 @@ describe(unsubscribe, () => {
 		const before = await stockVersions(h.db);
 		await unsubscribe(h.db, key, h.payload, 'occasion', NOW);
 		const { anna, ben, firma } = h.ids;
+
 		await expect(marks(h, [anna, ben, firma])).resolves.toStrictEqual([
 			[true, false],
 			[true, false],
 			[true, false],
 		]);
 		await expect(stockVersions(h.db)).resolves.toStrictEqual([before[0] + 1, before[1] + 1]);
+
 		const details = { occasionId: h.occasionId, scope: 'occasion' };
+
 		await expect(unsubscribeAudit(h.db)).resolves.toStrictEqual([
 			['contact.unsubscribed', null, 'member:4711', details],
 			['contact.unsubscribed', null, 'member:4712', details],
 			['contact.unsubscribed', null, `contact:${firma}`, details],
 		]);
+
 		const rows = await h.db.select().from(contactOptOuts);
+
 		expect(rows.map(({ createdByUserId }) => createdByUserId)).toStrictEqual([null, null, null]);
 	});
 
@@ -199,12 +204,15 @@ describe(unsubscribe, () => {
 		const key = await deriveUndoKey(APP_SECRET);
 		await unsubscribe(h.db, key, h.payload, 'area', NOW);
 		const { anna, ben, firma } = h.ids;
+
 		await expect(marks(h, [anna, ben, firma])).resolves.toStrictEqual([
 			[false, true],
 			[false, true],
 			[false, true],
 		]);
+
 		const details = { areaId: h.membersAreaId, scope: 'area' };
+
 		await expect(unsubscribeAudit(h.db)).resolves.toStrictEqual([
 			['contact.unsubscribed', null, 'member:4711', details],
 			['contact.unsubscribed', null, 'member:4712', details],
@@ -219,13 +227,16 @@ describe(unsubscribe, () => {
 		await unsubscribe(h.db, key, h.payload, 'occasion', NOW);
 		const versions = await stockVersions(h.db);
 		await unsubscribe(h.db, key, h.payload, 'occasion', NOW);
+
 		await expect(stockVersions(h.db)).resolves.toStrictEqual(versions);
 		await expect(unsubscribeAudit(h.db)).resolves.toHaveLength(3);
 		await expect(h.db.select().from(contactOptOuts)).resolves.toHaveLength(3);
+
 		// An import drops member 4711, the next one brings it back as a new contact.
 		await importMembers(h, importer, ['4712']);
 		await importMembers(h, importer, ['4711', '4712']);
 		const returned = await memberId(h.db, '4711');
+
 		expect(returned).not.toBe(h.ids.anna);
 		await expect(marks(h, [returned, h.ids.ben])).resolves.toStrictEqual([
 			[true, false],
@@ -237,6 +248,7 @@ describe(unsubscribe, () => {
 		const h = await household();
 		const key = await deriveUndoKey(APP_SECRET);
 		const first = await unsubscribe(h.db, key, h.payload, 'occasion', NOW);
+
 		expect(first.undo).toBeTypeOf('string');
 		// The mail client's one-click came first: the page then has nothing to undo.
 		await expect(unsubscribe(h.db, key, h.payload, 'occasion', NOW)).resolves.toStrictEqual({
@@ -254,8 +266,11 @@ describe(unsubscribe, () => {
 			],
 		};
 		await unsubscribe(h.db, await deriveUndoKey(APP_SECRET), payload, 'area', NOW);
+
 		await expect(h.db.select().from(contactOptOuts)).resolves.toHaveLength(2);
+
 		const details = { areaId: h.membersAreaId, scope: 'area' };
+
 		// The log never names an address: a partner without number and without contact has no target.
 		await expect(unsubscribeAudit(h.db)).resolves.toStrictEqual([
 			['contact.unsubscribed', null, 'member:9999', details],
@@ -267,10 +282,13 @@ describe(unsubscribe, () => {
 		const h = await household();
 		const key = await deriveUndoKey(APP_SECRET);
 		await h.db.delete(occasions).where(eq(occasions.id, h.occasionId));
+
 		await expect(unsubscribe(h.db, key, h.payload, 'occasion', NOW)).rejects.toBeInstanceOf(
 			UnsubscribeTargetGoneError,
 		);
+
 		const gone = { ...h.payload, areaId: '00000000-0000-4000-8000-000000000000' };
+
 		await expect(unsubscribe(h.db, key, gone, 'area', NOW)).rejects.toBeInstanceOf(
 			UnsubscribeTargetGoneError,
 		);
@@ -285,15 +303,20 @@ describe(undoUnsubscribe, () => {
 		const key = await deriveUndoKey(APP_SECRET);
 		const undo = undoOf(await unsubscribe(h.db, key, h.payload, 'occasion', NOW));
 		const inTime = new Date(NOW.getTime() + 30 * MINUTE);
+
 		await expect(undoUnsubscribe(h.db, key, undo, inTime)).resolves.toBe(true);
+
 		const { anna, ben, firma } = h.ids;
+
 		await expect(marks(h, [anna, ben, firma])).resolves.toStrictEqual([
 			[false, false],
 			[false, false],
 			[false, false],
 		]);
+
 		const again = await unsubscribe(h.db, key, h.payload, 'area', NOW);
 		const tooLate = new Date(NOW.getTime() + 30 * MINUTE + 1);
+
 		await expect(undoUnsubscribe(h.db, key, undoOf(again), tooLate)).resolves.toBe(false);
 		await expect(marks(h, [anna])).resolves.toStrictEqual([[false, true]]);
 	});
@@ -304,13 +327,16 @@ describe(undoUnsubscribe, () => {
 		const undo = undoOf(await unsubscribe(h.db, key, h.payload, 'occasion', NOW));
 		const versions = await stockVersions(h.db);
 		await undoUnsubscribe(h.db, key, undo, NOW);
+
 		await expect(stockVersions(h.db)).resolves.toStrictEqual([versions[0] + 1, versions[1] + 1]);
+
 		const details = { occasionId: h.occasionId, scope: 'occasion' };
 		const undone = [
 			['contact.unsubscribe_undone', null, 'member:4711', details],
 			['contact.unsubscribe_undone', null, 'member:4712', details],
 			['contact.unsubscribe_undone', null, `contact:${h.ids.firma}`, details],
 		];
+
 		await expect(unsubscribeAudit(h.db)).resolves.toStrictEqual([
 			...undone.map(([, ...rest]) => ['contact.unsubscribed', ...rest]),
 			...undone,
@@ -330,9 +356,12 @@ describe(undoUnsubscribe, () => {
 			scope: 'occasion',
 		});
 		const undo = undoOf(await unsubscribe(h.db, key, h.payload, 'occasion', NOW));
+
 		await expect(unsubscribeAudit(h.db)).resolves.toHaveLength(2);
 		await expect(undoUnsubscribe(h.db, key, undo, NOW)).resolves.toBe(true);
+
 		const { anna, ben, firma } = h.ids;
+
 		await expect(marks(h, [anna, ben, firma])).resolves.toStrictEqual([
 			[true, false],
 			[false, false],
@@ -349,6 +378,7 @@ describe(undoUnsubscribe, () => {
 			scope: 'occasion',
 			targetId: h.occasionId,
 		});
+
 		await expect(undoUnsubscribe(h.db, key, empty, NOW)).resolves.toBe(false);
 	});
 
@@ -357,9 +387,12 @@ describe(undoUnsubscribe, () => {
 		const key = await deriveUndoKey(APP_SECRET);
 		const undo = undoOf(await unsubscribe(h.db, key, h.payload, 'occasion', NOW));
 		const cut = undo.slice(0, -1);
+
 		await expect(undoUnsubscribe(h.db, key, cut, NOW)).resolves.toBe(false);
 		await expect(undoUnsubscribe(h.db, key, 'not an undo value', NOW)).resolves.toBe(false);
+
 		const foreign = await deriveUndoKey(OTHER_SECRET);
+
 		await expect(undoUnsubscribe(h.db, foreign, undo, NOW)).resolves.toBe(false);
 		await expect(h.db.select().from(contactOptOuts)).resolves.toHaveLength(3);
 	});
@@ -373,6 +406,7 @@ describe(describeUnsubscribe, () => {
 			.select({ name: areas.name })
 			.from(areas)
 			.where(eq(areas.id, h.membersAreaId));
+
 		expect(page).toStrictEqual({
 			areaName: area?.name,
 			clubName: 'Verein',
@@ -385,11 +419,14 @@ describe(describeUnsubscribe, () => {
 	it('offers only what still exists, and nothing when neither does', async () => {
 		const h = await household();
 		await h.db.delete(occasions).where(eq(occasions.id, h.occasionId));
+
 		await expect(describeUnsubscribe(h.db, h.payload)).resolves.toMatchObject({
 			occasionName: null,
 			valid: true,
 		});
+
 		const nowhere = { ...h.payload, areaId: '00000000-0000-4000-8000-000000000000' };
+
 		await expect(describeUnsubscribe(h.db, nowhere)).resolves.toStrictEqual({
 			areaName: null,
 			clubName: '',
@@ -406,6 +443,7 @@ describe(describeUnsubscribe, () => {
 			},
 		});
 		queries.length = 0;
+
 		await expect(describeUnsubscribe(db, null)).resolves.toStrictEqual({
 			areaName: null,
 			clubName: '',

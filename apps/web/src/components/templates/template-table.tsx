@@ -1,6 +1,6 @@
 import { Link, useRouter } from '@tanstack/react-router';
-import { startTransition, useCallback, useMemo } from 'react';
 import type { ReactNode } from 'react';
+import { startTransition, useCallback, useMemo } from 'react';
 import { Cell, Column, Row, Table, TableBody, TableHeader } from 'react-aria-components';
 
 import type { Announce } from '@/components/announcements';
@@ -9,8 +9,8 @@ import type { TemplateArea, TemplateListPage } from '@/functions/templates';
 import { useLocale, useT } from '@/i18n/use-t';
 import { formatClubDate } from '@/server/contacts/calendar';
 
-import { DeleteTemplateDialog } from './delete-template-dialog';
 import type { RemovedTemplate } from './delete-template-dialog';
+import { DeleteTemplateDialog } from './delete-template-dialog';
 import { DuplicateDialog } from './duplicate-dialog';
 
 type ListedTemplate = TemplateListPage['templates'][number];

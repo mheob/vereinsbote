@@ -7,16 +7,17 @@
  */
 import { and, count, eq, inArray, sql } from 'drizzle-orm';
 
-import { writeAudit } from '@/server/audit/audit';
 import type { AuditAction } from '@/server/audit/audit';
+import { writeAudit } from '@/server/audit/audit';
 import { daysUntil, todayInClubZone } from '@/server/contacts/calendar';
 import { encryptSecret, secretAad } from '@/server/crypto/secrets';
 import type { Db } from '@/server/db/client';
 import { isForeignKeyViolationOf, isUniqueViolation } from '@/server/db/errors';
 import { mailConnections, outboxEntries, senders } from '@/server/db/schema';
-import { assertAdmin } from '@/server/permissions/principal';
 import type { Principal } from '@/server/permissions/principal';
+import { assertAdmin } from '@/server/permissions/principal';
 
+import type { ConnectionField } from './errors';
 import {
 	ConnectionChangedError,
 	ConnectionInUseError,
@@ -24,14 +25,13 @@ import {
 	ConnectionNameTakenError,
 	ConnectionNotFoundError,
 } from './errors';
-import type { ConnectionField } from './errors';
 import type { RestrictionResult } from './graph';
 import { MAX_CREDENTIAL_LENGTH, MAX_DAILY_LIMIT, MAX_NAME_LENGTH, MAX_PER_MINUTE } from './limits';
 import type { QuotaScope } from './open-transport';
-import { quotaToday } from './quota';
 import type { QuotaState } from './quota';
-import { listSenders } from './senders';
+import { quotaToday } from './quota';
 import type { SenderSummary } from './senders';
+import { listSenders } from './senders';
 import { brokenWebhookSecrets } from './webhook-secret';
 
 /** The name of the foreign key that keeps a connection with senders from being deleted. */

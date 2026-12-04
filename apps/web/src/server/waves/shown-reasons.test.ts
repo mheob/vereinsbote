@@ -31,6 +31,7 @@ describe(shownExclusions, () => {
 describe(shownReason, () => {
 	it('names an exit only to a user who sees the exit date of the kind', () => {
 		const sight = { member: false, partner: true } as const;
+
 		expect(shownReason('exited', 'member', sight)).toBe('unavailable');
 		expect(shownReason('exited', 'partner', sight)).toBe('exited');
 		expect(shownReason('suppressed', 'member', sight)).toBe('suppressed');

@@ -4,12 +4,12 @@
  * and names each refused field with the message to show at it.
  */
 import type { Locale } from '@/i18n/locale';
-import { translate } from '@/i18n/translate';
 import type { MessageKey } from '@/i18n/translate';
-import { brandSchema, MAX_FOOTER_LINKS } from '@/mail/brand/brand-schema';
+import { translate } from '@/i18n/translate';
 import type { Brand, BrandLogo, FontStackId, IconVariant } from '@/mail/brand/brand-schema';
-import { contrastFindings } from '@/mail/brand/contrast';
+import { brandSchema, MAX_FOOTER_LINKS } from '@/mail/brand/brand-schema';
 import type { ContrastFinding } from '@/mail/brand/contrast';
+import { contrastFindings } from '@/mail/brand/contrast';
 import { detectPlatform } from '@/mail/brand/social';
 
 type ColorKey = keyof Brand['colors'];

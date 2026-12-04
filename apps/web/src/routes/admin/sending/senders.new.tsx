@@ -5,8 +5,8 @@ import { SenderForm } from '@/components/admin/sending/sender-form';
 import { Announcements, useAnnouncer } from '@/components/announcements';
 import { linkClass } from '@/components/styles';
 import { loadSenderPage } from '@/functions/sending';
-import { adminPageHead } from '@/i18n/page-title';
 import type { AdminTitleContext } from '@/i18n/page-title';
+import { adminPageHead } from '@/i18n/page-title';
 import { useT } from '@/i18n/use-t';
 
 /**

@@ -1,10 +1,10 @@
-import { createContext, use, useCallback } from 'react';
 import type { ReactNode } from 'react';
+import { createContext, use, useCallback } from 'react';
 
-import { DEFAULT_LOCALE } from './locale';
 import type { Locale } from './locale';
-import { translate } from './translate';
+import { DEFAULT_LOCALE } from './locale';
 import type { MessageKey, MessageParams } from './translate';
+import { translate } from './translate';
 
 const LocaleContext = createContext<Locale>(DEFAULT_LOCALE);
 

@@ -6,8 +6,8 @@
  */
 import type { Locale } from '@/i18n/locale';
 import { translate } from '@/i18n/translate';
-import { personName } from '@/server/contacts/display-name';
 import type { NameParts } from '@/server/contacts/display-name';
+import { personName } from '@/server/contacts/display-name';
 
 /** What a notice mail names a member by: a name (the person's or the organization), else its number. */
 type NoticeName = Readonly<{ name: string }> | Readonly<{ memberNumber: string }>;

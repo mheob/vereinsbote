@@ -2,8 +2,8 @@ import { describe, expect, it } from 'vite-plus/test';
 
 import { compareCodePoints } from '@/server/compare-code-points';
 
-import { importHtml } from './import-html';
 import type { ImportKind, ImportResult } from './import-html';
+import { importHtml } from './import-html';
 import { htmlMediaIds, swapHtmlMediaIds } from './media-refs';
 import { findingsOf, htmlOf } from './testing';
 
@@ -33,8 +33,11 @@ describe('images of the app', () => {
 		const result = run(
 			`<img src="/media/${AREA_IMAGE}.png" alt="a"><img src="${ORIGIN}/media/${AREA_IMAGE}.png" alt="b">`,
 		);
+
 		expect(result).toMatchObject({ mediaIds: [AREA_IMAGE], ok: true });
+
 		const html = htmlOf(result);
+
 		expect(html.match(new RegExp(`src='/media/${AREA_IMAGE}\\.png'`, 'gu'))).toHaveLength(2);
 		expect(html).not.toContain(ORIGIN);
 	});
@@ -45,6 +48,7 @@ describe('images of the app', () => {
 				`<img src="/media/${AREA_IMAGE}.png?x=1" alt=""><img src="/media/${AREA_IMAGE}.png#y" alt="">`,
 			),
 		);
+
 		expect(html.match(new RegExp(`src='/media/${AREA_IMAGE}\\.png'`, 'gu'))).toHaveLength(2);
 	});
 
@@ -52,6 +56,7 @@ describe('images of the app', () => {
 		const result = run(
 			`<!--[if mso]><img src="/media/${AREA_IMAGE}.png" alt=""><![endif]--><p>x</p>`,
 		);
+
 		expect(result).toMatchObject({ mediaIds: [AREA_IMAGE], ok: true });
 	});
 
@@ -59,6 +64,7 @@ describe('images of the app', () => {
 		const result = run(
 			`<img src="/media/${OTHER_IMAGE}.png" alt=""><img src="/media/${BRAND_IMAGE}.jpg" alt=""><img src="/media/${OTHER_IMAGE}.png" alt="">`,
 		);
+
 		expect(result).toStrictEqual({
 			ok: false,
 			refusals: [OTHER_IMAGE, BRAND_IMAGE]
@@ -74,8 +80,11 @@ describe('images of the app', () => {
 			kind: 'globalLayout',
 		};
 		const ok = run(`<img src="/media/${BRAND_IMAGE}.jpg" alt=""><p>{{content}}</p>`, kind);
+
 		expect(ok).toMatchObject({ mediaIds: [BRAND_IMAGE], ok: true });
+
 		const foreign = run(`<img src="/media/${AREA_IMAGE}.png" alt=""><p>{{content}}</p>`, kind);
+
 		expect(foreign).toMatchObject({ ok: false });
 	});
 
@@ -85,6 +94,7 @@ describe('images of the app', () => {
 		['a protocol-relative address', `//evil.example/media/${AREA_IMAGE}.png`],
 	])('are dropped for %s', (_name, src) => {
 		const result = run(`<img src="${src}" alt="">`);
+
 		expect(htmlOf(result)).not.toContain('src=');
 	});
 });
@@ -94,6 +104,7 @@ describe('other images', () => {
 		const result = run(
 			`<img src="https://verein.example.org.evil.example/media/${AREA_IMAGE}.png" alt="">`,
 		);
+
 		expect(result).toMatchObject({ mediaIds: [], ok: true });
 		expect(findingsOf(result)).toContainEqual({
 			host: 'verein.example.org.evil.example',
@@ -105,8 +116,11 @@ describe('other images', () => {
 		const result = run(
 			'<img src="https://cdn.example/a.png" alt=""><img src="https://cdn.example/b.png" alt=""><img src="http://other.example/c.png" alt="">',
 		);
+
 		expect(result).toMatchObject({ ok: true });
+
 		const findings = findingsOf(result);
+
 		expect(findings.filter(({ kind }) => kind === 'externalImage')).toStrictEqual([
 			{ host: 'cdn.example', kind: 'externalImage' },
 			{ host: 'other.example', kind: 'externalImage' },
@@ -120,6 +134,7 @@ describe('other images', () => {
 		'blob:https://x.example/1',
 	])('with %s are dropped', (src) => {
 		const result = run(`<img src="${src}" alt="">`);
+
 		expect(htmlOf(result)).not.toContain('src=');
 		expect(findingsOf(result)).toContainEqual({
 			count: 1,
@@ -138,6 +153,7 @@ describe('links', () => {
 		'#top',
 	])('to %s stay', (href) => {
 		const result = run(`<a href="${href}">x</a>`);
+
 		expect(htmlOf(result)).toContain(`href='${href}'`);
 	});
 
@@ -150,6 +166,7 @@ describe('links', () => {
 		`/media/${AREA_IMAGE}.png`,
 	])('to %s are dropped', (href) => {
 		const result = run(`<a href="${href}">x</a>`);
+
 		expect(htmlOf(result)).not.toContain('href=');
 	});
 });
@@ -165,11 +182,13 @@ describe('htmlMediaIds and swapHtmlMediaIds', () => {
 		const ids = htmlMediaIds(
 			`<!--[if mso]><img src='/media/${AREA_IMAGE}.png'><![endif]--><img src=' /media/${OTHER_IMAGE}.jpg'><!-- <img src='/media/${BRAND_IMAGE}.png'> -->`,
 		);
+
 		expect(ids.toSorted()).toStrictEqual([AREA_IMAGE, OTHER_IMAGE]);
 	});
 
 	it('exchange images by their copies', () => {
 		const swapped = swapHtmlMediaIds(html, new Map([[AREA_IMAGE, 'DDDDDDDDDDDDDDDDDDDDDD']]));
+
 		expect(swapped).toContain('/media/DDDDDDDDDDDDDDDDDDDDDD.png');
 		expect(swapped).not.toContain(`/media/${AREA_IMAGE}.png`);
 		expect(swapped).toContain(`/media/${OTHER_IMAGE}.jpg`);

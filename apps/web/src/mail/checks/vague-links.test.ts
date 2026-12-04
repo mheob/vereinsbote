@@ -16,6 +16,7 @@ describe(isVagueLinkText, () => {
 			'link',
 			'details',
 		]);
+
 		for (const text of VAGUE_LINK_TEXTS) expect(isVagueLinkText(text)).toBe(true);
 	});
 

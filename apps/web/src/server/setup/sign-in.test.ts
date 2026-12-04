@@ -1,12 +1,12 @@
 import { describe, expect, it, vi } from 'vite-plus/test';
 
+import type { Auth } from '@/server/auth/auth';
 import {
 	createAuth,
 	createSessionFor,
 	requestLoginLink,
 	verifyLoginLink,
 } from '@/server/auth/auth';
-import type { Auth } from '@/server/auth/auth';
 import { getSessionUser } from '@/server/auth/session';
 import type { Db } from '@/server/db/client';
 import { session, user } from '@/server/db/schema';
@@ -61,7 +61,9 @@ async function sessionOpened(db: Db): Promise<boolean> {
  */
 async function setUpWithFailedSession(db: Db): Promise<string> {
 	const failing = failsToOpenSession();
+
 	await expect(completeSetupAndSignIn(db, input, failing)).rejects.toThrow('session store down');
+
 	const [adminUserId] = failing.mock.calls[0] ?? [];
 	if (adminUserId === undefined) throw new Error('No session was attempted.');
 	return adminUserId;
@@ -139,10 +141,15 @@ function cookieHeaders(setCookie: string): Headers {
 describe(hasSetupSession, () => {
 	it('is true only once the setup admin got a session, so /setup keeps its form until then', async () => {
 		const db = await createTestDb();
+
 		await expect(hasSetupSession(db)).resolves.toBe(false);
+
 		await setUpWithFailedSession(db);
+
 		await expect(hasSetupSession(db)).resolves.toBe(false);
+
 		await completeSetupAndSignIn(db, input, opensSession());
+
 		await expect(hasSetupSession(db)).resolves.toBe(true);
 	});
 });
@@ -155,6 +162,7 @@ describe(completeSetupAndSignIn, () => {
 			await expect(sessionOpened(db)).resolves.toBe(false);
 		});
 		const { adminUserId } = await completeSetupAndSignIn(db, input, open);
+
 		expect(open).toHaveBeenCalledExactlyOnceWith(adminUserId);
 		await expect(sessionOpened(db)).resolves.toBe(true);
 	});
@@ -162,6 +170,7 @@ describe(completeSetupAndSignIn, () => {
 	it('keeps the setup but not the marker when the session cannot be opened', async () => {
 		const db = await createTestDb();
 		await setUpWithFailedSession(db);
+
 		await expect(isSetupDone(db)).resolves.toBe(true);
 		await expect(sessionOpened(db)).resolves.toBe(false);
 	});
@@ -170,6 +179,7 @@ describe(completeSetupAndSignIn, () => {
 		const db = await createTestDb();
 		const adminUserId = await setUpWithFailedSession(db);
 		const open = opensSession();
+
 		await expect(
 			completeSetupAndSignIn(
 				db,
@@ -185,6 +195,7 @@ describe(completeSetupAndSignIn, () => {
 		const db = await createTestDb();
 		await setUpWithFailedSession(db);
 		const open = opensSession();
+
 		await expect(
 			completeSetupAndSignIn(db, { ...input, adminEmail: 'other@verein.de' }, open),
 		).rejects.toBeInstanceOf(SetupAlreadyDoneError);
@@ -196,6 +207,7 @@ describe(completeSetupAndSignIn, () => {
 		const db = await createTestDb();
 		await completeSetupAndSignIn(db, input, opensSession());
 		const open = opensSession();
+
 		await expect(completeSetupAndSignIn(db, input, open)).rejects.toBeInstanceOf(
 			SetupAlreadyDoneError,
 		);
@@ -206,6 +218,7 @@ describe(completeSetupAndSignIn, () => {
 		const db = await createTestDb();
 		await setUpWithFailedSession(db);
 		const open = opensSession();
+
 		await expect(
 			completeSetupAndSignIn(db, { ...input, token: 'x'.repeat(24) }, open),
 		).rejects.toBeInstanceOf(SetupTokenInvalidError);
@@ -224,6 +237,7 @@ describe(completeSetupAndSignIn, () => {
 			completeSetupAndSignIn(db, input, open),
 			completeSetupAndSignIn(db, input, open),
 		]);
+
 		// One opens the session; the other either opens one too or finds the way closed.
 		expect(results).toContainEqual({ status: 'fulfilled', value: { adminUserId } });
 		expect(rejectionsOf(results).every((reason) => reason instanceof SetupAlreadyDoneError)).toBe(
@@ -240,6 +254,7 @@ describe(completeSetupAndSignIn, () => {
 			completeSetupAndSignIn(db, input, open),
 			completeSetupAndSignIn(db, input, open),
 		]);
+
 		// Whichever comes second finds the setup done; it may still open the admin's session.
 		expect(results.map((r) => r.status)).toContain('fulfilled');
 		expect(rejectionsOf(results).every((reason) => reason instanceof SetupAlreadyDoneError)).toBe(
@@ -263,6 +278,7 @@ describe(completeSetupAndSignIn, () => {
 		await completeSetupAndSignIn(db, input, async (userId) => {
 			({ setCookie } = await createSessionFor(auth, userId));
 		});
+
 		await expect(getSessionUser(auth, db, cookieHeaders(setCookie))).resolves.toMatchObject({
 			email: 'admin@verein.de',
 			id: adminUserId,
@@ -278,8 +294,11 @@ describe('the setup recovery after another sign-in', () => {
 		const { auth, mailer } = await authWithMailer(db);
 		await setUpWithFailedSession(db);
 		await signInWithLoginLink(auth, mailer.sent, 'admin@verein.de');
+
 		await expect(hasSetupSession(db)).resolves.toBe(true);
+
 		const open = opensSession();
+
 		await expect(completeSetupAndSignIn(db, input, open)).rejects.toBeInstanceOf(
 			SetupAlreadyDoneError,
 		);
@@ -291,6 +310,7 @@ describe('the setup recovery after another sign-in', () => {
 		const { auth } = await authWithMailer(db);
 		const adminUserId = await setUpWithFailedSession(db);
 		await createSessionFor(auth, adminUserId);
+
 		await expect(hasSetupSession(db)).resolves.toBe(false);
 	});
 
@@ -300,6 +320,7 @@ describe('the setup recovery after another sign-in', () => {
 		await setUpWithFailedSession(db);
 		await insertUser(db, { email: 'kim@verein.de', name: 'Kim', status: 'active' });
 		await signInWithLoginLink(auth, mailer.sent, 'kim@verein.de');
+
 		await expect(hasSetupSession(db)).resolves.toBe(false);
 	});
 });

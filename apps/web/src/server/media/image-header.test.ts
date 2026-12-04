@@ -24,6 +24,7 @@ describe(readImageHeader, () => {
 			segments: [[EXIF_SEGMENT, exif]],
 			width: 640,
 		});
+
 		expect(readImageHeader(bytes)).toStrictEqual({ height: 480, type: 'jpeg', width: 640 });
 	});
 
@@ -37,11 +38,13 @@ describe(readImageHeader, () => {
 
 	it('skips a Huffman table, which lies in the range of the frame markers', () => {
 		const bytes = jpegBytes({ height: 44, segments: [[HUFFMAN_TABLE, [0, 1, 2, 3]]], width: 33 });
+
 		expect(readImageHeader(bytes)).toStrictEqual({ height: 44, type: 'jpeg', width: 33 });
 	});
 
 	it('refuses what is no image', () => {
 		const encoder = new TextEncoder();
+
 		expect(readImageHeader(encoder.encode('<html><body>x</body></html>'))).toBeNull();
 		expect(readImageHeader(encoder.encode('GIF89a\u0001\u0000\u0001\u0000'))).toBeNull();
 		expect(readImageHeader(new Uint8Array())).toBeNull();
@@ -62,6 +65,7 @@ describe(readImageHeader, () => {
 	it('refuses a PNG whose first chunk is not IHDR', () => {
 		const bytes = pngBytes(10, 10);
 		bytes.set([88], 12);
+
 		expect(readImageHeader(bytes)).toBeNull();
 	});
 

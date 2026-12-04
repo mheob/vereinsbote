@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vite-plus/test';
 
-import { MAX_DELETE_IDS, parseImportFormData, toImportFormData } from './form-data';
 import type { ImportFormRequest } from './form-data';
+import { MAX_DELETE_IDS, parseImportFormData, toImportFormData } from './form-data';
 
 const PARTNER_ID = '0f8fad5b-d9cb-469f-a165-70867728950e';
 const OTHER_ID = '7c9e6679-7425-40de-944b-e07fc1f90ae7';
@@ -31,6 +31,7 @@ function formWith(name: string, value: string | null): FormData {
 describe(toImportFormData, () => {
 	it('writes the five fields, the ids as JSON', () => {
 		const form = toImportFormData(CONFIRM);
+
 		expect([...form.keys()].toSorted()).toStrictEqual([
 			'confirmedDeletions',
 			'deleteIds',
@@ -48,6 +49,7 @@ describe(toImportFormData, () => {
 describe(parseImportFormData, () => {
 	it('round-trips a confirm request', async () => {
 		const parsed = parseImportFormData(toImportFormData(CONFIRM));
+
 		expect(parsed).toMatchObject({
 			confirmedDeletions: 9,
 			deleteIds: [PARTNER_ID, OTHER_ID],
@@ -68,6 +70,7 @@ describe(parseImportFormData, () => {
 			payload: new Blob(['x']),
 			stockVersion: null,
 		};
+
 		expect(parseImportFormData(toImportFormData(preview))).toMatchObject({
 			confirmedDeletions: null,
 			deleteIds: [],
@@ -98,6 +101,7 @@ describe(parseImportFormData, () => {
 		const ids = Array.from({ length: MAX_DELETE_IDS + 1 }, () => PARTNER_ID);
 		const tooMany = formWith('deleteIds', JSON.stringify(ids));
 		const most = formWith('deleteIds', JSON.stringify(ids.slice(1)));
+
 		expect(() => parseImportFormData(tooMany)).toThrow(Error);
 		expect(parseImportFormData(most).deleteIds).toHaveLength(MAX_DELETE_IDS);
 	});

@@ -1,7 +1,7 @@
 import type { Locator, Page, Request } from '@playwright/test';
 
-import { memberExportRows, memberExportXlsx, XLSX_MIME } from './fixtures/member-export';
 import type { MemberExportRow } from './fixtures/member-export';
+import { memberExportRows, memberExportXlsx, XLSX_MIME } from './fixtures/member-export';
 import { partnerExportCsv } from './fixtures/partner-export';
 import { expectNoA11yViolations } from './helpers/a11y';
 import { newAdminContext } from './helpers/admin-session';

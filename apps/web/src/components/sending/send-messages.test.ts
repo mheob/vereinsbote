@@ -50,11 +50,13 @@ describe(summaryRows, () => {
 
 	it('names an exit the user may not see as unavailable', () => {
 		const rows = summaryRows({ ...SUMMARY, excluded: { ...SUMMARY.excluded, unavailable: 2 } });
+
 		expect(rows).toContainEqual({ label: 'send.excluded.unavailable', value: 2 });
 	});
 
 	it('leaves out shared addresses when there are none', () => {
 		const rows = summaryRows({ ...SUMMARY, merged: 0 });
+
 		expect(rows.map(({ label }) => label)).not.toContain('send.summary.merged');
 	});
 });
@@ -75,6 +77,7 @@ describe(problemMessage, () => {
 	it('has a text for every problem of a wave', () => {
 		for (const problem of ['compile', 'missingBrand', 'noRecipients', 'unsubscribe'] as const) {
 			const key = problemMessage(problem);
+
 			expect(de[key].length).toBeGreaterThan(0);
 			expect(en[key].length).toBeGreaterThan(0);
 		}
@@ -182,6 +185,7 @@ describe(flowFailureOf, () => {
 		expect(flowFailureOf({ ok: true })).toBeNull();
 		expect(flowFailureOf({ failure: 'notSent', ok: false })).toBeNull();
 		expect(flowFailureOf({ failure: 'refused', ok: false })).toBeNull();
+
 		for (const failure of ['archived', 'attachmentsGone', 'changed', 'gone'] as const) {
 			expect(flowFailureOf({ failure, ok: false })).toBe(failure);
 		}

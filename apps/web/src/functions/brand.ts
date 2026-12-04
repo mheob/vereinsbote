@@ -1,8 +1,8 @@
 import { createServerFn } from '@tanstack/react-start';
 import { z } from 'zod';
 
-import { brandSchema } from '@/mail/brand/brand-schema';
 import type { Brand } from '@/mail/brand/brand-schema';
+import { brandSchema } from '@/mail/brand/brand-schema';
 import type { Db } from '@/server/db/client';
 import type { Principal } from '@/server/permissions/principal';
 

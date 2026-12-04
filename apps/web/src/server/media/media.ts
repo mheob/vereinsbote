@@ -6,15 +6,15 @@ import { writeAudit } from '@/server/audit/audit';
 import { UnknownAreaError } from '@/server/contacts/errors';
 import type { Db } from '@/server/db/client';
 import { areas, media } from '@/server/db/schema';
-import { assertAdmin, assertArea } from '@/server/permissions/principal';
 import type { Principal } from '@/server/permissions/principal';
-import { StorageNotConfiguredError } from '@/server/storage/storage';
+import { assertAdmin, assertArea } from '@/server/permissions/principal';
 import type { ObjectStorage, StoredObject } from '@/server/storage/storage';
+import { StorageNotConfiguredError } from '@/server/storage/storage';
 
-import { mediaStorageKey, newMediaId, parseMediaFileName } from './ids';
 import type { ImageType } from './ids';
-import { readImageHeader } from './image-header';
+import { mediaStorageKey, newMediaId, parseMediaFileName } from './ids';
 import type { ImageHeader } from './image-header';
+import { readImageHeader } from './image-header';
 import { MAX_IMAGE_BYTES, MAX_IMAGE_HEIGHT, MAX_IMAGE_WIDTH } from './limits';
 
 const MAX_NAME_LENGTH = 200;

@@ -1,6 +1,6 @@
 import { Link } from '@tanstack/react-router';
-import { useCallback, useMemo } from 'react';
 import type { ReactNode } from 'react';
+import { useCallback, useMemo } from 'react';
 import { Cell, Column, Row, Table, TableBody, TableHeader } from 'react-aria-components';
 
 import type { Announce } from '@/components/announcements';
@@ -14,8 +14,8 @@ import type {
 import { useLocale, useT } from '@/i18n/use-t';
 import { formatClubDate } from '@/server/contacts/calendar';
 
-import { DeleteOccasionDialog } from './delete-occasion-dialog';
 import type { RemovedOccasion } from './delete-occasion-dialog';
+import { DeleteOccasionDialog } from './delete-occasion-dialog';
 import { triggerText } from './rule-summary';
 
 type ListedOccasion = OccasionListPage['occasions'][number];

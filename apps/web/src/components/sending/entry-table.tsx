@@ -1,6 +1,6 @@
 import { Link } from '@tanstack/react-router';
-import { useCallback, useMemo } from 'react';
 import type { ReactNode } from 'react';
+import { useCallback, useMemo } from 'react';
 import { Cell, Column, Row, Table, TableBody, TableHeader } from 'react-aria-components';
 
 import type { Announce } from '@/components/announcements';

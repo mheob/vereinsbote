@@ -10,8 +10,8 @@ import { layouts } from '@/server/db/schema';
 import { createTestDb } from '@/server/db/test-db';
 import { storeImage } from '@/server/media/media';
 import { pngBytes } from '@/server/media/testing';
-import { ForbiddenError } from '@/server/permissions/principal';
 import type { Principal } from '@/server/permissions/principal';
+import { ForbiddenError } from '@/server/permissions/principal';
 import { createMemoryStorage } from '@/server/storage/memory';
 
 import { TemplateNotFoundError } from './errors';
@@ -98,6 +98,7 @@ describe(loadTemplateEditorData, () => {
 	it('loads a template with its area, its rights and the brand', async () => {
 		const c = await club();
 		const data = await loadTemplateEditorData(c.db, c.editor, c.id);
+
 		expect(data.template).toMatchObject({ id: c.id, name: 'Sommerfest', version: 1 });
 		expect(data).toMatchObject({ areaName: 'Mitglieder', brand: DEFAULT_BRAND, canEdit: true });
 	});
@@ -109,6 +110,7 @@ describe(loadTemplateEditorData, () => {
 			.values({ html: '<div>{{content}}</div>', name: 'Festlich' })
 			.returning({ id: layouts.id });
 		const data = await loadTemplateEditorData(c.db, c.editor, c.id);
+
 		expect(data.layouts).toStrictEqual([
 			{ html: '<div>{{content}}</div>', id: layout?.id, name: 'Festlich' },
 		]);
@@ -125,6 +127,7 @@ describe(loadTemplateEditorData, () => {
 	it('offers the placeholders of the area and finds no problem in a fresh template', async () => {
 		const c = await club();
 		const data = await loadTemplateEditorData(c.db, c.editor, c.id);
+
 		expect(data.placeholders.map(({ key }) => key)).toContain('contact.birthDate');
 		expect(data.problems).toStrictEqual([]);
 	});
@@ -145,6 +148,7 @@ describe(loadTemplateEditorData, () => {
 		} as const;
 		const { id } = await createTemplate(c.db, c.editor, c.membersAreaId, own);
 		const data = await loadTemplateEditorData(c.db, c.editor, id);
+
 		expect(data.problems).toStrictEqual([]);
 		expect(Object.keys(data.media)).toStrictEqual([c.imageId]);
 	});
@@ -152,6 +156,7 @@ describe(loadTemplateEditorData, () => {
 	it('gives a reader the template without the right to change it', async () => {
 		const c = await club();
 		const data = await loadTemplateEditorData(c.db, c.reader, c.id);
+
 		expect(data.canEdit).toBe(false);
 		expect(data.template.id).toBe(c.id);
 	});
@@ -164,6 +169,7 @@ describe(loadTemplateEditorData, () => {
 			kind: 'member',
 		});
 		const data = await loadTemplateEditorData(c.db, c.editor, c.id);
+
 		expect(data.problems).toStrictEqual([
 			{ key: 'contact.birthDate', kind: 'placeholderForbidden', where: 'block.h' },
 		]);
@@ -178,15 +184,18 @@ describe(loadTemplateEditorData, () => {
 			name: 'Rundbrief',
 		} as const;
 		const { id } = await createTemplate(c.db, c.editor, c.membersAreaId, html);
+
 		await expect(loadTemplateEditorData(c.db, c.editor, id)).resolves.toMatchObject({
 			problems: [],
 		});
+
 		await setFieldAreas(c.db, c.admin, {
 			areaIds: [c.partnersAreaId],
 			fieldKey: 'birthDate',
 			kind: 'member',
 		});
 		const data = await loadTemplateEditorData(c.db, c.editor, id);
+
 		expect(data.problems).toStrictEqual([
 			{ key: 'contact.birthDate', kind: 'placeholderForbidden', where: 'html' },
 		]);
@@ -195,6 +204,7 @@ describe(loadTemplateEditorData, () => {
 	it('refuses users without read in the area and unknown templates', async () => {
 		const c = await club();
 		const outsider = await userWith(c.db, { [c.partnersAreaId]: 'edit' });
+
 		await expect(loadTemplateEditorData(c.db, outsider, c.id)).rejects.toThrow(ForbiddenError);
 		await expect(loadTemplateEditorData(c.db, c.admin, c.id)).resolves.toMatchObject({
 			canEdit: true,

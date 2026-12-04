@@ -15,8 +15,8 @@ import {
 	WaveStoppedError,
 } from './errors';
 import { resendUncertain, stopWave } from './stop';
-import { confirmTestWave, setUpWaveClub, waveEntryIds } from './testing';
 import type { WaveClub } from './testing';
+import { confirmTestWave, setUpWaveClub, waveEntryIds } from './testing';
 
 /** 10:00 in Berlin. */
 const NOW = new Date('2026-11-26T09:00:00.000Z');
@@ -126,6 +126,7 @@ describe(stopWave, () => {
 			messageId: '<b@example.org>',
 			status: 'sending',
 		});
+
 		await expect(stopWave(c.db, c.sender, waveId)).resolves.toStrictEqual({ cancelled: 1 });
 		await expect(statusesOf(c.db, entryIds)).resolves.toStrictEqual([
 			'sent',
@@ -145,6 +146,7 @@ describe(stopWave, () => {
 		const { c, waveId } = await waveOfThree();
 		await stopWave(c.db, c.sender, waveId);
 		const first = await stopOf(c.db, waveId);
+
 		await expect(stopWave(c.db, c.sender, waveId)).resolves.toStrictEqual({ cancelled: 0 });
 		await expect(stopOf(c.db, waveId)).resolves.toStrictEqual(first);
 		await expect(logged(c.db, 'wave.stopped')).resolves.toHaveLength(1);
@@ -152,6 +154,7 @@ describe(stopWave, () => {
 
 	it('needs send in the area of an existing wave', async () => {
 		const { c, waveId } = await waveOfThree();
+
 		await expect(stopWave(c.db, c.editor, waveId)).rejects.toBeInstanceOf(ForbiddenError);
 		await expect(stopWave(c.db, c.admin, waveId)).rejects.toBeInstanceOf(ForbiddenError);
 		await expect(stopWave(c.db, c.sender, randomUUID())).rejects.toBeInstanceOf(WaveNotFoundError);
@@ -173,6 +176,7 @@ describe(resendUncertain, () => {
 		});
 		await resendUncertain(c.db, c.sender, id);
 		const [row] = await c.db.select().from(outboxEntries).where(eq(outboxEntries.id, id));
+
 		// The overview shows no reason of the earlier attempt; the activity log keeps the history.
 		expect(row).toMatchObject({
 			attempts: 0,
@@ -194,6 +198,7 @@ describe(resendUncertain, () => {
 		const { c, entryIds } = await waveOfThree();
 		const [uncertainId = '', plannedId = ''] = entryIds;
 		await setEntry(c.db, uncertainId, { messageId: '<unklar@example.org>', status: 'uncertain' });
+
 		await expect(resendUncertain(c.db, c.editor, uncertainId)).rejects.toBeInstanceOf(
 			ForbiddenError,
 		);
@@ -213,6 +218,7 @@ describe(resendUncertain, () => {
 		const { c, entryIds, waveId } = await waveOfThree();
 		const [id = ''] = entryIds;
 		await setEntry(c.db, id, { messageId: '<unklar@example.org>', status: 'uncertain' });
+
 		await expect(stopWave(c.db, c.sender, waveId)).resolves.toStrictEqual({ cancelled: 2 });
 		await expect(resendUncertain(c.db, c.sender, id)).rejects.toBeInstanceOf(WaveStoppedError);
 		await expect(statusesOf(c.db, [id])).resolves.toStrictEqual(['uncertain']);

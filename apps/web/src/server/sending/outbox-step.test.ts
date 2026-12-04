@@ -2,29 +2,29 @@ import { eq, inArray, sql } from 'drizzle-orm';
 import { describe, expect, it, vi } from 'vite-plus/test';
 
 import type { Platform } from '@/platform/platform';
-import { createSubrequestBudget } from '@/platform/subrequests';
 import type { SubrequestBudget } from '@/platform/subrequests';
+import { createSubrequestBudget } from '@/platform/subrequests';
 import { compareCodePoints } from '@/server/compare-code-points';
 import { insertContact, setUpClub } from '@/server/contacts/testing';
 import { SecretDecryptError } from '@/server/crypto/secrets';
 import type { Db, DbHandle } from '@/server/db/client';
 import { mailConnections, outboxEntries, senders } from '@/server/db/schema';
 import { createTestDb } from '@/server/db/test-db';
-import { getLastTick, runTick } from '@/server/tick/tick';
 import type { TickStep } from '@/server/tick/tick';
+import { getLastTick, runTick } from '@/server/tick/tick';
 import { wavePreparer } from '@/server/waves/preparer';
 import { resendUncertain, stopWave } from '@/server/waves/stop';
-import { confirmTestWave, setUpWaveClub, waveEntryIds } from '@/server/waves/testing';
 import type { WaveClub } from '@/server/waves/testing';
+import { confirmTestWave, setUpWaveClub, waveEntryIds } from '@/server/waves/testing';
 
 import { openSenderTransport } from './open-transport';
-import { MAX_ATTEMPTS } from './outbox';
 import type { ClaimedEntry, EntryPreparer, PreparedMail } from './outbox';
-import { KICK_BUDGET_MS, createOutboxStep, kickOutbox, kickRun } from './outbox-step';
+import { MAX_ATTEMPTS } from './outbox';
 import type { OutboxDeps } from './outbox-step';
+import { KICK_BUDGET_MS, createOutboxStep, kickOutbox, kickRun } from './outbox-step';
 import { quotaToday, scopePause } from './quota';
-import { fakeProviders, graphConnection, resendConnection, senderOn, testEnv } from './testing';
 import type { FakeCall } from './testing';
+import { fakeProviders, graphConnection, resendConnection, senderOn, testEnv } from './testing';
 import type { OutgoingMail, SendFailureClass, SendResult, Transport } from './transport';
 
 const WAVE_ID = '00000000-0000-4000-8000-0000000000aa';
@@ -605,8 +605,11 @@ describe(createOutboxStep, () => {
 			preparer,
 			transports: new Map([[senderId, transport]]),
 		});
+
 		await expect(runStep(harness, step)).resolves.toStrictEqual({ moreWork: false });
+
 		const rows = await readEntries(db, [...due, later]);
+
 		expect(
 			rows.map((row) => ({
 				attempts: row.attempts,
@@ -684,6 +687,7 @@ describe(createOutboxStep, () => {
 		const transports = new Map([[senderId, transport]]);
 		await runStep(harness, outboxStep({ clock: harness.clock, preparer, transports }));
 		const row = await readEntry(harness.db, id);
+
 		expect(mails.map((sent) => [sent.to, sent.messageId, sent.idempotencyKey])).toStrictEqual([
 			[addressOf(id), row.messageId, id],
 		]);
@@ -696,6 +700,7 @@ describe(createOutboxStep, () => {
 		await planEntries(harness.db, senderId, 31);
 		const { mails, transport } = testTransport();
 		const step = outboxStep({ clock: harness.clock, transports: new Map([[senderId, transport]]) });
+
 		await expect(runStep(harness, step)).resolves.toStrictEqual({ moreWork: false });
 		expect(mails).toHaveLength(31);
 		expect(harness.clock.sleeps).toStrictEqual([MINUTE_MS]);
@@ -718,6 +723,7 @@ describe(createOutboxStep, () => {
 			[second, other.transport],
 		]);
 		await runStep(harness, outboxStep({ clock: harness.clock, transports }));
+
 		expect([one.mails.length, other.mails.length]).toStrictEqual([3, 2]);
 		expect(harness.clock.sleeps).toStrictEqual([MINUTE_MS, MINUTE_MS]);
 	});
@@ -733,6 +739,7 @@ describe(createOutboxStep, () => {
 		await planEntries(db, senderId, 1, { notBefore: harness.clock.now() });
 		harness.clock.advance(10 * SECOND_MS);
 		await runStep(harness, step);
+
 		expect(mails).toHaveLength(31);
 		expect(harness.clock.sleeps).toStrictEqual([50 * SECOND_MS]);
 	});
@@ -743,6 +750,7 @@ describe(createOutboxStep, () => {
 		await planEntries(harness.db, senderId, 31);
 		const { mails, transport } = testTransport();
 		const step = outboxStep({ clock: harness.clock, transports: new Map([[senderId, transport]]) });
+
 		await expect(runStep(harness, step, 30 * SECOND_MS)).resolves.toStrictEqual({
 			moreWork: true,
 		});
@@ -769,11 +777,14 @@ describe(createOutboxStep, () => {
 			providers.calls.filter((call) => call.url.endsWith('/sendMail')).length;
 		// A token and a mail per sender, then a mail each: one request is left, too few for a mail.
 		const invocation = createSubrequestBudget(7);
+
 		await expect(runStep(harness, step, BUDGET_MS, invocation)).resolves.toStrictEqual({
 			moreWork: false,
 		});
+
 		const firstTick = { left: invocation.left(), requests: providers.calls.length };
 		await runStep(harness, step, BUDGET_MS, invocation);
+
 		expect({ ...firstTick, mails: sendCalls(), requests: providers.calls.length }).toStrictEqual({
 			left: 1,
 			mails: 4,
@@ -787,7 +798,9 @@ describe(createOutboxStep, () => {
 			['sent', 1, null],
 			['sent', 1, null],
 		]);
+
 		await runStep(harness, step, BUDGET_MS, createSubrequestBudget(7));
+
 		expect(sendCalls()).toBe(6);
 	});
 
@@ -804,8 +817,11 @@ describe(createOutboxStep, () => {
 			[second, transport],
 		]);
 		const step = outboxStep({ clock: harness.clock, transports });
+
 		await expect(runStep(harness, step)).resolves.toStrictEqual({ moreWork: false });
+
 		const rows = await readEntries(harness.db, ids);
+
 		expect({ mails: mails.length, states: sortedStatesOf(rows) }).toStrictEqual({
 			mails: 1,
 			states: [
@@ -835,6 +851,7 @@ describe(createOutboxStep, () => {
 				clock: harness.clock,
 				transports: new Map([[senderId, transport]]),
 			});
+
 			await expect(runStep(harness, step, budgetMs)).resolves.toStrictEqual({ moreWork: true });
 			expect(mails).toHaveLength(sends);
 		},
@@ -849,6 +866,7 @@ describe(createOutboxStep, () => {
 			return OK;
 		});
 		const step = outboxStep({ clock: harness.clock, transports: new Map([[senderId, transport]]) });
+
 		await expect(runStep(harness, step, 30 * SECOND_MS)).resolves.toStrictEqual({
 			moreWork: true,
 		});
@@ -868,18 +886,25 @@ describe(createOutboxStep, () => {
 		});
 		const { mails, transport } = testTransport();
 		const step = outboxStep({ clock, transports: new Map([[senderId, transport]]) });
+
 		await expect(runStep(harness, step)).resolves.toStrictEqual({ moreWork: false });
+
 		const morning = mails.map((mail) => mail.to);
 		clock.advance(2 * HOUR_MS);
+
 		await expect(runStep(harness, step)).resolves.toStrictEqual({ moreWork: false });
+
 		const noon = mails.map((mail) => mail.to).slice(morning.length);
 		clock.advance(DAY_MS);
 		await runStep(harness, step);
+
 		expect({ morning, noon }).toStrictEqual({
 			morning: [addressOf(personalNow), expect.toBeOneOf(addressesOf(groups))],
 			noon: [addressOf(personalLater)],
 		});
+
 		const rows = await readEntries(db, [...groups, personalNow, personalLater]);
+
 		expect(rows.map((row) => row.status)).toStrictEqual(Array.from({ length: 5 }, () => 'sent'));
 	});
 
@@ -893,12 +918,17 @@ describe(createOutboxStep, () => {
 		const firstWait = await waitOf(harness, id);
 		harness.clock.advance(firstWait - 1);
 		await runStep(harness, step);
+
 		expect(mails).toHaveLength(1);
+
 		harness.clock.advance(1);
 		const waits = [firstWait, ...(await runUntilSettled(harness, step, id))];
+
 		expect(waits).toStrictEqual([300_000, 1_800_000, 7_200_000, 28_800_000]);
+
 		harness.clock.advance(DAY_MS);
 		await runStep(harness, step);
+
 		expect(statesOf([await readEntry(harness.db, id)])).toStrictEqual([
 			['failed', 5, 'graph.server'],
 		]);
@@ -920,6 +950,7 @@ describe(createOutboxStep, () => {
 		await runStep(harness, step);
 		harness.clock.advance(DAY_MS);
 		await runStep(harness, step);
+
 		expect(statesOf([await readEntry(harness.db, id)])).toStrictEqual([
 			['failed', 1, 'graph.recipient'],
 		]);
@@ -943,6 +974,7 @@ describe(createOutboxStep, () => {
 			mails: mails.length,
 			probes: probes(),
 		};
+
 		expect(whileDisturbed).toStrictEqual({
 			disturbance: { code: 'graph.unauthorized', since: new Date(START) },
 			entries: [
@@ -952,6 +984,7 @@ describe(createOutboxStep, () => {
 			mails: 1,
 			probes: 1,
 		});
+
 		refused.open();
 		clock.advance(5 * MINUTE_MS);
 		await runStep(harness, step);
@@ -961,6 +994,7 @@ describe(createOutboxStep, () => {
 			mails: mails.length,
 			probes: probes(),
 		};
+
 		expect(afterwards).toStrictEqual({
 			disturbance: { code: null, since: null },
 			entries: [
@@ -990,6 +1024,7 @@ describe(createOutboxStep, () => {
 		refused.open();
 		clock.advance(5 * MINUTE_MS);
 		await runStep(harness, step);
+
 		expect(whileRefused).toStrictEqual({
 			disturbance: { code: 'graph.mailbox', since },
 			mails: 1,
@@ -1016,19 +1051,24 @@ describe(createOutboxStep, () => {
 			[second, other.transport],
 		]);
 		const step = outboxStep({ clock, transports });
+
 		await expect(runStep(harness, step)).resolves.toStrictEqual({ moreWork: false });
+
 		const tried = one.mails.length + other.mails.length;
 		const stillDisturbed = await disturbance(db, connectionId);
 		refused.open();
 		clock.advance(5 * MINUTE_MS);
 		await runStep(harness, step);
+
 		expect({ stillDisturbed, tried }).toStrictEqual({
 			stillDisturbed: { code: 'resend.unauthorized', since },
 			tried: 1,
 		});
 		expect(one.mails.length + other.mails.length).toBe(4);
 		await expect(disturbance(db, connectionId)).resolves.toStrictEqual({ code: null, since: null });
+
 		const rows = await readEntries(db, ids);
+
 		expect(rows.map((row) => row.status)).toStrictEqual(['sent', 'sent', 'sent']);
 	});
 
@@ -1041,6 +1081,7 @@ describe(createOutboxStep, () => {
 			.fn<NonNullable<OutboxDeps['openTransport']>>()
 			.mockRejectedValue(new SecretDecryptError());
 		const step = outboxStep({ clock: harness.clock, openTransport, transports: new Map() });
+
 		await expect(runStep(harness, step)).resolves.toStrictEqual({ moreWork: false });
 		expect(statesOf([await readEntry(harness.db, id)])).toStrictEqual([['planned', 0, null]]);
 		await expect(disturbance(harness.db, connectionId)).resolves.toStrictEqual({
@@ -1048,6 +1089,7 @@ describe(createOutboxStep, () => {
 			since: new Date(START),
 		});
 		expect(log).toHaveBeenCalledWith('outbox transport not opened', 'SecretDecryptError');
+
 		log.mockRestore();
 	});
 
@@ -1059,6 +1101,7 @@ describe(createOutboxStep, () => {
 			.fn<NonNullable<OutboxDeps['openTransport']>>()
 			.mockRejectedValue(new Error('connection reset'));
 		const step = outboxStep({ clock: harness.clock, openTransport, transports: new Map() });
+
 		await expect(runStep(harness, step)).rejects.toThrow('connection reset');
 		expect(statesOf([await readEntry(harness.db, id)])).toStrictEqual([['planned', 0, null]]);
 		await expect(disturbance(harness.db, connectionId)).resolves.toStrictEqual({
@@ -1081,10 +1124,15 @@ describe(createOutboxStep, () => {
 			[second, transport],
 		]);
 		const step = outboxStep({ clock, transports });
+
 		await expect(runStep(harness, step)).resolves.toStrictEqual({ moreWork: false });
+
 		clock.advance(2 * HOUR_MS);
+
 		await expect(runStep(harness, step)).resolves.toStrictEqual({ moreWork: false });
+
 		const rows = await readEntries(db, ids);
+
 		expect({
 			claimed: rows.filter((row) => row.claimedAt !== null).length,
 			mails: mails.length,
@@ -1114,11 +1162,14 @@ describe(createOutboxStep, () => {
 		const scope = `connection:${connectionId}` as const;
 		await runStep(harness, step);
 		clock.advance(HOUR_MS);
+
 		await expect(runStep(harness, step)).resolves.toStrictEqual({ moreWork: false });
+
 		const whileRefused = { mails: mails.length, pause: await scopePause(db, scope) };
 		refused.open();
 		clock.advance(HOUR_MS);
 		await runStep(harness, step);
+
 		expect(whileRefused).toStrictEqual({
 			mails: 2,
 			pause: { code: 'resend.quota', until: new Date(START + 2 * HOUR_MS) },
@@ -1147,6 +1198,7 @@ describe(createOutboxStep, () => {
 		const afterwards = statesOf([await readEntry(db, id)]);
 		clock.advance(DAY_MS);
 		await runStep(harness, step);
+
 		expect({ afterwards, atTenMinutes }).toStrictEqual({
 			afterwards: [['uncertain', 0, 'outbox.interrupted']],
 			atTenMinutes: [['sending', 0, null]],
@@ -1166,6 +1218,7 @@ describe(createOutboxStep, () => {
 		harness.clock.advance(DAY_MS);
 		await runStep(harness, step);
 		const states = statesOf(await readEntries(harness.db, ids));
+
 		expect(states.map(([status, attempts]) => [status, attempts])).toStrictEqual([
 			['uncertain', 1],
 			['uncertain', 1],
@@ -1173,6 +1226,7 @@ describe(createOutboxStep, () => {
 		expect(sorted(states.map((state) => state[2]))).toStrictEqual(['graph.timeout', 'outbox.send']);
 		expect(mails).toHaveLength(2);
 		expect(JSON.stringify(log.mock.calls)).not.toContain('@example.org');
+
 		log.mockRestore();
 	});
 
@@ -1188,7 +1242,9 @@ describe(createOutboxStep, () => {
 			[second, transport],
 		]);
 		const step = outboxStep({ clock, transports });
+
 		await expect(runStep(harness, step)).resolves.toStrictEqual({ moreWork: false });
+
 		const afterIncident = {
 			mails: mails.length,
 			pause: await scopePause(db, `connection:${connectionId}`),
@@ -1199,6 +1255,7 @@ describe(createOutboxStep, () => {
 		const whilePaused = mails.length;
 		clock.advance(5 * MINUTE_MS);
 		await runStep(harness, step);
+
 		expect({ afterIncident, whilePaused }).toStrictEqual({
 			afterIncident: {
 				mails: 1,
@@ -1214,6 +1271,7 @@ describe(createOutboxStep, () => {
 		});
 		expect(mails).toHaveLength(4);
 		await expect(scopePause(db, `connection:${connectionId}`)).resolves.toBeNull();
+
 		log.mockRestore();
 	});
 
@@ -1229,7 +1287,9 @@ describe(createOutboxStep, () => {
 			[second, transport],
 		]);
 		const step = outboxStep({ clock, transports });
+
 		await expect(runStep(harness, step)).resolves.toStrictEqual({ moreWork: false });
+
 		const rows = await readEntries(db, ids);
 		const throttledAt = {
 			mails: mails.length,
@@ -1242,6 +1302,7 @@ describe(createOutboxStep, () => {
 		const whilePaused = mails.length;
 		clock.advance(5 * MINUTE_MS);
 		await runStep(harness, step);
+
 		expect({ throttledAt, whilePaused }).toStrictEqual({
 			throttledAt: {
 				mails: 1,
@@ -1272,6 +1333,7 @@ describe(createOutboxStep, () => {
 		const ids = await planEntries(db, senderId, 3);
 		const { mails, transport } = testTransport(inTurn([refusal('transient', 'graph.server')]));
 		const step = outboxStep({ clock: harness.clock, transports: new Map([[senderId, transport]]) });
+
 		await expect(runStep(harness, step)).resolves.toStrictEqual({ moreWork: false });
 		expect({
 			mails: mails.length,
@@ -1302,6 +1364,7 @@ describe(createOutboxStep, () => {
 			[second, transport],
 		]);
 		const step = outboxStep({ clock: harness.clock, preparer, transports });
+
 		await expect(runStep(harness, step)).resolves.toStrictEqual({ moreWork: false });
 		expect({
 			broken: sortedStatesOf(await readEntries(db, broken)),
@@ -1319,6 +1382,7 @@ describe(createOutboxStep, () => {
 			],
 		});
 		expect(log).toHaveBeenCalledWith('outbox entry not prepared', 'Error');
+
 		log.mockRestore();
 	});
 
@@ -1341,11 +1405,13 @@ describe(createOutboxStep, () => {
 			harness,
 			outboxStep({ clock: harness.clock, transports: new Map([[senderId, transport]]) }),
 		);
+
 		expect(statesOf([await readEntry(db, id)])).toStrictEqual([['uncertain', 0, null]]);
 		expect(warn).toHaveBeenCalledWith('outbox entry changed while sending', 'sent');
 		await expect(quotaToday(db, `sender:${senderId}`, harness.clock.now())).resolves.toMatchObject({
 			used: 1,
 		});
+
 		warn.mockRestore();
 	});
 
@@ -1362,6 +1428,7 @@ describe(createOutboxStep, () => {
 		const { mails, transport } = testTransport();
 		const transports = new Map([[senderId, transport]]);
 		await runStep(harness, outboxStep({ clock: harness.clock, preparer, transports }));
+
 		expect(mails).toHaveLength(0);
 		expect(statesOf(await readEntries(harness.db, [skipped, failed]))).toStrictEqual([
 			['skipped', 0, 'suppressed'],
@@ -1376,6 +1443,7 @@ describe(createOutboxStep, () => {
 		const { mails, transport } = testTransport();
 		const transports = new Map([[senderId, transport]]);
 		const step = outboxStep({ clock: harness.clock, preparer: null, transports });
+
 		await expect(runStep(harness, step)).resolves.toStrictEqual({ moreWork: false });
 		expect(mails).toHaveLength(0);
 		expect(statesOf([await readEntry(harness.db, id)])).toStrictEqual([
@@ -1392,6 +1460,7 @@ describe(createOutboxStep, () => {
 		const { mails, transport } = testTransport();
 		const transports = new Map([[senderId, transport]]);
 		await runStep(harness, outboxStep({ clock: harness.clock, preparer, transports }));
+
 		expect(mails).toHaveLength(0);
 		await expect(readEntry(harness.db, id)).resolves.toMatchObject({
 			attempts: 1,
@@ -1400,6 +1469,7 @@ describe(createOutboxStep, () => {
 			status: 'planned',
 		});
 		expect(log).toHaveBeenCalledWith('outbox entry not prepared', 'Error');
+
 		log.mockRestore();
 	});
 
@@ -1413,6 +1483,7 @@ describe(createOutboxStep, () => {
 		clock.advance(await waitOf(harness, id));
 		await runStep(harness, step);
 		const row = await readEntry(db, id);
+
 		expect(row).toMatchObject({
 			attempts: 2,
 			firstAttemptAt: new Date(START),
@@ -1427,10 +1498,12 @@ describe(createOutboxStep, () => {
 		expect(resendRequests(providers.calls).first).toMatch(
 			/"List-Unsubscribe":"<https:\/\/bote\.example\.org\/unsubscribe\/[\w-]+>"/u,
 		);
+
 		clock.advance(DAY_MS);
 		await runStep(harness, step);
 		clock.advance(DAY_MS);
 		await runStep(harness, step);
+
 		await expect(readEntry(db, id)).resolves.toMatchObject({
 			attempts: 2,
 			lastErrorCode: 'outbox.keyExpired',
@@ -1465,6 +1538,7 @@ describe(createOutboxStep, () => {
 			const clock = testClock();
 			clock.advance(30 * HOUR_MS);
 			await runStep({ clock, db }, waveStep(providers.fetch, clock));
+
 			await expect(readEntry(db, id)).resolves.toMatchObject(state);
 			expect(mailRequests(providers.calls)).toBe(requests);
 		},
@@ -1492,6 +1566,7 @@ describe(createOutboxStep, () => {
 			const clock = testClock();
 			clock.advance(2 * DAY_MS);
 			await runStep({ clock, db }, waveStep(providers.fetch, clock));
+
 			await expect(readEntry(db, id)).resolves.toMatchObject({
 				...state,
 				firstAttemptAt: clock.now(),
@@ -1503,12 +1578,15 @@ describe(createOutboxStep, () => {
 
 	it('never sends an entry planned again after its wave was stopped', async () => {
 		const { c, db, id, waveId } = await waveEntryOn('resend');
+
 		await expect(stopWave(db, c.sender, waveId)).resolves.toStrictEqual({ cancelled: 1 });
+
 		// What an outcome stored while the stop was still being made could leave behind.
 		await db.update(outboxEntries).set({ status: 'planned' }).where(eq(outboxEntries.id, id));
 		const providers = fakeProviders();
 		const clock = testClock();
 		await runStep({ clock, db }, waveStep(providers.fetch, clock));
+
 		await expect(readEntry(db, id)).resolves.toMatchObject({ attempts: 0, status: 'cancelled' });
 		expect(mailRequests(providers.calls)).toBe(0);
 	});
@@ -1523,8 +1601,11 @@ describe(createOutboxStep, () => {
 		};
 		const clock = testClock();
 		await runStep({ clock, db }, waveStep(stopWhileSending, clock));
+
 		expect(stops).toStrictEqual([{ cancelled: 0 }]);
+
 		const rows = await db.select().from(outboxEntries).where(eq(outboxEntries.waveId, waveId));
+
 		expect(statesOf(rows)).toStrictEqual([['cancelled', 1, 'resend.server']]);
 	});
 
@@ -1542,12 +1623,15 @@ describe(createOutboxStep, () => {
 		const transports = new Map([[senderId, testTransport().transport]]);
 		const step = outboxStep({ clock, preparer: { ...preparer, startRun }, transports });
 		await runStep({ clock, db }, step);
+
 		expect({ prepared: preparer.seen.length, runs: runs.length }).toStrictEqual({
 			prepared: 2,
 			runs: 1,
 		});
+
 		await planEntries(db, senderId, 1);
 		await runStep({ clock, db }, step);
+
 		expect({ prepared: preparer.seen.length, runs: runs.length }).toStrictEqual({
 			prepared: 3,
 			runs: 2,
@@ -1559,6 +1643,7 @@ describe(createOutboxStep, () => {
 		await setUpClub(harness.db);
 		const [id = ''] = await planEntries(harness.db, null, 1);
 		await runStep(harness, outboxStep({ clock: harness.clock, transports: new Map() }));
+
 		expect(statesOf([await readEntry(harness.db, id)])).toStrictEqual([
 			['failed', 0, 'outbox.noSender'],
 		]);
@@ -1576,6 +1661,7 @@ describe(kickOutbox, () => {
 		};
 		const run = vi.fn<() => Promise<string>>().mockResolvedValue('done');
 		kickOutbox(platform, run);
+
 		expect(() => {
 			kickOutbox(platform, throwingRun);
 		}).not.toThrow();
@@ -1617,15 +1703,20 @@ describe(kickRun, () => {
 	it('runs the steps on a database of its own with the budget of the invocation', async () => {
 		const db = await createTestDb();
 		const kick = recordingKick(db);
+
 		// Nothing is opened before the run starts, after the response.
 		expect(kick.end).not.toHaveBeenCalled();
+
 		const before = Date.now();
+
 		await expect(kick.run()).resolves.toMatchObject({ status: 'completed' });
+
 		const seen = kick.step.mock.calls.map(([ctx]) => ({
 			db: ctx.db,
 			kickBudget: ctx.deadline - before >= KICK_BUDGET_MS,
 			subrequests: ctx.subrequests,
 		}));
+
 		expect(seen).toStrictEqual([{ db, kickBudget: true, subrequests: kick.subrequests }]);
 		expect(kick.end).toHaveBeenCalledOnce();
 	});
@@ -1642,10 +1733,12 @@ describe(kickRun, () => {
 			storage: null,
 		});
 		const kick = recordingKick(db);
+
 		await expect(kick.run()).resolves.toMatchObject({ status: 'completed' });
 		expect(kick.step).toHaveBeenCalledOnce();
 		await expect(getLastTick(db)).resolves.toStrictEqual(lastTick);
 		expect(lastTick).toMatchObject({ steps: [{ name: 'graph-bounces', outcome: 'error' }] });
+
 		vi.restoreAllMocks();
 	});
 
@@ -1653,7 +1746,9 @@ describe(kickRun, () => {
 		const kick = recordingKick(await createTestDb());
 		const pinged = vi.spyOn(globalThis, 'fetch').mockRejectedValue(new Error('no network'));
 		await kick.run();
+
 		expect(pinged).not.toHaveBeenCalled();
+
 		pinged.mockRestore();
 	});
 
@@ -1662,6 +1757,7 @@ describe(kickRun, () => {
 		// Without the table of the tick lock no run can start.
 		await db.execute(sql`drop table system_state`);
 		const kick = recordingKick(db);
+
 		await expect(kick.run()).rejects.toThrow();
 		expect(kick.step).not.toHaveBeenCalled();
 		expect(kick.end).toHaveBeenCalledOnce();

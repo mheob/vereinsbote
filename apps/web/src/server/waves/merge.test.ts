@@ -2,8 +2,8 @@ import { describe, expect, it } from 'vite-plus/test';
 
 import type { ContactRecord } from '@/server/db/schema';
 
-import { planMails } from './merge';
 import type { PlannedMail } from './merge';
+import { planMails } from './merge';
 
 const CREATED = new Date('2026-01-01T00:00:00.000Z');
 
@@ -79,6 +79,7 @@ describe(planMails, () => {
 			// Another address, whose first contact comes before the family's first.
 			contact({ email: 'solo@example.org', id: 'm-050', kind: 'member', memberNumber: '050' }),
 		];
+
 		expect(idsOf(planMails('circular', contacts))).toStrictEqual([
 			{ address: 'solo@example.org', ids: ['m-050'] },
 			{ address: family, ids: ['m-100', 'm-200', 'p-numbered', 'p-a', 'p-b'] },
@@ -92,6 +93,7 @@ describe(planMails, () => {
 			contact({ email: shared, id: 'm-1', kind: 'member', memberNumber: '1' }),
 			contact({ email: shared, id: 'p-1', kind: 'partner' }),
 		];
+
 		expect(idsOf(planMails('personal', contacts))).toStrictEqual([
 			{ address: shared, ids: ['m-1'] },
 			{ address: shared, ids: ['m-2'] },
@@ -104,6 +106,7 @@ describe(planMails, () => {
 			contact({ email: null, id: 'm-1', kind: 'member', memberNumber: '1' }),
 			contact({ email: ' ', id: 'm-2', kind: 'member', memberNumber: '2' }),
 		];
+
 		expect(planMails('personal', contacts)).toStrictEqual([]);
 		expect(planMails('circular', contacts)).toStrictEqual([]);
 	});

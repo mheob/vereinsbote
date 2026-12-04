@@ -6,10 +6,11 @@
  * page. A member is named by its notice name, never by its address (ruling R27). Pure;
  * `preview-mail.ts` sends it.
  */
-import { intlLocale } from '@/i18n/locale';
+
 import type { Locale } from '@/i18n/locale';
-import { translate } from '@/i18n/translate';
+import { intlLocale } from '@/i18n/locale';
 import type { MessageKey } from '@/i18n/translate';
+import { translate } from '@/i18n/translate';
 import { formatCalendarDate } from '@/server/contacts/calendar';
 import type { SystemMail } from '@/server/mail/system-mailer';
 

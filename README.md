@@ -100,7 +100,7 @@ The image (`docker/Dockerfile`) builds in a separate stage. At runtime it contai
 - `DATABASE_URL` must also be available to the build.
 - Toolchain on Vercel:
   - **Node 26:** comes from the project's "Node.js Version" setting, which must be 26.x. The root `package.json` declares `engines.node`, but Vercel reads the `package.json` of the root directory (`apps/web`). Nitro writes the function runtime from the Node version of the build (`nodejs26.x`). Check that the project offers 26.x before the first deployment.
-  - **pnpm 12:** Vercel detects pnpm from the lockfile. pnpm then switches to the version in `packageManager` (`pnpm@12.21.0`). Alternatively, set `ENABLE_EXPERIMENTAL_COREPACK=1`, which needs Corepack in the selected Node version. Check the build log of the first deployment for `pnpm v12`.
+  - **pnpm 12:** Vercel detects pnpm from the lockfile. pnpm then switches to the version in `packageManager` (`pnpm@12.26.0`). Alternatively, set `ENABLE_EXPERIMENTAL_COREPACK=1`, which needs Corepack in the selected Node version. Check the build log of the first deployment for `pnpm v12`.
   - **`vp`:** comes from the `vite-plus` dev dependency; `node_modules/.bin` is on the build command's `PATH`.
 
 ### Cloudflare Workers

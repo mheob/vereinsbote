@@ -1,10 +1,10 @@
 import { useServerFn } from '@tanstack/react-start';
-import { useCallback, useId, useMemo, useRef, useState, useTransition } from 'react';
 import type { ReactNode } from 'react';
+import { useCallback, useId, useMemo, useRef, useState, useTransition } from 'react';
 
 import type { Announce } from '@/components/announcements';
-import { ContactPager } from '@/components/contacts/contact-table';
 import type { PageDirection } from '@/components/contacts/contact-table';
+import { ContactPager } from '@/components/contacts/contact-table';
 import { FAILED, settle } from '@/components/settle';
 import { AreaSelect } from '@/components/templates/area-select';
 import { loadAreaOverview } from '@/functions/waves';

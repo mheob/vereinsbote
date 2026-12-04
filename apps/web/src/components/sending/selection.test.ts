@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vite-plus/test';
 
-import { addChosen, INITIAL_DRAFT, removeChosen, selectionOf, selectionRequest } from './selection';
 import type { SelectionDraft } from './selection';
+import { addChosen, INITIAL_DRAFT, removeChosen, selectionOf, selectionRequest } from './selection';
 
 const ANNA = { email: 'anna@example.org', id: 'a', kind: 'member', name: 'Anna' } as const;
 const FIRMA = { email: null, id: 'f', kind: 'partner', name: 'Firma' } as const;
@@ -15,6 +15,7 @@ describe(selectionOf, () => {
 			query: 'muster',
 			tag: 'Sponsor',
 		};
+
 		expect(selectionOf(draft)).toStrictEqual({
 			contactIds: null,
 			filters: { group: 'Jugend' },
@@ -43,6 +44,7 @@ describe(selectionOf, () => {
 			mode: 'single',
 			query: 'muster',
 		};
+
 		expect(selectionOf(draft)).toStrictEqual({
 			contactIds: ['a', 'f'],
 			filters: {},
@@ -64,6 +66,7 @@ describe(selectionOf, () => {
 describe(addChosen, () => {
 	it('adds a contact once', () => {
 		const once = addChosen([ANNA], FIRMA);
+
 		expect(once).toStrictEqual([ANNA, FIRMA]);
 		expect(addChosen(once, ANNA)).toBe(once);
 	});
@@ -85,6 +88,7 @@ describe(selectionRequest, () => {
 			query: '',
 		} as const;
 		const request = selectionRequest(selection);
+
 		expect(request).toStrictEqual({
 			contactIds: ['a', 'f'],
 			filters: { group: 'Jugend' },

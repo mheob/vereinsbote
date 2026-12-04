@@ -32,6 +32,7 @@ describe(bundledMigrations, () => {
 			const { rows } = await client.query<{ count: number }>(
 				'select count(*)::int as count from drizzle.__drizzle_migrations',
 			);
+
 			expect(rows).toStrictEqual([{ count: migrations.length }]);
 		},
 	);
@@ -47,7 +48,9 @@ describe(bundledMigrations, () => {
 			const index = migrations.findIndex((migration) =>
 				migration.sql.join('\n').includes('placeholder_key'),
 			);
+
 			expect(index).toBeGreaterThan(0);
+
 			await applyMigrations(db, migrations.slice(0, index));
 			await client.exec(`insert into custom_fields (id, kind, name, type, created_at) values
 				('00000000-0000-4000-8000-000000000001', 'member', 'Größe', 'text', '2026-01-01'),
@@ -65,6 +68,7 @@ describe(bundledMigrations, () => {
 			const { rows } = await client.query<{ kind: string; placeholder_key: string }>(
 				'select kind, placeholder_key from custom_fields order by id',
 			);
+
 			expect(rows.map(({ kind, placeholder_key }) => `${kind}:${placeholder_key}`)).toStrictEqual([
 				'member:groesse',
 				'member:groesse_2',

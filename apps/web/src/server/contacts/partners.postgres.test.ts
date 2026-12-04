@@ -97,6 +97,7 @@ describe.skipIf(serverUrl === '')(
 			await deletePartner(db, principal, contactId);
 			// `util.deprecate` emits its warning on a later turn of the event loop.
 			await nextTurn();
+
 			expect(pgWarnings).toStrictEqual([]);
 		});
 
@@ -126,10 +127,13 @@ describe.skipIf(serverUrl === '')(
 				.select({ id: contacts.id })
 				.from(contacts)
 				.where(eq(contacts.organization, 'Stadtwerke Süd'));
+
 			expect(whileImporting).toStrictEqual([]);
+
 			release.resolve(true);
 			await partnerImport;
 			await changes;
+
 			await expect(
 				db
 					.select({ key: contactSuppressions.contactKey })
@@ -170,6 +174,7 @@ describe.skipIf(serverUrl === '')(
 				.select({ key: contactSuppressions.contactKey })
 				.from(contactSuppressions)
 				.where(sql`${contactSuppressions.contactKey} like '%@verlag.example'`);
+
 			expect(keys).toStrictEqual([{ key: 'email:neu@verlag.example' }]);
 		});
 	},

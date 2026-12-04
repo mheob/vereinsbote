@@ -30,6 +30,7 @@ describe(sendingFailure, () => {
 			[new SenderInUseError('entries'), { failure: 'senderInUse', ok: false, reason: 'entries' }],
 			[new SenderAreaInUseError(['a']), { failure: 'areaInUse', occasions: ['a'], ok: false }],
 		] as const;
+
 		expect(cases.map(([error]) => sendingFailure(error))).toStrictEqual(
 			cases.map(([, expected]) => expected),
 		);

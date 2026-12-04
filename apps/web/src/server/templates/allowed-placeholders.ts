@@ -9,10 +9,10 @@ import {
 	CONTENT_KEY,
 	customPlaceholderKey,
 } from '@/mail/placeholders/registry';
-import { customFieldKey } from '@/server/contacts/fields';
 import type { ContactKind, FieldKey } from '@/server/contacts/fields';
-import { areaFieldKeys, listCustomFields } from '@/server/contacts/settings';
+import { customFieldKey } from '@/server/contacts/fields';
 import type { CustomFieldRecord } from '@/server/contacts/settings';
+import { areaFieldKeys, listCustomFields } from '@/server/contacts/settings';
 import type { Db } from '@/server/db/client';
 
 /** The placeholders of the templates of one area. */

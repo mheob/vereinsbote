@@ -1,17 +1,17 @@
-import { useCallback, useMemo } from 'react';
 import type { ReactNode } from 'react';
+import { useCallback, useMemo } from 'react';
 import { Button, Label, RadioGroup } from 'react-aria-components';
 
 import { Choice } from '@/components/admin/brand/choice';
 import { secondaryButtonClass } from '@/components/styles';
 import { useT } from '@/i18n/use-t';
-import { DEFAULT_SALUTATIONS, SALUTATION_CASES } from '@/mail/placeholders/salutation';
 import type { SalutationForm, SalutationTexts } from '@/mail/placeholders/salutation';
+import { DEFAULT_SALUTATIONS, SALUTATION_CASES } from '@/mail/placeholders/salutation';
 import type { TemplateInput } from '@/mail/templates/template-schema';
 import type { EditorPlaceholder } from '@/server/templates/editor-placeholders';
 
-import { salutationFormPatch } from './editor-state';
 import type { SettingsPatch } from './editor-state';
+import { salutationFormPatch } from './editor-state';
 import { SyntaxEditor } from './syntax-editor';
 
 /** The only placeholders a salutation text may use (Design 10.3). */

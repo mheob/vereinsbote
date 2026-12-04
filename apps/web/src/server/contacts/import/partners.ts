@@ -8,8 +8,8 @@
  */
 import { eq } from 'drizzle-orm';
 
-import { displayName } from '@/server/contacts/display-name';
 import type { DisplayName } from '@/server/contacts/display-name';
+import { displayName } from '@/server/contacts/display-name';
 import type { FieldKey } from '@/server/contacts/fields';
 import { getImportState } from '@/server/contacts/import-state';
 import { contactKey, rekeyContactKey } from '@/server/contacts/suppressions';
@@ -19,6 +19,15 @@ import type { Principal } from '@/server/permissions/principal';
 
 import type { MappedTarget } from './mapping';
 import type { ImportPayload } from './payload';
+import type {
+	ChangedField,
+	ConfirmImportResult,
+	ContactValues,
+	ImportChange,
+	StoredContact,
+	WithFieldIds,
+	WrittenCounts,
+} from './plan';
 import {
 	authorizeImport,
 	confirmImport,
@@ -38,15 +47,6 @@ import {
 	storedValues,
 	toImportChange,
 	updateContacts,
-} from './plan';
-import type {
-	ChangedField,
-	ConfirmImportResult,
-	ContactValues,
-	ImportChange,
-	StoredContact,
-	WithFieldIds,
-	WrittenCounts,
 } from './plan';
 import type { BlankKey, BlockingIssue, FieldIssue, ImportedRow } from './rows';
 

@@ -13,6 +13,7 @@ describe(publicError, () => {
 		const cause = Object.assign(new Error('connection refused'), { code: 'ECONNREFUSED' });
 		const error = new Error('Failed query: select 1\nparams: anna@verein.de', { cause });
 		const shown = publicError(error);
+
 		expect(shown).toBeInstanceOf(ServerFunctionError);
 		expect(String(shown)).not.toContain('Failed query');
 		expect(logged).toHaveBeenCalledWith('server function failed', 'Error (cause: ECONNREFUSED)');
@@ -23,6 +24,7 @@ describe(publicError, () => {
 		const logged = vi.spyOn(console, 'error').mockReturnValue();
 		const toLogin = redirect({ to: '/login' });
 		const missing = notFound();
+
 		expect(publicError(toLogin)).toBe(toLogin);
 		expect(publicError(missing)).toBe(missing);
 		expect(logged).not.toHaveBeenCalled();

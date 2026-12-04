@@ -8,6 +8,7 @@ describe(getRequestLocale, () => {
 			'accept-language': 'de-DE',
 			cookie: 'better-auth.session_token=abc; locale=en; theme=dark',
 		});
+
 		expect(getRequestLocale(headers)).toBe('en');
 	});
 

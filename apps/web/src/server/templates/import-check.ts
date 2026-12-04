@@ -8,11 +8,11 @@ import { and, eq, inArray } from 'drizzle-orm';
 
 import type { Db } from '@/server/db/client';
 import { media } from '@/server/db/schema';
-import { importedMediaIds, importHtml } from '@/server/html-import/import-html';
 import type { ImportKind, ImportResult } from '@/server/html-import/import-html';
+import { importedMediaIds, importHtml } from '@/server/html-import/import-html';
 import { globalLayoutKind } from '@/server/layouts/layouts';
-import { assertAdmin, assertArea } from '@/server/permissions/principal';
 import type { Principal } from '@/server/permissions/principal';
+import { assertAdmin, assertArea } from '@/server/permissions/principal';
 
 import { allowedLayoutPlaceholders, allowedTemplatePlaceholders } from './allowed-placeholders';
 import { areaOfTemplate } from './templates';

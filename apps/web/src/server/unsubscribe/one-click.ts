@@ -17,8 +17,8 @@ import type { Db } from '@/server/db/client';
 import type { Env } from '@/server/env';
 import { errorLabel } from '@/server/error-label';
 
-import { deriveUnsubscribeKey, openUnsubscribe } from './token';
 import type { UnsubscribePayload } from './token';
+import { deriveUnsubscribeKey, openUnsubscribe } from './token';
 import { deriveUndoKey } from './undo';
 import { unsubscribe, UnsubscribeTargetGoneError } from './unsubscribe';
 

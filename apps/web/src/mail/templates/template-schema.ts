@@ -5,8 +5,8 @@
  */
 import { z } from 'zod';
 
-import { blockListSchema } from '@/mail/blocks/block-schema';
 import type { Block } from '@/mail/blocks/block-schema';
+import { blockListSchema } from '@/mail/blocks/block-schema';
 import type { SalutationForm, SalutationTexts } from '@/mail/placeholders/salutation';
 
 /** The frame of a block template: the standard layout, a global layout or an own HTML layout. */

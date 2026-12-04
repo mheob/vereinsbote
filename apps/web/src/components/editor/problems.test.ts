@@ -147,6 +147,7 @@ describe(indexProblems, () => {
 			blocks,
 			problemDescriber(label, t),
 		);
+
 		expect(index.general).toStrictEqual(['editor.problem.tooBig']);
 		expect(index.byField).toStrictEqual(
 			new Map([
@@ -163,6 +164,7 @@ describe(indexProblems, () => {
 
 	it('finds nothing without problems', () => {
 		const index = indexProblems([], blocks, problemDescriber(label, t));
+
 		expect(index.first).toBeNull();
 		expect(index.byField.size).toBe(0);
 	});

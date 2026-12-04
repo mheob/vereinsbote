@@ -3,16 +3,17 @@
  * Pure and browser-safe; the checks name the error the field shows before anything is sent, while
  * `checkRule` on the server stays the authority.
  */
-import { parseTime } from '@internationalized/date';
-import type { Time } from '@internationalized/date';
 
+import type { Time } from '@internationalized/date';
+import { parseTime } from '@internationalized/date';
+
+import type { DateField } from '@/server/date-rules/limits';
 import {
 	DEFAULT_SEND_TIME,
 	MAX_RULE_VALUES,
 	MAX_RULE_YEARS,
 	MIN_RULE_YEARS,
 } from '@/server/date-rules/limits';
-import type { DateField } from '@/server/date-rules/limits';
 import type { DateRuleInput, OccasionDateRule } from '@/server/occasions/occasions';
 
 /** The rule as the form holds it: the numbers as typed, the values as text, the time as a value. */

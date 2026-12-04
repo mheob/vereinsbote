@@ -1,5 +1,6 @@
-import { useCallback, useMemo, useRef, useState, useTransition } from 'react';
 import type { ReactNode } from 'react';
+import { useCallback, useMemo, useRef, useState, useTransition } from 'react';
+import type { FormProps, Key } from 'react-aria-components';
 import {
 	Button,
 	CheckboxGroup,
@@ -14,7 +15,6 @@ import {
 	Text,
 	TextField,
 } from 'react-aria-components';
-import type { FormProps, Key } from 'react-aria-components';
 
 import { ChevronIcon } from '@/components/icons';
 import { PostForm } from '@/components/post-form';
@@ -28,8 +28,14 @@ import {
 import { SubmitButton } from '@/components/submit-button';
 import type { MessageKey } from '@/i18n/translate';
 import { useLocale, useT } from '@/i18n/use-t';
-import { CONTACT_FIELDS, CUSTOM_FIELD_TYPES, GENDERS } from '@/server/contacts/fields';
 import type { ContactKind, Gender } from '@/server/contacts/fields';
+import { CONTACT_FIELDS, CUSTOM_FIELD_TYPES, GENDERS } from '@/server/contacts/fields';
+import type {
+	ColumnTarget,
+	FilterRule,
+	ImportOptions,
+	SavedMapping,
+} from '@/server/contacts/import/mapping';
 import {
 	MAX_CUSTOM_FIELD_NAME_LENGTH,
 	MAX_EMPTY_MARKERS,
@@ -37,17 +43,11 @@ import {
 	MAX_MARKER_LENGTH,
 	mappingChanges,
 } from '@/server/contacts/import/mapping';
-import type {
-	ColumnTarget,
-	FilterRule,
-	ImportOptions,
-	SavedMapping,
-} from '@/server/contacts/import/mapping';
 import { cleanText } from '@/server/contacts/import/values';
 import type { CustomFieldRecord } from '@/server/contacts/settings';
 
-import { genderChoices, sampleValues } from './build-payload';
 import type { GenderChoice, MappingDraft } from './build-payload';
+import { genderChoices, sampleValues } from './build-payload';
 import type { ReadFile } from './file-step';
 import { LabelledCheckbox } from './labelled-checkbox';
 import {

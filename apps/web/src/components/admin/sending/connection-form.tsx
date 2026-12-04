@@ -1,5 +1,6 @@
 import { useLocation, useRouter } from '@tanstack/react-router';
 import { useServerFn } from '@tanstack/react-start';
+import type { ReactNode } from 'react';
 import {
 	startTransition,
 	useActionState,
@@ -9,7 +10,7 @@ import {
 	useRef,
 	useState,
 } from 'react';
-import type { ReactNode } from 'react';
+import type { Key } from 'react-aria-components';
 import {
 	Button,
 	Label,
@@ -19,7 +20,6 @@ import {
 	Select,
 	SelectValue,
 } from 'react-aria-components';
-import type { Key } from 'react-aria-components';
 
 import {
 	ConnectionTextField,
@@ -35,12 +35,12 @@ import { FAILED, settle } from '@/components/settle';
 import { optionClass, popoverClass, selectButtonClass } from '@/components/styles';
 import { SubmitButton } from '@/components/submit-button';
 import { useFormSubmit } from '@/components/use-form-submit';
-import { submitCreateConnection, submitUpdateConnection } from '@/functions/sending';
 import type {
 	ConnectionCheck,
 	ConnectionCreatedResult,
 	ConnectionSavedResult,
 } from '@/functions/sending';
+import { submitCreateConnection, submitUpdateConnection } from '@/functions/sending';
 import type { MessageKey } from '@/i18n/translate';
 import { useT } from '@/i18n/use-t';
 import type {

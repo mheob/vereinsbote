@@ -53,6 +53,7 @@ describe(scheduleBounds, () => {
 describe(formatClubDateTime, () => {
 	it('names the day and the time in Berlin in the page language', () => {
 		const at = new Date('2026-11-27T08:00:00.000Z');
+
 		expect(formatClubDateTime(at, 'de')).toBe('27. November 2026 um 09:00');
 		expect(formatClubDateTime(at, 'en')).toBe('November 27, 2026 at 9:00 AM');
 	});

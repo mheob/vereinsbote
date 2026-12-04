@@ -4,14 +4,14 @@
  * along for the saved mapping, never their values.
  */
 import type { ContactField, ContactKind, Gender } from '@/server/contacts/fields';
+import type { ColumnTarget, MappedTarget, SavedMapping } from '@/server/contacts/import/mapping';
 import {
 	isTargetOfKind,
 	MAX_GENDER_VALUES,
 	rowPassesFilters,
 } from '@/server/contacts/import/mapping';
-import type { ColumnTarget, MappedTarget, SavedMapping } from '@/server/contacts/import/mapping';
-import { MAX_IMPORT_ROWS } from '@/server/contacts/import/payload';
 import type { ImportPayload } from '@/server/contacts/import/payload';
+import { MAX_IMPORT_ROWS } from '@/server/contacts/import/payload';
 import {
 	cleanText,
 	isEmptyWith,

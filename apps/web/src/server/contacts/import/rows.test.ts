@@ -130,6 +130,7 @@ describe(transformRows, () => {
 			]),
 			[],
 		);
+
 		expect(blocking).toStrictEqual([]);
 		expect(fieldIssues).toStrictEqual([]);
 		expect(rows[0]).toStrictEqual({
@@ -155,6 +156,7 @@ describe(transformRows, () => {
 			]),
 			[],
 		);
+
 		expect(blocking).toStrictEqual([]);
 		expect(fieldIssues).toStrictEqual([]);
 		expect(rows[0]).toStrictEqual({
@@ -179,6 +181,7 @@ describe(transformRows, () => {
 			]),
 			[],
 		);
+
 		expect(rows[0]?.values).toStrictEqual({
 			email: 'anna.abel@example.org',
 			firstName: 'Anna',
@@ -192,6 +195,7 @@ describe(transformRows, () => {
 			memberPayload([['42', 'Anna', 'Abel', 'anna@', '31.02.1980', '17.05.80', '', '', 'Herr']]),
 			[],
 		);
+
 		expect(blocking).toStrictEqual([]);
 		expect(fieldIssues).toStrictEqual([
 			{ column: 'E-Mail', line: 2, reason: 'invalidEmail' },
@@ -220,6 +224,7 @@ describe(transformRows, () => {
 			),
 			[],
 		);
+
 		expect(rows.map((row) => row.values.gender)).toStrictEqual([undefined, undefined, 'female']);
 		expect(fieldIssues).toStrictEqual([
 			{ column: 'Geschlecht', line: 2, reason: 'unknownGender' },
@@ -229,6 +234,7 @@ describe(transformRows, () => {
 
 	it('warns about values over the length limits', () => {
 		const { rows, fieldIssues, blocking } = transformOverLimits();
+
 		expect(blocking).toStrictEqual([]);
 		expect(fieldIssues).toStrictEqual([
 			{ column: 'Vorname', line: 2, reason: 'tooLong' },
@@ -244,6 +250,7 @@ describe(transformRows, () => {
 
 	it('keeps the groups within the limit and values at the limit', () => {
 		const { rows } = transformOverLimits();
+
 		expect(rows[0]?.groups).toStrictEqual(['Fußball']);
 		expect(rows[1]?.values.postalCode).toBe(long(20));
 	});
@@ -253,6 +260,7 @@ describe(transformRows, () => {
 			memberPayload([['1', '', '', '', '', '', 'Fußball; Aktiv', 'aktiv', '']]),
 			[],
 		);
+
 		expect(rows[0]?.groups).toStrictEqual(['Fußball', 'Aktiv']);
 	});
 
@@ -263,6 +271,7 @@ describe(transformRows, () => {
 			}),
 			[],
 		);
+
 		expect(rows[0]?.groups).toStrictEqual(['Fußball, Danceaerobic']);
 	});
 
@@ -271,6 +280,7 @@ describe(transformRows, () => {
 			memberPayload([['1', 'n/a', '-', '', '', '', '', '', '']], { emptyMarkers: ['n/a'] }),
 			[],
 		);
+
 		expect(rows[0]?.values).toStrictEqual({ lastName: '-', memberNumber: '1' });
 		expect(rows[0]?.blank).toContain('firstName');
 	});
@@ -284,6 +294,7 @@ describe(transformRows, () => {
 			]),
 			[],
 		);
+
 		expect(blocking).toStrictEqual([
 			{ line: 3, reason: 'memberNumberMissing' },
 			{ line: 4, reason: 'memberNumberMissing' },
@@ -300,6 +311,7 @@ describe(transformRows, () => {
 			]),
 			[],
 		);
+
 		expect(blocking).toStrictEqual([
 			{ firstLine: 2, line: 3, reason: 'numberDuplicate' },
 			{ firstLine: 2, line: 5, reason: 'numberDuplicate' },
@@ -314,18 +326,22 @@ describe(transformRows, () => {
 			]),
 			[],
 		);
+
 		expect(blocking).toStrictEqual([{ line: 2, reason: 'numberTooLong' }]);
 		expect(rows[1]?.values.memberNumber).toBe('2'.repeat(50));
 	});
 
 	it('blocks more than 10 000 rows', () => {
 		const tooMany = memberPayload(numbers(10_001));
+
 		expect(transformRows(tooMany, [])).toStrictEqual({
 			blocking: [{ count: 10_001, reason: 'tooManyRows' }],
 			fieldIssues: [],
 			rows: [],
 		});
+
 		const atLimit = transformRows(memberPayload(numbers(10_000)), []);
+
 		expect(atLimit.blocking).toStrictEqual([]);
 		expect(atLimit.rows).toHaveLength(10_000);
 	});
@@ -341,6 +357,7 @@ describe(transformRows, () => {
 			),
 			[],
 		);
+
 		expect(blocking).toStrictEqual([{ reason: 'keyNotMapped' }]);
 	});
 
@@ -356,6 +373,7 @@ describe(transformRows, () => {
 			),
 			[],
 		);
+
 		expect(blocking).toStrictEqual([{ field: 'email', reason: 'fieldMappedTwice' }]);
 	});
 
@@ -366,6 +384,7 @@ describe(transformRows, () => {
 			{ header: 'Mail 2', target: { field: 'email', type: 'field' } },
 		];
 		const payload = withColumns(memberPayload([['1']]), columns, [['', '', '']]);
+
 		expect(transformRows(payload, []).blocking).toStrictEqual([
 			{ field: 'email', reason: 'fieldMappedTwice' },
 			{ field: 'firstName', reason: 'fieldMappedTwice' },
@@ -382,6 +401,7 @@ describe(transformRows, () => {
 			]),
 			[],
 		);
+
 		expect(blocking).toStrictEqual([
 			{ line: 3, reason: 'partnerKeyMissing' },
 			{ line: 4, reason: 'partnerKeyMissing' },
@@ -404,6 +424,7 @@ describe(transformRows, () => {
 			]),
 			[],
 		);
+
 		expect(blocking).toStrictEqual([{ firstLine: 2, line: 4, reason: 'numberDuplicate' }]);
 	});
 
@@ -412,6 +433,7 @@ describe(transformRows, () => {
 		const emailOnly = withoutColumn(both, 'Nr.');
 		const numberOnly = withoutColumn(both, 'E-Mail');
 		const neither = withoutColumn(emailOnly, 'E-Mail');
+
 		expect(transformRows(emailOnly, []).blocking).toStrictEqual([]);
 		expect(transformRows(numberOnly, []).blocking).toStrictEqual([]);
 		expect(transformRows(neither, []).blocking).toStrictEqual([{ reason: 'keyNotMapped' }]);
@@ -420,6 +442,7 @@ describe(transformRows, () => {
 	it('moves the last name into the organization when the first name is empty', () => {
 		const payload = partnerPayload(PARTNER_ROWS, { organizationFromLastName: true });
 		const { rows } = transformRows(payload, []);
+
 		expect(rows[0]?.values).toStrictEqual({
 			customerNumber: '100001',
 			email: 'info@baeckerei-koerner.example',
@@ -434,6 +457,7 @@ describe(transformRows, () => {
 
 	it('keeps the last name without the organization rule', () => {
 		const { rows } = transformRows(partnerPayload(PARTNER_ROWS), []);
+
 		expect(rows[0]?.values).toMatchObject({ lastName: 'Bäckerei Körner GmbH' });
 		expect(rows[0]?.values).not.toHaveProperty('organization');
 	});
@@ -453,6 +477,7 @@ describe(transformRows, () => {
 			[['Bäckerei Körner GmbH'], ['-']],
 		);
 		const { rows } = transformRows(partner, []);
+
 		expect(rows[0]?.values).toMatchObject({
 			lastName: 'Körner',
 			organization: 'Bäckerei Körner GmbH',
@@ -464,6 +489,7 @@ describe(transformRows, () => {
 			memberPayload([['1', '-', 'Abel']], { organizationFromLastName: true }),
 			[],
 		);
+
 		expect(member.rows[0]?.values).toStrictEqual({ lastName: 'Abel', memberNumber: '1' });
 	});
 
@@ -488,6 +514,7 @@ describe(transformRows, () => {
 			],
 		);
 		const { rows, fieldIssues, blocking } = transformRows(payload, CUSTOM_FIELDS);
+
 		expect(blocking).toStrictEqual([]);
 		expect(rows.map((row) => row.custom)).toStrictEqual([
 			{
@@ -517,6 +544,7 @@ describe(transformRows, () => {
 			[{ header: 'Schrank', target: { name: 'SPIND', type: 'newCustomField', valueType: 'text' } }],
 			[['B12']],
 		);
+
 		expect(transformRows(taken, CUSTOM_FIELDS).blocking).toStrictEqual([
 			{ column: 'Schrank', reason: 'customFieldInvalid' },
 		]);
@@ -533,6 +561,7 @@ describe(transformRows, () => {
 			],
 			[['ja']],
 		);
+
 		expect(transformRows(payload, CUSTOM_FIELDS).blocking).toStrictEqual([]);
 	});
 
@@ -589,6 +618,7 @@ describe(transformRows, () => {
 		],
 	])('blocks %s', (_name, columns, customFields) => {
 		const payload = withColumns(memberPayload([['1']]), columns, [columns.map(() => 'L')]);
+
 		expect(transformRows(payload, customFields).blocking).toStrictEqual([
 			{ column: 'Trikot', reason: 'customFieldInvalid' },
 		]);

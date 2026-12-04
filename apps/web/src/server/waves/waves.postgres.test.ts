@@ -19,10 +19,10 @@ import type { ObjectStorage } from '@/server/storage/storage';
 import { APP_ORIGIN } from '@/server/templates/testing';
 
 import { WaveAttachmentsGoneError } from './errors';
-import { insertWave, setUpWaveClubOn } from './testing';
 import type { WaveClub } from './testing';
-import { confirmWave } from './waves';
+import { insertWave, setUpWaveClubOn } from './testing';
 import type { ConfirmedWave } from './waves';
+import { confirmWave } from './waves';
 
 /*
  * Waves on PostgreSQL. PGlite runs one statement at a time, so it cannot show two confirmations
@@ -162,6 +162,7 @@ describe.skipIf(serverUrl === '')('waves on PostgreSQL (skipped without TEST_POS
 			confirmWave(one, c.sender, confirmation, APP_ORIGIN, now),
 			confirmWave(other, c.sender, confirmation, APP_ORIGIN, now),
 		]);
+
 		// The same wave: one confirmation made it, the other got it as existing.
 		expect({ ...fromOther, existing: true }).toStrictEqual({ ...fromOne, existing: true });
 		expect([fromOne, fromOther]).toStrictEqual(
@@ -197,6 +198,7 @@ describe.skipIf(serverUrl === '')('waves on PostgreSQL (skipped without TEST_POS
 			await waitForLockWaiters(one, 1);
 			return id;
 		});
+
 		await expect(confirming).resolves.toStrictEqual({
 			existing: true,
 			mails: 0,
@@ -254,6 +256,7 @@ describe.skipIf(serverUrl === '')('waves on PostgreSQL (skipped without TEST_POS
 			await waitForLockWaiters(one, 1);
 			gate.resolve(null);
 			await removing;
+
 			await expect(outcome).resolves.toBeInstanceOf(WaveAttachmentsGoneError);
 			await expect(memory.get(`attachments/${flyer.id}`)).resolves.toBeNull();
 			await expect(countsOf(one)).resolves.toStrictEqual(wavesBefore);

@@ -1,12 +1,12 @@
 import { describe, expect, it } from 'vite-plus/test';
 
+import type { ColumnTarget, SavedMapping } from '@/server/contacts/import/mapping';
 import {
 	DEFAULT_IMPORT_OPTIONS,
 	MAX_CUSTOM_FIELD_NAME_LENGTH,
 	MAX_EMPTY_MARKERS,
 	MAX_MARKER_LENGTH,
 } from '@/server/contacts/import/mapping';
-import type { ColumnTarget, SavedMapping } from '@/server/contacts/import/mapping';
 import type { CustomFieldRecord } from '@/server/contacts/settings';
 
 import {
@@ -58,6 +58,7 @@ describe(initialDraft, () => {
 
 	it('takes over the saved targets, filters and options', () => {
 		const draft = initialDraft('member', ['Mitgliedsnr', 'Spind', 'Typ'], SAVED, [LOCKER]);
+
 		expect(draft.columns).toStrictEqual({
 			Mitgliedsnr: { field: 'memberNumber', type: 'field' },
 			Spind: { customFieldId: LOCKER.id, type: 'customField' },
@@ -111,6 +112,7 @@ describe(targetOfKey, () => {
 
 	it('names a new custom field after its column and keeps a name already given', () => {
 		const long = 'x'.repeat(MAX_CUSTOM_FIELD_NAME_LENGTH + 5);
+
 		expect(
 			targetOfKey('newCustomField', { current: discard, header: long, kind: 'member' }),
 		).toStrictEqual({
@@ -118,7 +120,9 @@ describe(targetOfKey, () => {
 			type: 'newCustomField',
 			valueType: 'text',
 		});
+
 		const named: ColumnTarget = { name: 'Schlüssel', type: 'newCustomField', valueType: 'date' };
+
 		expect(targetOfKey('newCustomField', { current: named, header: 'Spind', kind: 'member' })).toBe(
 			named,
 		);
@@ -149,6 +153,7 @@ describe(parseEmptyMarkers, () => {
 
 	it('refuses more or longer markers than a mapping takes', () => {
 		const most = Array.from({ length: MAX_EMPTY_MARKERS - 1 }, (_, index) => `m${index}`);
+
 		expect(parseEmptyMarkers(most.join(','))).toHaveLength(MAX_EMPTY_MARKERS);
 		expect(parseEmptyMarkers([...most, 'one more'].join(','))).toBeNull();
 		expect(parseEmptyMarkers('y'.repeat(MAX_MARKER_LENGTH))).toHaveLength(2);
@@ -170,6 +175,7 @@ describe(missingFilterColumns, () => {
 			{ column: 'Status', operator: 'isNot', value: 'Passiv' },
 			{ column: 'Status', operator: 'isNot', value: 'Ruhend' },
 		] as const;
+
 		expect(missingFilterColumns(['Nr.', 'Typ'], filters)).toStrictEqual(['Status']);
 		expect(missingFilterColumns(['Typ', 'Status'], filters)).toStrictEqual([]);
 	});

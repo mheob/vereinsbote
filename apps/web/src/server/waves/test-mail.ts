@@ -14,21 +14,21 @@ import { SecretDecryptError } from '@/server/crypto/secrets';
 import type { Db } from '@/server/db/client';
 import type { Env } from '@/server/env';
 import { OccasionInvalidError } from '@/server/occasions/errors';
-import { getOccasion } from '@/server/occasions/occasions';
 import type { OccasionRecord } from '@/server/occasions/occasions';
-import { assertArea } from '@/server/permissions/principal';
+import { getOccasion } from '@/server/occasions/occasions';
 import type { Principal } from '@/server/permissions/principal';
+import { assertArea } from '@/server/permissions/principal';
 import { GRAPH_REQUEST_LIMIT_BYTES, graphRequestBytes } from '@/server/sending/mime';
-import { openSenderTransport } from '@/server/sending/open-transport';
 import type { QuotaScope } from '@/server/sending/open-transport';
+import { openSenderTransport } from '@/server/sending/open-transport';
 import { disturbConnection } from '@/server/sending/outbox';
 import { countSent } from '@/server/sending/quota';
 import type { SendResult } from '@/server/sending/transport';
 import type { ObjectStorage } from '@/server/storage/storage';
 
 import { TestMailNotSentError } from './errors';
-import { buildTestMail } from './test-mail-content';
 import type { BuiltTestMail, RefusedTestMail } from './test-mail-content';
+import { buildTestMail } from './test-mail-content';
 import { claimTestMail, giveBackTestMail, hasTestMailLeft, logTestMail } from './test-mail-rate';
 
 /** What the test mail needs besides the user and the input. */

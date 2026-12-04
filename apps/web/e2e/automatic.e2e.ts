@@ -5,8 +5,8 @@ import { E2E_SERVER_ENV, E2E_URL } from './env';
 import { windows1252 } from './fixtures/partner-export';
 import { expectNoA11yViolations } from './helpers/a11y';
 import { newAdminContext, newUserContext } from './helpers/admin-session';
-import { deleteAllMessages, messageDetails, messagesTo } from './helpers/mailpit';
 import type { ListedMessage } from './helpers/mailpit';
+import { deleteAllMessages, messageDetails, messagesTo } from './helpers/mailpit';
 import { expect, test } from './helpers/test';
 import { runTick } from './helpers/tick';
 

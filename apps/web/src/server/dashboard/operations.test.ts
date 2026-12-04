@@ -12,8 +12,8 @@ import { setSystemSender } from '@/server/sending/senders';
 import { graphConnection, senderOn, testEnv } from '@/server/sending/testing';
 import { setState } from '@/server/system-state';
 import type { CompletedTick } from '@/server/tick/tick';
-import { insertWave, setUpWaveClub } from '@/server/waves/testing';
 import type { WaveClub } from '@/server/waves/testing';
+import { insertWave, setUpWaveClub } from '@/server/waves/testing';
 
 import { operationsOverview, TICK_STALE_MS } from './operations';
 
@@ -106,15 +106,18 @@ describe(operationsOverview, () => {
 	it('names the last tick, a disturbance when it is older than an hour or never ran, and its failed steps', async () => {
 		const db = await createTestDb();
 		const { admin } = await setUpClub(db);
+
 		await expect(operationsOverview(db, admin, ENV, NOW)).resolves.toMatchObject({
 			lastTick: { at: null, failedSteps: [], stale: true },
 		});
+
 		await lastTickAt(db, minutesAgo(61), [
 			{ name: 'prune-auth-records', outcome: 'done' },
 			{ error: 'Database unavailable', name: 'date-rules', outcome: 'error' },
 			{ name: 'outbox', outcome: 'skipped' },
 			{ error: 'Timeout', name: 'graph-bounces', outcome: 'error' },
 		]);
+
 		await expect(operationsOverview(db, admin, ENV, NOW)).resolves.toMatchObject({
 			lastTick: {
 				at: minutesAgo(61).toISOString(),
@@ -122,7 +125,9 @@ describe(operationsOverview, () => {
 				stale: true,
 			},
 		});
+
 		await lastTickAt(db, new Date(NOW.getTime() - TICK_STALE_MS));
+
 		await expect(operationsOverview(db, admin, ENV, NOW)).resolves.toMatchObject({
 			lastTick: { at: minutesAgo(60).toISOString(), failedSteps: [], stale: false },
 		});
@@ -159,6 +164,7 @@ describe(operationsOverview, () => {
 				entry('skipped', { lastErrorCode: 'noEmail' }),
 				entry('cancelled'),
 			]);
+
 		await expect(operationsOverview(c.db, c.admin, ENV, NOW)).resolves.toMatchObject({
 			outbox: { bounced30d: 1, due: 2, failed: 2, planned: 3, sending: 1, uncertain: 1 },
 		});
@@ -167,10 +173,13 @@ describe(operationsOverview, () => {
 	it('says whether a heartbeat URL is set', async () => {
 		const db = await createTestDb();
 		const { admin } = await setUpClub(db);
+
 		await expect(operationsOverview(db, admin, ENV, NOW)).resolves.toMatchObject({
 			heartbeat: false,
 		});
+
 		const withHeartbeat = { ...ENV, heartbeatUrl: 'https://monitor.example.org/ping/vereinsbote' };
+
 		await expect(operationsOverview(db, admin, withHeartbeat, NOW)).resolves.toMatchObject({
 			heartbeat: true,
 		});
@@ -179,6 +188,7 @@ describe(operationsOverview, () => {
 	it('tells about the connections, the system sender and the age of the imports', async () => {
 		const db = await createTestDb();
 		const { admin } = await setUpClub(db);
+
 		await expect(operationsOverview(db, admin, ENV, NOW)).resolves.toMatchObject({
 			imports: {
 				members: { lastImportAt: null, stale: false, weeks: 8 },
@@ -187,6 +197,7 @@ describe(operationsOverview, () => {
 			noSystemSender: true,
 			sending: null,
 		});
+
 		const connectionId = await graphConnection(db, admin);
 		const senderId = await senderOn(db, admin, connectionId, 'verein@example.org');
 		await setSystemSender(db, admin, senderId);
@@ -198,6 +209,7 @@ describe(operationsOverview, () => {
 		const partners = new Date(NOW.getTime() - 3 * DAY_MS);
 		await recordConfirmedImport(db, 'member', { at: members, mapping: null });
 		await recordConfirmedImport(db, 'partner', { at: partners, mapping: null });
+
 		await expect(operationsOverview(db, admin, ENV, NOW)).resolves.toMatchObject({
 			imports: {
 				members: { lastImportAt: members, stale: true, weeks: 8 },
@@ -212,9 +224,12 @@ describe(operationsOverview, () => {
 		const db = await createTestDb();
 		const { membersAreaId } = await setUpClub(db);
 		const sender = await userWith(db, { [membersAreaId]: 'send' });
+
 		await expect(operationsOverview(db, sender, ENV, NOW)).rejects.toThrow(ForbiddenError);
+
 		// An admin without any area sees the section: it holds no contact data.
 		const adminWithoutArea = await userWith(db, {}, { isAdmin: true });
+
 		await expect(operationsOverview(db, adminWithoutArea, ENV, NOW)).resolves.toMatchObject({
 			noSystemSender: true,
 		});
@@ -230,7 +245,9 @@ describe(operationsOverview, () => {
 			.where(eq(mailConnections.id, c.connectionId));
 		await lastTickAt(c.db, minutesAgo(5));
 		const overview = await operationsOverview(c.db, c.admin, ENV, NOW);
+
 		expect(overview.outbox.failed).toBe(1);
+
 		const json = JSON.stringify(overview);
 		for (const secret of ['@', 'Erika', 'Muster', 'Test Admin', 'Microsoft 365', 'Einladungen']) {
 			expect(json).not.toContain(secret);

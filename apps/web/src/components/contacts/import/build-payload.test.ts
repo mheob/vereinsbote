@@ -1,12 +1,12 @@
 import { describe, expect, it } from 'vite-plus/test';
 
-import { DEFAULT_IMPORT_OPTIONS, MAX_GENDER_VALUES } from '@/server/contacts/import/mapping';
 import type { ColumnTarget } from '@/server/contacts/import/mapping';
-import { importPayloadSchema, MAX_IMPORT_ROWS } from '@/server/contacts/import/payload';
+import { DEFAULT_IMPORT_OPTIONS, MAX_GENDER_VALUES } from '@/server/contacts/import/mapping';
 import type { ImportPayload } from '@/server/contacts/import/payload';
+import { importPayloadSchema, MAX_IMPORT_ROWS } from '@/server/contacts/import/payload';
 
-import { buildPayload, distinctValues, genderChoices, sampleValues } from './build-payload';
 import type { BuildPayloadResult, MappingDraft } from './build-payload';
+import { buildPayload, distinctValues, genderChoices, sampleValues } from './build-payload';
 import type { Sheet } from './read-sheet';
 
 const MEMBER_NUMBER: ColumnTarget = { field: 'memberNumber', type: 'field' };
@@ -103,7 +103,9 @@ describe(buildPayload, () => {
 				],
 			},
 		});
+
 		const sent = JSON.stringify(result);
+
 		expect(sent).not.toContain('Konto');
 		expect(sent).not.toContain('Allergie');
 		expect(sent).not.toContain('Ben');
@@ -117,6 +119,7 @@ describe(buildPayload, () => {
 			sheet,
 			draftOf({ 'Nr.': MEMBER_NUMBER, Vorname: FIRST_NAME }),
 		);
+
 		expect(result).toMatchObject({
 			ok: true,
 			payload: {
@@ -130,6 +133,7 @@ describe(buildPayload, () => {
 
 	it('requires the member number before the preview', () => {
 		const sheet = sheetOf(['Nr.', 'Vorname'], [['1001', 'Anna']]);
+
 		expect(
 			buildPayload('member', sheet, draftOf({ 'Nr.': DISCARD, Vorname: FIRST_NAME })),
 		).toStrictEqual({ ok: false, problem: 'keyNotMapped' });
@@ -137,6 +141,7 @@ describe(buildPayload, () => {
 
 	it('requires a customer number or an address for partners', () => {
 		const sheet = sheetOf(['Nr.', 'E-Mail'], [['100001', 'info@baeckerei.example']]);
+
 		expect(
 			buildPayload('partner', sheet, draftOf({ 'E-Mail': DISCARD, 'Nr.': DISCARD })),
 		).toStrictEqual({ ok: false, problem: 'keyNotMapped' });
@@ -155,6 +160,7 @@ describe(buildPayload, () => {
 	it('refuses a field mapped to two columns', () => {
 		const sheet = sheetOf(['Nr.', 'Vorname', 'Rufname'], [['1001', 'Anna', 'Anni']]);
 		const draft = draftOf({ 'Nr.': MEMBER_NUMBER, Rufname: FIRST_NAME, Vorname: FIRST_NAME });
+
 		expect(buildPayload('member', sheet, draft)).toStrictEqual({
 			ok: false,
 			problem: 'fieldMappedTwice',
@@ -163,6 +169,7 @@ describe(buildPayload, () => {
 
 	it('refuses more than 10 000 rows and empty sheets', () => {
 		const draft = draftOf({ 'Nr.': MEMBER_NUMBER });
+
 		expect(buildPayload('member', numbersSheet(MAX_IMPORT_ROWS + 1), draft)).toStrictEqual({
 			ok: false,
 			problem: 'tooManyRows',
@@ -181,6 +188,7 @@ describe(buildPayload, () => {
 			{ 'Nr.': MEMBER_NUMBER },
 			{ filters: [{ column: 'Status', operator: 'is', value: 'Aktiv' }] },
 		);
+
 		expect(buildPayload('member', numbersSheet(3), draft)).toStrictEqual({
 			ok: false,
 			problem: 'noRows',
@@ -207,6 +215,7 @@ describe(buildPayload, () => {
 				},
 			},
 		);
+
 		expect(buildPayload('member', sheet, draft)).toMatchObject({
 			ok: true,
 			payload: {
@@ -223,6 +232,7 @@ describe(genderChoices, () => {
 			{ Geschlecht: GENDER },
 			{ options: { ...DEFAULT_IMPORT_OPTIONS, genderValues: { W: 'diverse' } } },
 		);
+
 		expect(genderChoices(sheet, draft)).toStrictEqual([
 			{ gender: 'female', value: 'weiblich' },
 			{ gender: 'diverse', value: 'W' },
@@ -232,6 +242,7 @@ describe(genderChoices, () => {
 
 	it('is empty without a gender column', () => {
 		const sheet = sheetOf(['Geschlecht'], [['weiblich']]);
+
 		expect(genderChoices(sheet, draftOf({ Geschlecht: DISCARD }))).toStrictEqual([]);
 	});
 });
@@ -239,6 +250,7 @@ describe(genderChoices, () => {
 describe(sampleValues, () => {
 	it('picks up to three distinct sample values', () => {
 		const sheet = sheetOf(['A'], [['a'], ['a'], [''], ['b'], ['c'], ['d']]);
+
 		expect(sampleValues(sheet, 'A')).toStrictEqual(['a', 'b', 'c']);
 	});
 
@@ -251,6 +263,7 @@ describe(sampleValues, () => {
 				['z', 'x'],
 			],
 		);
+
 		expect(sampleValues(sheet, 'A')).toStrictEqual(['z']);
 		expect(sampleValues(sheet, 'B', 1)).toStrictEqual(['x']);
 		expect(sampleValues(sheet, 'C')).toStrictEqual([]);
@@ -263,6 +276,7 @@ describe(distinctValues, () => {
 			['Geschlecht'],
 			[['männlich'], [' weiblich '], ['-'], [null], ['männlich'], ['keine Angabe']],
 		);
+
 		expect(distinctValues(sheet, 'Geschlecht', ['', '-'])).toStrictEqual([
 			'männlich',
 			'weiblich',
@@ -276,6 +290,7 @@ describe(distinctValues, () => {
 			Array.from({ length: MAX_GENDER_VALUES + 5 }, (_, index) => [`Wert ${index}`]),
 		);
 		const values = distinctValues(sheet, 'Geschlecht', ['']);
+
 		expect(values).toHaveLength(MAX_GENDER_VALUES);
 		expect(values.at(-1)).toBe(`Wert ${MAX_GENDER_VALUES - 1}`);
 	});

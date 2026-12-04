@@ -6,8 +6,8 @@
  */
 import { CalendarDateTime, fromDate, toCalendarDateTime, toZoned } from '@internationalized/date';
 
-import { intlLocale } from '@/i18n/locale';
 import type { Locale } from '@/i18n/locale';
+import { intlLocale } from '@/i18n/locale';
 import { CLUB_TIME_ZONE } from '@/server/contacts/calendar';
 
 /** When a wave starts: at once, or at a planned date and time. */

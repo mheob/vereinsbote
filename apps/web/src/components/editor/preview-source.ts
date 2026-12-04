@@ -6,8 +6,8 @@
  */
 import { contactPlaceholderValues } from '@/mail/placeholders/contact-values';
 import type { SalutationTexts } from '@/mail/placeholders/salutation';
-import { SAMPLE_CONTACTS } from '@/mail/sample';
 import type { SampleContactKind } from '@/mail/sample';
+import { SAMPLE_CONTACTS } from '@/mail/sample';
 import { BUILTIN_PROTECTED_FIELD_KEYS } from '@/server/contacts/fields';
 import {
 	occasionValues,

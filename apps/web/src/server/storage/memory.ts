@@ -1,5 +1,5 @@
-import { streamOf } from './storage';
 import type { ObjectStorage } from './storage';
+import { streamOf } from './storage';
 
 /**
  * Object storage in memory, for tests of everything that stores or serves images.

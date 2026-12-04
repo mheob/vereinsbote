@@ -1,5 +1,6 @@
 import { useRouter } from '@tanstack/react-router';
 import { useServerFn } from '@tanstack/react-start';
+import type { ReactNode } from 'react';
 import {
 	startTransition,
 	useCallback,
@@ -10,7 +11,7 @@ import {
 	useState,
 	useTransition,
 } from 'react';
-import type { ReactNode } from 'react';
+import type { Key } from 'react-aria-components';
 import {
 	Button,
 	CheckboxButton,
@@ -27,7 +28,6 @@ import {
 	Select,
 	SelectValue,
 } from 'react-aria-components';
-import type { Key } from 'react-aria-components';
 
 import type { Announce } from '@/components/announcements';
 import { CheckIcon, ChevronIcon } from '@/components/icons';
@@ -48,8 +48,8 @@ import {
 	submitLevel,
 	submitResendInvitation,
 } from '@/functions/users';
-import { ACCESS_LEVELS, LEVEL_MESSAGES, NO_ACCESS } from '@/i18n/levels';
 import type { LevelChoice } from '@/i18n/levels';
+import { ACCESS_LEVELS, LEVEL_MESSAGES, NO_ACCESS } from '@/i18n/levels';
 import { useT } from '@/i18n/use-t';
 import type { UserRow } from '@/server/users/users';
 

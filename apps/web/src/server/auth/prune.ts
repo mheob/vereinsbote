@@ -1,5 +1,5 @@
-import { and, inArray, lt, lte, sql } from 'drizzle-orm';
 import type { SQL } from 'drizzle-orm';
+import { and, inArray, lt, lte, sql } from 'drizzle-orm';
 
 import { todayInClubZone } from '@/server/contacts/calendar';
 import type { Db } from '@/server/db/client';

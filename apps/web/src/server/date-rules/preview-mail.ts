@@ -22,8 +22,8 @@ import { todayInClubZone } from '@/server/contacts/calendar';
 import { getImportFreshness } from '@/server/contacts/stale-import';
 import type { Db } from '@/server/db/client';
 import { areas, occasions, systemState } from '@/server/db/schema';
-import { deliverEach, deliverNotice, waitInMap } from '@/server/mail/notice-delivery';
 import type { NoticeWait } from '@/server/mail/notice-delivery';
+import { deliverEach, deliverNotice, waitInMap } from '@/server/mail/notice-delivery';
 import type { SystemMailer } from '@/server/mail/system-mailer';
 import { clearState, getState, setState } from '@/server/system-state';
 import type { TickContext } from '@/server/tick/tick';
@@ -31,17 +31,17 @@ import type { TickContext } from '@/server/tick/tick';
 import { clubInstant, isSundayInClubZone } from './clock';
 import { PREVIEW_TIME } from './limits';
 import { previewMail } from './preview-content';
+import type { PreviewMarker } from './preview-marker';
 import {
 	namedKey,
 	PREVIEW_MARKER_KEEP_DAYS,
 	PREVIEW_MARKER_PREFIX,
 	previewMarkerKey,
 } from './preview-marker';
-import type { PreviewMarker } from './preview-marker';
 import { areaResponsibles } from './responsibles';
 import { addDays } from './rule';
-import { upcomingDetails } from './upcoming';
 import type { HiddenOccasion, UpcomingDetail, UpcomingRange } from './upcoming';
+import { upcomingDetails } from './upcoming';
 
 /** The days the preview lists: Monday to Sunday of the coming week. */
 const PREVIEW_DAYS = 7;

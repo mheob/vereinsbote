@@ -5,15 +5,15 @@ import {
 	useLocation,
 	useRouter,
 } from '@tanstack/react-router';
-import { startTransition, useCallback, useEffect, useMemo, useRef } from 'react';
 import type { ReactNode } from 'react';
+import { startTransition, useCallback, useEffect, useMemo, useRef } from 'react';
 
 import { Announcements, useAnnouncer } from '@/components/announcements';
 import { clearHistoryNotice } from '@/components/contacts/history-notice';
 import { ActiveSwitch } from '@/components/occasions/active-switch';
 import { AutomaticPreview } from '@/components/occasions/automatic-preview';
-import { DeleteOccasionDialog } from '@/components/occasions/delete-occasion-dialog';
 import type { RemovedOccasion } from '@/components/occasions/delete-occasion-dialog';
+import { DeleteOccasionDialog } from '@/components/occasions/delete-occasion-dialog';
 import { DateRuleOverview, OccasionDetails } from '@/components/occasions/occasion-details';
 import { OccasionForm } from '@/components/occasions/occasion-form';
 import { OccasionUpcoming } from '@/components/occasions/upcoming-list';

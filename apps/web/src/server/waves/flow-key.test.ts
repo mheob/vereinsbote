@@ -17,9 +17,12 @@ describe(flowRequestId, () => {
 		const key = await deriveFlowKey(testEnv().appSecret);
 		const flow = { newestWaveId: null, occasionId: OCCASION, userId: USER };
 		const first = await flowRequestId(key, flow);
+
 		await expect(flowRequestId(key, { ...flow })).resolves.toBe(first);
+
 		// The same secret gives the same key in another request.
 		const again = await deriveFlowKey(testEnv().appSecret);
+
 		await expect(flowRequestId(again, flow)).resolves.toBe(first);
 		expect(z.uuid().safeParse(first).success).toBe(true);
 	});
@@ -36,6 +39,7 @@ describe(flowRequestId, () => {
 				{ ...flow, newestWaveId: null },
 			].map(async (each) => flowRequestId(key, each)),
 		);
+
 		expect(new Set(keys).size).toBe(keys.length);
 	});
 
@@ -44,6 +48,7 @@ describe(flowRequestId, () => {
 		const ours = await deriveFlowKey(testEnv().appSecret);
 		const theirs = await deriveFlowKey(new Uint8Array(32).fill(1));
 		const expected = await flowRequestId(ours, flow);
+
 		await expect(flowRequestId(theirs, flow)).resolves.not.toBe(expected);
 	});
 });

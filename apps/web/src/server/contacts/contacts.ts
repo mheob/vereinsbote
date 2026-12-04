@@ -2,6 +2,7 @@ import { and, count, eq, isNull, sql } from 'drizzle-orm';
 
 import { bounceMarkOf, bounceOfContact, canClearBounce } from '@/server/bounces/bounces';
 import type { Db } from '@/server/db/client';
+import type { ContactRecord } from '@/server/db/schema';
 import {
 	areas,
 	contactBounces,
@@ -10,18 +11,17 @@ import {
 	contactSuppressions,
 	occasions,
 } from '@/server/db/schema';
-import type { ContactRecord } from '@/server/db/schema';
-import { ForbiddenError } from '@/server/permissions/principal';
 import type { Principal } from '@/server/permissions/principal';
+import { ForbiddenError } from '@/server/permissions/principal';
 
 import { assertCanList, loadContactAccess } from './access';
 import { todayInClubZone } from './calendar';
-import { displayName } from './display-name';
 import type { DisplayName } from './display-name';
-import { customFieldKey, protectedFieldOf } from './fields';
+import { displayName } from './display-name';
 import type { ContactKind, CustomFieldType, FieldKey, Gender } from './fields';
-import { filterConditions, searchCondition, suppressionOfContact } from './filters';
+import { customFieldKey, protectedFieldOf } from './fields';
 import type { ContactFilters } from './filters';
+import { filterConditions, searchCondition, suppressionOfContact } from './filters';
 import { CONTACTS_PAGE_SIZE } from './list-query';
 import { listTags } from './partners';
 import { listCustomFields } from './settings';

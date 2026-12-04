@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vite-plus/test';
 
-import { contactsPageHead, pageHead } from './page-title';
 import type { ContactsTitleContext } from './page-title';
+import { contactsPageHead, pageHead } from './page-title';
 
 /**
  * A head context as TanStack Router passes it: the root match carries the request's locale.
@@ -54,6 +54,7 @@ describe(pageHead, () => {
 
 	it('names the own not-found page of a route that has one', () => {
 		const own = { notFound: 'auth.confirmTitle' } as const;
+
 		expect(pageHead(context('de', { status: 'notFound' }), 'auth.title', own).meta[0].title).toBe(
 			'Anmeldung bestätigen – Vereinsbote',
 		);
@@ -94,6 +95,7 @@ function contactsContext(
 describe(contactsPageHead, () => {
 	it('names a contacts page as no access without the needed right', () => {
 		const reader = { canList: true, canManage: { member: false, partner: false } };
+
 		expect(
 			contactsPageHead(
 				contactsContext({ canList: false, canManage: { member: false, partner: false } }),
@@ -106,7 +108,9 @@ describe(contactsPageHead, () => {
 		expect(contactsPageHead(contactsContext(reader), 'contacts.title').meta[0].title).toBe(
 			'Kontakte – Vereinsbote',
 		);
+
 		const partnerEditor = { canList: true, canManage: { member: false, partner: true } };
+
 		expect(
 			contactsPageHead(contactsContext(partnerEditor), 'contacts.title', 'partner').meta[0].title,
 		).toBe('Kontakte – Vereinsbote');

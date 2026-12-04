@@ -1,4 +1,6 @@
 /* oxlint-disable typescript/prefer-readonly-parameter-types -- the editor state holds the template input from zod, whose records are mutable */
+
+import type { Block, ColumnBlock, ColumnsBlock } from '@/mail/blocks/block-schema';
 /*
  * The state of the block editor and its changes, as a reducer without React. Every change keeps
  * the template valid for the block schema: no two columns inside a column, at most
@@ -6,9 +8,8 @@
  * the template changed again while it was being saved.
  */
 import { MAX_BLOCKS } from '@/mail/blocks/block-schema';
-import type { Block, ColumnBlock, ColumnsBlock } from '@/mail/blocks/block-schema';
-import { DEFAULT_SALUTATIONS, SALUTATION_CASES } from '@/mail/placeholders/salutation';
 import type { SalutationForm } from '@/mail/placeholders/salutation';
+import { DEFAULT_SALUTATIONS, SALUTATION_CASES } from '@/mail/placeholders/salutation';
 import type { TemplateInput, TemplateLayout } from '@/mail/templates/template-schema';
 
 interface EditorState {

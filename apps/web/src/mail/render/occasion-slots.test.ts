@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vite-plus/test';
 
 import { DEFAULT_BRAND } from '@/mail/brand/brand-schema';
-import { compileMail } from '@/mail/render/compile';
 import type { CompiledMail, MailSource } from '@/mail/render/compile';
+import { compileMail } from '@/mail/render/compile';
 
 import { usesOccasionValues } from './occasion-slots';
 

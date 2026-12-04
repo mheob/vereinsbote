@@ -5,7 +5,7 @@ import type { Db, DbHandle } from '@/server/db/client';
 import { createTickPool } from './tick-pool';
 
 function fakeHandle(): DbHandle {
-	// oxlint-disable-next-line typescript/no-unsafe-type-assertion -- the pool never touches the client itself
+	// oxlint-disable-next-line typescript/no-unsafe-type-assertion, typescript/no-unsafe-class-instance-assignment -- the pool never touches the client itself
 	return { db: {} as Db, end: vi.fn<() => Promise<void>>().mockResolvedValue() };
 }
 
@@ -14,6 +14,7 @@ describe(createTickPool, () => {
 		const handle = fakeHandle();
 		const openPool = vi.fn<() => Promise<DbHandle>>().mockResolvedValue(handle);
 		const pool = createTickPool(openPool);
+
 		await expect(pool.open()).resolves.toBe(handle);
 		await expect(pool.open()).resolves.toBe(handle);
 		expect(openPool).toHaveBeenCalledOnce();
@@ -26,6 +27,7 @@ describe(createTickPool, () => {
 			.mockRejectedValueOnce(new Error('down'))
 			.mockResolvedValue(handle);
 		const pool = createTickPool(openPool);
+
 		await expect(pool.open()).rejects.toThrow('down');
 		await expect(pool.open()).resolves.toBe(handle);
 		expect(openPool).toHaveBeenCalledTimes(2);
@@ -40,6 +42,7 @@ describe(createTickPool, () => {
 		const pool = createTickPool(openPool);
 		await pool.open();
 		await pool.close();
+
 		expect(first.end).toHaveBeenCalledOnce();
 		await expect(pool.open()).resolves.not.toBe(first);
 	});
@@ -47,6 +50,7 @@ describe(createTickPool, () => {
 	it('closes without opening when no tick ran', async () => {
 		const openPool = vi.fn<() => Promise<DbHandle>>();
 		await createTickPool(openPool).close();
+
 		expect(openPool).not.toHaveBeenCalled();
 	});
 });

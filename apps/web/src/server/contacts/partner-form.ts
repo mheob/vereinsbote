@@ -6,8 +6,8 @@ import { z } from 'zod';
 
 import { normalizeEmail } from '@/server/auth/email';
 import { parseCalendarDate } from '@/server/contacts/calendar';
-import { GENDERS } from '@/server/contacts/fields';
 import type { CustomFieldType, Gender } from '@/server/contacts/fields';
+import { GENDERS } from '@/server/contacts/fields';
 import {
 	cleanText,
 	isValidContactEmail,

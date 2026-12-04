@@ -8,13 +8,14 @@ import { setUpClub, userWith } from '@/server/contacts/testing';
 import type { Db } from '@/server/db/client';
 import { auditLog, media } from '@/server/db/schema';
 import { createTestDb } from '@/server/db/test-db';
-import { ForbiddenError } from '@/server/permissions/principal';
 import type { Principal } from '@/server/permissions/principal';
+import { ForbiddenError } from '@/server/permissions/principal';
 import { createMemoryStorage } from '@/server/storage/memory';
 import type { ObjectStorage } from '@/server/storage/storage';
 
 import { mediaFileName } from './ids';
 import { MAX_IMAGE_BYTES } from './limits';
+import type { MediaRecord } from './media';
 import {
 	InvalidImageError,
 	mediaResponse,
@@ -22,7 +23,6 @@ import {
 	storeImage,
 	uploadImageResult,
 } from './media';
-import type { MediaRecord } from './media';
 import { pngBytes, withFailingTransactions } from './testing';
 
 const BRAND = { purpose: 'brand' } as const;
@@ -51,6 +51,7 @@ describe(storeImage, () => {
 			{ areaId: membersAreaId, purpose: 'library' },
 			{ bytes: pngBytes(600, 300, PNG_LENGTH), name: String.raw`C:\fakepath\Sommerfest.png` },
 		);
+
 		expect(record).toMatchObject({
 			areaId: membersAreaId,
 			bytes: PNG_LENGTH,
@@ -65,7 +66,9 @@ describe(storeImage, () => {
 			contentType: 'image/png',
 			size: PNG_LENGTH,
 		});
+
 		const [row] = await db.select().from(media).where(eq(media.id, record.id));
+
 		expect(row).toMatchObject({ createdByUserId: editor.userId });
 	});
 
@@ -81,6 +84,7 @@ describe(storeImage, () => {
 			{ bytes: pngBytes(10, 10), name: 'geheim.png' },
 		);
 		const [entry] = await db.select().from(auditLog).where(eq(auditLog.action, 'media.uploaded'));
+
 		expect(entry).toMatchObject({
 			actorUserId: editor.userId,
 			details: { areaId: membersAreaId, purpose: 'library' },
@@ -95,6 +99,7 @@ describe(storeImage, () => {
 			bytes: pngBytes(10, 10),
 			name: `${'a'.repeat(300)}.png`,
 		});
+
 		expect(record).toMatchObject({ areaId: null, purpose: 'brand' });
 		expect(record.name).toHaveLength(200);
 	});
@@ -107,6 +112,7 @@ describe(storeImage, () => {
 		const elsewhere = await userWith(db, { [partnersAreaId]: 'send' });
 		const file = { bytes: pngBytes(10, 10), name: 'a.png' };
 		const library = { areaId: membersAreaId, purpose: 'library' } as const;
+
 		await expect(storeImage(db, storage, reader, library, file)).rejects.toBeInstanceOf(
 			ForbiddenError,
 		);
@@ -120,6 +126,7 @@ describe(storeImage, () => {
 		const db = await createTestDb();
 		const { membersAreaId } = await setUpClub(db);
 		const editor = await userWith(db, { [membersAreaId]: 'send' });
+
 		await expect(
 			storeImage(db, createMemoryStorage(), editor, BRAND, {
 				bytes: pngBytes(10, 10),
@@ -136,6 +143,7 @@ describe(storeImage, () => {
 			isAdmin: false,
 			userId: randomUUID(),
 		};
+
 		await expect(
 			storeImage(
 				db,
@@ -151,6 +159,7 @@ describe(storeImage, () => {
 		const db = await createTestDb();
 		const { admin } = await setUpClub(db);
 		const html = new TextEncoder().encode('<script>alert(1)</script>');
+
 		await expect(
 			brandImage({ admin, db, storage: createMemoryStorage() }, html),
 		).rejects.toBeInstanceOf(InvalidImageError);
@@ -165,6 +174,7 @@ describe(storeImage, () => {
 	])('refuses %d×%d pixels', async (width, height) => {
 		const db = await createTestDb();
 		const { admin } = await setUpClub(db);
+
 		await expect(
 			brandImage({ admin, db, storage: createMemoryStorage() }, pngBytes(width, height)),
 		).rejects.toBeInstanceOf(InvalidImageError);
@@ -177,6 +187,7 @@ describe(storeImage, () => {
 			{ admin, db, storage: createMemoryStorage() },
 			pngBytes(1200, 4000),
 		);
+
 		expect(record).toMatchObject({ height: 4000, width: 1200 });
 	});
 
@@ -184,6 +195,7 @@ describe(storeImage, () => {
 		const db = await createTestDb();
 		const storage = createMemoryStorage();
 		const { admin } = await setUpClub(db);
+
 		await expect(
 			brandImage({ admin, db, storage }, pngBytes(10, 10, MAX_IMAGE_BYTES + 1)),
 		).rejects.toBeInstanceOf(InvalidImageError);
@@ -205,6 +217,7 @@ describe(storeImage, () => {
 			},
 		};
 		const broken = withFailingTransactions(db);
+
 		await expect(brandImage({ admin, db: broken, storage }, pngBytes(10, 10))).rejects.toThrow(
 			'write failed',
 		);
@@ -220,6 +233,7 @@ describe(uploadImageResult, () => {
 		const storage = createMemoryStorage();
 		const { admin } = await setUpClub(db);
 		const file = { bytes: pngBytes(10, 10), name: 'a.png' };
+
 		await expect(uploadImageResult(db, storage, admin, BRAND, file)).resolves.toMatchObject({
 			media: { purpose: 'brand' },
 			ok: true,
@@ -244,10 +258,13 @@ describe(uploadImageResult, () => {
 			isAdmin: false,
 			userId: randomUUID(),
 		};
+
 		await expect(
 			uploadImageResult(db, storage, stale, { areaId, purpose: 'library' }, file),
 		).resolves.toStrictEqual({ failure: 'gone', ok: false });
+
 		const reader = await userWith(db, { [membersAreaId]: 'read' });
+
 		await expect(
 			uploadImageResult(db, storage, reader, { areaId: membersAreaId, purpose: 'library' }, file),
 		).rejects.toBeInstanceOf(ForbiddenError);
@@ -263,6 +280,7 @@ describe(mediaResponse, () => {
 		const record = await brandImage({ admin, db, storage }, bytes);
 		const found = await openMedia(db, storage, mediaFileName(record.id, 'png'));
 		const response = mediaResponse(found, 'GET', 'node');
+
 		expect(response.status).toBe(200);
 		expect(Object.fromEntries(response.headers)).toMatchObject({
 			'cache-control': 'public, max-age=86400',
@@ -285,6 +303,7 @@ describe(mediaResponse, () => {
 		const file = mediaFileName(record.id, 'png');
 		const vercel = mediaResponse(await openMedia(db, storage, file), 'GET', 'vercel');
 		const cloudflare = mediaResponse(await openMedia(db, storage, file), 'GET', 'cloudflare');
+
 		expect(vercel.headers.get('cdn-cache-control')).toBe('public, max-age=86400');
 		expect(cloudflare.headers.has('cdn-cache-control')).toBe(false);
 	});
@@ -296,6 +315,7 @@ describe(mediaResponse, () => {
 		const record = await brandImage({ admin, db, storage }, pngBytes(4, 4, PNG_LENGTH));
 		const found = await openMedia(db, storage, mediaFileName(record.id, 'png'));
 		const response = mediaResponse(found, 'HEAD', 'node');
+
 		expect(response.status).toBe(200);
 		expect(response.headers.get('content-length')).toBe(String(PNG_LENGTH));
 		expect(response.body).toBeNull();
@@ -303,6 +323,7 @@ describe(mediaResponse, () => {
 
 	it('answers nothing for an unknown file', async () => {
 		const response = mediaResponse(null, 'GET', 'node');
+
 		expect(response.status).toBe(404);
 		await expect(response.text()).resolves.toBe('');
 	});
@@ -314,9 +335,12 @@ describe(openMedia, () => {
 		const storage = createMemoryStorage();
 		const { admin } = await setUpClub(db);
 		const record = await brandImage({ admin, db, storage }, pngBytes(5, 5));
+
 		await expect(openMedia(db, storage, mediaFileName(record.id, 'jpeg'))).resolves.toBeNull();
 		await expect(openMedia(db, storage, 'nonsense.png')).resolves.toBeNull();
+
 		const unknown = mediaFileName('A'.repeat(22), 'png');
+
 		await expect(openMedia(db, storage, unknown)).resolves.toBeNull();
 	});
 
@@ -326,6 +350,7 @@ describe(openMedia, () => {
 		const { admin } = await setUpClub(db);
 		const record = await brandImage({ admin, db, storage }, pngBytes(5, 5));
 		await storage.delete(`media/${record.id}`);
+
 		await expect(openMedia(db, storage, mediaFileName(record.id, 'png'))).resolves.toBeNull();
 	});
 });

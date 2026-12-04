@@ -16,6 +16,7 @@ describe('level choices', () => {
 		expect(Object.keys(LEVEL_MESSAGES).toSorted()).toStrictEqual(
 			[...accessLevels, NO_ACCESS].toSorted(),
 		);
+
 		for (const key of Object.values(LEVEL_MESSAGES)) {
 			expect(translate('de', key)).not.toBe('');
 			expect(translate('en', key)).not.toBe('');

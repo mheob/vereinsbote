@@ -19,6 +19,7 @@ describe(useDebouncedValue, () => {
 
 	it('starts with the first value', () => {
 		const { result } = renderHook(() => useDebouncedValue('a', 300));
+
 		expect(result.current).toBe('a');
 	});
 
@@ -27,10 +28,15 @@ describe(useDebouncedValue, () => {
 		const { rerender, result } = renderHook(() => useDebouncedValue(value, 300));
 		value = 'b';
 		rerender();
+
 		expect(result.current).toBe('a');
+
 		vi.advanceTimersByTime(299);
+
 		expect(result.current).toBe('a');
+
 		vi.advanceTimersByTime(1);
+
 		expect(result.current).toBe('b');
 	});
 
@@ -43,8 +49,11 @@ describe(useDebouncedValue, () => {
 		value = 'c';
 		rerender();
 		vi.advanceTimersByTime(200);
+
 		expect(result.current).toBe('a');
+
 		vi.advanceTimersByTime(100);
+
 		expect(result.current).toBe('c');
 	});
 
@@ -55,6 +64,7 @@ describe(useDebouncedValue, () => {
 		rerender();
 		unmount();
 		vi.advanceTimersByTime(1000);
+
 		expect(result.current).toBe('a');
 	});
 });

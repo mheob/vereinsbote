@@ -6,15 +6,15 @@ import { areaMemberships, dateRuleDays, dateRuleMails, systemState } from '@/ser
 import { CapturingMailer } from '@/server/mail/testing';
 import { testEnv } from '@/server/sending/testing';
 import { setState } from '@/server/system-state';
-import { runTick } from '@/server/tick/tick';
 import type { TickContext } from '@/server/tick/tick';
+import { runTick } from '@/server/tick/tick';
 import { insertUser } from '@/server/users/repo';
 
-import { createDateRuleNoticesStep, dateRuleNotices } from './notices';
 import type { NoticePart } from './notices';
+import { createDateRuleNoticesStep, dateRuleNotices } from './notices';
 import { previewMarkerKey } from './preview-marker';
-import { insertMember, setUpDateRuleClub } from './testing';
 import type { DateRuleClub } from './testing';
+import { insertMember, setUpDateRuleClub } from './testing';
 
 /** 08:05 on Sunday, 2026-11-29, in Berlin. */
 const SUNDAY = new Date('2026-11-29T07:05:00Z');
@@ -89,6 +89,7 @@ describe(createDateRuleNoticesStep, () => {
 			steps: [createDateRuleNoticesStep({ mailer: () => mailer })],
 			storage: null,
 		});
+
 		expect(report).toMatchObject({ steps: [{ name: 'date-rule-notices', outcome: 'done' }] });
 		expect(mailer.sent.map(({ to }) => to)).toStrictEqual(['eva@example.org']);
 	});
@@ -104,6 +105,7 @@ describe(createDateRuleNoticesStep, () => {
 			steps: [createDateRuleNoticesStep({ mailer: () => new CapturingMailer() })],
 			storage: null,
 		});
+
 		await expect(markerKeys(c.db)).resolves.toStrictEqual([
 			previewMarkerKey(c.membersAreaId, '2026-11-29'),
 		]);
@@ -121,6 +123,7 @@ describe(createDateRuleNoticesStep, () => {
 			storage: null,
 			subrequests: null,
 		});
+
 		expect(result).toStrictEqual({ moreWork: true });
 		expect(mailer.sent).toStrictEqual([]);
 		await expect(markerKeys(c.db)).resolves.toStrictEqual([]);
@@ -141,6 +144,7 @@ describe(createDateRuleNoticesStep, () => {
 			storage: null,
 		});
 		await c.db.execute(sql`alter table audit_log_gone rename to audit_log`);
+
 		expect(report).toMatchObject({ steps: [{ name: 'date-rule-notices', outcome: 'error' }] });
 		await expect(markerKeys(c.db)).resolves.toStrictEqual([]);
 		expect(errors.mock.calls.map((call: readonly unknown[]) => call[0])).toStrictEqual([
@@ -165,11 +169,14 @@ describe(createDateRuleNoticesStep, () => {
 			mailer: () => new CapturingMailer(),
 			parts: [part('first', true), part('second', false)],
 		});
+
 		await expect(step.run(tickOn(c.db, () => SUNDAY))).resolves.toStrictEqual({ moreWork: true });
+
 		const quiet = createDateRuleNoticesStep({
 			mailer: () => new CapturingMailer(),
 			parts: [part('third', false)],
 		});
+
 		await expect(quiet.run(tickOn(c.db, () => SUNDAY))).resolves.toStrictEqual({ moreWork: false });
 		expect(ran).toStrictEqual(['first', 'second', 'third']);
 	});
@@ -194,6 +201,7 @@ describe(createDateRuleNoticesStep, () => {
 				},
 			],
 		});
+
 		await expect(step.run(tickOn(c.db, () => now))).resolves.toStrictEqual({ moreWork: true });
 		expect(ran).toStrictEqual(['slow']);
 	});
@@ -225,6 +233,7 @@ describe(createDateRuleNoticesStep, () => {
 			steps: [createDateRuleNoticesStep({ mailer: () => mailer })],
 			storage: null,
 		});
+
 		expect(mailer.sent.map(({ subject, to }) => `${to} ${subject}`)).toStrictEqual([
 			'eva@example.org Vorschau: automatische Mails der kommenden Woche in „Mitglieder“',
 			'eva@example.org Der Anlass „Geburtstage“ konnte nicht verschickt werden',

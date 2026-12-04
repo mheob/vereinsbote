@@ -3,8 +3,8 @@ import { describe, expect, it } from 'vite-plus/test';
 import { compareCodePoints } from '@/server/compare-code-points';
 import type { Gender } from '@/server/contacts/fields';
 
-import { DEFAULT_SALUTATIONS, SALUTATION_CASES, salutationFor } from './salutation';
 import type { SalutationForm } from './salutation';
+import { DEFAULT_SALUTATIONS, SALUTATION_CASES, salutationFor } from './salutation';
 
 const FIRM = 'Bäckerei Körner GmbH';
 const DAMEN_HERREN = 'Sehr geehrte Damen und Herren';
@@ -67,6 +67,7 @@ describe(salutationFor, () => {
 			lastName: 'Beispiel',
 			organization: 'Verein e. V.',
 		} as const;
+
 		expect(salutationFor(DEFAULT_SALUTATIONS.du, contact)).toBe('Liebe Anna');
 	});
 
@@ -77,6 +78,7 @@ describe(salutationFor, () => {
 			lastName: null,
 			organization: null,
 		} as const;
+
 		expect(salutationFor(DEFAULT_SALUTATIONS.du, contact)).toBe('Liebe {{contact.email}}');
 	});
 
@@ -91,6 +93,7 @@ describe(salutationFor, () => {
 			lastName: 'Müller',
 			organization: null,
 		} as const;
+
 		expect(salutationFor(texts, contact)).toBe('Guten Tag Müller');
 	});
 
@@ -105,6 +108,7 @@ describe(salutationFor, () => {
 			lastName: null,
 			organization: null,
 		} as const;
+
 		expect(salutationFor(texts, contact)).toBe('Hallo zusammen');
 	});
 
@@ -122,6 +126,7 @@ describe(salutationFor, () => {
 			lastName: 'X',
 			organization: null,
 		} as const;
+
 		expect(salutationFor(texts, contact)).toBe('Moin');
 	});
 });

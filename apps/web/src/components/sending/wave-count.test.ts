@@ -55,10 +55,13 @@ describe(useWaveCount, () => {
 		summarizeMock.mockResolvedValue({ ok: true, summary: SUMMARY });
 		const onFailure = vi.fn<(failure: WaveFailure['failure']) => void>();
 		const { result } = renderHook(() => useWaveCount('o', REQUEST, onFailure));
+
 		expect(result.current).toStrictEqual({ status: 'counting' });
+
 		await vi.waitFor(() => {
 			expect(result.current).toStrictEqual({ status: 'ready', summary: SUMMARY });
 		});
+
 		expect(summarizeMock).toHaveBeenCalledWith({
 			data: { attachmentIds: ['flyer'], occasionId: 'o', selection: REQUEST.selection },
 		});
@@ -71,6 +74,7 @@ describe(useWaveCount, () => {
 		await vi.waitFor(() => {
 			expect(result.current).toStrictEqual({ status: 'failed' });
 		});
+
 		expect(onFailure).toHaveBeenCalledWith('attachmentsGone');
 	});
 
@@ -81,6 +85,7 @@ describe(useWaveCount, () => {
 		await vi.waitFor(() => {
 			expect(result.current).toStrictEqual({ status: 'failed' });
 		});
+
 		expect(onFailure).not.toHaveBeenCalled();
 	});
 });

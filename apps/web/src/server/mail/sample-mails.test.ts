@@ -2,8 +2,8 @@ import { readFile } from 'node:fs/promises';
 
 import { describe, expect, it } from 'vite-plus/test';
 
-import { buildSampleMails } from './sample-mails';
 import type { SampleMail } from './sample-mails';
+import { buildSampleMails } from './sample-mails';
 
 const ORIGIN = 'http://localhost:3100';
 const IMAGE_SOURCES = /<img[^>]* src="(?<source>[^"]*)"/gu;

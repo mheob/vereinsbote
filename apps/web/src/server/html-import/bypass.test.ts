@@ -4,12 +4,12 @@ import { toHtml } from 'hast-util-to-html';
 import { describe, expect, it } from 'vite-plus/test';
 
 import { DEFAULT_BRAND } from '@/mail/brand/brand-schema';
-import { compileMail } from '@/mail/render/compile';
 import type { CompiledMail } from '@/mail/render/compile';
+import { compileMail } from '@/mail/render/compile';
 import { fillMail } from '@/mail/render/fill';
 
-import { importHtml } from './import-html';
 import type { ImportKind } from './import-html';
+import { importHtml } from './import-html';
 import { SCHEMA } from './sanitize';
 import { commentCount, findUnsafe, htmlOf, refusalsOf } from './testing';
 
@@ -94,6 +94,7 @@ describe('placeholders in conditional comments', () => {
 				`<!--[if mso]><p title='{{brand.register | "--"}}><img src=x onerror=alert(1)>'>x</p><![endif]-->`,
 			),
 		);
+
 		expect(html).not.toMatch(/register|onerror|title=/u);
 	});
 
@@ -105,6 +106,7 @@ describe('placeholders in conditional comments', () => {
 
 	it('lose an attribute value with < or > inside the comment', () => {
 		const html = htmlOf(run(`<!--[if mso]><p title="a>b" lang="c<d" class="ok">x</p><![endif]-->`));
+
 		expect(html).not.toMatch(/title=|lang='c/u);
 		expect(html).toContain("class='ok'");
 	});
@@ -121,6 +123,7 @@ describe('compiled and filled mail', () => {
 		);
 		const before = commentCount(html);
 		const sent = await sentHtml(html, value);
+
 		expect(findUnsafe(sent)).toStrictEqual([]);
 		expect(commentCount(sent)).toBe(before);
 	});
@@ -215,6 +218,7 @@ describe('css that loads something', () => {
 		['a prefixed expression', `<p style='width:-ms-expression(alert(1))'>x</p>`],
 	])('is removed: %s', (_name, body) => {
 		const html = htmlOf(run(body));
+
 		expect(html).not.toMatch(/--[xy]|var\(|evil|image-set|expression/u);
 	});
 
@@ -229,6 +233,7 @@ describe('css that loads something', () => {
 
 	it('takes an image of the area, written relative, and collects it', () => {
 		const result = run(`<p style='background:url(${ORIGIN}/media/${OWN}.png)'>x</p>`);
+
 		expect(result).toMatchObject({ mediaIds: [OWN], ok: true });
 		expect(htmlOf(result)).toContain(`url(/media/${OWN}.png)`);
 	});
@@ -294,6 +299,7 @@ describe('attributes that hold a URL', () => {
 		'dynsrc',
 	])('drops %s', (attribute) => {
 		const body = `<img ${attribute}="${LEAK}" src="https://c.example/x.png" alt=""><table ${attribute}="${LEAK}"><tr><td ${attribute}="${LEAK}">x</td></tr></table><a ${attribute}="${LEAK}" href="https://c.example/">y</a><video ${attribute}="${LEAK}"></video><form ${attribute}="${LEAK}"></form>`;
+
 		expect(htmlOf(run(body))).not.toContain('leak.example');
 	});
 
@@ -318,6 +324,7 @@ describe('the schema of the sanitizer', () => {
 		'<img src="javascript:alert(1)">',
 	])('drops %s on its own, without our cleaning pass', (html) => {
 		const tree = sanitize(fromHtml(html, { fragment: true }), SCHEMA);
+
 		expect(toHtml(tree)).not.toMatch(/href=|src=/u);
 	});
 });
@@ -390,6 +397,7 @@ describe('placeholders that appear after the judgement', () => {
 
 	it('still takes real placeholders in CSS, once each', () => {
 		const html = `<p style='color:{{brand.primaryColor}}'>a</p><p style='color:{{brand.primaryColor}}'>b</p>`;
+
 		expect(run(html)).toMatchObject({ ok: true });
 	});
 });
@@ -629,6 +637,7 @@ describe('allows {{unsubscribe.url}} only as a whole href without fallback', () 
 		const compiled = await compiledWithLink(
 			htmlOf(runWithLink(`<p><a href='{{unsubscribe.url}}'>Abmelden</a></p>`)),
 		);
+
 		// oxlint-disable-next-line no-script-url -- the scheme the link must refuse
 		expect(fillMail(compiled, new Map([['unsubscribe.url', 'javascript:alert(1)']]))).toStrictEqual(
 			{ missing: ['unsubscribe.url'], ok: false },
@@ -643,6 +652,7 @@ describe('allows {{unsubscribe.url}} only as a whole href without fallback', () 
 			htmlOf(runWithLink(`<p><a href='{{unsubscribe.url}}'>Abmelden</a></p>`)),
 		);
 		const html = sentWithLink(compiled, value);
+
 		expect(findUnsafe(html)).toStrictEqual([]);
 		expect(html).not.toMatch(/<script|<img/u);
 		expect(html.split('<a ')).toHaveLength(2);

@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vite-plus/test';
 
-import { activeRules, overlappingNames } from './overlaps';
 import type { ActiveRule, OverlapCandidate } from './overlaps';
+import { activeRules, overlappingNames } from './overlaps';
 
 const AREA = '00000000-0000-4000-8000-000000000001';
 const OTHER_AREA = '00000000-0000-4000-8000-000000000002';

@@ -31,9 +31,12 @@ describe(handlePreviewFrameRequest, () => {
 			get,
 			vi.fn<() => Promise<string>>().mockResolvedValue('https://verein.example'),
 		);
+
 		expect(response.status).toBe(200);
 		expect(response.headers.get('content-type')).toBe('text/html; charset=utf-8');
+
 		const nonce = cspNonceFor(get);
+
 		expect(response.headers.get('content-security-policy')).toContain(`'nonce-${nonce}'`);
 		await expect(response.text()).resolves.toContain(`<script nonce="${nonce}">`);
 	});
@@ -41,6 +44,7 @@ describe(handlePreviewFrameRequest, () => {
 	it('refuses other methods with 405 and the frame headers', async () => {
 		const appOrigin = vi.fn<() => Promise<string>>();
 		const response = await handlePreviewFrameRequest(request('POST'), appOrigin);
+
 		expect(response.status).toBe(405);
 		expect(response.headers.get('allow')).toBe('GET');
 		expect(Object.fromEntries(response.headers)).toMatchObject(FRAME_HEADERS);
@@ -55,6 +59,7 @@ describe(handlePreviewFrameRequest, () => {
 				.fn<() => Promise<string>>()
 				.mockRejectedValue(new TypeError('APP_URL=https://secret.example is invalid')),
 		);
+
 		expect(response.status).toBe(503);
 		await expect(response.text()).resolves.toBe('');
 		expect(Object.fromEntries(response.headers)).toMatchObject(FRAME_HEADERS);

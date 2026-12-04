@@ -45,6 +45,7 @@ describe('the graph size probe of a wave', () => {
 		);
 		const { header, html, text } = lastProbe();
 		const prefix = `${APP_ORIGIN}/unsubscribe/`;
+
 		expect(header).toBe(`${prefix}${'x'.repeat(unsubscribeTokenLength(household))}`);
 		expect(html).toContain(`href="${header}"`);
 		expect(text).toContain(header);

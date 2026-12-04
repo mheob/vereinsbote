@@ -2,8 +2,9 @@
  * The steps of the send flow (Design 10): recipients, attachments, preview with the test mail. A
  * move to another step puts the focus on its heading and announces it.
  */
-import { useCallback, useEffect, useRef, useState } from 'react';
+
 import type { RefObject } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 
 import type { Announce } from '@/components/announcements';
 import type { Translate } from '@/i18n/translate';

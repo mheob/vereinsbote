@@ -1,6 +1,6 @@
 import { useServerFn } from '@tanstack/react-start';
-import { useActionState, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { ReactNode } from 'react';
+import { useActionState, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { FieldError, Input, Label, TextField } from 'react-aria-components';
 
 import type { Announce } from '@/components/announcements';
@@ -11,7 +11,6 @@ import { SubmitButton } from '@/components/submit-button';
 import { AreaSelect } from '@/components/templates/area-select';
 import { resolveAreaId } from '@/components/templates/resolve-area';
 import { useFormSubmit } from '@/components/use-form-submit';
-import { submitCreateOccasion, submitUpdateOccasion } from '@/functions/occasions';
 import type {
 	CreateOccasionResult,
 	NewOccasionPage,
@@ -20,17 +19,18 @@ import type {
 	SenderChoice,
 	TemplateChoice,
 } from '@/functions/occasions';
+import { submitCreateOccasion, submitUpdateOccasion } from '@/functions/occasions';
 import type { MessageKey } from '@/i18n/translate';
 import { useT } from '@/i18n/use-t';
 import type { OccasionProblem } from '@/server/occasions/errors';
 import type { OccasionFailure } from '@/server/occasions/failures';
-import { defaultUnsubscribe, MAX_OCCASION_NAME_LENGTH } from '@/server/occasions/limits';
 import type { OccasionKind, OccasionTrigger } from '@/server/occasions/limits';
+import { defaultUnsubscribe, MAX_OCCASION_NAME_LENGTH } from '@/server/occasions/limits';
 import type { OccasionRecord } from '@/server/occasions/occasions';
 
 import { ChoiceField, TriggerFields, UnsubscribeField } from './occasion-fields';
-import { draftOf, inputOf } from './rule-input';
 import type { DateRuleDraft, DateRuleRequest } from './rule-input';
+import { draftOf, inputOf } from './rule-input';
 
 /** The message of each refusal that belongs to no field (the name and the date field have one). */
 const PROBLEM_MESSAGE: Readonly<Record<Exclude<OccasionProblem, 'field' | 'name'>, MessageKey>> = {

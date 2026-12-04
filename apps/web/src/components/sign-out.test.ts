@@ -32,6 +32,7 @@ const offline = async (): Promise<Response> => {
 describe(requestSignOut, () => {
 	it("posts to Better Auth's sign-out endpoint", async () => {
 		const { calls, fetchFn } = fakeFetch(ok);
+
 		await expect(requestSignOut(fetchFn)).resolves.toBe(true);
 		expect(calls).toStrictEqual([
 			[

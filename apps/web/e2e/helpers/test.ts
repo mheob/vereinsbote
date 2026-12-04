@@ -1,5 +1,5 @@
-import { expect as baseExpect, test as base } from '@playwright/test';
 import type { Browser, BrowserContext, BrowserContextOptions, Page } from '@playwright/test';
+import { expect as baseExpect, test as base } from '@playwright/test';
 
 /** What the browser reports for a request the Content Security Policy blocked. */
 type CspViolation = Readonly<{

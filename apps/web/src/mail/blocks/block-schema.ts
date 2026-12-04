@@ -7,8 +7,8 @@ import { z } from 'zod';
 
 import type { PlaceholderRef } from '@/mail/placeholders/syntax';
 
-import { hrefSchema, inlineContentSchema, placeholderRefSchema, textDocSchema } from './text-doc';
 import type { InlineNode, TextDoc } from './text-doc';
+import { hrefSchema, inlineContentSchema, placeholderRefSchema, textDocSchema } from './text-doc';
 
 interface HeadingBlock {
 	readonly id: string;

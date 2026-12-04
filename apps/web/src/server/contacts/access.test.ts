@@ -4,14 +4,14 @@ import { createArea } from '@/server/areas/areas';
 import type { Db } from '@/server/db/client';
 import { customFields } from '@/server/db/schema';
 import { createTestDb } from '@/server/db/test-db';
-import { ForbiddenError, loadPrincipal } from '@/server/permissions/principal';
 import type { Principal } from '@/server/permissions/principal';
+import { ForbiddenError, loadPrincipal } from '@/server/permissions/principal';
 import { setAreaLevel } from '@/server/users/users';
 
-import { assertCanList, assertCanManage, loadContactAccess } from './access';
 import type { ContactAccess } from './access';
-import { customFieldKey } from './fields';
+import { assertCanList, assertCanManage, loadContactAccess } from './access';
 import type { FieldKey, Protection } from './fields';
+import { customFieldKey } from './fields';
 import { setFieldAreas } from './settings';
 import { setUpClub, userWith } from './testing';
 
@@ -65,6 +65,7 @@ describe(loadContactAccess, () => {
 		// The setup gave the admin `edit` in the members area.
 		await setAreaLevel(db, admin, { areaId: membersAreaId, level: null, userId: admin.userId });
 		const access = await accessOfUser(db, admin.userId);
+
 		expect(access).toMatchObject({ canList: false, canManage: { member: false, partner: false } });
 		expect(visibleLists(access)).toStrictEqual({ member: [], partner: [] });
 		expect(() => {
@@ -76,6 +77,7 @@ describe(loadContactAccess, () => {
 		const db = await createTestDb();
 		const { admin } = await setUpClub(db);
 		const access = await loadContactAccess(db, admin);
+
 		expect(access).toMatchObject({ canList: true, canManage: { member: true, partner: false } });
 		expect(visibleLists(access)).toStrictEqual({
 			member: ['address', 'birthDate', 'entryDate', 'exitDate'],
@@ -87,6 +89,7 @@ describe(loadContactAccess, () => {
 		const db = await createTestDb();
 		const { partnersAreaId } = await setUpClub(db);
 		const access = await loadContactAccess(db, await userWith(db, { [partnersAreaId]: 'edit' }));
+
 		expect(access).toMatchObject({ canList: true, canManage: { member: false, partner: true } });
 		expect(visibleLists(access)).toStrictEqual({ member: [], partner: ['address', 'birthDate'] });
 		expect(() => {
@@ -104,6 +107,7 @@ describe(loadContactAccess, () => {
 		const db = await createTestDb();
 		const { membersAreaId } = await setUpClub(db);
 		const access = await loadContactAccess(db, await userWith(db, { [membersAreaId]: 'read' }));
+
 		expect(access).toMatchObject({ canList: true, canManage: { member: false, partner: false } });
 		expect(() => {
 			assertCanManage(access, 'member');
@@ -118,6 +122,7 @@ describe(loadContactAccess, () => {
 		const { admin } = await setUpClub(db);
 		const { areaId } = await createArea(db, admin, 'Jugend');
 		const access = await loadContactAccess(db, await userWith(db, { [areaId]: 'send' }));
+
 		expect(access).toMatchObject({ canList: true, canManage: { member: false, partner: false } });
 		expect(visibleLists(access)).toStrictEqual({ member: [], partner: [] });
 	});
@@ -127,6 +132,7 @@ describe(loadContactAccess, () => {
 		const admin = await userWith(db, {}, { isAdmin: true });
 		const { areaId } = await createArea(db, admin, 'Mitglieder');
 		const access = await loadContactAccess(db, await userWith(db, { [areaId]: 'send' }));
+
 		expect(access).toMatchObject({ canList: true, canManage: { member: false, partner: false } });
 		expect(visibleLists(access)).toStrictEqual({ member: [], partner: [] });
 	});
@@ -140,11 +146,14 @@ describe(loadContactAccess, () => {
 			kind: 'member',
 		});
 		const finance = await loadContactAccess(db, await userWith(db, { [partnersAreaId]: 'read' }));
+
 		expect(visibleLists(finance)).toStrictEqual({
 			member: ['birthDate'],
 			partner: ['address', 'birthDate'],
 		});
+
 		const members = await loadContactAccess(db, await userWith(db, { [membersAreaId]: 'read' }));
+
 		expect(visibleLists(members)).toStrictEqual({
 			member: ['address', 'birthDate', 'entryDate', 'exitDate'],
 			partner: [],
@@ -160,6 +169,7 @@ describe(loadContactAccess, () => {
 			kind: 'member',
 		});
 		const members = await loadContactAccess(db, await userWith(db, { [membersAreaId]: 'read' }));
+
 		expect(visibleLists(members).member).toStrictEqual(['birthDate', 'entryDate', 'exitDate']);
 	});
 
@@ -173,13 +183,18 @@ describe(loadContactAccess, () => {
 		const secret = customFieldKey(protectedId);
 
 		const youth = await loadContactAccess(db, await userWith(db, { [youthAreaId]: 'read' }));
+
 		expect(visibleLists(youth)).toStrictEqual({ member: [base], partner: [] });
+
 		const finance = await loadContactAccess(db, await userWith(db, { [partnersAreaId]: 'read' }));
+
 		expect(visibleLists(finance)).toStrictEqual({
 			member: [base],
 			partner: ['address', 'birthDate'],
 		});
+
 		const members = await loadContactAccess(db, await userWith(db, { [membersAreaId]: 'read' }));
+
 		expect(visibleLists(members).member).toStrictEqual(
 			['address', 'birthDate', 'entryDate', 'exitDate', base, secret].toSorted(),
 		);

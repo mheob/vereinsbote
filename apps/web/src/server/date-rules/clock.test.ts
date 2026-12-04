@@ -17,6 +17,7 @@ describe('isClockTime function', () => {
 	it('takes HH:MM only', () => {
 		expect(isClockTime('00:00')).toBe(true);
 		expect(isClockTime('23:59')).toBe(true);
+
 		for (const text of ['8:00', '24:00', '08:60', '08:00:00', ' 08:00', ''])
 			expect(isClockTime(text)).toBe(false);
 	});

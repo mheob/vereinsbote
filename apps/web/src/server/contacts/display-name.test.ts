@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vite-plus/test';
 
-import { displayName } from './display-name';
 import type { DisplayName, NameParts } from './display-name';
+import { displayName } from './display-name';
 
 const NONE: NameParts = {
 	customerNumber: null,

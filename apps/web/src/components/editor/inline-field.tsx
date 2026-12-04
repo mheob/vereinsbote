@@ -5,8 +5,8 @@ import { Paragraph } from '@tiptap/extension-paragraph';
 import { Text } from '@tiptap/extension-text';
 import { UndoRedo } from '@tiptap/extensions';
 import type { Editor, Extensions } from '@tiptap/react';
-import { useCallback, useState } from 'react';
 import type { ReactNode } from 'react';
+import { useCallback, useState } from 'react';
 import { Button } from 'react-aria-components';
 
 import { secondaryButtonClass } from '@/components/styles';

@@ -1,11 +1,11 @@
 import { Link } from '@tanstack/react-router';
 import { useServerFn } from '@tanstack/react-start';
-import { useCallback, useId, useMemo, useRef, useState, useTransition } from 'react';
 import type { ReactNode } from 'react';
+import { useCallback, useId, useMemo, useRef, useState, useTransition } from 'react';
 
 import { Announcements, useAnnouncer } from '@/components/announcements';
-import { ContactPager } from '@/components/contacts/contact-table';
 import type { PageDirection } from '@/components/contacts/contact-table';
+import { ContactPager } from '@/components/contacts/contact-table';
 import { FAILED, settle } from '@/components/settle';
 import { linkClass } from '@/components/styles';
 import { loadWaveEntries } from '@/functions/waves';

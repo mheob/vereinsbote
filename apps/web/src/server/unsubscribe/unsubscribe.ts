@@ -10,8 +10,8 @@
  */
 import { and, eq, inArray } from 'drizzle-orm';
 
-import { writeAudit } from '@/server/audit/audit';
 import type { AuditAction } from '@/server/audit/audit';
+import { writeAudit } from '@/server/audit/audit';
 import { getBrand } from '@/server/brand/brand';
 import type { ContactKind } from '@/server/contacts/fields';
 import { bumpStockVersion, lockImportState } from '@/server/contacts/import-state';

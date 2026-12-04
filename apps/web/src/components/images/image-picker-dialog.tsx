@@ -1,5 +1,6 @@
-import { startTransition, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { ReactNode } from 'react';
+import { startTransition, useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import type { Selection } from 'react-aria-components';
 import {
 	Button,
 	Dialog,
@@ -9,7 +10,6 @@ import {
 	Modal,
 	ModalOverlay,
 } from 'react-aria-components';
-import type { Selection } from 'react-aria-components';
 
 import { Announcements, useAnnouncer } from '@/components/announcements';
 import { primaryButtonClass, secondaryButtonClass } from '@/components/styles';

@@ -8,8 +8,8 @@ import { insertContact } from '@/server/contacts/testing';
 import type { Db } from '@/server/db/client';
 import { outboxEntries, waveContacts } from '@/server/db/schema';
 import type { OccasionKind } from '@/server/occasions/limits';
-import { confirmTestWave, setUpWaveClub } from '@/server/waves/testing';
 import type { WaveClub } from '@/server/waves/testing';
+import { confirmTestWave, setUpWaveClub } from '@/server/waves/testing';
 
 /** 10:00 in Berlin: when the test wave was confirmed and its mails went out. */
 const SENT_AT = new Date('2026-11-26T09:00:00.000Z');

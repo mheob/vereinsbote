@@ -50,6 +50,7 @@ describe(ageText, () => {
 	it('says just now within the first minute, and for a time ahead', () => {
 		const before = minutesAgo(0.5);
 		const ahead = minutesAgo(-0.5);
+
 		expect(ageText(before, NOW, 'de')).toBe('gerade eben');
 		expect(ageText(ahead, NOW, 'en')).toBe('just now');
 	});
@@ -64,6 +65,7 @@ describe(ageText, () => {
 			DAY_MINUTES,
 			3 * DAY_MINUTES + HOUR_MINUTES,
 		];
+
 		expect(ages.map((minutes) => ageText(minutesAgo(minutes), NOW, 'de'))).toStrictEqual([
 			'vor 1 Minute',
 			'vor 5 Minuten',
@@ -77,6 +79,7 @@ describe(ageText, () => {
 
 	it('counts minutes, hours and days in English', () => {
 		const ages = [1, 5, HOUR_MINUTES, 2 * HOUR_MINUTES, DAY_MINUTES, 3 * DAY_MINUTES];
+
 		expect(ages.map((minutes) => ageText(minutesAgo(minutes), NOW, 'en'))).toStrictEqual([
 			'1 minute ago',
 			'5 minutes ago',
@@ -92,6 +95,7 @@ describe(lastRunText, () => {
 	it('names the age and the instant of the last run', () => {
 		const at = minutesAgo(5);
 		const lastTick = { at: at.toISOString(), failedSteps: [], stale: false };
+
 		expect(lastRunText(lastTick, NOW, 'de')).toBe(
 			`Letzter Lauf: vor 5 Minuten (${formatClubDateTime(at, 'de')})`,
 		);
@@ -102,6 +106,7 @@ describe(lastRunText, () => {
 
 	it('says never before the first run', () => {
 		const lastTick = { at: null, failedSteps: [], stale: true };
+
 		expect(lastRunText(lastTick, NOW, 'de')).toBe('Letzter Lauf: noch nie');
 		expect(lastRunText(lastTick, NOW, 'en')).toBe('Last run: never');
 	});
@@ -110,6 +115,7 @@ describe(lastRunText, () => {
 describe(tickDisturbanceText, () => {
 	it('says nothing while the runs come', () => {
 		const lastTick = { at: minutesAgo(5).toISOString(), failedSteps: [], stale: false };
+
 		expect(tickDisturbanceText(lastTick, 'de')).toBeNull();
 	});
 
@@ -119,6 +125,7 @@ describe(tickDisturbanceText, () => {
 			failedSteps: [],
 			stale: true,
 		};
+
 		expect(tickDisturbanceText(lastTick, 'de')).toBe(
 			'Störung: Der letzte Lauf ist länger als eine Stunde her. Automatische Mails und der Postausgang warten, bis die Zeitsteuerung wieder läuft.',
 		);
@@ -129,6 +136,7 @@ describe(tickDisturbanceText, () => {
 
 	it('calls a scheduler that never ran a disturbance', () => {
 		const lastTick = { at: null, failedSteps: [], stale: true };
+
 		expect(tickDisturbanceText(lastTick, 'de')).toBe(
 			'Störung: Die Zeitsteuerung ist noch nie gelaufen. Automatische Mails und der Postausgang warten, bis sie läuft.',
 		);
@@ -191,6 +199,7 @@ describe(reasonText, () => {
 describe(importLines, () => {
 	it('says when nothing was imported yet', () => {
 		const imports = importsOf({ lastImportAt: null, stale: false, weeks: 8 });
+
 		expect(importLines(imports, NOW, 'de')).toStrictEqual([
 			{ id: 'members', label: 'Mitglieder', value: 'Es wurden noch keine Mitglieder importiert.' },
 			{ id: 'partners', label: 'Partner', value: 'noch nie' },
@@ -207,6 +216,7 @@ describe(importLines, () => {
 			stale: false,
 			weeks: 8,
 		});
+
 		expect(importLines(imports, NOW, 'de')[0]?.value).toBe('vor 3 Tagen (Frist: 8 Wochen)');
 		expect(importLines(imports, NOW, 'en')[0]?.value).toBe('3 days ago (limit: 8 weeks)');
 	});
@@ -217,6 +227,7 @@ describe(importLines, () => {
 			stale: true,
 			weeks: 8,
 		});
+
 		expect(importLines(imports, NOW, 'de')[0]?.value).toBe(
 			'vor 70 Tagen – älter als die Frist von 8 Wochen',
 		);
@@ -230,6 +241,7 @@ describe(importLines, () => {
 			members: { lastImportAt: null, stale: false, weeks: 8 },
 			partners: { lastImportAt: minutesAgo(2 * DAY_MINUTES).toISOString() },
 		};
+
 		expect(importLines(imports, NOW, 'de')[1]).toStrictEqual({
 			id: 'partners',
 			label: 'Partner',
@@ -269,6 +281,7 @@ describe(outboxLines, () => {
 describe(areaSendingLines, () => {
 	it('lists the numbers of an area in both languages', () => {
 		const sending = { bounces: 3, failed: 2, uncertain: 1 };
+
 		expect(areaSendingLines(sending, 'de')).toStrictEqual([
 			{ id: 'uncertain', label: 'Unklare Einträge', value: '1' },
 			{ id: 'failed', label: 'Fehlgeschlagene Einträge', value: '2' },

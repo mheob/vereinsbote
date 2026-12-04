@@ -3,8 +3,9 @@
  * error, or a deploy that replaced the chunk). React's `lazy` keeps a failed load failed for good,
  * so a retry needs a new lazy component; the fields of a page share the one that loaded.
  */
-import { lazy } from 'react';
+
 import type { ComponentType, LazyExoticComponent } from 'react';
+import { lazy } from 'react';
 
 /** A lazily loaded component and the way to load it again. */
 interface RetryableLazy<P extends object> {

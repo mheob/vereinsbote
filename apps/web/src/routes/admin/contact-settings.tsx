@@ -9,8 +9,8 @@ import {
 import { StaleWeeksForm } from '@/components/admin/contact-settings/stale-weeks-form';
 import { Announcements, useAnnouncer } from '@/components/announcements';
 import { loadContactSettingsPage } from '@/functions/contact-settings';
-import { adminPageHead } from '@/i18n/page-title';
 import type { AdminTitleContext } from '@/i18n/page-title';
+import { adminPageHead } from '@/i18n/page-title';
 import { useT } from '@/i18n/use-t';
 
 export const Route = createFileRoute('/admin/contact-settings')({

@@ -4,8 +4,8 @@
  */
 import { z } from 'zod';
 
-import { CONTACT_FIELDS, CUSTOM_FIELD_TYPES, GENDERS } from '@/server/contacts/fields';
 import type { ContactField, ContactKind, CustomFieldType, Gender } from '@/server/contacts/fields';
+import { CONTACT_FIELDS, CUSTOM_FIELD_TYPES, GENDERS } from '@/server/contacts/fields';
 import type { CustomFieldRecord } from '@/server/contacts/settings';
 
 import {

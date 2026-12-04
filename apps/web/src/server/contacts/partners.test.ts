@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vite-plus/test';
 
 import { createArea } from '@/server/areas/areas';
 import type { Db } from '@/server/db/client';
+import type { ContactRecord } from '@/server/db/schema';
 import {
 	auditLog,
 	contactOptOuts,
@@ -10,10 +11,9 @@ import {
 	contactSuppressions,
 	customFields,
 } from '@/server/db/schema';
-import type { ContactRecord } from '@/server/db/schema';
 import { createTestDb } from '@/server/db/test-db';
-import { ForbiddenError } from '@/server/permissions/principal';
 import type { Principal } from '@/server/permissions/principal';
+import { ForbiddenError } from '@/server/permissions/principal';
 
 import { ContactNotFoundError } from './errors';
 import type { ContactKind, CustomFieldType } from './fields';
@@ -181,6 +181,7 @@ describe(createPartner, () => {
 			await expect(deletePartner(db, principal, partnerId)).rejects.toBeInstanceOf(ForbiddenError);
 		}
 		const rows = await db.select().from(contacts);
+
 		expect(rows.map((row) => row.organization)).toStrictEqual(['Stadtwerke']);
 		await expect(partnerVersion(db)).resolves.toBe(0);
 		await expect(partnerAudit(db)).resolves.toStrictEqual([]);
@@ -265,6 +266,7 @@ describe(createPartner, () => {
 			email: '',
 			firstName: ' ',
 		});
+
 		await expect(stored(db, contactId)).resolves.toMatchObject({
 			city: 'Musterstadt',
 			contactKey: 'nr:100009',
@@ -280,9 +282,12 @@ describe(createPartner, () => {
 		const error: unknown = await createPartner(db, editor, empty).catch(
 			(error_: unknown) => error_,
 		);
+
 		expect(error).toBeInstanceOf(PartnerInputInvalidError);
 		expect(error).toMatchObject({ fields: { email: 'required', name: 'required' } });
+
 		const { contactId } = await createPartner(db, editor, stadtwerke);
+
 		await expect(
 			updatePartner(db, editor, contactId, { ...stadtwerke, email: 'presse@', tags: ['x'] }),
 		).rejects.toMatchObject({ fields: { email: 'invalid' } });
@@ -297,19 +302,24 @@ describe(createPartner, () => {
 		const db = await createTestDb();
 		const { editor } = await partnerClub(db);
 		await createPartner(db, editor, { ...stadtwerke, customerNumber: '100009' });
+
 		await expect(
 			createPartner(db, editor, { ...stadtwerke, customerNumber: '100009', organization: 'B' }),
 		).rejects.toBeInstanceOf(CustomerNumberTakenError);
+
 		const { contactId } = await createPartner(db, editor, {
 			...stadtwerke,
 			customerNumber: '100010',
 		});
+
 		await expect(
 			updatePartner(db, editor, contactId, { ...stadtwerke, customerNumber: '100009' }),
 		).rejects.toBeInstanceOf(CustomerNumberTakenError);
 		await expect(stored(db, contactId)).resolves.toMatchObject({ customerNumber: '100010' });
 		await expect(partnerVersion(db)).resolves.toBe(2);
+
 		const error = new CustomerNumberTakenError();
+
 		expect(error.message).not.toContain('100009');
 	});
 });
@@ -332,6 +342,7 @@ describe(updatePartner, () => {
 			// oxlint-disable-next-line no-await-in-loop -- see above
 			await expect(deletePartner(db, principal, memberId)).rejects.toBeInstanceOf(ForbiddenError);
 		}
+
 		await expect(stored(db, memberId)).resolves.toMatchObject({
 			lastName: 'Mitglied',
 			organization: null,
@@ -359,18 +370,22 @@ describe(updatePartner, () => {
 			kind: 'partner',
 			organization: 'Stadtwerke',
 		});
+
 		await expect(
 			createPartner(db, editor, { ...stadtwerke, birthDate: '' }),
 		).rejects.toBeInstanceOf(ForbiddenError);
 		await expect(
 			updatePartner(db, editor, partnerId, { ...stadtwerke, birthDate: '01.01.1990' }),
 		).rejects.toBeInstanceOf(ForbiddenError);
+
 		// The address still belongs to "Finanzen"; a field not passed stays as it is.
 		await updatePartner(db, editor, partnerId, { ...stadtwerke, city: 'Musterstadt' });
+
 		await expect(stored(db, partnerId)).resolves.toMatchObject({
 			birthDate: '1980-05-17',
 			city: 'Musterstadt',
 		});
+
 		await setFieldAreas(db, admin, {
 			areaIds: [membersAreaId],
 			fieldKey: 'address',
@@ -433,6 +448,7 @@ describe(updatePartner, () => {
 				updatePartner(db, editor, partnerId, { ...stadtwerke, custom }),
 			).rejects.toBeInstanceOf(ForbiddenError);
 		}
+
 		await expect(
 			updatePartner(db, editor, partnerId, {
 				...stadtwerke,
@@ -444,11 +460,14 @@ describe(updatePartner, () => {
 			...stadtwerke,
 			custom: { [baseId]: ' ', [visibleId]: '31.12.2027' },
 		});
+
 		await expect(stored(db, partnerId)).resolves.toHaveProperty('customValues', {
 			[hiddenId]: 'gut',
 			[visibleId]: '2027-12-31',
 		});
+
 		const audit = await partnerAudit(db);
+
 		expect(audit.at(-1)?.details).toStrictEqual({
 			fields: [`custom:${baseId}`, `custom:${visibleId}`].toSorted(),
 		});
@@ -461,6 +480,7 @@ describe(updatePartner, () => {
 		const { contactId } = await createPartner(db, editor, input);
 		const before = await stored(db, contactId);
 		await updatePartner(db, editor, contactId, { ...input, email: 'PRESSE@stadtwerke.example ' });
+
 		await expect(partnerVersion(db)).resolves.toBe(1);
 		await expect(partnerAudit(db)).resolves.toHaveLength(1);
 		await expect(stored(db, contactId)).resolves.toHaveProperty('updatedAt', before.updatedAt);
@@ -483,6 +503,7 @@ describe('the key of a partner', () => {
 		});
 
 		await updatePartner(db, editor, contactId, { ...stadtwerke, email: 'info@stadtwerke.example' });
+
 		await expect(suppressedKeys(db)).resolves.toStrictEqual(['email:info@stadtwerke.example']);
 		await expect(optOutKeys(db)).resolves.toStrictEqual([
 			`email:info@stadtwerke.example ${partnersAreaId}`,
@@ -493,6 +514,7 @@ describe('the key of a partner', () => {
 			customerNumber: '100009',
 			email: 'info@stadtwerke.example',
 		});
+
 		await expect(suppressedKeys(db)).resolves.toStrictEqual(['nr:100009']);
 		await expect(optOutKeys(db)).resolves.toStrictEqual([`nr:100009 ${partnersAreaId}`]);
 		await expect(stored(db, contactId)).resolves.toMatchObject({ contactKey: 'nr:100009' });
@@ -515,6 +537,7 @@ describe('the key of a partner', () => {
 		});
 
 		await updatePartner(db, editor, contactId, { ...stadtwerke, customerNumber: '100009' });
+
 		await expect(suppressedKeys(db)).resolves.toStrictEqual([
 			'email:presse@stadtwerke.example',
 			'nr:100009',
@@ -539,6 +562,7 @@ describe('the key of a partner', () => {
 		});
 
 		await updatePartner(db, editor, contactId, { ...numbered, customerNumber: '100010' });
+
 		await expect(stored(db, contactId)).resolves.toMatchObject({ contactKey: 'nr:100010' });
 		await expect(suppressedKeys(db)).resolves.toStrictEqual(['nr:100010']);
 		await expect(optOutKeys(db)).resolves.toStrictEqual([`nr:100010 ${partnersAreaId}`]);
@@ -560,6 +584,7 @@ describe('the key of a partner', () => {
 		});
 
 		await updatePartner(db, editor, contactId, stadtwerke);
+
 		await expect(stored(db, contactId)).resolves.toMatchObject({
 			contactKey: 'email:presse@stadtwerke.example',
 		});
@@ -603,6 +628,7 @@ describe('the key of a partner', () => {
 
 		// Both partners now share the address key and with it one suppression and the opt-outs.
 		await updatePartner(db, editor, contactId, stadtwerke);
+
 		await expect(stored(db, contactId)).resolves.toMatchObject({
 			contactKey: 'email:presse@stadtwerke.example',
 		});
@@ -633,6 +659,7 @@ describe('the key of a partner', () => {
 			scope: 'area',
 		});
 		await deletePartner(db, editor, contactId);
+
 		await expect(db.select().from(contacts)).resolves.toStrictEqual([]);
 		await expect(suppressedKeys(db)).resolves.toStrictEqual(['nr:100009']);
 		await expect(optOutKeys(db)).resolves.toStrictEqual([`nr:100009 ${partnersAreaId}`]);
@@ -654,6 +681,7 @@ describe(listTags, () => {
 		});
 		// Members have no tags; a stray one in the database is not listed.
 		await insertContact(db, { kind: 'member', tags: ['Mitglied'] });
+
 		await expect(listTags(db)).resolves.toStrictEqual(['Presse', 'Sponsor']);
 	});
 
@@ -662,6 +690,7 @@ describe(listTags, () => {
 		const createdAt = new Date('2026-01-01T00:00:00Z');
 		await insertContact(db, { createdAt, kind: 'partner', tags: ['jugend'] });
 		await insertContact(db, { createdAt, kind: 'partner', tags: ['Jugend'] });
+
 		await expect(listTags(db)).resolves.toStrictEqual(['Jugend']);
 	});
 
@@ -674,13 +703,16 @@ describe(listTags, () => {
 			organization: 'Druckerei',
 			tags: ['SPONSOR', ' presse '],
 		});
+
 		await expect(stored(db, contactId)).resolves.toMatchObject({ tags: ['Sponsor', 'presse'] });
+
 		// The only partner with a tag may change its spelling.
 		await updatePartner(db, editor, contactId, {
 			...stadtwerke,
 			organization: 'Druckerei',
 			tags: ['sponsor', 'Presse'],
 		});
+
 		await expect(stored(db, contactId)).resolves.toMatchObject({ tags: ['Sponsor', 'Presse'] });
 		await expect(listTags(db)).resolves.toStrictEqual(['Presse', 'Sponsor']);
 	});
@@ -701,6 +733,7 @@ describe(getPartnerForm, () => {
 			// oxlint-disable-next-line no-await-in-loop -- one refusal after the other
 			await expect(getPartnerForm(db, principal, null)).rejects.toBeInstanceOf(ForbiddenError);
 		}
+
 		await expect(getPartnerForm(db, editor, memberId)).rejects.toBeInstanceOf(ForbiddenError);
 		await expect(getPartnerForm(db, editor, UNKNOWN_ID)).rejects.toBeInstanceOf(
 			ContactNotFoundError,
@@ -746,6 +779,7 @@ describe(getPartnerForm, () => {
 			kind: 'partner',
 		});
 		const form = await getPartnerForm(db, editor, null);
+
 		expect(form).toStrictEqual({
 			customFields: [
 				{
@@ -815,6 +849,7 @@ describe(getPartnerForm, () => {
 			tags: ['Presse'],
 		});
 		const form = await getPartnerForm(db, editor, partnerId);
+
 		expect(form.protectedFields).toStrictEqual(['birthDate']);
 		// Hidden values never leave the server: no address, no "Bonität".
 		expect(form.values).toStrictEqual({
@@ -837,7 +872,9 @@ describe(savePartner, () => {
 		const { editor } = await partnerClub(db);
 		const created = await savePartner(db, editor, stadtwerke);
 		const rows = await db.select({ id: contacts.id }).from(contacts);
+
 		expect(rows.map((row) => ({ contactId: row.id, ok: true }))).toStrictEqual([created]);
+
 		const { contactId } = await createPartner(db, editor, {
 			...stadtwerke,
 			organization: 'Druckerei',
@@ -847,6 +884,7 @@ describe(savePartner, () => {
 			contactId,
 			organization: 'Druckerei Nord',
 		});
+
 		expect(edited).toStrictEqual({ contactId, ok: true });
 		await expect(stored(db, contactId)).resolves.toHaveProperty('organization', 'Druckerei Nord');
 	});
@@ -860,6 +898,7 @@ describe(savePartner, () => {
 			await savePartner(db, editor, { ...stadtwerke, customerNumber: '100001' }),
 			await savePartner(db, editor, { ...stadtwerke, contactId: UNKNOWN_ID }),
 		];
+
 		expect(results).toStrictEqual([
 			{ fields: { name: 'required' }, ok: false },
 			{ fields: { customerNumber: 'taken' }, ok: false },
@@ -871,6 +910,7 @@ describe(savePartner, () => {
 		const db = await createTestDb();
 		const { partnersAreaId } = await partnerClub(db);
 		const reader = await userWith(db, { [partnersAreaId]: 'read' });
+
 		await expect(savePartner(db, reader, stadtwerke)).rejects.toBeInstanceOf(ForbiddenError);
 	});
 });
@@ -883,6 +923,7 @@ describe('the audit of partner upkeep', () => {
 		await updatePartner(db, editor, contactId, { ...stadtwerke, customerNumber: '100009' });
 		await deletePartner(db, editor, contactId);
 		const audit = await partnerAudit(db);
+
 		expect(audit.map(({ action, target }) => [action, target])).toStrictEqual([
 			['partner.created', `contact:${contactId}`],
 			['partner.updated', 'partner:100009'],

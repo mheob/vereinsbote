@@ -1,6 +1,6 @@
 import { useServerFn } from '@tanstack/react-start';
-import { useCallback, useState, useTransition } from 'react';
 import type { ReactNode } from 'react';
+import { useCallback, useState, useTransition } from 'react';
 
 import type { Announce } from '@/components/announcements';
 import { settle } from '@/components/settle';
@@ -10,10 +10,10 @@ import type { ContactListPage } from '@/server/contacts/contacts';
 import type { ContactKind } from '@/server/contacts/fields';
 import { pageCount } from '@/server/contacts/list-query';
 
-import { ContactSearch } from './contact-search';
 import type { ContactSearchCriteria } from './contact-search';
-import { ContactPager, ContactTable } from './contact-table';
+import { ContactSearch } from './contact-search';
 import type { PageDirection } from './contact-table';
+import { ContactPager, ContactTable } from './contact-table';
 import { applySearchResult } from './search-result';
 
 const NO_CRITERIA: ContactSearchCriteria = { filters: {}, query: '' };

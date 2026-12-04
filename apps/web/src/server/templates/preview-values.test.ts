@@ -69,6 +69,7 @@ describe(previewValues, () => {
 			c.memberId,
 			DEFAULT_SALUTATIONS.du,
 		);
+
 		expect(values).toMatchObject({
 			'contact.birthDate': '17.05.1990',
 			'contact.email': 'ben@example.org',
@@ -84,6 +85,7 @@ describe(previewValues, () => {
 			...DEFAULT_SALUTATIONS.du,
 			male: 'Servus {{contact.firstName}}',
 		});
+
 		expect(values?.salutation).toBe('Servus Ben');
 	});
 
@@ -98,6 +100,7 @@ describe(previewValues, () => {
 			c.memberId,
 			DEFAULT_SALUTATIONS.du,
 		);
+
 		expect(values).toMatchObject({ 'contact.firstName': 'Ben' });
 		expect(values).not.toHaveProperty(['contact.birthDate']);
 		expect(JSON.stringify(values)).not.toContain('1990');
@@ -112,7 +115,9 @@ describe(previewValues, () => {
 			c.memberId,
 			DEFAULT_SALUTATIONS.du,
 		);
+
 		expect(before).toHaveProperty(['contact.birthDate']);
+
 		await setFieldAreas(c.db, c.admin, {
 			areaIds: [c.partnersAreaId],
 			fieldKey: 'birthDate',
@@ -125,12 +130,14 @@ describe(previewValues, () => {
 			c.memberId,
 			DEFAULT_SALUTATIONS.du,
 		);
+
 		expect(after).not.toHaveProperty(['contact.birthDate']);
 		expect(after).toMatchObject({ 'contact.firstName': 'Ben' });
 	});
 
 	it('gives nothing for a contact that is gone', async () => {
 		const c = await club();
+
 		await expect(
 			previewValues(c.db, c.user, c.membersTemplate, UNKNOWN_ID, DEFAULT_SALUTATIONS.du),
 		).resolves.toBeNull();
@@ -139,6 +146,7 @@ describe(previewValues, () => {
 	it('refuses users without read in the area and unknown templates', async () => {
 		const c = await club();
 		const outsider = await userWith(c.db, { [c.partnersAreaId]: 'read' });
+
 		await expect(
 			previewValues(c.db, outsider, c.membersTemplate, c.memberId, DEFAULT_SALUTATIONS.du),
 		).rejects.toThrow(ForbiddenError);
@@ -162,6 +170,7 @@ describe(searchPreviewContacts, () => {
 			lastName: 'Bauer',
 		});
 		const found = await searchPreviewContacts(c.db, c.user, c.membersTemplate, 'bauer');
+
 		expect(found).toStrictEqual([
 			{ id: partnerId, kind: 'partner', name: 'Bea Bauer' },
 			{ id: c.memberId, kind: 'member', name: 'Ben Bauer' },
@@ -179,12 +188,14 @@ describe(searchPreviewContacts, () => {
 			),
 		);
 		const found = await searchPreviewContacts(c.db, c.user, c.membersTemplate, '');
+
 		expect(found).toHaveLength(MAX_HITS);
 	});
 
 	it('refuses users without read in the area of the template', async () => {
 		const c = await club();
 		const outsider = await userWith(c.db, { [c.partnersAreaId]: 'read' });
+
 		await expect(searchPreviewContacts(c.db, outsider, c.membersTemplate, '')).rejects.toThrow(
 			ForbiddenError,
 		);

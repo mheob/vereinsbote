@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vite-plus/test';
 
-import { previewMail } from './preview-content';
 import type { PreviewItem } from './preview-content';
+import { previewMail } from './preview-content';
 
 /** The week a preview of Sunday 2026-11-29 lists: Monday to Sunday. */
 const WEEK = { days: 7, from: '2026-11-30' } as const;
@@ -46,6 +46,7 @@ describe(previewMail, () => {
 			stale: false,
 			week: WEEK,
 		});
+
 		expect(mail).toStrictEqual({
 			content: {
 				button: { label: 'Zur Startseite', url: LINK },
@@ -82,6 +83,7 @@ describe(previewMail, () => {
 			stale: true,
 			week: WEEK,
 		});
+
 		expect(mail).toStrictEqual({
 			content: {
 				button: { label: 'Open the start page', url: LINK },
@@ -116,6 +118,7 @@ describe(previewMail, () => {
 			stale: false,
 			week: WEEK,
 		} as const;
+
 		expect(previewMail({ ...input, locale: 'de' }).content.paragraphs.slice(2)).toStrictEqual([
 			'Montag, 30. November 2026\nMitglied 7 – Geburtstage, 40 Jahre',
 			[
@@ -139,6 +142,7 @@ describe(previewMail, () => {
 			stale: false,
 			week: WEEK,
 		});
+
 		expect(mail.content.paragraphs.slice(1, 2)).toStrictEqual([
 			'im Bereich „Mitglieder“ geht in der kommenden Woche (30.11.2026 bis 06.12.2026) keine automatische Mail raus.',
 		]);
@@ -156,6 +160,7 @@ describe(previewMail, () => {
 			stale: false,
 			week: WEEK,
 		});
+
 		expect(mail.content.paragraphs).toStrictEqual([
 			'Hallo Eva,',
 			'im Bereich „Mitglieder“ gehen in der kommenden Woche (30.11.2026 bis 06.12.2026) diese automatischen Mails raus:',
@@ -174,6 +179,7 @@ describe(previewMail, () => {
 			stale: false,
 			week: WEEK,
 		} as const;
+
 		expect(previewMail({ ...input, locale: 'de' }).content.paragraphs).toStrictEqual([
 			'Hallo Eva,',
 			'im Bereich „Mitglieder“ nennt diese Vorschau für die kommende Woche (30.11.2026 bis 06.12.2026) keine automatische Mail.',

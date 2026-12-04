@@ -4,9 +4,16 @@
  */
 import { z } from 'zod';
 
-import { CONTACT_KINDS } from '@/server/contacts/fields';
 import type { ContactKind } from '@/server/contacts/fields';
+import { CONTACT_KINDS } from '@/server/contacts/fields';
 
+import type {
+	ColumnTarget,
+	FilterRule,
+	ImportOptions,
+	MappedTarget,
+	SavedMapping,
+} from './mapping';
 import {
 	filterRuleSchema,
 	headerSchema,
@@ -15,13 +22,6 @@ import {
 	mappedTargetSchema,
 	MAX_COLUMNS,
 	MAX_FILTER_RULES,
-} from './mapping';
-import type {
-	ColumnTarget,
-	FilterRule,
-	ImportOptions,
-	MappedTarget,
-	SavedMapping,
 } from './mapping';
 
 /** At most this many rows per import (design 3). */

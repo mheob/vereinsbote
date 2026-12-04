@@ -1,8 +1,8 @@
 import { eq, sql } from 'drizzle-orm';
 import { afterEach, describe, expect, it, vi } from 'vite-plus/test';
 
-import { createSubrequestBudget } from '@/platform/subrequests';
 import type { SubrequestBudget } from '@/platform/subrequests';
+import { createSubrequestBudget } from '@/platform/subrequests';
 import type { Db } from '@/server/db/client';
 import {
 	contactBounces,
@@ -230,17 +230,20 @@ describe(createGraphBouncesStep, () => {
 		const graph = fakeGraph({ [SENDER]: [hard, soft] });
 
 		await expect(runStep(db, graph.fetch)).resolves.toStrictEqual({ moreWork: false });
+
 		const after = {
 			family: await statusOf(db, wave.family.id),
 			marks: await db.$count(contactBounces),
 			single: await statusOf(db, wave.single.id),
 		};
+
 		expect(after).toStrictEqual({ family: 'bounced', marks: 2, single: 'sent' });
 
 		// The markings are cleared; Graph lists the same reports again (the boundary second of the
 		// query): they were processed and mark nobody a second time.
 		await db.delete(contactBounces);
 		await runStep(db, graph.fetch);
+
 		await expect(db.$count(contactBounces)).resolves.toBe(0);
 		await expect(processedIds(db)).resolves.toStrictEqual(['ndr-1', 'ndr-2']);
 	});
@@ -257,14 +260,17 @@ describe(createGraphBouncesStep, () => {
 		await runStep(db, graph.fetch);
 
 		const reads = inboxReads(graph.urls);
+
 		expect(reads.map(({ mailbox }) => mailbox).toSorted()).toStrictEqual([
 			SENDER,
 			SENDER,
 			SECOND_SENDER,
 			SECOND_SENDER,
 		]);
+
 		// First from the time the sender was made, then from the last report seen; 50 at most.
 		const ofSender = reads.filter(({ mailbox }) => mailbox === SENDER);
+
 		expect(ofSender.map((read) => [startOfRead(read), read.top])).toStrictEqual([
 			[`receivedDateTime ge ${SENDER_MADE_AT.toISOString()}`, String(GRAPH_BOUNCES_PER_RUN)],
 			[`receivedDateTime ge ${REPORTED_AT}`, String(GRAPH_BOUNCES_PER_RUN)],
@@ -359,6 +365,7 @@ describe(createGraphBouncesStep, () => {
 
 		await db.execute(sql`alter table contact_bounces_away rename to contact_bounces`);
 		await runStep(db, graph.fetch);
+
 		await expect(statusOf(db, wave.family.id)).resolves.toBe('bounced');
 		// The second check starts at the report the first one stopped at.
 		expect(inboxReads(graph.urls).map((read) => startOfRead(read))).toStrictEqual([
@@ -373,6 +380,7 @@ describe(createGraphBouncesStep, () => {
 			ndr(`ndr-${index}`, `<unbekannt-${index}@example.org>`),
 		);
 		const graph = fakeGraph({ [SENDER]: reports });
+
 		await expect(runStep(wave.club.db, graph.fetch)).resolves.toStrictEqual({ moreWork: true });
 		await expect(processedIds(wave.club.db)).resolves.toHaveLength(GRAPH_BOUNCES_PER_RUN);
 	});

@@ -163,6 +163,7 @@ describe.skipIf(serverUrl === '')(
 			await deleteTemplate(db, club.editor, copy.id, 1);
 			// `util.deprecate` emits its warning on a later turn of the event loop.
 			await nextTurn();
+
 			expect(pgWarnings).toStrictEqual([]);
 		});
 
@@ -193,9 +194,12 @@ describe.skipIf(serverUrl === '')(
 			await holder;
 			const settled = await tabs;
 			const outcomes = settled.map((result) => outcomeOf(result));
+
 			expect(outcomes.filter((outcome) => outcome instanceof TemplateChangedError)).toHaveLength(1);
 			expect(outcomes).toContainEqual({ version: 2 });
+
 			const saved = await getTemplate(db, club.editor, id);
+
 			expect(saved.version).toBe(2);
 			expect(['Erster Tab', 'Zweiter Tab']).toContain(saved.subject);
 		});

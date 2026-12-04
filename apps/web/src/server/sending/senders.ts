@@ -7,8 +7,8 @@
  */
 import { and, asc, eq, inArray, sql } from 'drizzle-orm';
 
-import { writeAudit } from '@/server/audit/audit';
 import type { AuditAction } from '@/server/audit/audit';
+import { writeAudit } from '@/server/audit/audit';
 import { normalizeEmail } from '@/server/auth/email';
 import type { Db } from '@/server/db/client';
 import { isUniqueViolation } from '@/server/db/errors';
@@ -21,11 +21,12 @@ import {
 	senders,
 	user,
 } from '@/server/db/schema';
-import { assertAdmin } from '@/server/permissions/principal';
 import type { Principal } from '@/server/permissions/principal';
+import { assertAdmin } from '@/server/permissions/principal';
 import { isValidUserEmail } from '@/server/users/form';
 
 import type { ConnectionKind } from './connections';
+import type { SenderField } from './errors';
 import {
 	SenderAreaInUseError,
 	SenderChangedError,
@@ -34,7 +35,6 @@ import {
 	SenderInvalidError,
 	SenderNotFoundError,
 } from './errors';
-import type { SenderField } from './errors';
 import {
 	DEFAULT_GRAPH_PER_MINUTE,
 	MAX_ADDRESS_LENGTH,

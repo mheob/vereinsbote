@@ -43,6 +43,7 @@ const t = (key: string): string => `«${key}»`;
 describe(editorPlaceholders, () => {
 	it('offers the contact fields, the salutation and the texts of the brand, in groups', () => {
 		const offered = editorPlaceholders(new Set(BASE_KEYS), []);
+
 		expect(offered.map(({ group, key }) => `${group}:${key}`)).toStrictEqual([
 			'contact:contact.firstName',
 			'contact:contact.lastName',
@@ -71,6 +72,7 @@ describe(editorPlaceholders, () => {
 
 	it('does not offer the unsubscribe link or the content of a layout', () => {
 		const offered = editorPlaceholders(new Set([...BASE_KEYS, 'unsubscribe.url', 'content']), []);
+
 		expect(offered.map(({ key }) => key)).toStrictEqual(
 			editorPlaceholders(new Set(BASE_KEYS), []).map(({ key }) => key),
 		);
@@ -78,8 +80,11 @@ describe(editorPlaceholders, () => {
 
 	it('offers a protected field only when the area may use it', () => {
 		const without = editorPlaceholders(new Set(BASE_KEYS), []);
+
 		expect(without.map(({ key }) => key)).not.toContain('contact.birthDate');
+
 		const withBirthDate = editorPlaceholders(new Set([...BASE_KEYS, 'contact.birthDate']), []);
+
 		expect(withBirthDate.map(({ key }) => key)).toContain('contact.birthDate');
 	});
 
@@ -90,6 +95,7 @@ describe(editorPlaceholders, () => {
 			field({ name: 'Trikotgröße', placeholderKey: 'trikotgroesse', protection: 'protected' }),
 		];
 		const offered = editorPlaceholders(new Set([...BASE_KEYS, 'contact.custom.typ']), fields);
+
 		expect(offered.filter(({ key }) => key.startsWith('contact.custom.'))).toStrictEqual([
 			{ group: 'contact', key: 'contact.custom.typ', labelKey: null, name: 'Typ' },
 		]);

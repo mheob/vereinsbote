@@ -1,12 +1,12 @@
-import { useCallback } from 'react';
 import type { ReactNode } from 'react';
+import { useCallback } from 'react';
 import { Label, RadioGroup } from 'react-aria-components';
 
 import { useT } from '@/i18n/use-t';
 import type { BrandLogo } from '@/mail/brand/brand-schema';
 
-import { updateDraft } from './brand-draft';
 import type { BrandDraft, DraftUpdate } from './brand-draft';
+import { updateDraft } from './brand-draft';
 import { Choice } from './choice';
 import { LogoField } from './logo-field';
 

@@ -1,12 +1,12 @@
 import { createServerFn } from '@tanstack/react-start';
-import { useActionState } from 'react';
 import type { ReactNode } from 'react';
+import { useActionState } from 'react';
 import { Button, Form } from 'react-aria-components';
 import { useFormStatus } from 'react-dom';
 import { z } from 'zod';
 
-import { LOCALE_COOKIE, SUPPORTED_LOCALES } from '@/i18n/locale';
 import type { Locale } from '@/i18n/locale';
+import { LOCALE_COOKIE, SUPPORTED_LOCALES } from '@/i18n/locale';
 import { useLocale, useT } from '@/i18n/use-t';
 
 import { changeLocale } from './change-locale';

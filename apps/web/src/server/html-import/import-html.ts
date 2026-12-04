@@ -10,12 +10,12 @@ import type { Root } from 'hast';
 
 import { compareCodePoints } from '@/server/compare-code-points';
 
-import { createFindings, structureFindings } from './findings';
 // oxlint-disable-next-line unicorn/prefer-export-from -- the types are used in this file as well
 import type { FindingsCollector, ImportFinding } from './findings';
+import { createFindings, structureFindings } from './findings';
 import { GMAIL_CLIP_BYTES, MAX_IMPORT_BYTES } from './limits';
-import { createPlaceholderTokens, stripPrivateUse } from './placeholders';
 import type { PlaceholderKeys, PlaceholderTokens } from './placeholders';
+import { createPlaceholderTokens, stripPrivateUse } from './placeholders';
 import { cleanDocument, writeTree } from './sanitize';
 
 /** What is imported, with what it may use. */
