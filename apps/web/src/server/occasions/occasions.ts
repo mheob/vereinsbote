@@ -11,8 +11,11 @@
  * An occasion with a date rule (sub-plan 5, Design 6) is personal, follows a date field of the
  * members that its area sees, and is created switched off. Switching it on or off and changing it
  * while it is on need `send`: the tick then sends its mails like a confirmed wave. Its trigger is
- * chosen when it is created and never changes. A manual occasion's template must not use occasion
- * values, which only a date rule gives (Design 7).
+ * chosen when it is created and never changes. An invoice occasion (sub-plan 6) has a document
+ * type instead (invoices or credit notes), is personal and carries no unsubscribe link, whatever
+ * the form says; neither its document type nor its trigger changes. The template of an occasion
+ * must fit its trigger: occasion values only with a date rule (Design 7), invoice values only in
+ * an invoice occasion, the unsubscribe link only where the occasion has it.
  */
 import { and, count, eq, inArray, isNull, max, sql } from 'drizzle-orm';
 
@@ -38,6 +41,7 @@ import {
 	templates,
 	waves,
 } from '@/server/db/schema';
+import type { DocumentType } from '@/server/invoices/limits';
 import type { Principal } from '@/server/permissions/principal';
 import { assertArea, canAccessArea } from '@/server/permissions/principal';
 import { TemplateNotFoundError } from '@/server/templates/errors';
@@ -76,8 +80,14 @@ interface OccasionInput {
 	readonly templateId: string;
 	readonly senderId: string;
 	readonly unsubscribe: boolean;
-	/** The date rule, or null for a manual occasion; the trigger follows from it. */
+	/** The date rule, or null for a manual or an invoice occasion; the trigger follows from it. */
 	readonly dateRule: DateRuleInput | null;
+	/**
+	 * The document type of an invoice occasion; null for the other triggers. Not null means the
+	 * trigger `invoice`, a personal occasion without the unsubscribe link, whatever `kind` and
+	 * `unsubscribe` say.
+	 */
+	readonly documentType: DocumentType | null;
 }
 
 /** An occasion as the pages read it. */
@@ -114,14 +124,21 @@ interface WaveStats {
 interface OccasionState {
 	readonly areaId: string;
 	readonly trigger: OccasionTrigger;
+	readonly documentType: DocumentType | null;
 	readonly dateField: DateField | null;
 	readonly activeSince: string | null;
 }
 
-/** The name and the date rule as they are stored. */
+/** The name, the date rule and what follows from the trigger, as they are stored. */
 interface CheckedInput {
 	readonly name: string;
 	readonly dateRule: OccasionDateRule | null;
+	readonly trigger: OccasionTrigger;
+	readonly documentType: DocumentType | null;
+	/** The kind to store: personal for a date rule and an invoice occasion. */
+	readonly kind: OccasionKind;
+	/** Whether the mails carry the unsubscribe link: never for an invoice occasion. */
+	readonly unsubscribe: boolean;
 }
 
 /** A stored occasion row, read only. */
@@ -134,6 +151,7 @@ const stateColumns = {
 	activeSince: occasions.activeSince,
 	areaId: occasions.areaId,
 	dateField: occasions.dateField,
+	documentType: occasions.documentType,
 	trigger: occasions.trigger,
 };
 
@@ -214,6 +232,7 @@ function toRecord(row: OccasionRow, stats: WaveStats | undefined): OccasionRecor
 		archivedAt: row.archivedAt,
 		areaId: row.areaId,
 		dateRule: dateRuleOf(row),
+		documentType: row.documentType,
 		id: row.id,
 		kind: row.kind,
 		lastWaveAt: stats?.lastWaveAt ?? null,
@@ -368,42 +387,100 @@ async function templateOfArea(
 }
 
 /**
- * Refuses a manual occasion whose template uses occasion values (Design 7). A template that is
- * gone or of another area is left to `checkChoices`, which refuses it in the transaction.
+ * The trigger a form asks for: a document type makes an invoice occasion, else a date rule a date
+ * rule occasion, else a manual one. A form with both is refused by `checkedInput`.
+ *
+ * @param input The form.
+ * @returns The trigger.
+ */
+function triggerOf(
+	input: Readonly<Pick<OccasionInput, 'dateRule' | 'documentType'>>,
+): OccasionTrigger {
+	if (input.documentType !== null) return 'invoice';
+	return input.dateRule === null ? 'manual' : 'dateRule';
+}
+
+/**
+ * Refuses a template that does not fit the trigger of the occasion: one that uses occasion values
+ * without a date rule (Design 7), invoice values outside an invoice occasion, or the unsubscribe
+ * link in an invoice occasion (the other triggers meet a missing link at the wave). A template that is gone or of another area is left to
+ * `checkChoices`, which refuses it in the transaction; a template that does not compile is no
+ * business of this check.
  *
  * @param db The database.
  * @param areaId The area.
- * @param input The form of a manual occasion.
+ * @param input The templates id and the unsubscribe link as the occasion stores it.
+ * @param input.templateId The template.
+ * @param input.unsubscribe Whether the mails carry the unsubscribe link.
+ * @param trigger The trigger the occasion will have.
  * @param appOrigin The origin of the app (`APP_URL`).
- * @throws {OccasionInvalidError} When the template uses occasion values (`occasionValues`).
+ * @throws {OccasionInvalidError} When the template does not fit (`occasionValues`,
+ *   `invoiceValues`, `unsubscribe`).
  */
-// oxlint-disable-next-line max-params -- the database, the area, the form and the origin
-async function assertNoOccasionValues(
+// oxlint-disable-next-line max-params -- the database, the area, the choices, the trigger and the origin
+async function assertTemplateFits(
 	db: Db,
 	areaId: string,
-	input: Readonly<OccasionInput>,
+	input: Readonly<Pick<OccasionInput, 'templateId' | 'unsubscribe'>>,
+	trigger: OccasionTrigger,
 	appOrigin: string,
 ): Promise<void> {
 	const template = await templateOfArea(db, areaId, input.templateId);
 	if (template === null) return;
-	const settings = { trigger: 'manual', unsubscribe: input.unsubscribe } as const;
-	const compiled = await compileTemplate(db, template, settings, appOrigin);
-	if (compiled.problem === 'occasionValues') throw new OccasionInvalidError('occasionValues');
+	const compiled = await compileTemplate(
+		db,
+		template,
+		{ trigger, unsubscribe: input.unsubscribe },
+		appOrigin,
+	);
+	const { problem } = compiled;
+	if (problem === 'occasionValues' || problem === 'invoiceValues') {
+		throw new OccasionInvalidError(problem);
+	}
+	// The other triggers meet a link the occasion lacks when a wave is confirmed (sub-plan 4).
+	if (problem === 'unsubscribe' && trigger === 'invoice') throw new OccasionInvalidError(problem);
+}
+
+/**
+ * The date rule of a form that has one: a personal occasion with a valid rule on a field the area
+ * sees. Runs queries: never inside a transaction.
+ *
+ * @param db The database.
+ * @param areaId The area.
+ * @param kind The kind the form chose.
+ * @param rule The rule the form sent.
+ * @returns The rule as it is stored.
+ * @throws {OccasionInvalidError} For a circular (`kind`), an invalid rule (`rule`) or a field the
+ *   area does not see (`field`).
+ */
+// oxlint-disable-next-line max-params -- the database, the area, the kind and the rule
+async function checkedRule(
+	db: Db,
+	areaId: string,
+	kind: OccasionKind,
+	rule: Readonly<DateRuleInput>,
+): Promise<OccasionDateRule> {
+	if (kind !== 'personal') throw new OccasionInvalidError('kind');
+	const dateRule = checkedDateRule(rule);
+	if (!(await areaSeesField(db, areaId, dateRule.field))) throw new OccasionInvalidError('field');
+	return dateRule;
 }
 
 /**
  * Checks the form before its transaction: the name; for a date rule the kind, the rule and that
- * the area sees its field; for a manual occasion that its template uses no occasion values. Runs
- * queries at once: never inside a transaction.
+ * the area sees its field; for an invoice occasion that no date rule comes with it; for any
+ * occasion that its template fits the trigger. Runs queries at once: never inside a transaction.
  *
  * @param db The database.
  * @param areaId The area.
  * @param input The form.
  * @param appOrigin The origin of the app (`APP_URL`).
- * @returns The name and the date rule as they are stored.
- * @throws {OccasionInvalidError} For a bad name (`name`), a date rule of a circular (`kind`), an
- *   invalid rule (`rule`), a field the area does not see (`field`), or occasion values in the
- *   template of a manual occasion (`occasionValues`).
+ * @returns What is stored: the name, the date rule, the trigger, the document type, the kind and
+ *   the unsubscribe link.
+ * @throws {OccasionInvalidError} For a bad name (`name`), a date rule together with a document
+ *   type (`trigger`), a date rule of a circular (`kind`), an invalid rule (`rule`), a field the
+ *   area does not see (`field`), or a template that does not fit the trigger (`occasionValues`,
+ *   `invoiceValues`, `unsubscribe`).
  */
 // oxlint-disable-next-line max-params -- the database, the area, the form and the origin
 async function checkedInput(
@@ -413,14 +490,30 @@ async function checkedInput(
 	appOrigin: string,
 ): Promise<CheckedInput> {
 	const name = checkedName(input.name);
-	if (input.dateRule === null) {
-		await assertNoOccasionValues(db, areaId, input, appOrigin);
-		return { dateRule: null, name };
+	if (input.documentType !== null) {
+		if (input.dateRule !== null) throw new OccasionInvalidError('trigger');
+		const stored = { kind: 'personal', unsubscribe: false } as const;
+		await assertTemplateFits(db, areaId, { ...input, ...stored }, 'invoice', appOrigin);
+		return {
+			...stored,
+			dateRule: null,
+			documentType: input.documentType,
+			name,
+			trigger: 'invoice',
+		};
 	}
-	if (input.kind !== 'personal') throw new OccasionInvalidError('kind');
-	const dateRule = checkedDateRule(input.dateRule);
-	if (!(await areaSeesField(db, areaId, dateRule.field))) throw new OccasionInvalidError('field');
-	return { dateRule, name };
+	const dateRule =
+		input.dateRule === null ? null : await checkedRule(db, areaId, input.kind, input.dateRule);
+	const trigger = dateRule === null ? 'manual' : 'dateRule';
+	await assertTemplateFits(db, areaId, input, trigger, appOrigin);
+	return {
+		dateRule,
+		documentType: null,
+		kind: input.kind,
+		name,
+		trigger,
+		unsubscribe: input.unsubscribe,
+	};
 }
 
 /**
@@ -530,19 +623,20 @@ async function holdArea(tx: Db, areaId: string): Promise<void> {
 }
 
 /**
- * Creates an occasion: a manual one, or one with a date rule, switched off.
+ * Creates an occasion: a manual one, one with a date rule, switched off, or an invoice occasion.
  *
  * @param db The database.
  * @param actor Who creates it; needs `edit` in the area.
  * @param areaId The area.
  * @param input The form.
- * @param appOrigin The origin of the app (`APP_URL`), to compile a manual occasion's template.
+ * @param appOrigin The origin of the app (`APP_URL`), to compile the occasion's template.
  * @returns The id of the occasion.
  * @throws {ForbiddenError} Without `edit` in the area.
  * @throws {UnknownAreaError} When the area does not exist (any more).
  * @throws {OccasionInvalidError} For a bad name, a template of another area, a sender that is not
- *   released to the area, an invalid date rule (`kind`, `rule`, `field`) or occasion values in a
- *   manual occasion's template.
+ *   released to the area, an invalid date rule (`kind`, `rule`, `field`), a date rule together
+ *   with a document type (`trigger`) or a template that does not fit the trigger
+ *   (`occasionValues`, `invoiceValues`, `unsubscribe`).
  * @throws {OccasionNameTakenError} When another occasion of the area has the name.
  */
 // oxlint-disable-next-line max-params -- the plan's interface fixes these parameters
@@ -554,7 +648,12 @@ async function createOccasion(
 	appOrigin: string,
 ): Promise<{ id: string }> {
 	assertArea(actor, areaId, 'edit');
-	const { dateRule, name } = await checkedInput(db, areaId, input, appOrigin);
+	const { dateRule, documentType, kind, name, trigger, unsubscribe } = await checkedInput(
+		db,
+		areaId,
+		input,
+		appOrigin,
+	);
 	return withRefusals(async () =>
 		db.transaction(async (tx) => {
 			await holdArea(tx, areaId);
@@ -565,12 +664,13 @@ async function createOccasion(
 					...ruleColumns(dateRule),
 					areaId,
 					createdByUserId: actor.userId,
-					kind: input.kind,
+					documentType,
+					kind,
 					name,
 					senderId: input.senderId,
 					templateId: input.templateId,
-					trigger: dateRule === null ? 'manual' : 'dateRule',
-					unsubscribe: input.unsubscribe,
+					trigger,
+					unsubscribe,
 					updatedByUserId: actor.userId,
 				})
 				.returning({ id: occasions.id });
@@ -628,14 +728,15 @@ async function stateOf(db: Db, id: string): Promise<OccasionState> {
  * @param id The occasion.
  * @param input The form.
  * @param version The version the page loaded.
- * @param appOrigin The origin of the app (`APP_URL`), to compile a manual occasion's template.
+ * @param appOrigin The origin of the app (`APP_URL`), to compile the occasion's template.
  * @returns The new version.
  * @throws {OccasionNotFoundError} When no occasion has the id.
  * @throws {ForbiddenError} Without `edit` in the area, or without `send` while it is switched on.
  * @throws {OccasionChangedError} When somebody saved since the page loaded the occasion.
  * @throws {OccasionInvalidError} For a bad name, a template of another area, a sender that is not
- *   released to the area, an archived occasion, another trigger (`trigger`), an invalid date rule
- *   (`kind`, `rule`, `field`) or occasion values in a manual occasion's template.
+ *   released to the area, an archived occasion, another trigger or document type (`trigger`), an
+ *   invalid date rule (`kind`, `rule`, `field`) or a template that does not fit the trigger
+ *   (`occasionValues`, `invoiceValues`, `unsubscribe`).
  * @throws {OccasionNameTakenError} When another occasion of the area has the name.
  */
 // oxlint-disable-next-line max-params -- the plan's interface fixes these parameters
@@ -649,10 +750,15 @@ async function updateOccasion(
 ): Promise<{ version: number }> {
 	const before = await stateOf(db, id);
 	assertArea(actor, before.areaId, levelToChange(before));
-	if ((input.dateRule === null) !== (before.trigger === 'manual')) {
+	if (triggerOf(input) !== before.trigger || input.documentType !== before.documentType) {
 		throw new OccasionInvalidError('trigger');
 	}
-	const { dateRule, name } = await checkedInput(db, before.areaId, input, appOrigin);
+	const { dateRule, kind, name, unsubscribe } = await checkedInput(
+		db,
+		before.areaId,
+		input,
+		appOrigin,
+	);
 	return withRefusals(async () =>
 		db.transaction(async (tx) => {
 			const locked = await lockLive(tx, id, version);
@@ -663,11 +769,11 @@ async function updateOccasion(
 				.update(occasions)
 				.set({
 					...ruleColumns(dateRule),
-					kind: input.kind,
+					kind,
 					name,
 					senderId: input.senderId,
 					templateId: input.templateId,
-					unsubscribe: input.unsubscribe,
+					unsubscribe,
 					updatedAt: new Date(),
 					updatedByUserId: actor.userId,
 					version: next,

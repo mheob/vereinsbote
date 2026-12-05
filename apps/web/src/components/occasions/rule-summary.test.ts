@@ -79,16 +79,35 @@ describe(triggerText, () => {
 	} as const;
 
 	it('says manual for an occasion without a date rule', () => {
-		expect(triggerText({ activeSince: null, dateRule: null }, de)).toBe('Manuell');
-		expect(triggerText({ activeSince: null, dateRule: null }, en)).toBe('Manual');
+		expect(triggerText({ activeSince: null, dateRule: null, documentType: null }, de)).toBe(
+			'Manuell',
+		);
+		expect(triggerText({ activeSince: null, dateRule: null, documentType: null }, en)).toBe(
+			'Manual',
+		);
+	});
+
+	it('names the document type of an invoice occasion', () => {
+		const invoice = { activeSince: null, dateRule: null } as const;
+
+		expect(triggerText({ ...invoice, documentType: 'invoice' }, de)).toBe('Rechnungen');
+		expect(triggerText({ ...invoice, documentType: 'creditNote' }, de)).toBe('Gutschriften');
+		expect(triggerText({ ...invoice, documentType: 'invoice' }, en)).toBe('Invoices');
+		expect(triggerText({ ...invoice, documentType: 'creditNote' }, en)).toBe('Credit notes');
 	});
 
 	it('names the field and whether the rule is on', () => {
-		expect(triggerText({ activeSince: '2027-03-12', dateRule }, de)).toBe('Mitgliedsjubiläum, ein');
-		expect(triggerText({ activeSince: null, dateRule }, de)).toBe('Mitgliedsjubiläum, aus');
-		expect(triggerText({ activeSince: '2027-03-12', dateRule }, en)).toBe(
+		expect(triggerText({ activeSince: '2027-03-12', dateRule, documentType: null }, de)).toBe(
+			'Mitgliedsjubiläum, ein',
+		);
+		expect(triggerText({ activeSince: null, dateRule, documentType: null }, de)).toBe(
+			'Mitgliedsjubiläum, aus',
+		);
+		expect(triggerText({ activeSince: '2027-03-12', dateRule, documentType: null }, en)).toBe(
 			'Membership anniversary, on',
 		);
-		expect(triggerText({ activeSince: null, dateRule }, en)).toBe('Membership anniversary, off');
+		expect(triggerText({ activeSince: null, dateRule, documentType: null }, en)).toBe(
+			'Membership anniversary, off',
+		);
 	});
 });

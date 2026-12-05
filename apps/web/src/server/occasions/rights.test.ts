@@ -30,8 +30,15 @@ function user(level: AccessLevel | null): Principal {
 	};
 }
 
-const manual = { activeSince: null, archivedAt: null, areaId: AREA, dateRule: null };
-const off = { ...manual, dateRule: RULE };
+const manual = {
+	activeSince: null,
+	archivedAt: null,
+	areaId: AREA,
+	dateRule: null,
+	trigger: 'manual',
+} as const;
+const invoice = { ...manual, trigger: 'invoice' } as const;
+const off = { ...manual, dateRule: RULE, trigger: 'dateRule' } as const;
 const on = { ...off, activeSince: '2027-03-01' };
 const archived = { ...off, archivedAt: new Date('2027-04-01T00:00:00Z') };
 
@@ -44,7 +51,13 @@ describe(levelToChange, () => {
 
 describe(occasionRights, () => {
 	it('lets edit change a manual or switched-off occasion, but not send or switch', () => {
-		const editor = { canEdit: true, canSend: false, canSwitch: false, needsSend: false };
+		const editor = {
+			canEdit: true,
+			canSend: false,
+			canSendInvoices: false,
+			canSwitch: false,
+			needsSend: false,
+		};
 
 		expect(occasionRights(user('edit'), manual)).toStrictEqual(editor);
 		expect(occasionRights(user('edit'), off)).toStrictEqual(editor);
@@ -54,6 +67,7 @@ describe(occasionRights, () => {
 		expect(occasionRights(user('edit'), on)).toStrictEqual({
 			canEdit: false,
 			canSend: false,
+			canSendInvoices: false,
 			canSwitch: false,
 			needsSend: true,
 		});
@@ -64,19 +78,44 @@ describe(occasionRights, () => {
 		expect(occasionRights(user('send'), manual)).toStrictEqual({
 			canEdit: true,
 			canSend: true,
+			canSendInvoices: false,
 			canSwitch: false,
 			needsSend: false,
 		});
 		expect(occasionRights(user('send'), on)).toStrictEqual({
 			canEdit: true,
 			canSend: false,
+			canSendInvoices: false,
 			canSwitch: true,
 			needsSend: false,
 		});
 	});
 
+	it('gives send the invoice flow of an invoice occasion, but no send flow or switch', () => {
+		expect(occasionRights(user('send'), invoice)).toStrictEqual({
+			canEdit: true,
+			canSend: false,
+			canSendInvoices: true,
+			canSwitch: false,
+			needsSend: false,
+		});
+		expect(occasionRights(user('edit'), invoice)).toStrictEqual({
+			canEdit: true,
+			canSend: false,
+			canSendInvoices: false,
+			canSwitch: false,
+			needsSend: false,
+		});
+	});
+
 	it('gives nothing for an archived occasion, to read and without access', () => {
-		const nothing = { canEdit: false, canSend: false, canSwitch: false, needsSend: false };
+		const nothing = {
+			canEdit: false,
+			canSend: false,
+			canSendInvoices: false,
+			canSwitch: false,
+			needsSend: false,
+		};
 
 		expect(occasionRights(user('send'), archived)).toStrictEqual(nothing);
 		expect(occasionRights(user('edit'), { ...on, archivedAt: archived.archivedAt })).toStrictEqual(

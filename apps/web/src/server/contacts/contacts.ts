@@ -1,4 +1,4 @@
-import { and, count, eq, isNull, sql } from 'drizzle-orm';
+import { and, count, eq, isNull, ne, sql } from 'drizzle-orm';
 
 import { bounceMarkOf, bounceOfContact, canClearBounce } from '@/server/bounces/bounces';
 import type { Db } from '@/server/db/client';
@@ -354,7 +354,8 @@ async function occasionOptOutsOf(
 }
 
 /**
- * The occasions that are not archived, by area and occasion name.
+ * The occasions that are not archived, by area and occasion name. An invoice occasion is left
+ * out: it sends no mail one could object to (sub-plan 6).
  *
  * @param db The database.
  * @returns The occasions with their area's name.
@@ -364,7 +365,7 @@ async function openOccasions(db: Db): Promise<ContactDetail['occasionChoices']> 
 		.select({ areaName: areas.name, id: occasions.id, name: occasions.name })
 		.from(occasions)
 		.innerJoin(areas, eq(areas.id, occasions.areaId))
-		.where(isNull(occasions.archivedAt))
+		.where(and(isNull(occasions.archivedAt), ne(occasions.trigger, 'invoice')))
 		.orderBy(sql`lower(${areas.name})`, areas.name, sql`lower(${occasions.name})`, occasions.name);
 }
 

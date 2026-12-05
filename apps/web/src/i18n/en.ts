@@ -1106,6 +1106,9 @@ export const en: Record<keyof typeof de, string> = {
 	'occasions.inactive': 'Switched off.',
 	'occasions.intro':
 		'An occasion stands for a recurring kind of mail, for example “Invitations” or “Newsletter”, not for a single event: every event is a new wave of the same occasion.',
+	'occasions.invoiceFixed': 'Personal, without an unsubscribe link',
+	'occasions.invoiceValuesInvalid':
+		'The template uses invoice placeholders that only an occasion for invoices or credit notes fills. Choose another template or remove the placeholders.',
 	'occasions.kind.circular': 'Circular',
 	'occasions.kind.personal': 'Personal',
 	'occasions.kindColumn': 'Kind',
@@ -1164,6 +1167,10 @@ export const en: Record<keyof typeof de, string> = {
 	'occasions.saved': 'Saved.',
 	'occasions.send': 'Send',
 	'occasions.sendAria': 'Send {name}',
+	'occasions.sendCreditNotes': 'Send credit notes',
+	'occasions.sendCreditNotesAria': '{name}: send credit notes',
+	'occasions.sendInvoices': 'Send invoices',
+	'occasions.sendInvoicesAria': '{name}: send invoices',
 	'occasions.sendTimeHelp': 'The mails go out on the due day from this time (German time).',
 	'occasions.sendTimeInvalid': 'Give a time of day, for example 08:00.',
 	'occasions.sendTimeLabel': 'Time of day',
@@ -1180,20 +1187,30 @@ export const en: Record<keyof typeof de, string> = {
 	'occasions.testMailHelp':
 		'Goes to {address}: with the values of the preview and “[Test]” in the subject. Its unsubscribe link changes nothing.',
 	'occasions.title': 'Occasions',
+	'occasions.trigger.creditNote': 'Credit notes',
 	'occasions.trigger.dateRule': 'Date rule',
+	'occasions.trigger.invoice': 'Invoices',
 	'occasions.trigger.manual': 'Manual',
 	'occasions.triggerColumn': 'Trigger',
+	'occasions.triggerCreditNote': 'Trigger: Credit notes',
 	'occasions.triggerDateRule': 'Trigger: Date rule',
 	'occasions.triggerFixed': 'The trigger cannot be changed after the occasion was created.',
+	'occasions.triggerHelp.creditNote':
+		'Credit notes from the flow “Send credit notes”, one personal mail per credit note.',
 	'occasions.triggerHelp.dateRule':
 		"Automatically on the members' birthday or membership anniversary.",
+	'occasions.triggerHelp.invoice':
+		'Invoices from the flow “Send invoices”, one personal mail per invoice.',
 	'occasions.triggerHelp.manual': 'A person confirms each wave when sending.',
 	'occasions.triggerInvalid': 'The trigger of an occasion cannot be changed after it was created.',
+	'occasions.triggerInvoice': 'Trigger: Invoices',
 	'occasions.triggerLabel': 'Trigger',
 	'occasions.triggerManual': 'Trigger: Manual',
 	'occasions.triggerShort.off': '{field}, off',
 	'occasions.triggerShort.on': '{field}, on',
 	'occasions.unsubscribeHelp': 'Preset by kind: on for circulars, off for personal occasions.',
+	'occasions.unsubscribeInvalid':
+		'The template contains an unsubscribe link, which mails for invoices and credit notes do not have. Choose another template or remove the link.',
 	'occasions.unsubscribeLabel': 'Unsubscribe link in every mail',
 	'occasions.upcomingCaption': 'Coming mails of “{name}”',
 	'occasions.upcomingEmpty': 'No mail is coming in these days.',

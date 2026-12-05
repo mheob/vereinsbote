@@ -357,6 +357,20 @@ describe(getContact, () => {
 		]);
 	});
 
+	it('offers no invoice occasion for an opt-out', async () => {
+		const db = await createTestDb();
+		const { admin, membersAreaId } = await setUpClub(db);
+		const id = await insertContact(db, { kind: 'member', memberNumber: '7' });
+		const open = await insertOccasion(db, admin, membersAreaId, 'Einladungen');
+		await insertOccasion(db, admin, membersAreaId, 'Rechnungen', { documentType: 'invoice' });
+		await insertOccasion(db, admin, membersAreaId, 'Gutschriften', { documentType: 'creditNote' });
+		const manager = await detail(db, await userWith(db, { [membersAreaId]: 'edit' }), id);
+
+		expect(manager.occasionChoices).toStrictEqual([
+			{ areaName: 'Mitglieder', id: open, name: 'Einladungen' },
+		]);
+	});
+
 	it('shows the marking of the invoice e-mail apart from the one of the e-mail', async () => {
 		const db = await createTestDb();
 		const { partnersAreaId } = await setUpClub(db);

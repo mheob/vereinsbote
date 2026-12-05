@@ -6,6 +6,7 @@ import { formatCalendarDate } from '@/server/contacts/calendar';
 import type { OccasionDateRule, OccasionRecord } from '@/server/occasions/occasions';
 
 import { ruleSummary, ruleTiming } from './rule-summary';
+import { choiceOf } from './trigger-choice';
 
 /**
  * An occasion as read-only text, for whoever may not change it and for an archived occasion.
@@ -29,7 +30,7 @@ export function OccasionDetails({ page }: Readonly<{ page: OccasionPage }>): Rea
 			t('occasions.unsubscribeLabel'),
 			occasion.unsubscribe ? t('occasions.yes') : t('occasions.no'),
 		],
-		[t('occasions.triggerLabel'), t(`occasions.trigger.${occasion.trigger}`)],
+		[t('occasions.triggerLabel'), t(`occasions.trigger.${choiceOf(occasion)}`)],
 	];
 	return (
 		<dl className="grid max-w-xl grid-cols-[max-content_1fr] gap-x-6 gap-y-2">

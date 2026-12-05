@@ -1127,6 +1127,9 @@ export const de = {
 	'occasions.inactive': 'Ausgeschaltet.',
 	'occasions.intro':
 		'Ein Anlass steht für eine wiederkehrende Art von Mail, zum Beispiel „Einladungen“ oder „Rundbrief“, nicht für ein einzelnes Ereignis: Jede Veranstaltung ist eine neue Welle desselben Anlasses.',
+	'occasions.invoiceFixed': 'Persönlich, ohne Abmeldelink',
+	'occasions.invoiceValuesInvalid':
+		'Die Vorlage nutzt Rechnungs-Platzhalter, die nur ein Anlass für Rechnungen oder Gutschriften füllt. Wähle eine andere Vorlage oder entferne die Platzhalter.',
 	'occasions.kind.circular': 'Rundschreiben',
 	'occasions.kind.personal': 'Persönlich',
 	'occasions.kindColumn': 'Art',
@@ -1187,6 +1190,10 @@ export const de = {
 	'occasions.saved': 'Gespeichert.',
 	'occasions.send': 'Versenden',
 	'occasions.sendAria': '{name} versenden',
+	'occasions.sendCreditNotes': 'Gutschriften versenden',
+	'occasions.sendCreditNotesAria': '{name}: Gutschriften versenden',
+	'occasions.sendInvoices': 'Rechnungen versenden',
+	'occasions.sendInvoicesAria': '{name}: Rechnungen versenden',
 	'occasions.sendTimeHelp':
 		'Die Mails gehen am fälligen Tag ab dieser Uhrzeit raus (deutsche Zeit).',
 	'occasions.sendTimeInvalid': 'Gib eine Uhrzeit an, zum Beispiel 08:00.',
@@ -1204,22 +1211,32 @@ export const de = {
 	'occasions.testMailHelp':
 		'Geht an {address}: mit den Werten aus der Vorschau und „[Test]“ im Betreff. Ihr Abmeldelink ändert nichts.',
 	'occasions.title': 'Anlässe',
+	'occasions.trigger.creditNote': 'Gutschriften',
 	'occasions.trigger.dateRule': 'Datumsregel',
+	'occasions.trigger.invoice': 'Rechnungen',
 	'occasions.trigger.manual': 'Manuell',
 	'occasions.triggerColumn': 'Auslöser',
+	'occasions.triggerCreditNote': 'Auslöser: Gutschriften',
 	'occasions.triggerDateRule': 'Auslöser: Datumsregel',
 	'occasions.triggerFixed': 'Der Auslöser lässt sich nach dem Anlegen nicht mehr ändern.',
+	'occasions.triggerHelp.creditNote':
+		'Gutschriften aus dem Ablauf „Gutschriften versenden“, eine persönliche Mail je Gutschrift.',
 	'occasions.triggerHelp.dateRule':
 		'Automatisch zum Geburtstag oder Mitgliedsjubiläum der Mitglieder.',
+	'occasions.triggerHelp.invoice':
+		'Rechnungen aus dem Ablauf „Rechnungen versenden“, eine persönliche Mail je Rechnung.',
 	'occasions.triggerHelp.manual': 'Jede Welle bestätigt eine Person im Versand.',
 	'occasions.triggerInvalid':
 		'Der Auslöser eines Anlasses lässt sich nach dem Anlegen nicht ändern.',
+	'occasions.triggerInvoice': 'Auslöser: Rechnungen',
 	'occasions.triggerLabel': 'Auslöser',
 	'occasions.triggerManual': 'Auslöser: Manuell',
 	'occasions.triggerShort.off': '{field}, aus',
 	'occasions.triggerShort.on': '{field}, ein',
 	'occasions.unsubscribeHelp':
 		'Vorbelegt nach Art: bei Rundschreiben an, bei persönlichen Anlässen aus.',
+	'occasions.unsubscribeInvalid':
+		'Die Vorlage enthält einen Abmeldelink, den Mails zu Rechnungen und Gutschriften nicht haben. Wähle eine andere Vorlage oder entferne den Link.',
 	'occasions.unsubscribeLabel': 'Abmeldelink in jeder Mail',
 	'occasions.upcomingCaption': 'Kommende Mails von „{name}“',
 	'occasions.upcomingEmpty': 'In diesen Tagen kommt keine Mail.',

@@ -137,6 +137,17 @@ describe(loadSendFlowPage, () => {
 		await expect(page).rejects.toMatchObject({ problem: 'trigger' });
 	});
 
+	it('has no send flow for an invoice occasion', async () => {
+		const c = await setUpWaveClubOn(await createTestDb());
+		const occasionId = await insertOccasion(c.db, c.admin, c.membersAreaId, 'Rechnungen', {
+			documentType: 'invoice',
+		});
+		const page = pageOf(c.db, c.sender, occasionId);
+
+		await expect(page).rejects.toThrow(OccasionInvalidError);
+		await expect(page).rejects.toMatchObject({ problem: 'trigger' });
+	});
+
 	it('tells the own free files from those of other users', async () => {
 		const c = await setUpWaveClubOn(await createTestDb());
 		const colleague = await userWith(c.db, { [c.membersAreaId]: 'send' });

@@ -12,6 +12,7 @@ import { emptyTemplate } from '@/mail/starters/starters';
 import { userWith } from '@/server/contacts/testing';
 import type { Db } from '@/server/db/client';
 import { occasions } from '@/server/db/schema';
+import type { DocumentType } from '@/server/invoices/limits';
 import type { Principal } from '@/server/permissions/principal';
 import { graphConnection, senderOn } from '@/server/sending/testing';
 import { APP_ORIGIN, createTemplate } from '@/server/templates/testing';
@@ -25,6 +26,8 @@ interface TestOccasionOptions {
 	readonly dateRule?: DateRuleInput;
 	/** The club day an occasion with a date rule is switched on since; off without. */
 	readonly activeSince?: string;
+	/** An invoice occasion of this document type: personal, without the unsubscribe link. */
+	readonly documentType?: DocumentType;
 }
 
 const createOccasion = async (
@@ -35,14 +38,42 @@ const updateOccasion = async (
 ): ReturnType<typeof update> => update(...args, APP_ORIGIN);
 
 /**
+ * A sender released to the area and a template of the area, both of their own.
+ *
+ * @param db The test database.
+ * @param admin An admin, who makes the connection and the sender.
+ * @param editor Who makes the template; needs `edit` in the area.
+ * @param areaId The area.
+ * @returns The ids of the sender and the template.
+ */
+// oxlint-disable-next-line max-params -- a test helper with the plain parts of an occasion
+async function ownChoices(
+	db: Db,
+	admin: Principal,
+	editor: Principal,
+	areaId: string,
+): Promise<{ senderId: string; templateId: string }> {
+	const unique = randomUUID();
+	const connectionId = await graphConnection(db, admin, `Anbindung ${unique}`);
+	const senderId = await senderOn(db, admin, connectionId, `${unique}@example.org`, [areaId]);
+	const { id: templateId } = await createTemplate(
+		db,
+		editor,
+		areaId,
+		emptyTemplate({ name: `Vorlage ${unique}`, subject: 'Betreff' }),
+	);
+	return { senderId, templateId };
+}
+
+/**
  * An occasion in an area with a template and a sender of its own: a circular with the
- * unsubscribe link, or a personal occasion with a date rule. For tests only.
+ * unsubscribe link, or a personal occasion with a date rule or a document type. For tests only.
  *
  * @param db The test database.
  * @param admin An admin, who makes the connection and the sender.
  * @param areaId The area; for a date rule it must see the members' date field.
  * @param name The name of the occasion.
- * @param options A date rule and since when it is switched on.
+ * @param options A date rule, since when it is switched on, or a document type.
  * @returns The id of the occasion.
  */
 // oxlint-disable-next-line max-params -- a test helper with the plain parts of an occasion
@@ -54,23 +85,17 @@ async function insertOccasion(
 	options: TestOccasionOptions = {},
 ): Promise<string> {
 	const editor = await userWith(db, { [areaId]: 'edit' });
-	const unique = randomUUID();
-	const connectionId = await graphConnection(db, admin, `Anbindung ${unique}`);
-	const senderId = await senderOn(db, admin, connectionId, `${unique}@example.org`, [areaId]);
-	const { id: templateId } = await createTemplate(
-		db,
-		editor,
-		areaId,
-		emptyTemplate({ name: `Vorlage ${unique}`, subject: 'Betreff' }),
-	);
-	const dateRule = options.dateRule ?? null;
+	const { senderId, templateId } = await ownChoices(db, admin, editor, areaId);
+	const { dateRule = null, documentType = null } = options;
+	const circular = dateRule === null && documentType === null;
 	const { id } = await createOccasion(db, editor, areaId, {
 		dateRule,
-		kind: dateRule === null ? 'circular' : 'personal',
+		documentType,
+		kind: circular ? 'circular' : 'personal',
 		name,
 		senderId,
 		templateId,
-		unsubscribe: dateRule === null,
+		unsubscribe: circular,
 	});
 	if (options.activeSince !== undefined) {
 		await db

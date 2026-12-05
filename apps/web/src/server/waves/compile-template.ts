@@ -1,10 +1,11 @@
 /*
  * The template of an occasion compiled as its waves send it (Design 11.1): in German, with or
  * without the unsubscribe link as the occasion says. Needs no user, so the confirmation of a
- * wave, the test mail, the save of an occasion and the tick (sub-plan 5) share it. A manual
- * occasion has no occasion values (Design 7): a template that uses them is refused for it
- * (`occasionValues`). Only an invoice occasion has invoice values (sub-plan 6): a manual occasion
- * and one with a date rule refuse a template that uses them (`invoiceValues`). It lives apart from
+ * wave, the test mail, the save of an occasion and the tick (sub-plan 5) share it. Only an
+ * occasion with a date rule has occasion values (Design 7): a manual occasion and an invoice
+ * occasion refuse a template that uses them (`occasionValues`). Only an invoice occasion has invoice
+ * values (sub-plan 6): a manual occasion and one with a date rule refuse a template that uses them
+ * (`invoiceValues`). It lives apart from
  * `waves.ts` because `occasions.ts` checks a manual occasion's template with it, and `waves.ts`
  * imports `occasions.ts`.
  */
@@ -60,8 +61,9 @@ function problemOf(compiled: CompileOutcome, trigger: OccasionTrigger): Template
 		if ('missingBrand' in compiled) return 'missingBrand';
 		return compiled.invalid === 'unsubscribe' ? 'unsubscribe' : 'compile';
 	}
-	if (trigger === 'manual' && usesGroupValues(compiled.mail, 'occasion')) return 'occasionValues';
-	return usesGroupValues(compiled.mail, 'invoice') ? 'invoiceValues' : null;
+	if (trigger !== 'dateRule' && usesGroupValues(compiled.mail, 'occasion')) return 'occasionValues';
+	if (trigger !== 'invoice' && usesGroupValues(compiled.mail, 'invoice')) return 'invoiceValues';
+	return null;
 }
 
 /**

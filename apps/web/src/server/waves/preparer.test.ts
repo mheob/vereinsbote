@@ -258,6 +258,7 @@ async function secondOccasion(c: WaveClub): Promise<string> {
 	]);
 	const { id } = await createOccasion(c.db, c.editor, c.membersAreaId, {
 		dateRule: null,
+		documentType: null,
 		kind: 'circular',
 		name: 'Rundbriefe',
 		senderId,

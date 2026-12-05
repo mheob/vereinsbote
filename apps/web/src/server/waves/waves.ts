@@ -135,12 +135,14 @@ const NO_CONTENT = { html: '', subject: '', text: '' } as const;
 
 /**
  * Checks that a user may send waves of an occasion by hand: `send` in its area, and a manual
- * occasion; the tick makes the waves of a date rule (Design 6.4).
+ * occasion; the tick makes the waves of a date rule (Design 6.4), and the invoice flow those of an
+ * invoice occasion (sub-plan 6).
  *
  * @param actor Who sends.
  * @param occasion The occasion.
  * @throws {ForbiddenError} Without `send` in the area.
- * @throws {OccasionInvalidError} When the occasion has a date rule (`trigger`).
+ * @throws {OccasionInvalidError} When the occasion has a date rule or is an invoice occasion
+ *   (`trigger`).
  */
 function assertSendsByHand(actor: Principal, occasion: Readonly<OccasionRecord>): void {
 	assertArea(actor, occasion.areaId, 'send');

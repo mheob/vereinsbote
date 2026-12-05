@@ -4,6 +4,7 @@ import { z } from 'zod';
 
 import type { AppContext } from '@/platform/context';
 import { MAX_LENGTH } from '@/server/contacts/import/values';
+import { DOCUMENT_TYPES } from '@/server/invoices/limits';
 import type { OccasionFailure } from '@/server/occasions/failures';
 import type { OccasionRecord } from '@/server/occasions/occasions';
 import type { ActiveRule } from '@/server/occasions/overlaps';
@@ -72,6 +73,8 @@ interface OccasionPage extends NewOccasionPage {
 	readonly canEdit: boolean;
 	/** Whether the user may send waves of it by hand: a manual occasion, `send`, not archived. */
 	readonly canSend: boolean;
+	/** Whether the user may open the invoice flow of an invoice occasion: `send`, not archived. */
+	readonly canSendInvoices: boolean;
 	/** Whether the user may switch its date rule on and off: `send`, not archived. */
 	readonly canSwitch: boolean;
 	/** Whether the user edits the area but needs `send`, because the occasion is switched on. */
@@ -105,6 +108,8 @@ const dateRuleInput = z.object({
 const occasionInput = z.object({
 	/** Absent or null: a manual occasion, as the form of sub-plan 4 sends it. */
 	dateRule: dateRuleInput.nullable().default(null),
+	/** Absent or null: no invoice occasion. A document type makes one (`createOccasion`). */
+	documentType: z.enum(DOCUMENT_TYPES).nullable().default(null),
 	kind: z.enum(['personal', 'circular']),
 	name: z.string().max(MAX_TEXT_INPUT),
 	senderId: z.uuid(),

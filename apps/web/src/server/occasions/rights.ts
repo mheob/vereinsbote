@@ -1,7 +1,8 @@
 /*
  * Who may do what with an occasion (Design 6.4, ruling R4): change and remove it with `edit` in its
  * area, but with `send` while its date rule is switched on, since the tick then sends its mails;
- * switch a date rule and send a manual occasion by hand with `send`. An archived occasion allows
+ * switch a date rule, send a manual occasion by hand and open the invoice flow of an invoice
+ * occasion (sub-plan 6; it has no date rule, so it changes with `edit`) with `send`. An archived occasion allows
  * none of it, and the admin role alone gives nothing. The server functions check the same levels;
  * the loaders hand the pages these flags, so the browser offers only what the server would allow
  * and never repeats the rule.
@@ -18,6 +19,8 @@ interface OccasionRights {
 	readonly canEdit: boolean;
 	/** Send a wave of a manual occasion by hand. */
 	readonly canSend: boolean;
+	/** Open the invoice flow of an invoice occasion. */
+	readonly canSendInvoices: boolean;
 	/** Switch its date rule on and off. */
 	readonly canSwitch: boolean;
 	/**
@@ -29,12 +32,13 @@ interface OccasionRights {
 
 /** What an occasion needs for the rights. */
 type RightsSubject = Readonly<
-	Pick<OccasionRecord, 'activeSince' | 'archivedAt' | 'areaId' | 'dateRule'>
+	Pick<OccasionRecord, 'activeSince' | 'archivedAt' | 'areaId' | 'dateRule' | 'trigger'>
 >;
 
 const NO_RIGHTS: OccasionRights = {
 	canEdit: false,
 	canSend: false,
+	canSendInvoices: false,
 	canSwitch: false,
 	needsSend: false,
 };
@@ -54,18 +58,19 @@ function levelToChange(occasion: Readonly<{ activeSince: string | null }>): Acce
  * What a user may do with an occasion.
  *
  * @param principal Who asks.
- * @param occasion The occasion: its area, its date rule, whether it is on and whether archived.
+ * @param occasion The occasion: its area, trigger, date rule, whether it is on and whether
+ *   archived.
  * @returns The rights.
  */
 function occasionRights(principal: Principal, occasion: RightsSubject): OccasionRights {
 	if (occasion.archivedAt !== null) return NO_RIGHTS;
 	const maySend = canAccessArea(principal, occasion.areaId, 'send');
-	const manual = occasion.dateRule === null;
 	const canEdit = canAccessArea(principal, occasion.areaId, levelToChange(occasion));
 	return {
 		canEdit,
-		canSend: maySend && manual,
-		canSwitch: maySend && !manual,
+		canSend: maySend && occasion.trigger === 'manual',
+		canSendInvoices: maySend && occasion.trigger === 'invoice',
+		canSwitch: maySend && occasion.dateRule !== null,
 		needsSend: !canEdit && canAccessArea(principal, occasion.areaId, 'edit'),
 	};
 }
