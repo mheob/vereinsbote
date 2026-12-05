@@ -325,7 +325,7 @@ Versions, the changelog, git tags and GitHub Releases come from [Changesets](htt
   - It runs install scripts only for packages listed in `allowBuilds` (`strictDepBuilds`).
   - Transitive dependencies come from the registry only (`blockExoticSubdeps`).
   - Exceptions are listed in the file with their reasons.
-  - `overrides` lift vulnerable transitive versions: drizzle-kit's loader (`@esbuild-kit/core-utils`) pins esbuild 0.18, which has a dev server advisory (fixed in 0.25), and drizzle-kit itself asks for esbuild 0.25, which Snyk rates critical (insecure binary download in `installFromNPM`, fixed in 0.28.1). Both scoped overrides resolve that esbuild to the catalog version. `@cloudflare/vite-plugin` and `miniflare` pin ws 8.21 and 8.22, which a peer can drive into memory exhaustion (GHSA-37g9-w4hg-h9qr, fixed in 8.23.0); two scoped overrides lift their ws to the catalog version. `vite` and `vitest` follow the catalog as well (Vite+).
+  - `overrides` lift vulnerable transitive versions: drizzle-kit's loader (`@esbuild-kit/core-utils`) pins esbuild 0.18, which has a dev server advisory (fixed in 0.25), and drizzle-kit itself asks for esbuild 0.25, which Snyk rates critical (insecure binary download in `installFromNPM`, fixed in 0.28.1). Both scoped overrides resolve that esbuild to the catalog version. `@vercel/blob` reaches zod 4.1.11 through `@vercel/cli-config`, which can exhaust memory on oversized constrained collections (GHSA-mrhx-c7xc-m3w5, fixed in 4.6.6); a scoped override lifts that zod to the catalog version. wrangler, miniflare and `@cloudflare/workers-utils` pin undici 7.30.2, which skips certificate checks (fixed in 7.30.4); three scoped overrides lift their undici. `@react-email/render` reaches domutils 3 through html-to-text and htmlparser2, which has denial-of-service flaws fixed only in domutils 4; htmlparser2 merely re-exports domutils and the mail render never calls it, so a scoped override lifts htmlparser2's domutils to 4. `vite` and `vitest` follow the catalog as well (Vite+).
 
 ### Keeping the pins current with Renovate
 
@@ -348,6 +348,8 @@ Rules of this repository in `.github/renovate.json`:
   - Its configuration is shared by all repositories and lives in `mheob/.github` (`.github/.kodiak.toml`); this repository has none of its own.
   - It squash-merges: the pull request's title and description become the commit message, then the branch is deleted.
   - So the title follows Conventional Commits, and closing keywords such as `Closes #123` belong in the pull request's description, not only in individual commits.
+- **Issues first:** every pull request needs an issue, written in English, that exists before the pull request and that its description closes (see [CONTRIBUTING.md](CONTRIBUTING.md#pull-requests)).
+- **Labels:** issues and pull requests carry the labels that fit them; when none fits, a new label is created.
 - **Private vulnerability reporting** must be switched on in the repository settings (the "Private vulnerability reporting" switch on the security settings page, called "Advanced Security" or "Code security" depending on the GitHub plan). Without it the Security tab offers no "Report a vulnerability" button, and `SECURITY.md` points nowhere.
 - **Major updates:** Renovate labels them `major ⚠️`. Kodiak does not merge them; they are reviewed and merged by hand.
 - **Code-owner review:**
