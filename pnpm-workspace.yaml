@@ -6,7 +6,7 @@ catalogMode: strict
 catalog:
   "@axe-core/playwright": ^4.14.1
   "@changesets/cli": ^3.1.0
-  "@cloudflare/vite-plugin": ^1.71.0
+  "@cloudflare/vite-plugin": ^1.72.1
   "@commitlint/cli": ^21.3.0
   "@electric-sql/pglite": ^0.6.1
   "@internationalized/date": ^3.12.4
@@ -88,10 +88,8 @@ catalog:
   # Only loaded in the browser when it lacks `ReadableByteStreamController` (Safari), so the mail
   # preview can render (`components/preview/readable-stream-polyfill.ts`).
   web-streams-polyfill: ^4.5.1
-  wrangler: ^4.168.0
+  wrangler: ^4.171.0
   write-excel-file: ^4.1.1
-  # Only for the overrides of @cloudflare/vite-plugin and miniflare (GHSA-37g9-w4hg-h9qr).
-  ws: ^8.23.1
   zod: ^4.6.7
 
 overrides:
@@ -107,11 +105,6 @@ overrides:
   # can exhaust memory on oversized constrained collections (GHSA-mrhx-c7xc-m3w5, fixed in 4.6.6).
   # Lifts only that package's zod.
   "@vercel/cli-config>zod": "catalog:"
-  # @cloudflare/vite-plugin (also the newest, 1.72.0) and miniflare pin ws 8.21.0 and 8.22.0, which
-  # a peer can drive into memory exhaustion with pings (GHSA-37g9-w4hg-h9qr, fixed in 8.23.0). Only
-  # the local Cloudflare dev server uses them. Lifts only those two packages' ws.
-  "@cloudflare/vite-plugin>ws": "catalog:"
-  "miniflare>ws": "catalog:"
 
 # Supply-chain protection, all supported by pnpm 12:
 # A dependency's install script runs only when `allowBuilds` lists it; any other fails the install.
