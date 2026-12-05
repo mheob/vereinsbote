@@ -49,6 +49,8 @@ catalog:
   css-tree: ^3.2.1
   cve-lite-cli: ^1.45.0
   czg: ^1.14.1
+  # Only for the override below, no package depends on it directly.
+  domutils: ^4.1.2
   # drizzle-orm and drizzle-kit 1.0 are release candidates on npm; `latest` is the newest stable 0.x.
   drizzle-kit: ^0.31.11
   drizzle-orm: ^0.45.4
@@ -81,6 +83,8 @@ catalog:
   tailwindcss: ^4.3.5
   tsx: ^4.23.15
   typescript: ^7.0.2
+  # Only for the overrides below; @vercel/blob gets its undici 6 through its own range.
+  undici: ^7.30.5
   vite: npm:@voidzero-dev/vite-plus-core@8.4.0
   vite-plus: 1.9.0
   # Pinned to the Vitest that vite-plus bundles (`vp toolchain vitest`), npm already has a newer one.
@@ -105,6 +109,18 @@ overrides:
   # can exhaust memory on oversized constrained collections (GHSA-mrhx-c7xc-m3w5, fixed in 4.6.6).
   # Lifts only that package's zod.
   "@vercel/cli-config>zod": "catalog:"
+  # wrangler 4.171.0 (the newest), its miniflare and @cloudflare/workers-utils pin undici 7.30.2,
+  # which skips certificate checks and can leak credentials (SNYK-JS-UNDICI-23775807 and others,
+  # fixed in 7.30.4). Only the local Cloudflare dev server and the build use them. Lifts only those
+  # three packages' undici.
+  "wrangler>undici": "catalog:"
+  "miniflare>undici": "catalog:"
+  "@cloudflare/workers-utils>undici": "catalog:"
+  # @react-email/render 2.3.1 (the newest) reaches domutils 3 through html-to-text 10.0.1 and
+  # htmlparser2 10, and domutils below 4.1.0 has denial-of-service flaws (SNYK-JS-DOMUTILS-23745866
+  # and others). htmlparser2 only re-exports domutils (DomUtils, getFeed); html-to-text calls
+  # parseDocument only, so the mail render never runs domutils' code. Lifts only htmlparser2's domutils.
+  "htmlparser2>domutils": "catalog:"
 
 # Supply-chain protection, all supported by pnpm 12:
 # A dependency's install script runs only when `allowBuilds` lists it; any other fails the install.
