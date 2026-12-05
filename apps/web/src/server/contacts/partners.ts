@@ -76,6 +76,7 @@ interface PartnerColumns {
 	readonly firstName: string | null;
 	readonly lastName: string | null;
 	readonly email: string | null;
+	readonly invoiceEmail: string | null;
 	readonly gender: Gender;
 	readonly birthDate: string | null;
 	readonly street: string | null;
@@ -92,6 +93,7 @@ const VALUE_COLUMNS = [
 	'firstName',
 	'lastName',
 	'email',
+	'invoiceEmail',
 	'gender',
 	'birthDate',
 	'street',
@@ -223,6 +225,7 @@ function columnsOf(
 		email: values.email,
 		firstName: values.firstName,
 		gender: values.gender,
+		invoiceEmail: values.invoiceEmail,
 		lastName: values.lastName,
 		organization: values.organization,
 		postalCode: kept('postalCode'),
@@ -316,6 +319,7 @@ async function loadPartner(tx: Db, contactId: string): Promise<StoredPartner> {
 			firstName: contacts.firstName,
 			gender: contacts.gender,
 			id: contacts.id,
+			invoiceEmail: contacts.invoiceEmail,
 			kind: contacts.kind,
 			lastName: contacts.lastName,
 			organization: contacts.organization,
@@ -540,6 +544,7 @@ async function storedPartnerInput(
 		email: columns.email ?? '',
 		firstName: columns.firstName ?? '',
 		gender: columns.gender,
+		invoiceEmail: columns.invoiceEmail ?? '',
 		lastName: columns.lastName ?? '',
 		organization: columns.organization ?? '',
 		tags: [...columns.tags],

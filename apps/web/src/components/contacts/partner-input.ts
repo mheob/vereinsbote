@@ -26,7 +26,14 @@ type DateFieldSegments = Readonly<{
 }>;
 
 /** The base text fields, in form order. */
-const BASE_FIELDS = ['customerNumber', 'organization', 'firstName', 'lastName', 'email'] as const;
+const BASE_FIELDS = [
+	'customerNumber',
+	'organization',
+	'firstName',
+	'lastName',
+	'email',
+	'invoiceEmail',
+] as const;
 
 /** The input of the tags; the tags themselves are the form's state. */
 const TAGS_INPUT = 'tags';
@@ -90,6 +97,7 @@ function readPartnerInput(
 		email: textOf(formData, 'email'),
 		firstName: textOf(formData, 'firstName'),
 		gender: isGender(gender) ? gender : 'unspecified',
+		invoiceEmail: textOf(formData, 'invoiceEmail'),
 		lastName: textOf(formData, 'lastName'),
 		organization: textOf(formData, 'organization'),
 		tags: [...tags],

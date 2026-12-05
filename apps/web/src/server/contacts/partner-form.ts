@@ -40,6 +40,7 @@ type PartnerField =
 	| 'customerNumber'
 	| 'email'
 	| 'firstName'
+	| 'invoiceEmail'
 	| 'lastName'
 	| 'name'
 	| 'organization'
@@ -58,6 +59,7 @@ interface PartnerInput {
 	readonly firstName: string;
 	readonly lastName: string;
 	readonly email: string;
+	readonly invoiceEmail: string;
 	readonly gender: Gender;
 	readonly tags: readonly string[];
 	readonly birthDate?: string;
@@ -85,6 +87,7 @@ const partnerInputSchema = z.object({
 	email: inputText,
 	firstName: inputText,
 	gender: z.enum(GENDERS),
+	invoiceEmail: inputText,
 	lastName: inputText,
 	organization: inputText,
 	postalCode: inputText.optional(),
@@ -116,6 +119,7 @@ interface PartnerValues {
 	readonly firstName: string | null;
 	readonly lastName: string | null;
 	readonly email: string | null;
+	readonly invoiceEmail: string | null;
 	readonly gender: Gender;
 	/** Cleaned and each once regardless of case; existing spellings are applied by the server. */
 	readonly tags: readonly string[];
@@ -189,6 +193,7 @@ const VALUE_CHECKS: Readonly<Record<ValueField, (raw: string) => Checked>> = {
 	customerNumber: (raw) => textWithin(raw, MAX_LENGTH.number),
 	email: emailValue,
 	firstName: nameValue,
+	invoiceEmail: emailValue,
 	lastName: nameValue,
 	organization: nameValue,
 	postalCode: (raw) => textWithin(raw, MAX_LENGTH.postalCode),
@@ -201,6 +206,7 @@ const VALUE_FIELDS = [
 	'firstName',
 	'lastName',
 	'email',
+	'invoiceEmail',
 	'birthDate',
 	'street',
 	'postalCode',
@@ -332,6 +338,7 @@ function checkPartnerInput(
 			email: values.email ?? null,
 			firstName: values.firstName ?? null,
 			gender: input.gender,
+			invoiceEmail: values.invoiceEmail ?? null,
 			lastName: values.lastName ?? null,
 			organization: values.organization ?? null,
 			tags,

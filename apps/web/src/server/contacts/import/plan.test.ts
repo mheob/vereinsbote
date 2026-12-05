@@ -24,6 +24,7 @@ const MEMBER: ContactRecord = {
 	gender: 'female',
 	groups: ['Fußball'],
 	id: '7e0f3a9c-2b1d-4c5e-8f6a-1b2c3d4e5f60',
+	invoiceEmail: null,
 	kind: 'member',
 	lastName: 'Beispiel',
 	memberNumber: '1',

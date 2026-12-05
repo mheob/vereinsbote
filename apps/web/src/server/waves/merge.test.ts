@@ -46,6 +46,7 @@ function contact(
 		gender: 'unspecified',
 		groups: [],
 		id: values.id,
+		invoiceEmail: null,
 		kind: values.kind,
 		lastName: null,
 		memberNumber,

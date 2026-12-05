@@ -33,6 +33,7 @@ const stadtwerke: PartnerInput = {
 	email: 'presse@stadtwerke.example',
 	firstName: '',
 	gender: 'unspecified',
+	invoiceEmail: '',
 	lastName: '',
 	organization: 'Stadtwerke',
 	tags: ['Sponsor'],

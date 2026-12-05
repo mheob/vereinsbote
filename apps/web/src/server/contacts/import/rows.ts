@@ -195,6 +195,7 @@ const FIELD_CHECKS: Readonly<Record<Exclude<ContactField, NumberField>, FieldChe
 	exitDate: checkDate,
 	firstName: checkName,
 	gender: checkGender,
+	invoiceEmail: checkEmail,
 	lastName: checkName,
 	organization: checkName,
 	postalCode: (cleaned) => withinLength(cleaned, MAX_LENGTH.postalCode),

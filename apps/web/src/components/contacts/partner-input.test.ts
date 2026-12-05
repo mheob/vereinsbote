@@ -45,6 +45,7 @@ describe(readPartnerInput, () => {
 				email: 'presse@stadtwerke.example',
 				firstName: 'Anna',
 				gender: 'female',
+				invoiceEmail: ' Rechnung@Stadtwerke.Example ',
 				lastName: 'Beispiel',
 				organization: 'Stadtwerke',
 				// Not shown to the user, so never sent, even when the form carries it.
@@ -65,6 +66,8 @@ describe(readPartnerInput, () => {
 			email: 'presse@stadtwerke.example',
 			firstName: 'Anna',
 			gender: 'female',
+			// As typed: the server normalizes.
+			invoiceEmail: ' Rechnung@Stadtwerke.Example ',
 			lastName: 'Beispiel',
 			organization: 'Stadtwerke',
 			tags: ['Presse'],
@@ -84,6 +87,7 @@ describe(readPartnerInput, () => {
 			email: '',
 			firstName: '',
 			gender: 'unspecified',
+			invoiceEmail: '',
 			lastName: '',
 			organization: '',
 			street: '',
@@ -141,6 +145,7 @@ describe(partnerFieldOrder, () => {
 			'firstName',
 			'lastName',
 			'email',
+			'invoiceEmail',
 			'birthDate',
 			'street',
 			'postalCode',

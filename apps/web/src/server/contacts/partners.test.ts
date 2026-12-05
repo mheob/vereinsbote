@@ -39,6 +39,7 @@ const stadtwerke: PartnerInput = {
 	email: 'presse@stadtwerke.example',
 	firstName: '',
 	gender: 'unspecified',
+	invoiceEmail: '',
 	lastName: '',
 	organization: 'Stadtwerke',
 	tags: [],
@@ -248,6 +249,67 @@ describe(createPartner, () => {
 			},
 			{ action: 'partner.deleted' },
 		]);
+	});
+
+	it('stores the invoice e-mail normalized and keeps the contact key', async () => {
+		const db = await createTestDb();
+		const { editor } = await partnerClub(db);
+		const { contactId } = await createPartner(db, editor, {
+			...stadtwerke,
+			invoiceEmail: ' Rechnung@Stadtwerke.Example ',
+		});
+		const created = await stored(db, contactId);
+		await updatePartner(db, editor, contactId, {
+			...stadtwerke,
+			invoiceEmail: 'buchhaltung@stadtwerke.example',
+		});
+		const updated = await stored(db, contactId);
+		await updatePartner(db, editor, contactId, { ...stadtwerke, invoiceEmail: '' });
+
+		expect(created.invoiceEmail).toBe('rechnung@stadtwerke.example');
+		expect(updated).toMatchObject({
+			contactKey: 'email:presse@stadtwerke.example',
+			invoiceEmail: 'buchhaltung@stadtwerke.example',
+		});
+
+		const cleared = await stored(db, contactId);
+
+		expect(cleared.invoiceEmail).toBeNull();
+		await expect(partnerAudit(db)).resolves.toMatchObject([
+			{ action: 'partner.created' },
+			{ action: 'partner.updated', details: { fields: ['invoiceEmail'] } },
+			{ action: 'partner.updated', details: { fields: ['invoiceEmail'] } },
+		]);
+	});
+
+	it('refuses an invalid invoice e-mail at its field', async () => {
+		const db = await createTestDb();
+		const { editor } = await partnerClub(db);
+
+		await expect(
+			savePartner(db, editor, { ...stadtwerke, invoiceEmail: 'not an address' }),
+		).resolves.toStrictEqual({ fields: { invoiceEmail: 'invalid' }, ok: false });
+	});
+
+	it('refuses an invoice e-mail on a member in the database', async () => {
+		const db = await createTestDb();
+
+		await expect(
+			insertContact(db, { invoiceEmail: 'rechnung@example.org', kind: 'member' }),
+		).rejects.toThrow(/./u);
+	});
+
+	it('shows the stored invoice e-mail in the form', async () => {
+		const db = await createTestDb();
+		const { editor } = await partnerClub(db);
+		const { contactId } = await createPartner(db, editor, {
+			...stadtwerke,
+			invoiceEmail: 'rechnung@stadtwerke.example',
+		});
+
+		await expect(getPartnerForm(db, editor, contactId)).resolves.toMatchObject({
+			values: { invoiceEmail: 'rechnung@stadtwerke.example' },
+		});
 	});
 
 	it('stores empty values as NULL and clears a value set to empty', async () => {
@@ -859,6 +921,7 @@ describe(getPartnerForm, () => {
 			email: 'presse@stadtwerke.example',
 			firstName: '',
 			gender: 'female',
+			invoiceEmail: '',
 			lastName: '',
 			organization: 'Stadtwerke',
 			tags: ['Presse'],

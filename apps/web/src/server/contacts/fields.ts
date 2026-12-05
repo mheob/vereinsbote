@@ -18,6 +18,7 @@ type ContactField =
 	| 'exitDate'
 	| 'firstName'
 	| 'gender'
+	| 'invoiceEmail'
 	| 'lastName'
 	| 'memberNumber'
 	| 'organization'
@@ -45,6 +46,7 @@ const PARTNER_FIELDS = [
 	'firstName',
 	'lastName',
 	'email',
+	'invoiceEmail',
 	'gender',
 	'birthDate',
 	'street',

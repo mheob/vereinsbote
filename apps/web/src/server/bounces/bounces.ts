@@ -400,17 +400,25 @@ async function recordComplaint(db: Db, providerId: string, at: Date): Promise<bo
 }
 
 /**
- * Clears the mark of a contact's current address. Needs `edit` in the area of the wave the mark
+ * Clears the mark of a contact's current address, or of a partner's invoice address (`field`
+ * `invoiceEmail`; when both addresses are equal it is the same mark). Needs `edit` in the area of the wave the mark
  * came from or in the area of the contact's kind (ruling R21); the admin role alone gives nothing.
  * Clearing an address without a mark changes nothing and logs nothing.
  *
  * @param db The database.
  * @param actor Who clears.
  * @param contactId The contact.
+ * @param field Which address: `email` (default) or the invoice e-mail.
  * @throws {ForbiddenError} Without `read` in any area, or without `edit` in an area of the mark.
  * @throws {ContactNotFoundError} For an unknown contact.
  */
-async function clearBounce(db: Db, actor: Principal, contactId: string): Promise<void> {
+// oxlint-disable-next-line max-params -- the plan's interface fixes these parameters
+async function clearBounce(
+	db: Db,
+	actor: Principal,
+	contactId: string,
+	field: 'email' | 'invoiceEmail' = 'email',
+): Promise<void> {
 	const access = await loadContactAccess(db, actor);
 	assertCanList(access);
 	if (!UUID.test(contactId)) throw new ContactNotFoundError();
@@ -421,16 +429,18 @@ async function clearBounce(db: Db, actor: Principal, contactId: string): Promise
 				customerNumber: contacts.customerNumber,
 				email: contacts.email,
 				id: contacts.id,
+				invoiceEmail: contacts.invoiceEmail,
 				kind: contacts.kind,
 				memberNumber: contacts.memberNumber,
 			})
 			.from(contacts)
 			.where(eq(contacts.id, contactId));
 		if (contact === undefined) throw new ContactNotFoundError();
-		const mark = await readMark(tx, contact, true);
-		if (mark === null || contact.email === null) return;
+		const address = field === 'email' ? contact.email : contact.invoiceEmail;
+		const mark = await readMark(tx, { ...contact, email: address }, true);
+		if (mark === null || address === null) return;
 		if (!canClearBounce(actor, mark)) throw new ForbiddenError('Forbidden');
-		await tx.delete(contactBounces).where(markOf(contact, normalizeEmail(contact.email)));
+		await tx.delete(contactBounces).where(markOf(contact, normalizeEmail(address)));
 		await writeAudit(tx, {
 			action: 'contact.bounce_cleared',
 			actorUserId: actor.userId,

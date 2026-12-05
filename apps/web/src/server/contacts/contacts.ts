@@ -90,6 +90,8 @@ interface ContactDetail {
 	readonly firstName: string | null;
 	readonly lastName: string | null;
 	readonly email: string | null;
+	/** Partners only: where invoices go, else to `email`; null for members and without one. */
+	readonly invoiceEmail: string | null;
 	readonly gender: Gender;
 	readonly groups: readonly string[];
 	readonly tags: readonly string[];
@@ -109,6 +111,8 @@ interface ContactDetail {
 	 * clear it (`edit` in the area of the wave it came from); null without one.
 	 */
 	readonly bounce: Readonly<{ at: string; canClear: boolean }> | null;
+	/** The same mark for the invoice e-mail; null without an invoice e-mail or a mark. */
+	readonly invoiceEmailBounce: Readonly<{ at: string; canClear: boolean }> | null;
 	/** The opt-outs per area, by area name. */
 	readonly optOuts: readonly Readonly<{ areaId: string; areaName: string; at: string }>[];
 	/** The opt-outs of single occasions, by area and occasion name; archived occasions are marked. */
@@ -422,6 +426,8 @@ async function getContact(
 		gender: row.gender,
 		groups: row.groups,
 		id: row.id,
+		invoiceEmail: row.invoiceEmail,
+		invoiceEmailBounce: await bounceOf(db, principal, { ...row, email: row.invoiceEmail }),
 		kind: row.kind,
 		lastName: row.lastName,
 		memberNumber: row.memberNumber,

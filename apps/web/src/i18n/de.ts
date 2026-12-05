@@ -155,6 +155,9 @@ export const de = {
 	'contact.clearBounce': 'Markierung aufheben',
 	'contact.detailsTitle': 'Angaben',
 	'contact.gone': 'Diesen Kontakt gibt es nicht mehr.',
+	'contact.invoiceBounceText':
+		'Eine Mail an die Rechnungs-E-Mail kam am {date} als unzustellbar zurück. Rechnungen gehen nicht an diese Adresse, bis die Markierung aufgehoben ist oder sie geändert wird.',
+	'contact.invoiceBounceTitle': 'Rechnungs-E-Mail ungültig',
 	'contact.memberHint': 'Änderungen in der Mitgliederverwaltung vornehmen.',
 	'contact.noOccasionOptOuts': 'Keine Widersprüche für einzelne Anlässe.',
 	'contact.noOptOuts': 'Keine Widersprüche.',
@@ -725,6 +728,7 @@ export const de = {
 	'import.field.firstName': 'Vorname',
 	'import.field.gender': 'Geschlecht',
 	'import.field.groups': 'Gruppen',
+	'import.field.invoiceEmail': 'Rechnungs-E-Mail',
 	'import.field.lastName': 'Nachname',
 	'import.field.memberNumber': 'Mitgliedsnummer',
 	'import.field.organization': 'Firma',
@@ -1371,6 +1375,8 @@ export const de = {
 	'partner.forbiddenText':
 		'Um Partner anzulegen, brauchst du die Stufe „Bearbeiten“ im Partner-Bereich.',
 	'partner.invalid': 'Bitte prüfe die Eingabe.',
+	'partner.invoiceEmail': 'Rechnungs-E-Mail (optional)',
+	'partner.invoiceEmailHelp': 'Rechnungen gehen an diese Adresse, sonst an die E-Mail.',
 	'partner.keyRequired': 'Bitte gib eine Kundennummer oder eine E-Mail-Adresse ein.',
 	'partner.nameRequired': 'Bitte gib einen Namen oder eine Firma ein.',
 	'partner.newTitle': 'Partner anlegen',
