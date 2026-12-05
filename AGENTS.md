@@ -234,6 +234,8 @@ Run them from the repository root.
 - `pnpm commit` starts czg. The Git hooks come from Vite+ (`.vite-hooks/`): `pre-commit` runs `vp staged`, `commit-msg` runs commitlint. Never skip them.
 - If `.git/gitbutler` exists, GitButler manages the checkout. Commit with the `but` CLI, not with `git add` or `git commit` (see the `but` skill if available).
 - Pull requests are squash-merged with the PR title and description as the commit message. Put `Closes #123` in the PR description.
+- Every pull request needs an issue that exists before the PR. If there is none, create it first; if you are unsure whether to create one, ask the maintainer. Write issues in English.
+- A brainstorming, a design spec or a plan that yields a sensible unit of work gets an issue too, without waiting to be asked.
 
 ## Keeping the docs current
 

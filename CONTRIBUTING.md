@@ -24,7 +24,7 @@ vp dev                                    # http://localhost:3000
 
 ## Development workflow
 
-1. Create a branch from `main`.
+1. Find or open the issue for the work (in English), then create a branch from `main`.
 2. Write the failing test first (TDD), then the code. Database tests use PGlite through `createTestDb()`, called inside the test; it closes the database when the test ends. Tests that need real PostgreSQL concurrency (`*.postgres.test.ts`) run when `TEST_POSTGRES_URL` is set, e.g. `TEST_POSTGRES_URL=postgres://vereinsbote:vereinsbote@localhost:5432/vereinsbote vp test`; CI always runs them. The S3 storage test needs SeaweedFS from the same Compose file: `TEST_S3_URL=http://vereinsbote:vereinsbote-dev-secret@localhost:8333/vereinsbote vp test`.
    - The mail snapshots (`apps/web/src/mail/render/__snapshots__`) pin the HTML of the layout. Update them only on purpose with `vp test -u`, and read the diff before you commit: it is the mail every club sends.
    - The XSS and bypass corpus of the HTML import (`apps/web/src/server/html-import/*.test.ts`, `bypass.test.ts`) only grows. It covers `{{unsubscribe.url}}` too: allowed only as the whole `href` of a link, refused with anything before or after it or with a fallback, in `src`, in CSS, in another attribute, in the title and in an Outlook conditional comment. A new bypass found gets its vector as a test first; never remove or loosen a case to make a change pass.
@@ -52,6 +52,7 @@ Releases are automatic: after a merge to `main`, the Release workflow opens a pu
 
 ## Pull requests
 
+- Every pull request needs an issue that exists before it. If there is none, open it first, in English; if you are unsure whether one is needed, ask the maintainer. A brainstorming, a design spec or a plan that yields a sensible unit of work gets an issue too.
 - The PR title follows Conventional Commits. [Kodiak](https://kodiakhq.com) squash-merges with the PR title and description as the commit message, so put closing keywords such as `Closes #123` in the description.
 - CI (`.github/workflows/ci.yml`) runs `check`, `test`, `build`, `docker` and `e2e`. All must pass.
 - SonarQube Cloud (quality gate, coverage) and Snyk (dependency check) comment on the pull request. Fix what they report in the code or the dependency. If a Snyk finding has no fixed version, add it to the `.snyk` next to the manifest it was found in (root or `apps/web`) with a reason and an expiry date; a Sonar finding that is a false positive is marked as such in SonarQube Cloud with a short reason, not silenced in the code. The quality gate wants 80 % coverage on new code from the unit tests; routes, React components (`*.tsx`), server functions and the runtime entry points are left to the E2E tests (`sonar.coverage.exclusions`), so new logic belongs in a plain module with unit tests. Heavy browser libraries (Tiptap, `read-excel-file`, `papaparse`, `fflate`) load only by dynamic `import()` in client code; CI fails when one reaches a server bundle (see [AGENTS.md](AGENTS.md)).
