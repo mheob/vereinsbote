@@ -17,6 +17,17 @@ const LONG_DATE = new Intl.DateTimeFormat(intlLocale('de'), {
 });
 
 /**
+ * A calendar date as a long German date, the format of every date value of a mail (the occasion's,
+ * the invoice's).
+ *
+ * @param day The date (`YYYY-MM-DD`).
+ * @returns The date as „12. März 2027“, without a shift by the time zone.
+ */
+function longGermanDate(day: string): string {
+	return LONG_DATE.format(new Date(`${day}T00:00:00Z`));
+}
+
+/**
  * The values of the occasion placeholders.
  *
  * @param years The years (the age, the years of membership).
@@ -26,8 +37,8 @@ const LONG_DATE = new Intl.DateTimeFormat(intlLocale('de'), {
 function occasionValues(years: number, day: string): Map<string, string> {
 	return new Map([
 		[OCCASION_YEARS_KEY, String(years)],
-		[OCCASION_DATE_KEY, LONG_DATE.format(new Date(`${day}T00:00:00Z`))],
+		[OCCASION_DATE_KEY, longGermanDate(day)],
 	]);
 }
 
-export { occasionValues, SAMPLE_OCCASION_DAY, SAMPLE_OCCASION_YEARS };
+export { longGermanDate, occasionValues, SAMPLE_OCCASION_DAY, SAMPLE_OCCASION_YEARS };

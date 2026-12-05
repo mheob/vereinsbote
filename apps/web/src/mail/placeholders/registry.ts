@@ -4,12 +4,16 @@
  * is neither contact data nor a brand value: the outbox sets it per mail, and only for an occasion
  * with the unsubscribe link (`compileMail` with `{ unsubscribe: true }`). `occasion.years` and
  * `occasion.date` are the values of an automatic occasion (a date rule); a manual occasion has
- * none (`usesOccasionValues` in `@/mail/render/occasion-slots`).
+ * none. `invoice.*` are the values of an invoice or a credit note, filled from the flow's row of
+ * each mail; only an invoice occasion has them. Which group a compiled mail uses tells
+ * `usesGroupValues` in `@/mail/render/group-slots`. The personal note (`invoice.note`) is the one
+ * slot that is never required and keeps its line breaks; a paragraph of the note alone is left out
+ * when it is empty.
  */
 import type { MessageKey } from '@/i18n/translate';
 import type { FieldKey } from '@/server/contacts/fields';
 
-type PlaceholderGroup = 'contact' | 'brand' | 'salutation' | 'layout' | 'occasion';
+type PlaceholderGroup = 'contact' | 'brand' | 'salutation' | 'layout' | 'occasion' | 'invoice';
 
 interface PlaceholderDefinition {
 	key: string;
@@ -38,6 +42,13 @@ const UNSUBSCRIBE_URL_KEY = 'unsubscribe.url';
 const OCCASION_YEARS_KEY = 'occasion.years';
 /** The date of an automatic occasion, as a long German date; text only. */
 const OCCASION_DATE_KEY = 'occasion.date';
+/** The personal note of an invoice; text only. */
+const INVOICE_NOTE_KEY = 'invoice.note';
+
+/** The slots that are never required: an empty value is no missing value. */
+const OPTIONAL_SLOT_KEYS: ReadonlySet<string> = new Set([INVOICE_NOTE_KEY]);
+/** The slots whose line breaks the HTML keeps (`<br>`); the plain text keeps them anyway. */
+const MULTILINE_SLOT_KEYS: ReadonlySet<string> = new Set([INVOICE_NOTE_KEY]);
 
 /**
  * Defines a placeholder whose label key is `mail.placeholder.<key>`.
@@ -96,6 +107,11 @@ const BUILTIN_PLACEHOLDERS: readonly PlaceholderDefinition[] = [
 	define('brand.footerLogoUrl', 'brand', { context: 'attribute' }),
 	define('occasion.years', 'occasion'),
 	define('occasion.date', 'occasion'),
+	define('invoice.number', 'invoice'),
+	define('invoice.date', 'invoice'),
+	define('invoice.dueDate', 'invoice'),
+	define('invoice.amount', 'invoice'),
+	define('invoice.note', 'invoice'),
 	define('content', 'layout'),
 	define('unsubscribe.url', 'layout', { context: 'attribute' }),
 ];
@@ -114,8 +130,10 @@ export {
 	BUILTIN_PLACEHOLDERS,
 	CONTENT_KEY,
 	customPlaceholderKey,
+	MULTILINE_SLOT_KEYS,
 	OCCASION_DATE_KEY,
 	OCCASION_YEARS_KEY,
+	OPTIONAL_SLOT_KEYS,
 	SALUTATION_KEY,
 	UNSUBSCRIBE_URL_KEY,
 };

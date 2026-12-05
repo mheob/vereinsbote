@@ -155,4 +155,144 @@ describe(fillMail, () => {
 			ok: false,
 		});
 	});
+
+	it('keeps the line breaks of other values as they are', () => {
+		const mail = filled(compiled, new Map([['contact.firstName', 'An\r\nna']]));
+
+		expect(mail.html).toBe('<p>Hallo An\r\nna, Musterstadt</p>');
+		expect(mail.text).toBe('Hallo An\r\nna');
+	});
+});
+
+describe('the personal note', () => {
+	/** A mail whose second paragraph is the note alone, as the compiler marks it. */
+	const withNote: CompiledMail = {
+		html: [
+			{ kind: 'text', value: '<p>Hallo ' },
+			{ index: 0, kind: 'slot' },
+			{ kind: 'text', value: '</p>' },
+			{
+				index: 1,
+				kind: 'section',
+				parts: [
+					{ kind: 'text', value: '<p>' },
+					{ index: 1, kind: 'slot' },
+					{ kind: 'text', value: '</p>' },
+				],
+			},
+			{ kind: 'text', value: '<p>Gruß</p>' },
+		],
+		preheader: [],
+		slots: [
+			{ fallback: null, key: 'contact.firstName' },
+			{ fallback: null, key: 'invoice.note' },
+		],
+		subject: [{ kind: 'text', value: 'Rechnung' }],
+		text: [
+			{ kind: 'text', value: 'Hallo ' },
+			{ index: 0, kind: 'slot' },
+			{
+				index: 1,
+				kind: 'section',
+				parts: [
+					{ kind: 'text', value: '\n\n' },
+					{ index: 1, kind: 'slot' },
+				],
+			},
+			{ kind: 'text', value: '\n\nGruß' },
+		],
+	};
+
+	it.each(['', '  ', '\r\n', '\uE000\uE001'])('leaves out the paragraph of the note %j', (note) => {
+		const mail = filled(
+			withNote,
+			new Map([
+				['contact.firstName', 'Anna'],
+				['invoice.note', note],
+			]),
+		);
+
+		expect(mail.html).toBe('<p>Hallo Anna</p><p>Gruß</p>');
+		expect(mail.text).toBe('Hallo Anna\n\nGruß');
+	});
+
+	it('never misses the note', () => {
+		const result = fillMail(withNote, new Map([['contact.firstName', 'Anna']]));
+
+		expect(result).toStrictEqual({
+			mail: {
+				html: '<p>Hallo Anna</p><p>Gruß</p>',
+				preheader: '',
+				subject: 'Rechnung',
+				text: 'Hallo Anna\n\nGruß',
+			},
+			ok: true,
+		});
+	});
+
+	it('keeps the paragraph of a note and its line breaks: <br> in HTML, line feeds in plain text', () => {
+		const mail = filled(
+			withNote,
+			new Map([
+				['contact.firstName', 'Anna'],
+				['invoice.note', 'Danke!\r\nBis bald\rund\nTschüss'],
+			]),
+		);
+
+		expect(mail.html).toBe(
+			'<p>Hallo Anna</p><p>Danke!<br>Bis bald<br>und<br>Tschüss</p><p>Gruß</p>',
+		);
+		expect(mail.text).toBe('Hallo Anna\n\nDanke!\nBis bald\nund\nTschüss\n\nGruß');
+	});
+
+	it('escapes the note before its line breaks and never reads it again', () => {
+		const mail = filled(
+			withNote,
+			new Map([
+				['contact.firstName', 'Anna'],
+				['invoice.note', '{{contact.firstName}} <b>\n<br>'],
+			]),
+		);
+
+		expect(mail.html).toContain('<p>{{contact.firstName}} &lt;b&gt;<br>&lt;br&gt;</p>');
+		expect(mail.text).toContain('{{contact.firstName}} <b>\n<br>');
+	});
+
+	it('writes an empty note into a paragraph that has other text', () => {
+		const inline: CompiledMail = {
+			...withNote,
+			html: [
+				{ kind: 'text', value: '<p>Hinweis: ' },
+				{ index: 1, kind: 'slot' },
+				{ kind: 'text', value: '</p>' },
+			],
+			text: [
+				{ kind: 'text', value: 'Hinweis: ' },
+				{ index: 1, kind: 'slot' },
+			],
+		};
+		const mail = filled(
+			inline,
+			new Map([
+				['contact.firstName', 'Anna'],
+				['invoice.note', ''],
+			]),
+		);
+
+		expect(mail.html).toBe('<p>Hinweis: </p>');
+		expect(mail.text).toBe('Hinweis: ');
+	});
+
+	it('puts the note on one line in the subject', () => {
+		const inSubject: CompiledMail = { ...withNote, subject: [{ index: 1, kind: 'slot' }] };
+		const mail = filled(
+			inSubject,
+			new Map([
+				['contact.firstName', 'Anna'],
+				['invoice.note', 'Danke!\r\nBis bald'],
+			]),
+		);
+
+		expect(mail.subject).toBe('Danke! Bis bald');
+	});
 });

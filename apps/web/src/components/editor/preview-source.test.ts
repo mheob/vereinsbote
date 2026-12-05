@@ -29,4 +29,13 @@ describe(sampleValues, () => {
 		expect(values.get('occasion.years')).toBe('40');
 		expect(values.get('occasion.date')).toMatch(/^\d{1,2}\. \p{L}+ \d{4}$/u);
 	});
+
+	it('has the values of a sample invoice', () => {
+		const values = sampleValues(DEFAULT_SALUTATIONS.du);
+
+		expect(values.get('invoice.number')).toBe('RE-2027-0042');
+		expect(values.get('invoice.amount')).toBe('1.234,56\u00A0€');
+		expect(values.get('invoice.dueDate')).toBe('26. März 2027');
+		expect(values.get('invoice.note')).toBe('Vielen Dank für eure Unterstützung beim Sommerfest!');
+	});
 });

@@ -8,21 +8,48 @@ interface TextProps {
 	readonly spaceAfter: number;
 }
 
+interface ParagraphProps extends TextProps {
+	/** Space above the paragraph, in pixels; none unless given. */
+	readonly spaceBefore?: number;
+}
+
+/**
+ * A CSS length in pixels.
+ *
+ * @param space The length, in pixels.
+ * @returns E.g. `16px`, or `0` without a unit.
+ */
+function pixels(space: number): string {
+	return space === 0 ? '0' : `${String(space)}px`;
+}
+
+/**
+ * The margin of a block of body text.
+ *
+ * @param spaceBefore The space above, in pixels.
+ * @param spaceAfter The space below, in pixels.
+ * @returns The CSS margin.
+ */
+function margin(spaceBefore: number, spaceAfter: number): number | string {
+	if (spaceBefore === 0 && spaceAfter === 0) return 0;
+	return `${pixels(spaceBefore)} 0 ${pixels(spaceAfter)}`;
+}
+
 /**
  * The style of body text.
  *
  * @param color The text colour.
  * @param fontFamily The font.
- * @param spaceAfter The space below, in pixels.
+ * @param outside The CSS margin (`margin`).
  * @returns The inline style.
  */
-function bodyStyle(color: string, fontFamily: string, spaceAfter: number): CSSProperties {
+function bodyStyle(color: string, fontFamily: string, outside: number | string): CSSProperties {
 	return {
 		color,
 		fontFamily,
 		fontSize: 16,
 		lineHeight: '24px',
-		margin: spaceAfter === 0 ? 0 : `0 0 ${String(spaceAfter)}px`,
+		margin: outside,
 		msoLineHeightRule: 'exactly',
 	};
 }
@@ -35,10 +62,12 @@ function bodyStyle(color: string, fontFamily: string, spaceAfter: number): CSSPr
  * @param props.color The text colour.
  * @param props.fontFamily The font.
  * @param props.spaceAfter The space below, in pixels.
+ * @param props.spaceBefore The space above, in pixels; none unless given.
  * @returns The paragraph.
  */
-function Text({ children, color, fontFamily, spaceAfter }: TextProps): ReactNode {
-	return <p style={bodyStyle(color, fontFamily, spaceAfter)}>{children}</p>;
+function Text({ children, color, fontFamily, spaceAfter, spaceBefore }: ParagraphProps): ReactNode {
+	const style = bodyStyle(color, fontFamily, margin(spaceBefore ?? 0, spaceAfter));
+	return <p style={style}>{children}</p>;
 }
 
 interface ListProps extends TextProps {
@@ -59,7 +88,7 @@ interface ListProps extends TextProps {
  */
 function List({ children, color, fontFamily, ordered, spaceAfter }: ListProps): ReactNode {
 	const style: CSSProperties = {
-		...bodyStyle(color, fontFamily, spaceAfter),
+		...bodyStyle(color, fontFamily, margin(0, spaceAfter)),
 		marginLeft: 24,
 		padding: 0,
 	};

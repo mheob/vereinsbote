@@ -36,6 +36,7 @@ const REASONS: readonly ShownExclusion[] = [
 
 const PROBLEMS: Readonly<Record<WaveProblem, MessageKey>> = {
 	compile: 'send.problem.compile',
+	invoiceValues: 'send.problem.invoiceValues',
 	missingBrand: 'send.problem.missingBrand',
 	noRecipients: 'send.problem.noRecipients',
 	occasionValues: 'send.problem.occasionValues',

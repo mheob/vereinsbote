@@ -11,9 +11,10 @@ import { Row } from '@/mail/components/row';
 import { Spacer } from '@/mail/components/spacer';
 import { Text } from '@/mail/components/text';
 
-import type { ResolvePlaceholder } from './inline-text';
-import { inlineText } from './inline-text';
+import type { ResolvePlaceholder, SectionMarkers, SectionOf } from './inline-text';
+import { inlineText, withSectionMarkers } from './inline-text';
 import { TextDocContent } from './render-text-doc';
+import { textDocSection } from './text-doc-sections';
 import type { MailTheme } from './theme';
 
 /** Where an image of the collection is and how large it is. */
@@ -26,6 +27,8 @@ interface ImageSource {
 interface BlockContext {
 	readonly theme: MailTheme;
 	readonly resolve: ResolvePlaceholder;
+	/** The markers of the section of a placeholder whose paragraph is left out when it is empty. */
+	readonly sectionOf: SectionOf;
 	/** The image of a media id; the compiler has checked that every id is known. */
 	readonly image: (mediaId: string) => ImageSource | null;
 }
@@ -134,7 +137,12 @@ function BlockRow({ area, block, context }: BlockRowProps): ReactNode {
 		case 'text': {
 			return (
 				<Row padding={padding(area.gutter)}>
-					<TextDocContent doc={block.doc} resolve={resolve} theme={theme} />
+					<TextDocContent
+						doc={block.doc}
+						resolve={resolve}
+						sectionOf={context.sectionOf}
+						theme={theme}
+					/>
 				</Row>
 			);
 		}
@@ -181,6 +189,37 @@ function BlockRow({ area, block, context }: BlockRowProps): ReactNode {
 	}
 }
 
+/**
+ * The markers of a block that is left out as a whole when its value is empty: a text block of the
+ * personal note's paragraph alone, or a placeholder line of the note without a suffix.
+ *
+ * @param block The block.
+ * @param sectionOf The markers of a placeholder's section.
+ * @returns The markers, or null for any other block.
+ */
+function blockSection(block: ColumnBlock, sectionOf: SectionOf): SectionMarkers | null {
+	if (block.type === 'text') return textDocSection(block.doc, sectionOf);
+	if (block.type === 'placeholderLine' && block.suffix.trim() === '') return sectionOf(block.ref);
+	return null;
+}
+
+/**
+ * The rows of blocks of one area, each section between its markers.
+ *
+ * @param blocks The blocks.
+ * @param area The area.
+ * @param context The render context.
+ * @returns The rows and the markers.
+ */
+function rowsOf(blocks: readonly ColumnBlock[], area: Area, context: BlockContext): ReactNode[] {
+	return withSectionMarkers(
+		blocks.map((block) => [
+			<BlockRow key={block.id} area={area} block={block} context={context} />,
+			blockSection(block, context.sectionOf),
+		]),
+	);
+}
+
 interface BlockRowsProps {
 	readonly blocks: readonly Block[];
 	readonly context: BlockContext;
@@ -213,9 +252,7 @@ function ColumnsRow({ context, left, right }: ColumnsProps): ReactNode {
 						] as const
 					).map(([side, content]) => (
 						<Column key={side} padding={`0 ${String(COLUMN_GUTTER)}px`} width={COLUMN_WIDTH}>
-							{content.map((inner) => (
-								<BlockRow key={inner.id} area={COLUMN_AREA} block={inner} context={context} />
-							))}
+							{rowsOf(content, COLUMN_AREA, context)}
 						</Column>
 					))}
 				</tr>
@@ -233,11 +270,17 @@ function ColumnsRow({ context, left, right }: ColumnsProps): ReactNode {
  * @returns The rows.
  */
 function BlockRows({ blocks, context }: BlockRowsProps): ReactNode {
-	return blocks.map((block) =>
-		block.type === 'columns' ? (
-			<ColumnsRow key={block.id} context={context} left={block.left} right={block.right} />
-		) : (
-			<BlockRow key={block.id} area={MAIN_AREA} block={block} context={context} />
+	return withSectionMarkers(
+		blocks.map((block) =>
+			block.type === 'columns'
+				? [
+						<ColumnsRow key={block.id} context={context} left={block.left} right={block.right} />,
+						null,
+					]
+				: [
+						<BlockRow key={block.id} area={MAIN_AREA} block={block} context={context} />,
+						blockSection(block, context.sectionOf),
+					],
 		),
 	);
 }

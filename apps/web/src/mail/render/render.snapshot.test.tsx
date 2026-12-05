@@ -8,7 +8,11 @@ import { contactPlaceholderValues } from '@/mail/placeholders/contact-values';
 import type { SalutationTexts } from '@/mail/placeholders/salutation';
 import { DEFAULT_SALUTATIONS } from '@/mail/placeholders/salutation';
 import { SAMPLE_BLOCKS, SAMPLE_CONTACTS } from '@/mail/sample';
+import type { StarterId } from '@/mail/starters/starters';
+import { starterTemplate } from '@/mail/starters/starters';
+import { mailSourceOf } from '@/mail/templates/mail-source';
 import type { FieldKey } from '@/server/contacts/fields';
+import { invoiceValues, SAMPLE_INVOICE } from '@/server/invoices/values';
 
 import type { MailSource } from './compile';
 import { compileMail } from './compile';
@@ -102,6 +106,37 @@ async function renderSample(
 		options.salutation ?? DEFAULT_SALUTATIONS.du,
 	);
 	if (options.unsubscribe !== undefined) values.set('unsubscribe.url', options.unsubscribe);
+	const result = fillMail(compiled.mail, values);
+	if (!result.ok) throw new Error(`fill failed: ${result.missing.join(', ')}`);
+	return result.mail;
+}
+
+/**
+ * Compiles a starter as an invoice occasion sends it (without the unsubscribe link) and fills it
+ * for the sample firm with the sample invoice.
+ *
+ * @param id The starter.
+ * @param note The personal note.
+ * @returns The filled mail.
+ */
+async function renderStarter(id: StarterId, note: string): Promise<FilledMail> {
+	const { defaultName, defaultSubject, ...starter } = starterTemplate(id);
+	const source = mailSourceOf(
+		{ ...starter, name: defaultName, subject: defaultSubject },
+		[],
+		new Map(),
+	);
+	const compiled = await compileMail(source, DEFAULT_BRAND, ORIGIN, 'de', { unsubscribe: false });
+	if (!compiled.ok) throw new Error(`compile failed: ${JSON.stringify(compiled)}`);
+	const values = new Map([
+		...contactPlaceholderValues(
+			SAMPLE_CONTACTS.organization,
+			ALL_FIELDS,
+			[],
+			starter.salutationTexts,
+		),
+		...invoiceValues({ ...SAMPLE_INVOICE, note }),
+	]);
 	const result = fillMail(compiled.mail, values);
 	if (!result.ok) throw new Error(`fill failed: ${result.missing.join(', ')}`);
 	return result.mail;
@@ -234,6 +269,39 @@ describe('the rendered mails', () => {
 		const mail = await renderSample([block]);
 
 		expect(problems(mail)).toStrictEqual([]);
+		expect(lines(mail.html)).toMatchSnapshot('html');
+		expect(mail.text).toMatchSnapshot('text');
+	});
+
+	it('render the starter "Rechnung" with a personal note', async () => {
+		const mail = await renderStarter('invoice', 'Danke für das Sommerfest!\nBis bald');
+
+		expect({ problems: problems(mail), subject: mail.subject }).toStrictEqual({
+			problems: [],
+			subject: 'Rechnung RE-2027-0042',
+		});
+		expect(mail.html).toContain('Danke für das Sommerfest!<br>Bis bald');
+		expect(mail.text).toContain('1.234,56\u00A0€');
+		expect(lines(mail.html)).toMatchSnapshot('html');
+		expect(mail.text).toMatchSnapshot('text');
+	});
+
+	it('render the starter "Rechnung" without a personal note, leaving out its paragraph', async () => {
+		const mail = await renderStarter('invoice', '');
+		const withNote = await renderStarter('invoice', 'Danke!');
+
+		expect(problems(mail)).toStrictEqual([]);
+		expect(mail.html.split('<p ')).toHaveLength(withNote.html.split('<p ').length - 1);
+		expect(lines(mail.html)).toMatchSnapshot('html');
+		expect(mail.text).toMatchSnapshot('text');
+	});
+
+	it('render the starter "Gutschrift"', async () => {
+		const mail = await renderStarter('creditNote', SAMPLE_INVOICE.note);
+
+		expect(problems(mail)).toStrictEqual([]);
+		expect(mail.subject).toBe('Gutschrift RE-2027-0042');
+		expect(mail.text).toContain(SAMPLE_INVOICE.note);
 		expect(lines(mail.html)).toMatchSnapshot('html');
 		expect(mail.text).toMatchSnapshot('text');
 	});

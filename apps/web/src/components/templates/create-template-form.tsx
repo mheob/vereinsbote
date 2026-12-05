@@ -31,9 +31,11 @@ import {
 const START_LABELS: Readonly<Record<StartChoice, MessageKey>> = {
 	anniversary: 'templates.start.anniversary',
 	birthday: 'templates.start.birthday',
+	creditNote: 'templates.start.creditNote',
 	empty: 'templates.start.empty',
 	html: 'templates.start.html',
 	invitation: 'templates.start.invitation',
+	invoice: 'templates.start.invoice',
 };
 
 /** What the server refused. */

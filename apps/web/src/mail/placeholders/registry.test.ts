@@ -6,6 +6,8 @@ import { en } from '@/i18n/en';
 import {
 	BUILTIN_PLACEHOLDERS,
 	CONTENT_KEY,
+	MULTILINE_SLOT_KEYS,
+	OPTIONAL_SLOT_KEYS,
 	SALUTATION_KEY,
 	OCCASION_DATE_KEY,
 	OCCASION_YEARS_KEY,
@@ -109,6 +111,26 @@ describe('builtin placeholders', () => {
 			[true, 'text'],
 			[true, 'text'],
 		]);
+	});
+
+	it('has the invoice values: base text placeholders of the group invoice', () => {
+		const invoice = BUILTIN_PLACEHOLDERS.filter(({ group }) => group === 'invoice');
+
+		expect(invoice.map(({ key }) => key)).toStrictEqual([
+			'invoice.number',
+			'invoice.date',
+			'invoice.dueDate',
+			'invoice.amount',
+			'invoice.note',
+		]);
+		expect(new Set(invoice.map(({ base, context }) => `${String(base)} ${context}`))).toStrictEqual(
+			new Set(['true text']),
+		);
+	});
+
+	it('makes the note the one optional and multi-line slot', () => {
+		expect([...OPTIONAL_SLOT_KEYS]).toStrictEqual(['invoice.note']);
+		expect([...MULTILINE_SLOT_KEYS]).toStrictEqual(['invoice.note']);
 	});
 
 	it('has valid, unique keys and a label in both languages', () => {
