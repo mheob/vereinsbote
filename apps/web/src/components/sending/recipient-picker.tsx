@@ -44,11 +44,17 @@ function withPicked(
  * A search of contacts by a term: the contacts found, or a refusal, which the page meets elsewhere
  * (the list then stays empty).
  */
-type ContactSearch = (
-	term: string,
-) => Promise<
-	Readonly<{ ok: true; contacts: readonly RecipientChoice[] }> | Readonly<{ ok: false }>
->;
+/**
+ * What a search gives: the contacts, none (`ok: false`), `FAILED` when the call failed, or
+ * undefined after a redirect (the session ended), which the picker leaves alone.
+ */
+type ContactSearchAnswer =
+	| Readonly<{ ok: true; contacts: readonly RecipientChoice[] }>
+	| Readonly<{ ok: false }>
+	| typeof FAILED
+	| undefined;
+
+type ContactSearch = (term: string) => Promise<ContactSearchAnswer>;
 
 /** What the box shows and does, whatever it searches. */
 interface PickerProps {
@@ -205,4 +211,4 @@ export function RecipientPicker({
 	);
 }
 
-export type { ContactSearch };
+export type { ContactSearch, ContactSearchAnswer };

@@ -18,6 +18,7 @@ import type { RecipientChoice } from '@/server/waves/recipient-search';
 
 import { PartnerDialog } from './create-partner-dialog';
 import type { Buyer } from './invoice-draft';
+import { searchPartners } from './partner-search';
 
 /** A failure of the flow: the occasion is gone or changed. */
 type FlowFailure = InvoiceFlowFailure['failure'];
@@ -27,21 +28,6 @@ type FlowFailure = InvoiceFlowFailure['failure'];
  * partner was confirmed, the search after that button; `request` counts the moves, 0: none yet.
  */
 type FocusMove = Readonly<{ request: number; to: 'change' | 'search' }>;
-
-/**
- * A partner as the search box lists it.
- *
- * @param partner The partner.
- * @returns The choice of the box.
- */
-function toRecipientChoice(partner: PartnerChoice): RecipientChoice {
-	return {
-		email: partner.address,
-		id: partner.contactId,
-		kind: 'partner',
-		name: partner.displayName,
-	};
-}
 
 /**
  * Whether the dialog should offer the buyer's e-mail as the partner's invoice e-mail: the file
@@ -162,15 +148,14 @@ export function PartnerPicker({
 		[announce, onPartner, t],
 	);
 	const search = useCallback<ContactSearch>(
-		async (term) => {
-			const result = await searchFn({ data: { occasionId, term } });
-			if (!result.ok) {
-				onFailure(result.failure);
-				return { ok: false };
-			}
-			for (const choice of result.partners) found.current.set(choice.contactId, choice);
-			return { contacts: result.partners.map(toRecipientChoice), ok: true };
-		},
+		async (term) =>
+			searchPartners(
+				searchFn({ data: { occasionId, term } }),
+				(choice) => {
+					found.current.set(choice.contactId, choice);
+				},
+				onFailure,
+			),
 		[occasionId, onFailure, searchFn],
 	);
 	const pick = useCallback(
