@@ -43,6 +43,9 @@ catalog:
   "@vitejs/plugin-react": ^6.3.1
   # Pinned to the Vitest that vite-plus bundles (see `vitest` below); the coverage provider must match it.
   "@vitest/coverage-v8": 5.1.2
+  # Unit tests only: the DOMParser of `readInvoiceXml` (`components/invoices/read/invoice-xml.ts`),
+  # which takes the browser's own DOMParser in the app.
+  "@xmldom/xmldom": ^0.9.12
   better-auth: ^1.7.29
   # Parses and cleans the CSS of an imported mail (`server/html-import/css.ts`). Imported through its ESM
   # dist (`css-tree/dist/csstree.esm`), so the Workers bundle has no `createRequire`.
@@ -85,6 +88,11 @@ catalog:
   typescript: ^7.0.2
   # Only for the overrides below; @vercel/blob gets its undici 6 through its own range.
   undici: ^7.30.5
+  # Reads the XML embedded in a ZUGFeRD/Factur-X PDF in the browser (`components/invoices/read/zugferd.ts`):
+  # pdf.js built for the main thread (no `blob:` Worker) and without `new Function` or `eval`; it is
+  # opened with `useWasm: false` (the CSP has no `wasm-unsafe-eval`). Loaded by dynamic import() only,
+  # the CI bundle check keeps it out of the server.
+  unpdf: ^2.2.3
   vite: npm:@voidzero-dev/vite-plus-core@8.4.0
   vite-plus: 1.9.0
   # Pinned to the Vitest that vite-plus bundles (`vp toolchain vitest`), npm already has a newer one.
