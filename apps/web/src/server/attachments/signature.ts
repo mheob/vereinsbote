@@ -14,26 +14,60 @@ const PNG = [137, 80, 78, 71];
 
 const EXTENSIONS: Readonly<Record<AttachmentType, string>> = {
 	'application/pdf': 'pdf',
+	'application/xml': 'xml',
 	'image/jpeg': 'jpg',
 	'image/png': 'png',
 };
 /** Extensions the file name may carry; the one that fits the type replaces any of them. */
-const KNOWN_EXTENSION = /\.(?:pdf|jpe?g|png)$/iu;
+const KNOWN_EXTENSION = /\.(?:pdf|jpe?g|png|xml)$/iu;
 
 function startsWith(bytes: Uint8Array, signature: readonly number[]): boolean {
 	return signature.every((byte, index) => bytes[index] === byte);
+}
+
+const NO_XML = { xml: false } as const;
+const BYTE_ORDER_MARK = '\uFEFF';
+const DOCUMENT_TYPE = /<!doctype/iu;
+
+function decodeUtf8(bytes: Uint8Array): string | null {
+	try {
+		return new TextDecoder('utf-8', { fatal: true }).decode(bytes);
+	} catch {
+		return null;
+	}
+}
+
+/**
+ * Whether the bytes are an XML document the club may attach: valid UTF-8, an optional byte order
+ * mark and white space, then `<?xml` or `<`, and no document type declaration anywhere (no
+ * entities to expand in the recipient's reader).
+ *
+ * @param bytes The content.
+ * @returns Whether it is such an XML document.
+ */
+function isXml(bytes: Uint8Array): boolean {
+	const text = decodeUtf8(bytes);
+	if (text === null) return false;
+	const body = (text.startsWith(BYTE_ORDER_MARK) ? text.slice(1) : text).trimStart();
+	return body.startsWith('<') && !DOCUMENT_TYPE.test(body);
 }
 
 /**
  * Reads the type of a file from its signature.
  *
  * @param bytes The content.
- * @returns The type, or null for anything but PDF, JPEG and PNG.
+ * @param options With `xml` a well-formed looking XML document counts too (only invoice occasions).
+ * @param options.xml Whether XML is accepted.
+ * @returns The type, or null for anything but PDF, JPEG, PNG and, if asked for, XML.
  */
-function sniffAttachmentType(bytes: Uint8Array): AttachmentType | null {
+function sniffAttachmentType(
+	bytes: Uint8Array,
+	options: Readonly<{ xml: boolean }> = NO_XML,
+): AttachmentType | null {
 	if (startsWith(bytes, PDF)) return 'application/pdf';
 	if (startsWith(bytes, JPEG)) return 'image/jpeg';
 	if (startsWith(bytes, PNG)) return 'image/png';
+	if (options.xml && isXml(bytes)) return 'application/xml';
 	return null;
 }
 

@@ -4,7 +4,7 @@
  * follows from the 4.5 MB request body of Vercel's functions.
  */
 
-const ATTACHMENT_TYPES = ['application/pdf', 'image/jpeg', 'image/png'] as const;
+const ATTACHMENT_TYPES = ['application/pdf', 'image/jpeg', 'image/png', 'application/xml'] as const;
 /** 4 MiB. */
 const MAX_ATTACHMENT_BYTES = 4_194_304;
 const MAX_ATTACHMENTS = 5;

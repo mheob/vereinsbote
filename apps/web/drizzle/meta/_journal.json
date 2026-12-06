@@ -204,6 +204,13 @@
       "when": 1796506458632,
       "tag": "0028_swift_jackal",
       "breakpoints": true
+    },
+    {
+      "idx": 29,
+      "version": "7",
+      "when": 1796545189221,
+      "tag": "0029_sparkling_titania",
+      "breakpoints": true
     }
   ]
 }

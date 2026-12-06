@@ -17,6 +17,42 @@ describe(sniffAttachmentType, () => {
 	});
 });
 
+describe('sniffing XML', () => {
+	const xml = { xml: true };
+	const encoder = new TextEncoder();
+
+	it.each([
+		['<?xml version="1.0"?><Invoice/>'],
+		['\uFEFF<?xml version="1.0"?><Invoice/>'],
+		['\n  <?xml version="1.0"?><Invoice/>'],
+		['<Invoice/>'],
+	])('knows %j as XML', (content) => {
+		expect(sniffAttachmentType(encoder.encode(content), xml)).toBe('application/xml');
+	});
+
+	it.each([['<!DOCTYPE x><x/>'], ['<?xml version="1.0"?><!doctype x [<!ENTITY a "b">]><x/>']])(
+		'refuses %j for its document type',
+		(content) => {
+			expect(sniffAttachmentType(encoder.encode(content), xml)).toBeNull();
+		},
+	);
+
+	it('refuses invalid UTF-8 and text that is no markup', () => {
+		expect(sniffAttachmentType(Uint8Array.of(60, 97, 195, 40, 47, 62), xml)).toBeNull();
+		expect(sniffAttachmentType(encoder.encode('hello'), xml)).toBeNull();
+	});
+
+	it('knows no XML without the option, and PDF stays PDF', () => {
+		expect(sniffAttachmentType(encoder.encode('<?xml version="1.0"?><Invoice/>'))).toBeNull();
+		expect(sniffAttachmentType(bytesOf('%PDF-1.7 rest'), xml)).toBe('application/pdf');
+	});
+
+	it('names an XML file with .xml', () => {
+		expect(safeFileName('rechnung.pdf', 'application/xml')).toBe('rechnung.xml');
+		expect(safeFileName('rechnung', 'application/xml')).toBe('rechnung.xml');
+	});
+});
+
 describe(safeFileName, () => {
 	it('cleans file names', () => {
 		expect(safeFileName('../Anmeldung "Süd".pdf', 'application/pdf')).toBe('Anmeldung Süd.pdf');

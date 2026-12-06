@@ -16,7 +16,7 @@
  * and the wave's files are read once per run of the outbox and sender (`startRun`), not per mail:
  * on Cloudflare every read of a file counts against the invocation's subrequests.
  */
-import { asc, eq } from 'drizzle-orm';
+import { and, asc, eq, isNull } from 'drizzle-orm';
 
 import { UNSUBSCRIBE_URL_KEY } from '@/mail/placeholders/registry';
 import { fillMail } from '@/mail/render/fill';
@@ -99,7 +99,7 @@ type Recipients =
 	| { readonly kind: 'skip'; readonly reason: SkipReason };
 
 /**
- * The files of a wave, in the order they were uploaded.
+ * The files of a wave (not those of one entry), in the order they were uploaded.
  *
  * @param db The database.
  * @param waveId The wave.
@@ -115,7 +115,7 @@ async function loadFiles(
 	const rows = await db
 		.select()
 		.from(attachments)
-		.where(eq(attachments.waveId, waveId))
+		.where(and(eq(attachments.waveId, waveId), isNull(attachments.entryId)))
 		.orderBy(asc(attachments.createdAt), asc(attachments.id));
 	if (rows.length === 0) return [];
 	if (storage === null) throw new StorageNotConfiguredError();

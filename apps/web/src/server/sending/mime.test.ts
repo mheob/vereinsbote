@@ -39,6 +39,14 @@ function plain(): string {
 	return buildMime(mail(), DATE);
 }
 
+function xml(): MailAttachment {
+	return {
+		bytes: new TextEncoder().encode('<Invoice/>'),
+		contentType: 'application/xml',
+		filename: 'rechnung.xml',
+	};
+}
+
 function pdf(size: number): MailAttachment {
 	return {
 		bytes: new Uint8Array(size).map((_, index) => (index * 7) % 256),
@@ -196,6 +204,13 @@ describe(buildMime, () => {
 		expect(headerLines(mime)).toContain(`List-Unsubscribe: <${longest}>`);
 		expect(`List-Unsubscribe: <${longest}>`).toHaveLength(998);
 		expect(listUnsubscribeFits(`${longest}a`)).toBe(false);
+	});
+
+	it('gives an XML attachment the type application/xml', () => {
+		const mime = buildMime(mail({ attachments: [xml()] }), DATE);
+
+		expect(mime).toContain('Content-Type: application/xml\r\n');
+		expect(mime).toContain('rechnung.xml');
 	});
 
 	it('wraps base64 parts at 76 characters', () => {

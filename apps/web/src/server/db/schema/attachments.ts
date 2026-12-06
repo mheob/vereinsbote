@@ -4,10 +4,16 @@ import { sql } from 'drizzle-orm/sql';
 import { areas } from './areas';
 import { user } from './auth';
 import { occasions } from './occasions';
+import { outboxEntries } from './sending';
 import { waves } from './waves';
 
 /** The file types a mail may carry (Design 10.2); the check below repeats them. */
-const ATTACHMENT_TYPE_VALUES = ['application/pdf', 'image/jpeg', 'image/png'] as const;
+const ATTACHMENT_TYPE_VALUES = [
+	'application/pdf',
+	'image/jpeg',
+	'image/png',
+	'application/xml',
+] as const;
 
 /**
  * A file attached to the mails of a wave (Design 10.2). The bytes are in the object storage under
@@ -25,6 +31,11 @@ export const attachments = pgTable(
 		createdByUserId: text('created_by_user_id').references(() => user.id, {
 			onDelete: 'set null',
 		}),
+		/**
+		 * The one outbox entry a file belongs to (an invoice's own PDF or XML, sub-plan 6a); null for a
+		 * file of the whole wave or a free one. Such a file always has a wave.
+		 */
+		entryId: uuid('entry_id').references(() => outboxEntries.id, { onDelete: 'cascade' }),
 		/** 22 characters of base64url, see `newMediaId`. */
 		id: text('id').primaryKey(),
 		/** The safe file name the recipients see, at most 200 characters. */
@@ -38,8 +49,13 @@ export const attachments = pgTable(
 	(table) => [
 		check(
 			'attachments_type_check',
-			sql`${table.type} in ('application/pdf', 'image/jpeg', 'image/png')`,
+			sql`${table.type} in ('application/pdf', 'image/jpeg', 'image/png', 'application/xml')`,
 		),
+		check(
+			'attachments_entry_wave_check',
+			sql`${table.entryId} is null or ${table.waveId} is not null`,
+		),
+		index('attachments_entry_idx').on(table.entryId),
 		index('attachments_occasion_idx').on(table.occasionId),
 		index('attachments_wave_idx').on(table.waveId),
 	],
