@@ -2,14 +2,20 @@
  * Fixtures of the invoice tests: a club with an invoice occasion in the partners' area. For tests
  * only.
  */
+import { eq } from 'drizzle-orm';
+
+import { starterTemplate } from '@/mail/starters/starters';
 import { storeAttachment } from '@/server/attachments/attachments';
 import { pdfBytes } from '@/server/attachments/testing';
 import { insertContact, setUpClub, userWith } from '@/server/contacts/testing';
 import type { Db } from '@/server/db/client';
+import { occasions } from '@/server/db/schema';
 import { insertOccasion } from '@/server/occasions/testing';
 import type { Principal } from '@/server/permissions/principal';
 import { createMemoryStorage } from '@/server/storage/memory';
 import type { ObjectStorage } from '@/server/storage/storage';
+import { getTemplate } from '@/server/templates/templates';
+import { saveTemplate } from '@/server/templates/testing';
 
 import type { DocumentType } from './limits';
 
@@ -86,5 +92,30 @@ async function uploadInvoicePdf(
 	return record.id;
 }
 
-export { insertInvoicePartner, setUpInvoiceClub, uploadInvoicePdf };
+/**
+ * Gives the occasion's template the body and the subject of the starter "Rechnung".
+ *
+ * @param c The club.
+ */
+async function useInvoiceStarter(c: Readonly<InvoiceClub>): Promise<void> {
+	const [occasion] = await c.db.select().from(occasions).where(eq(occasions.id, c.occasionId));
+	const template = await getTemplate(c.db, c.editor, occasion?.templateId ?? '');
+	const { body, defaultSubject, preheader } = starterTemplate('invoice');
+	await saveTemplate(
+		c.db,
+		c.editor,
+		template.id,
+		{
+			body,
+			name: template.name,
+			preheader,
+			salutationForm: template.salutationForm,
+			salutationTexts: template.salutationTexts,
+			subject: defaultSubject,
+		},
+		template.version,
+	);
+}
+
+export { insertInvoicePartner, setUpInvoiceClub, uploadInvoicePdf, useInvoiceStarter };
 export type { InvoiceClub };

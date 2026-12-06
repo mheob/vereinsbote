@@ -16,20 +16,15 @@
  * and the wave's files are read once per run of the outbox and sender (`startRun`), not per mail:
  * on Cloudflare every read of a file counts against the invocation's subrequests.
  */
-import { and, asc, eq, isNull } from 'drizzle-orm';
+import { asc, eq } from 'drizzle-orm';
 
 import { UNSUBSCRIBE_URL_KEY } from '@/mail/placeholders/registry';
 import { fillMail } from '@/mail/render/fill';
-import {
-	AttachmentMissingError,
-	readAttachments,
-	toRecord,
-} from '@/server/attachments/attachments';
 import { normalizeEmail } from '@/server/auth/email';
 import { todayInClubZone } from '@/server/contacts/calendar';
 import { occasionValues } from '@/server/date-rules/values';
 import type { Db } from '@/server/db/client';
-import { attachments, dateRuleMails, waveContacts, waves } from '@/server/db/schema';
+import { dateRuleMails, occasions, waveContacts, waves } from '@/server/db/schema';
 import type { Env } from '@/server/env';
 import { SenderNotFoundError } from '@/server/sending/errors';
 import { listUnsubscribeFits } from '@/server/sending/mime';
@@ -44,12 +39,12 @@ import type { SenderSummary } from '@/server/sending/senders';
 import { loadSender } from '@/server/sending/senders';
 import type { MailAttachment, OutgoingMail } from '@/server/sending/transport';
 import type { ObjectStorage } from '@/server/storage/storage';
-import { StorageNotConfiguredError } from '@/server/storage/storage';
 import type { SendingValueContext } from '@/server/templates/sending-values';
 import { sendingValueContext, sendingValues } from '@/server/templates/sending-values';
 import { deriveUnsubscribeKey, unsubscribePayload } from '@/server/unsubscribe/token';
 import { unsubscribeUrl } from '@/server/unsubscribe/url';
 
+import { entryFiles, invoiceValuesOfEntry, loadFiles, partnerOf } from './invoice-support';
 import type { ContactRow, ExclusionReason, SelectedRow } from './recipients';
 import { contactsWithMarks, exclusionOf } from './recipients';
 
@@ -71,7 +66,7 @@ type WaveRow = Pick<
 
 /** What the entries of a wave share; read once per run. */
 interface WaveSetup {
-	readonly wave: Readonly<WaveRow>;
+	readonly wave: Readonly<WaveRow & { trigger: (typeof occasions.$inferSelect)['trigger'] }>;
 	readonly sender: Readonly<SenderSummary>;
 	readonly values: Readonly<SendingValueContext>;
 	/** The files of the wave; null when one of them is gone from the storage. */
@@ -99,38 +94,6 @@ type Recipients =
 	| { readonly kind: 'skip'; readonly reason: SkipReason };
 
 /**
- * The files of a wave (not those of one entry), in the order they were uploaded.
- *
- * @param db The database.
- * @param waveId The wave.
- * @param storage The object storage, or null when none is set up.
- * @returns The files; null when one of them is gone from the storage.
- * @throws {StorageNotConfiguredError} When the wave has files but no storage is set up.
- */
-async function loadFiles(
-	db: Db,
-	waveId: string,
-	storage: ObjectStorage | null,
-): Promise<readonly MailAttachment[] | null> {
-	const rows = await db
-		.select()
-		.from(attachments)
-		.where(and(eq(attachments.waveId, waveId), isNull(attachments.entryId)))
-		.orderBy(asc(attachments.createdAt), asc(attachments.id));
-	if (rows.length === 0) return [];
-	if (storage === null) throw new StorageNotConfiguredError();
-	try {
-		return await readAttachments(
-			storage,
-			rows.map((row) => toRecord(row)),
-		);
-	} catch (error) {
-		if (error instanceof AttachmentMissingError) return null;
-		throw error;
-	}
-}
-
-/**
  * Reads what the entries of a wave share.
  *
  * @param db The database.
@@ -153,9 +116,11 @@ async function loadSetup(
 			occasionDay: waves.occasionDay,
 			occasionId: waves.occasionId,
 			salutationTexts: waves.salutationTexts,
+			trigger: occasions.trigger,
 			unsubscribe: waves.unsubscribe,
 		})
 		.from(waves)
+		.leftJoin(occasions, eq(occasions.id, waves.occasionId))
 		.where(eq(waves.id, entry.sourceId));
 	if (wave === undefined) return null;
 	const sender = await loadSender(db, entry.senderId);
@@ -163,7 +128,13 @@ async function loadSetup(
 	const values = await sendingValueContext(db, wave.areaId);
 	const files = await loadFiles(db, wave.id, ctx.storage);
 	const unsubscribeKey = wave.unsubscribe ? await deriveUnsubscribeKey(ctx.env.appSecret) : null;
-	return { files, sender, unsubscribeKey, values, wave };
+	return {
+		files,
+		sender,
+		unsubscribeKey,
+		values,
+		wave: { ...wave, trigger: wave.trigger ?? 'manual' },
+	};
 }
 
 /**
@@ -381,6 +352,69 @@ async function mailOf(
 	return { kind: 'send', mail, recipient: address };
 }
 
+/** What an entry of an invoice wave needs besides the wave's setup. */
+interface InvoiceTarget {
+	readonly address: string;
+	readonly contact: ContactRow;
+	/** The invoice values of the entry's row. */
+	readonly own: ReadonlyMap<string, string>;
+	readonly files: readonly MailAttachment[];
+}
+
+/**
+ * Reads an entry of an invoice wave: its row of values, its partner's current invoice address and
+ * its own files. The contact is checked again: deleted, suppressed, without an address or with the
+ * invoice address marked invalid skips the entry; opt-outs never do.
+ *
+ * @param db The database.
+ * @param entry The entry.
+ * @param storage The object storage.
+ * @returns What the mail is made of, a skip or a failure.
+ */
+async function invoiceTarget(
+	db: Db,
+	entry: Readonly<ClaimedEntry>,
+	storage: ObjectStorage | null,
+): Promise<InvoiceTarget | PreparedMail> {
+	const own = await invoiceValuesOfEntry(db, entry.id);
+	if (own === null) return { code: 'invoiceGone', kind: 'fail' };
+	const [recorded] = await recordedContacts(db, entry.id);
+	const partner = await partnerOf(db, recorded?.contactId ?? null);
+	if (partner === undefined) return { kind: 'skip', reason: 'deleted' };
+	const { address, block, contact } = partner;
+	if (block !== null || address === null) return { kind: 'skip', reason: block ?? 'noEmail' };
+	const files = await entryFiles(db, entry.id, storage);
+	if (files === null) return { code: 'attachmentMissing', kind: 'fail' };
+	return { address, contact, files, own };
+}
+
+/**
+ * Prepares an entry of an invoice wave (Design 8.7): the wave's mail filled with the partner's
+ * values and the entry's invoice values, to the partner's invoice address, with the entry's own
+ * files and no unsubscribe link.
+ *
+ * @param setup What the wave's entries share.
+ * @param db The database.
+ * @param entry The entry.
+ * @param ctx The environment and the storage.
+ * @returns The mail, a skip or a failure.
+ */
+// oxlint-disable-next-line max-params -- the setup and the three parameters of a preparer
+async function prepareInvoice(
+	setup: Readonly<WaveSetup>,
+	db: Db,
+	entry: Readonly<ClaimedEntry>,
+	ctx: Readonly<PrepareContext>,
+): Promise<PreparedMail> {
+	const target = await invoiceTarget(db, entry, ctx.storage);
+	if ('kind' in target) return target;
+	const { address, contact, files, own } = target;
+	const filled = fillMail(setup.wave.compiled, valuesOf(setup, contact, own));
+	if (!filled.ok) return { code: `missing:${filled.missing[0] ?? ''}`, kind: 'fail' };
+	const mail = outgoingMail(setup.sender, entry, { ...filled.mail, address, files, link: null });
+	return { kind: 'send', mail, recipient: address };
+}
+
 /**
  * Prepares an entry with the setup of its wave: checks its contacts, then fills its mail.
  *
@@ -398,6 +432,7 @@ async function prepareWith(
 	ctx: Readonly<PrepareContext>,
 ): Promise<PreparedMail> {
 	if (setup === null) return { code: 'waveGone', kind: 'fail' };
+	if (setup.wave.trigger === 'invoice') return prepareInvoice(setup, db, entry, ctx);
 	const recorded = await recordedContacts(db, entry.id);
 	const current = await currentContacts(db, setup.wave, recorded);
 	const circular = setup.wave.kind === 'circular';

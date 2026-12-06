@@ -95,7 +95,7 @@ describe(entryCodeText, () => {
 				'resend.domain',
 			]),
 		);
-		expect(failures).toStrictEqual(['attachmentMissing', 'waveGone']);
+		expect([...new Set(failures)]).toStrictEqual(['attachmentMissing', 'invoiceGone', 'waveGone']);
 		expect(preparer).toContain('`missing:${');
 
 		const codes = [

@@ -166,7 +166,7 @@ function alert(
  *
  * @param refused The refusal.
  * @param refused.reason Why it was refused.
- * @param refused.keys The missing values of `missing`.
+ * @param refused.keys The missing values of `missing`, the invalid ones of `values`.
  * @param names Names the missing values by their labels.
  * @returns The alert.
  */
@@ -177,6 +177,7 @@ function refusedTestMailMessage(
 	const { keys, reason } = refused;
 	if (reason === 'missing') return alert('send.testMail.missing', { list: names(keys) });
 	if (reason === 'rate') return alert('send.testMail.rate', { count: TEST_MAILS_PER_HOUR });
+	if (reason === 'values') return alert('send.testMail.values', { list: names(keys) });
 	return alert(`send.testMail.${reason}`);
 }
 

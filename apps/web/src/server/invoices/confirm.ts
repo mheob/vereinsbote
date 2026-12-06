@@ -723,5 +723,5 @@ async function confirmInvoices(
 	}
 }
 
-export { confirmInvoices };
+export { confirmInvoices, filesFit, invalidValueKeys };
 export type { ConfirmedInvoices, InvoiceConfirmation, InvoiceItem, InvoiceRefusal };

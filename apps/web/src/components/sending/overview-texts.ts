@@ -64,6 +64,7 @@ const ENTRY_CODE_KEYS = {
 	'graph.unauthorized': 'outbox.code.graph.unauthorized',
 	'graph.unknown': 'outbox.code.graph.unknown',
 	invalidEmail: 'outbox.code.invalidEmail',
+	invoiceGone: 'outbox.code.invoiceGone',
 	'mime.address': 'outbox.code.mime.address',
 	noEmail: 'outbox.code.noEmail',
 	optedOutArea: 'outbox.code.optedOutArea',

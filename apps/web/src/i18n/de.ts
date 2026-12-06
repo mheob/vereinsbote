@@ -1275,6 +1275,7 @@ export const de = {
 	'outbox.code.graph.unauthorized': 'Microsoft Graph hat die Zugangsdaten abgelehnt.',
 	'outbox.code.graph.unknown': 'Microsoft Graph hat unerwartet geantwortet.',
 	'outbox.code.invalidEmail': 'Die E-Mail-Adresse ist als ungültig markiert.',
+	'outbox.code.invoiceGone': 'Die Rechnungswerte fehlen.',
 	'outbox.code.mime.address': 'Eine Adresse der Mail ist ungültig.',
 	'outbox.code.missing': 'Pflichtwert fehlt: {key}',
 	'outbox.code.noEmail': 'Der Kontakt hat keine E-Mail-Adresse.',
@@ -1560,6 +1561,8 @@ export const de = {
 		'Du hast in der letzten Stunde schon {count} Testmails gesendet. Versuche es später wieder.',
 	'send.testMail.uncertain':
 		'Unklar, ob die Testmail rausging: Der Anbieter hat nicht eindeutig geantwortet. Sieh in deinem Postfach nach, bevor du es erneut versuchst.',
+	'send.testMail.values':
+		'Die Werte der Rechnung sind ungültig: {list}. Die Testmail ist nicht gesendet.',
 	'send.testMailHelp':
 		'Geht an {address}: mit den Werten aus der Vorschau, den Anhängen und „[Test]“ im Betreff. Ihr Abmeldelink ändert nichts.',
 	'send.testMailNeedsContact': 'Wähle zuerst einen Kontakt für die Vorschau.',

@@ -27,6 +27,8 @@ import type { SendResult } from '@/server/sending/transport';
 import type { ObjectStorage } from '@/server/storage/storage';
 
 import { TestMailNotSentError } from './errors';
+import type { InvoiceValuesInput } from './invoice-support';
+import { invalidTestValues } from './invoice-support';
 import type { BuiltTestMail, RefusedTestMail } from './test-mail-content';
 import { buildTestMail } from './test-mail-content';
 import { claimTestMail, giveBackTestMail, hasTestMailLeft, logTestMail } from './test-mail-rate';
@@ -42,12 +44,14 @@ type TestMailDeps = Readonly<{
 
 /**
  * The occasion, the contact whose values fill the mail, and the files of the flow; none for an
- * occasion with a date rule.
+ * occasion with a date rule. An invoice occasion needs the invoice's values (`invoice`) and takes
+ * no other occasion's.
  */
 type TestMailInput = Readonly<{
 	occasionId: string;
 	contactId: string;
 	attachmentIds: readonly string[];
+	invoice?: InvoiceValuesInput;
 }>;
 
 type TestMailResult = { ok: true } | RefusedTestMail;
@@ -228,7 +232,8 @@ async function claimFor(
  * @throws {OccasionNotFoundError} When no occasion has the id.
  * @throws {ForbiddenError} Without `send` in the occasion's area.
  * @throws {OccasionInvalidError} When the occasion is archived (`archived`), or has a date rule and
- *   the input names files (`trigger`).
+ *   the input names files, or is an invoice occasion without invoice values or another one with
+ *   them (`trigger`).
  */
 async function testableOccasion(
 	db: Db,
@@ -241,7 +246,28 @@ async function testableOccasion(
 	if (occasion.trigger === 'dateRule' && input.attachmentIds.length > 0) {
 		throw new OccasionInvalidError('trigger');
 	}
+	if ((occasion.trigger === 'invoice') !== (input.invoice !== undefined)) {
+		throw new OccasionInvalidError('trigger');
+	}
 	return occasion;
+}
+
+/**
+ * The refusals that need no mail: invalid invoice values, then the user's hour used up.
+ *
+ * @param deps The database and the clock.
+ * @param userId Who tests.
+ * @param input The occasion, the contact and the invoice values.
+ * @returns The refusal, or null.
+ */
+async function earlyRefusal(
+	deps: TestMailDeps,
+	userId: string,
+	input: TestMailInput,
+): Promise<RefusedTestMail | null> {
+	const keys = invalidTestValues(input.invoice);
+	if (keys.length > 0) return { keys, refused: 'values' };
+	return (await hasTestMailLeft(deps.db, userId, deps.now())) ? null : { refused: 'rate' };
 }
 
 /**
@@ -254,8 +280,10 @@ async function testableOccasion(
  * @throws {OccasionNotFoundError} When no occasion has the id.
  * @throws {ForbiddenError} Without `send` in the occasion's area.
  * @throws {OccasionInvalidError} When the occasion is archived (`archived`), or has a date rule and
- *   the input names files (`trigger`).
- * @throws {ContactNotFoundError} When the contact is gone, or is no member for a date rule.
+ *   the input names files, or is an invoice occasion without invoice values or another one with
+ *   them (`trigger`).
+ * @throws {ContactNotFoundError} When the contact is gone, or is no member for a date rule or no
+ *   partner for an invoice.
  * @throws {WaveAttachmentsGoneError} When a file is no free attachment of the occasion any more.
  * @throws {TestMailNotSentError} When the provider did not take the mail.
  */
@@ -264,11 +292,16 @@ async function sendTestMail(
 	actor: Principal,
 	input: TestMailInput,
 ): Promise<TestMailResult> {
-	const { db, env, storage } = deps;
-	const occasion = await testableOccasion(db, actor, input);
-	if (!(await hasTestMailLeft(db, actor.userId, deps.now()))) return { refused: 'rate' };
+	const occasion = await testableOccasion(deps.db, actor, input);
+	const early = await earlyRefusal(deps, actor.userId, input);
+	if (early !== null) return early;
 	const built = await buildTestMail(
-		{ appOrigin: env.appUrl.origin, db, storage, today: todayInClubZone(deps.now()) },
+		{
+			appOrigin: deps.env.appUrl.origin,
+			db: deps.db,
+			storage: deps.storage,
+			today: todayInClubZone(deps.now()),
+		},
 		actor,
 		occasion,
 		input,
