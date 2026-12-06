@@ -873,6 +873,7 @@ export const en: Record<keyof typeof de, string> = {
 	'invoices.currencyHelp': 'ISO code of three letters, e.g. EUR.',
 	'invoices.currencyInvalid': 'Enter a currency code of three letters, e.g. EUR.',
 	'invoices.customerNumber': 'Customer number: {number}',
+	'invoices.dateInvalid': 'This day from the file does not exist. Enter the date by hand.',
 	'invoices.discardAll': 'Discard all',
 	'invoices.discarded': 'The files of this run are removed.',
 	'invoices.dropHelp.creditNote':
@@ -898,6 +899,7 @@ export const en: Record<keyof typeof de, string> = {
 	'invoices.note': 'Personal note (optional)',
 	'invoices.noteHelp':
 		'Appears in the mail where the template has “Personal note”; at most 1,000 characters.',
+	'invoices.numberInvalid': 'Enter a document number of at most 100 characters.',
 	'invoices.numbersCheckFailed':
 		'Could not check whether invoice numbers went out before. The check runs again when you change a number or open the confirmation.',
 	'invoices.oldFiles':

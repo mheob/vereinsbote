@@ -892,6 +892,7 @@ export const de = {
 	'invoices.currencyHelp': 'ISO-Code aus drei Buchstaben, z. B. EUR.',
 	'invoices.currencyInvalid': 'Trage einen Währungscode aus drei Buchstaben ein, z. B. EUR.',
 	'invoices.customerNumber': 'Kundennummer: {number}',
+	'invoices.dateInvalid': 'Diesen Tag aus der Datei gibt es nicht. Trage das Datum von Hand ein.',
 	'invoices.discardAll': 'Alles verwerfen',
 	'invoices.discarded': 'Die Dateien dieses Durchgangs sind entfernt.',
 	'invoices.dropHelp.creditNote':
@@ -917,6 +918,7 @@ export const de = {
 	'invoices.note': 'Persönlicher Satz (optional)',
 	'invoices.noteHelp':
 		'Steht in der Mail an der Stelle „Persönlicher Satz“ der Vorlage; höchstens 1000 Zeichen.',
+	'invoices.numberInvalid': 'Trage eine Belegnummer mit höchstens 100 Zeichen ein.',
 	'invoices.numbersCheckFailed':
 		'Ob Belegnummern schon hinausgingen, ließ sich nicht prüfen. Die Prüfung läuft wieder, wenn du eine Nummer änderst oder die Bestätigung öffnest.',
 	'invoices.oldFiles':

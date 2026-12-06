@@ -30,6 +30,7 @@ import {
 import { INVOICE_KEYS } from '@/server/invoices/values';
 
 import { formatAmountInput, parseAmountInput } from './invoice-draft';
+import { valueFieldErrors } from './value-field-errors';
 
 const fieldClass = 'flex flex-col gap-1';
 const helpClass = 'text-sm text-gray-700';
@@ -88,6 +89,7 @@ function textOf(amount: string | null, locale: Locale): string {
  * A date of the invoice.
  *
  * @param props The props.
+ * @param props.isInvalid Whether the date is no day (only a file can give one).
  * @param props.isRequired Whether the template needs it.
  * @param props.label The label.
  * @param props.onChange Called with the date as `YYYY-MM-DD`, or null.
@@ -95,16 +97,19 @@ function textOf(amount: string | null, locale: Locale): string {
  * @returns The field.
  */
 function InvoiceDateField({
+	isInvalid,
 	isRequired,
 	label,
 	onChange,
 	value,
 }: Readonly<{
+	isInvalid: boolean;
 	isRequired: boolean;
 	label: string;
 	onChange: (value: string | null) => void;
 	value: string | null;
 }>): ReactNode {
+	const t = useT();
 	const change = useCallback(
 		(changed: DateValue | null) => {
 			onChange(changed === null ? null : toCalendarDate(changed).toString());
@@ -114,6 +119,7 @@ function InvoiceDateField({
 	return (
 		<DateField
 			className={fieldClass}
+			isInvalid={isInvalid}
 			isRequired={isRequired}
 			onChange={change}
 			validationBehavior="aria"
@@ -123,6 +129,7 @@ function InvoiceDateField({
 			<DateInput className={dateInputClass}>
 				{(segment) => <DateSegment className={dateSegmentClass} segment={segment} />}
 			</DateInput>
+			<FieldError className={errorClass}>{t('invoices.dateInvalid')}</FieldError>
 		</DateField>
 	);
 }
@@ -195,7 +202,8 @@ function AmountField({
 /**
  * The values of an invoice (Design 8.4): number, date, due date, amount with currency and the
  * optional personal note, filled from the file and changeable. The fields the template needs are
- * marked required; the invoice itself says what lacks or is invalid.
+ * marked required; a value that is there but invalid shows its error at its field
+ * (`valueFieldErrors`), and the invoice itself says what lacks or is invalid.
  *
  * @param props The props.
  * @param props.notTaken The amount of the file that was not taken, or null.
@@ -257,12 +265,14 @@ export function InvoiceValuesFields({
 		[onChange],
 	);
 	const currency = values.currency ?? '';
+	const errors = valueFieldErrors(values);
 	return (
 		<fieldset className="flex flex-col gap-4">
 			<legend className="mb-2 font-semibold">{t('invoices.valuesHeading')}</legend>
 			<div className="grid gap-4 sm:grid-cols-2">
 				<TextField
 					className={fieldClass}
+					isInvalid={errors.number}
 					isRequired
 					maxLength={MAX_INVOICE_NUMBER_LENGTH}
 					onChange={changeNumber}
@@ -271,14 +281,17 @@ export function InvoiceValuesFields({
 				>
 					<Label className="font-semibold">{label('number')}</Label>
 					<Input autoComplete="off" className={inputClass} />
+					<FieldError className={errorClass}>{t('invoices.numberInvalid')}</FieldError>
 				</TextField>
 				<InvoiceDateField
+					isInvalid={errors.date}
 					isRequired={required.has(INVOICE_KEYS.date)}
 					label={label('date')}
 					onChange={changeDate}
 					value={values.date}
 				/>
 				<InvoiceDateField
+					isInvalid={errors.dueDate}
 					isRequired={required.has(INVOICE_KEYS.dueDate)}
 					label={label('dueDate')}
 					onChange={changeDueDate}
