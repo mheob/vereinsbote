@@ -51,8 +51,11 @@ interface WaveSummaryInput {
 }
 
 /**
- * What a template or a selection lacks: no wave can be made with it. `occasionValues`: the
- * template uses occasion values, which a manual occasion does not have (Design 7).
+ * What a template or a selection lacks: no wave can be made with it. `compile`: the template does
+ * not compile; `missingBrand`: a brand value it needs is not set; `occasionValues`: it uses
+ * occasion values, which a manual occasion does not have (Design 7); `invoiceValues`: it uses
+ * invoice values, which only an invoice occasion has; `unsubscribe`: it places the unsubscribe
+ * link for an occasion that sends none; `noRecipients`: the selection leaves nobody.
  */
 type WaveProblem = TemplateProblem | 'noRecipients';
 

@@ -6,7 +6,7 @@ import type { InvoiceValuesInput } from './limits';
 import { formatInvoiceAmount, INVOICE_KEYS, invoiceValues, SAMPLE_INVOICE } from './values';
 
 /** The space that keeps a number and its currency on one line. */
-const NBSP = ' ';
+const NBSP = '\u00A0';
 
 const NONE: InvoiceValuesInput = {
 	amount: null,

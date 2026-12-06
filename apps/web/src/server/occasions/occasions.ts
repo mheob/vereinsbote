@@ -403,9 +403,9 @@ function triggerOf(
 /**
  * Refuses a template that does not fit the trigger of the occasion: one that uses occasion values
  * without a date rule (Design 7), invoice values outside an invoice occasion, or the unsubscribe
- * link in an invoice occasion (the other triggers meet a missing link at the wave). A template that is gone or of another area is left to
- * `checkChoices`, which refuses it in the transaction; a template that does not compile is no
- * business of this check.
+ * link in an invoice occasion (the other triggers meet a missing link at the wave). A template
+ * that is gone or of another area is left to `checkChoices`, which refuses it in the
+ * transaction; a template that does not compile is no business of this check.
  *
  * @param db The database.
  * @param areaId The area.

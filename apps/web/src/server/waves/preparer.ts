@@ -11,6 +11,12 @@
  * years and the occasion's date, recorded in the logbook (`date_rule_mails`) when the wave was
  * made, so a retry fills the same values even after the contact's date changed (Design 7).
  *
+ * An entry of an invoice wave (the occasion's trigger `invoice`, sub-plan 6) goes its own way
+ * (`prepareInvoice`, Design 8.7): its partner is checked for deletion, suppression, an address and
+ * a bounce mark on the invoice address, never for opt-outs; the mail goes to the invoice address,
+ * is filled with the invoice values of the entry's row, carries the entry's own files instead of
+ * the wave's, and has no unsubscribe link.
+ *
  * Nothing here is random: the same entry and the same data give the same mail, so a retry repeats
  * the payload its idempotency key stands for (ruling R4). The wave, its sender, the values' context
  * and the wave's files are read once per run of the outbox and sender (`startRun`), not per mail:

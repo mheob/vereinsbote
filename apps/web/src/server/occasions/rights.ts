@@ -2,10 +2,10 @@
  * Who may do what with an occasion (Design 6.4, ruling R4): change and remove it with `edit` in its
  * area, but with `send` while its date rule is switched on, since the tick then sends its mails;
  * switch a date rule, send a manual occasion by hand and open the invoice flow of an invoice
- * occasion (sub-plan 6; it has no date rule, so it changes with `edit`) with `send`. An archived occasion allows
- * none of it, and the admin role alone gives nothing. The server functions check the same levels;
- * the loaders hand the pages these flags, so the browser offers only what the server would allow
- * and never repeats the rule.
+ * occasion (sub-plan 6; it has no date rule, so it changes with `edit`) with `send`. An archived
+ * occasion allows none of it, and the admin role alone gives nothing. The server functions check
+ * the same levels; the loaders hand the pages these flags, so the browser offers only what the
+ * server would allow and never repeats the rule.
  */
 import type { AccessLevel } from '@/server/permissions/levels';
 import type { Principal } from '@/server/permissions/principal';

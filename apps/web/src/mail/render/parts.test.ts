@@ -29,7 +29,7 @@ const note = (index: number): Part => section(index, text('\n\n'), slot(index), 
 
 describe(sectionMarkers, () => {
 	it('writes the bracket of the section before its index', () => {
-		expect(sectionMarkers(12)).toStrictEqual(['[12', ']12']);
+		expect(sectionMarkers(12)).toStrictEqual(['\uE000[12\uE001', '\uE000]12\uE001']);
 	});
 });
 

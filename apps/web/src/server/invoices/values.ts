@@ -39,7 +39,7 @@ const SAMPLE_INVOICE: InvoiceValuesInput = {
 const ISO_DATE = /^\d{4}-\d{2}-\d{2}$/u;
 
 /** Keeps the number and its currency on one line. */
-const NO_BREAK_SPACE = ' ';
+const NO_BREAK_SPACE = '\u00A0';
 const AMOUNT_FORMAT = new Intl.NumberFormat('de-DE', {
 	maximumFractionDigits: 2,
 	minimumFractionDigits: 2,

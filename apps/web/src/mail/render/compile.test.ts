@@ -889,7 +889,7 @@ describe('the personal note', () => {
 	});
 
 	it('makes no section of a forged section marker in a template text', async () => {
-		const forged = textBlock('forged', [text('[0x]0'), placeholder(NOTE)]);
+		const forged = textBlock('forged', [text('\uE000[0\uE001x\uE000]0\uE001'), placeholder(NOTE)]);
 		const mail = await compiled(source([forged]));
 
 		expect(JSON.stringify(mail.html)).not.toContain('"section"');
