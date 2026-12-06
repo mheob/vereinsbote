@@ -42,6 +42,18 @@ describe('sniffing XML', () => {
 		expect(sniffAttachmentType(encoder.encode('hello'), xml)).toBeNull();
 	});
 
+	it.each([['<!DOCTYPE x><x/>'], ['<x/>']])(
+		'refuses %j as UTF-16 without a byte order mark',
+		(content) => {
+			const units = [...bytesOf(content)];
+			const little = Uint8Array.from(units.flatMap((unit) => [unit, 0]));
+			const big = Uint8Array.from(units.flatMap((unit) => [0, unit]));
+
+			expect(sniffAttachmentType(little, xml)).toBeNull();
+			expect(sniffAttachmentType(big, xml)).toBeNull();
+		},
+	);
+
 	it('knows no XML without the option, and PDF stays PDF', () => {
 		expect(sniffAttachmentType(encoder.encode('<?xml version="1.0"?><Invoice/>'))).toBeNull();
 		expect(sniffAttachmentType(bytesOf('%PDF-1.7 rest'), xml)).toBe('application/pdf');

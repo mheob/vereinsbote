@@ -28,6 +28,9 @@ function startsWith(bytes: Uint8Array, signature: readonly number[]): boolean {
 const NO_XML = { xml: false } as const;
 const BYTE_ORDER_MARK = '\uFEFF';
 const DOCUMENT_TYPE = /<!doctype/iu;
+/** A C0 control character but tab, CR and LF: UTF-16 text read as UTF-8 is full of NULs. */
+// oxlint-disable-next-line no-control-regex -- the control characters are what is refused
+const CONTROL = /[\u0000-\u0008\v\f\u000E-\u001F]/u;
 
 function decodeUtf8(bytes: Uint8Array): string | null {
 	try {
@@ -38,7 +41,8 @@ function decodeUtf8(bytes: Uint8Array): string | null {
 }
 
 /**
- * Whether the bytes are an XML document the club may attach: valid UTF-8, an optional byte order
+ * Whether the bytes are an XML document the club may attach: valid UTF-8 without control characters (so no UTF-16, whose readers would find a document type
+ * declaration this check cannot see), an optional byte order
  * mark and white space, then `<?xml` or `<`, and no document type declaration anywhere (no
  * entities to expand in the recipient's reader).
  *
@@ -47,7 +51,7 @@ function decodeUtf8(bytes: Uint8Array): string | null {
  */
 function isXml(bytes: Uint8Array): boolean {
 	const text = decodeUtf8(bytes);
-	if (text === null) return false;
+	if (text === null || CONTROL.test(text)) return false;
 	const body = (text.startsWith(BYTE_ORDER_MARK) ? text.slice(1) : text).trimStart();
 	return body.startsWith('<') && !DOCUMENT_TYPE.test(body);
 }
