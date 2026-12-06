@@ -158,6 +158,30 @@ describe(testMailMessage, () => {
 		});
 	});
 
+	it('names the invalid values of an invoice or a credit note in neutral words', () => {
+		const result = testMailMessage(
+			{ failure: 'refused', keys: ['invoice.amount'], ok: false, reason: 'values' },
+			ADDRESS,
+			names,
+		);
+
+		expect(result).toStrictEqual({
+			message: { key: 'send.testMail.values', params: { list: 'invoice.amount' } },
+			tone: 'alert',
+		});
+		expect(de['send.testMail.values']).toBe(
+			'Die Belegwerte sind ungültig: {list}. Die Testmail ist nicht gesendet.',
+		);
+		expect(en['send.testMail.values']).toBe(
+			'The document values are invalid: {list}. The test mail was not sent.',
+		);
+	});
+
+	it('names the gone values of an invoice entry in neutral words', () => {
+		expect(de['outbox.code.invoiceGone']).toBe('Die Belegwerte fehlen.');
+		expect(en['outbox.code.invoiceGone']).toBe('The document values are missing.');
+	});
+
 	it('has an alert for every other outcome', () => {
 		const outcomes = [
 			[

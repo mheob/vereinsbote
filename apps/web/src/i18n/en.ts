@@ -1403,7 +1403,7 @@ export const en: Record<keyof typeof de, string> = {
 	'outbox.code.graph.unauthorized': 'Microsoft Graph refused the credentials.',
 	'outbox.code.graph.unknown': 'Microsoft Graph sent an unexpected answer.',
 	'outbox.code.invalidEmail': 'The e-mail address is marked as invalid.',
-	'outbox.code.invoiceGone': 'The invoice values are missing.',
+	'outbox.code.invoiceGone': 'The document values are missing.',
 	'outbox.code.mime.address': 'An address of the mail is invalid.',
 	'outbox.code.missing': 'Required value missing: {key}',
 	'outbox.code.noEmail': 'The contact has no e-mail address.',
@@ -1684,7 +1684,7 @@ export const en: Record<keyof typeof de, string> = {
 	'send.testMail.rate': 'You sent {count} test mails in the last hour already. Try again later.',
 	'send.testMail.uncertain':
 		'Unclear whether the test mail went out: the provider did not answer clearly. Check your mailbox before you try again.',
-	'send.testMail.values': 'The invoice values are invalid: {list}. The test mail was not sent.',
+	'send.testMail.values': 'The document values are invalid: {list}. The test mail was not sent.',
 	'send.testMailHelp':
 		'Goes to {address}: with the values of the preview, the attachments and “[Test]” in the subject. Its unsubscribe link changes nothing.',
 	'send.testMailNeedsContact': 'Pick a contact for the preview first.',
