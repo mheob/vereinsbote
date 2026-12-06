@@ -8,6 +8,7 @@ export * from './bounces';
 export * from './brand';
 export * from './contacts';
 export * from './date-rules';
+export * from './invoices';
 export * from './media';
 export * from './occasions';
 export * from './sending';

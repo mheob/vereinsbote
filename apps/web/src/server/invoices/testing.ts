@@ -2,10 +2,14 @@
  * Fixtures of the invoice tests: a club with an invoice occasion in the partners' area. For tests
  * only.
  */
-import { setUpClub, userWith } from '@/server/contacts/testing';
+import { storeAttachment } from '@/server/attachments/attachments';
+import { pdfBytes } from '@/server/attachments/testing';
+import { insertContact, setUpClub, userWith } from '@/server/contacts/testing';
 import type { Db } from '@/server/db/client';
 import { insertOccasion } from '@/server/occasions/testing';
 import type { Principal } from '@/server/permissions/principal';
+import { createMemoryStorage } from '@/server/storage/memory';
+import type { ObjectStorage } from '@/server/storage/storage';
 
 import type { DocumentType } from './limits';
 
@@ -42,5 +46,45 @@ async function setUpInvoiceClub(
 	return { admin, db, editor, membersAreaId, occasionId, partnersAreaId, sender };
 }
 
-export { setUpInvoiceClub };
+/**
+ * A partner with a customer number and an address, to send an invoice to.
+ *
+ * @param db The test database.
+ * @param number The customer number.
+ * @returns The id of the partner.
+ */
+async function insertInvoicePartner(db: Db, number: string): Promise<string> {
+	return insertContact(db, {
+		customerNumber: number,
+		email: `k-${number.toLowerCase()}@example.test`,
+		kind: 'partner',
+		organization: `Firma ${number}`,
+	});
+}
+
+/**
+ * A PDF an invoice occasion holds as a free file.
+ *
+ * @param db The test database.
+ * @param actor Who uploads.
+ * @param occasionId The occasion.
+ * @param options The name, the size and the storage; a fresh memory storage by default.
+ * @returns The id of the attachment.
+ */
+// oxlint-disable-next-line max-params -- a test helper with the plain parts of an upload
+async function uploadInvoicePdf(
+	db: Db,
+	actor: Principal,
+	occasionId: string,
+	options: Readonly<{ name?: string; size?: number; storage?: ObjectStorage }> = {},
+): Promise<string> {
+	const { name = 'rechnung.pdf', size, storage = createMemoryStorage() } = options;
+	const record = await storeAttachment(db, storage, actor, occasionId, {
+		bytes: pdfBytes(size),
+		name,
+	});
+	return record.id;
+}
+
+export { insertInvoicePartner, setUpInvoiceClub, uploadInvoicePdf };
 export type { InvoiceClub };
