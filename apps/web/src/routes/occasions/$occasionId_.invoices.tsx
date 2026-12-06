@@ -1,10 +1,10 @@
-import { createFileRoute, Link, useLoaderData, useRouter } from '@tanstack/react-router';
+import { createFileRoute, Link, useLoaderData } from '@tanstack/react-router';
 import type { ReactNode } from 'react';
-import { startTransition, useCallback, useMemo } from 'react';
+import { useMemo } from 'react';
 
 import { Announcements, useAnnouncer } from '@/components/announcements';
 import { InvoiceFlow } from '@/components/invoices/invoice-flow';
-import type { ConfirmedWave } from '@/components/sending/confirm-dialog';
+import { useWaveNotice } from '@/components/sending/confirm-call';
 import { linkClass } from '@/components/styles';
 import type { InvoiceFlowPage as FlowPage } from '@/functions/invoices';
 import { loadInvoiceFlow } from '@/functions/invoices';
@@ -24,29 +24,11 @@ export const Route = createFileRoute('/occasions/$occasionId_/invoices')({
 	// oxlint-disable-next-line func-name-matching -- see above
 	component: function InvoiceFlowPage(): ReactNode {
 		const t = useT();
-		const router = useRouter();
 		const page = useLoaderData({ from: '/occasions/$occasionId_/invoices' });
 		const [announcement, announce] = useAnnouncer();
 		const { occasion } = page;
 		const params = useMemo(() => ({ occasionId: occasion.id }), [occasion.id]);
-		const onConfirmed = useCallback(
-			(wave: ConfirmedWave) => {
-				startTransition(async () => {
-					await router.navigate({
-						params,
-						state: {
-							waveNotice: {
-								existing: wave.existing,
-								mails: wave.mails,
-								notBefore: wave.notBefore?.toISOString() ?? null,
-							},
-						},
-						to: '/occasions/$occasionId',
-					});
-				});
-			},
-			[params, router],
-		);
+		const onConfirmed = useWaveNotice(occasion.id);
 		return (
 			<>
 				<Link className={`self-start ${linkClass}`} params={params} to="/occasions/$occasionId">

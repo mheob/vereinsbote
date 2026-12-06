@@ -43,13 +43,16 @@ interface InvoiceDraft {
 	readonly fromFile: Partial<InvoiceValuesInput>;
 	/** When a wave of the occasion sent this number before, as an ISO instant (Design 8.4). */
 	readonly sentAt: string | null;
+	/** Whether the last check of its number failed, so `sentAt` may miss a wave. */
+	readonly numberUnchecked: boolean;
 }
 
 /** What an invoice warns about; warnings do not keep it from going out. */
 type DraftWarning =
 	| { readonly kind: 'buyerEmail' }
 	| { readonly kind: 'changed'; readonly key: keyof InvoiceValuesInput; readonly fromFile: string }
-	| { readonly kind: 'sent'; readonly at: string };
+	| { readonly kind: 'sent'; readonly at: string }
+	| { readonly kind: 'unchecked' };
 
 /** What keeps an invoice from going out. */
 type DraftBlock =
@@ -192,6 +195,7 @@ function newDraft(files: PairedFiles): InvoiceDraft {
 		files,
 		fromFile: {},
 		key: sourceOf({ pdf: files.pdf, xml: null }) ?? sourceOf(files) ?? '',
+		numberUnchecked: false,
 		partner: null,
 		reading: 'pending',
 		sentAt: null,
@@ -422,7 +426,7 @@ function differs(
 
 /**
  * The warnings of an invoice (Design 8.3, 8.4): the buyer's e-mail is no address of the partner,
- * a value differs from the file, the number went out before.
+ * a value differs from the file, the number went out before or could not be checked.
  *
  * @param draft The invoice.
  * @returns The warnings.
@@ -445,6 +449,7 @@ function warningsOf(draft: InvoiceDraft): DraftWarning[] {
 		...(otherEmail ? [{ kind: 'buyerEmail' as const }] : []),
 		...changed,
 		...(draft.sentAt === null ? [] : [{ at: draft.sentAt, kind: 'sent' as const }]),
+		...(draft.numberUnchecked ? [{ kind: 'unchecked' as const }] : []),
 	];
 }
 
@@ -591,11 +596,11 @@ function numbersOf(drafts: readonly InvoiceDraft[]): string[] {
 }
 
 /**
- * Marks the invoices whose number went out before.
+ * Marks the invoices whose number went out before, after a check of the run's numbers.
  *
  * @param drafts The invoices.
  * @param sent When each number went out, by number.
- * @returns The invoices, the same objects where nothing changed.
+ * @returns The invoices, the same objects where nothing changed; none is unchecked any more.
  */
 function withSent(
 	drafts: readonly InvoiceDraft[],
@@ -603,8 +608,50 @@ function withSent(
 ): InvoiceDraft[] {
 	return drafts.map((draft) => {
 		const sentAt = sent.get(draft.values.number.trim()) ?? null;
-		return sentAt === draft.sentAt ? draft : { ...draft, sentAt };
+		return sentAt === draft.sentAt && !draft.numberUnchecked
+			? draft
+			: { ...draft, numberUnchecked: false, sentAt };
 	});
+}
+
+/**
+ * Marks the invoices whose number a failed check asked for (Design 8.4): it is not known whether
+ * a wave sent it before.
+ *
+ * @param drafts The invoices.
+ * @param numbers The numbers the check asked for.
+ * @returns The invoices, the same objects where nothing changed.
+ */
+function withUncheckedNumbers(
+	drafts: readonly InvoiceDraft[],
+	numbers: ReadonlySet<string>,
+): InvoiceDraft[] {
+	return drafts.map((draft) =>
+		draft.numberUnchecked || !numbers.has(draft.values.number.trim())
+			? draft
+			: { ...draft, numberUnchecked: true },
+	);
+}
+
+/**
+ * Where the focus goes once an invoice is removed: to the invoice that followed it, else to the one
+ * before it.
+ *
+ * @param before The invoices before the removal.
+ * @param after The invoices after it.
+ * @param key The removed invoice.
+ * @returns The key of that invoice; null when none is left (the focus goes to the file chooser).
+ */
+function focusAfterRemoval(
+	before: readonly InvoiceDraft[],
+	after: readonly InvoiceDraft[],
+	key: string,
+): string | null {
+	const left = new Set(after.map((draft) => draft.key));
+	const index = before.findIndex((draft) => draft.key === key);
+	const following = before.slice(index + 1).find((draft) => left.has(draft.key));
+	const preceding = before.slice(0, Math.max(index, 0)).findLast((draft) => left.has(draft.key));
+	return (following ?? preceding)?.key ?? null;
 }
 
 /**
@@ -730,6 +777,7 @@ export {
 	draftsFromFiles,
 	EMPTY_RUN,
 	filesOf,
+	focusAfterRemoval,
 	formatAmountInput,
 	itemValues,
 	numbersOf,
@@ -742,6 +790,7 @@ export {
 	warningsOf,
 	withoutFiles,
 	withSent,
+	withUncheckedNumbers,
 	withUploadedFile,
 };
 export type {

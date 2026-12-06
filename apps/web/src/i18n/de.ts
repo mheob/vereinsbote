@@ -913,6 +913,8 @@ export const de = {
 	'invoices.note': 'Persönlicher Satz (optional)',
 	'invoices.noteHelp':
 		'Steht in der Mail an der Stelle „Persönlicher Satz“ der Vorlage; höchstens 1000 Zeichen.',
+	'invoices.numbersCheckFailed':
+		'Ob Belegnummern schon hinausgingen, ließ sich nicht prüfen. Die Prüfung läuft wieder, wenn du eine Nummer änderst oder die Bestätigung öffnest.',
 	'invoices.oldFiles':
 		'Du hast in diesem Anlass noch Dateien aus einem früheren Durchgang: {count}. Sie sind nicht mehr im Browser; ohne „Verwerfen“ entfernt die App sie nach einem Tag.',
 	'invoices.oldFilesDiscard': 'Verwerfen',
@@ -959,6 +961,10 @@ export const de = {
 		'Inzwischen wurde ein anderer Durchgang bestätigt. Bitte lade die Seite neu.',
 	'invoices.refusal.values': 'Ungültige oder fehlende Werte: {list}.',
 	'invoices.refusalAt': '{heading}: {text}',
+	'invoices.remove.creditNote': 'Gutschrift entfernen',
+	'invoices.remove.invoice': 'Rechnung entfernen',
+	'invoices.removed.creditNote': 'Gutschrift entfernt. Gutschriften: {count}.',
+	'invoices.removed.invoice': 'Rechnung entfernt. Rechnungen: {count}.',
 	'invoices.searchLabel': 'Partner suchen',
 	'invoices.suggestion': '{name} ({matchedBy})',
 	'invoices.suggestionsLabel': 'Vorschläge aus der Datei',
@@ -989,6 +995,8 @@ export const de = {
 	'invoices.warning.changed': '{field} geändert, in der Datei: {value}',
 	'invoices.warning.changedBoth': '{field}: {value} (in der Datei: {fromFile})',
 	'invoices.warning.sent': 'Diese Belegnummer ging schon mit einer Welle vom {date} hinaus.',
+	'invoices.warning.unchecked':
+		'Prüfung fehlgeschlagen: Ob diese Belegnummer schon hinausging, ist offen.',
 	'invoices.warningsLabel': 'Hinweise:',
 	// Each language is named in its own language, in both files (the switcher sets `lang`).
 	'language.de': 'Deutsch',

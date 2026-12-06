@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react';
-import { useCallback, useId, useMemo } from 'react';
+import { useCallback, useEffect, useId, useMemo, useRef } from 'react';
 import type { Key } from 'react-aria-components';
 import {
 	Button,
@@ -19,6 +19,8 @@ import type { InvoiceFlowFailure } from '@/server/invoices/failures';
 import type { DocumentType, InvoiceValuesInput } from '@/server/invoices/limits';
 import type { PartnerChoice } from '@/server/invoices/suggest';
 
+import type { Removal } from './file-drop';
+import { RemoveFiles } from './file-drop';
 import type { DraftBlock, DraftWarning, DroppedFile, InvoiceDraft } from './invoice-draft';
 import { amountNotTaken, buyerOf, filesOf, formatAmountInput } from './invoice-draft';
 import type { Names } from './invoice-messages';
@@ -114,8 +116,9 @@ function TextList({
 
 /**
  * One invoice of the run (Design 8.1–8.4): its files, what reading them gave, the partner, the
- * values and the personal note, then what it warns about and what keeps it from going out, and
- * for an invoice of one file the choice of the other invoices' files of the missing type.
+ * values and the personal note, then what it warns about and what keeps it from going out, for an
+ * invoice of one file the choice of the other invoices' files of the missing type, and „… entfernen“,
+ * which removes its files, so that one invoice that cannot go out does not hold up the others.
  *
  * @param props The props.
  * @param props.announce Announces in the page's live region.
@@ -123,12 +126,14 @@ function TextList({
  * @param props.blocks What keeps it from going out.
  * @param props.documentType The occasion's document type.
  * @param props.draft The invoice.
+ * @param props.focusRequest Counts the requests to focus its heading; 0: none.
  * @param props.index Its position in the run.
  * @param props.mayCreatePartner Whether the user may create and edit partners.
  * @param props.names Names values by their labels.
  * @param props.occasionId The occasion.
  * @param props.onAssign Called with the invoice and the file it takes.
  * @param props.onFailure Called with a failure of the flow.
+ * @param props.onRemoved Called with what the removal of its files did, and the invoice.
  * @param props.onUpdate Changes the invoice.
  * @param props.required The keys the template needs, the number always among them.
  * @param props.warnings What it warns about.
@@ -140,12 +145,14 @@ export function InvoiceCard({
 	blocks,
 	documentType,
 	draft,
+	focusRequest,
 	index,
 	mayCreatePartner,
 	names,
 	occasionId,
 	onAssign,
 	onFailure,
+	onRemoved,
 	onUpdate,
 	required,
 	warnings,
@@ -155,12 +162,14 @@ export function InvoiceCard({
 	blocks: readonly DraftBlock[];
 	documentType: DocumentType;
 	draft: InvoiceDraft;
+	focusRequest: number;
 	index: number;
 	mayCreatePartner: boolean;
 	names: Names;
 	occasionId: string;
 	onAssign: (key: string, fileId: string) => void;
 	onFailure: (failure: InvoiceFlowFailure['failure']) => void;
+	onRemoved: (removal: Removal, key: string) => void;
 	onUpdate: UpdateDraft;
 	required: ReadonlySet<string>;
 	warnings: readonly DraftWarning[];
@@ -168,7 +177,12 @@ export function InvoiceCard({
 	const t = useT();
 	const locale = useLocale();
 	const headingId = useId();
+	const headingRef = useRef<HTMLHeadingElement>(null);
+	useEffect(() => {
+		if (focusRequest > 0) headingRef.current?.focus();
+	}, [focusRequest]);
 	const { key } = draft;
+	const files = useMemo(() => filesOf(draft.files), [draft.files]);
 	const heading = cardHeading(documentType, index);
 	const { fromFile, reading: fileReading } = draft;
 	const reading = readingMessage(fileReading);
@@ -191,6 +205,12 @@ export function InvoiceCard({
 			onAssign(key, fileId);
 		},
 		[key, onAssign],
+	);
+	const removed = useCallback(
+		(removal: Removal) => {
+			onRemoved(removal, key);
+		},
+		[key, onRemoved],
 	);
 	const notTaken =
 		amountNotTaken(draft) && typeof fromFile.amount === 'string'
@@ -217,16 +237,10 @@ export function InvoiceCard({
 			aria-labelledby={headingId}
 			className="flex flex-col gap-4 rounded-md border border-gray-400 p-4"
 		>
-			<h3 className="text-lg font-bold" id={headingId}>
+			<h3 className="text-lg font-bold outline-none" id={headingId} ref={headingRef} tabIndex={-1}>
 				{t(heading.key, heading.params)}
 			</h3>
-			<p>
-				{t('invoices.files', {
-					names: filesOf(draft.files)
-						.map(({ name }) => name)
-						.join(', '),
-				})}
-			</p>
+			<p>{t('invoices.files', { names: files.map(({ name }) => name).join(', ') })}</p>
 			{reading === null ? null : <p>{t(reading.key, reading.params)}</p>}
 			<PartnerPicker
 				announce={announce}
@@ -262,6 +276,9 @@ export function InvoiceCard({
 					onAssign={assign}
 				/>
 			) : null}
+			<RemoveFiles describedBy={headingId} files={files} onRemoved={removed}>
+				{t(`invoices.remove.${documentType}`)}
+			</RemoveFiles>
 		</section>
 	);
 }

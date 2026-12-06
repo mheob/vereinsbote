@@ -67,6 +67,7 @@ const WARNINGS: readonly DraftWarning[] = [
 	{ fromFile: '2027-03-12', key: 'date', kind: 'changed' },
 	{ fromFile: 'RE-1', key: 'number', kind: 'changed' },
 	{ at: '2027-03-01T08:00:00.000Z', kind: 'sent' },
+	{ kind: 'unchecked' },
 ];
 
 const DOCUMENT_TYPES = ['invoice', 'creditNote'] as const;

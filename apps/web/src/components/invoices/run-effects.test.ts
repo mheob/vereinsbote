@@ -1,0 +1,325 @@
+/* oxlint-disable typescript/no-unsafe-type-assertion -- a redirect resolves a server function with undefined, which its type does not say */
+import type { Mock } from 'vite-plus/test';
+import { beforeEach, describe, expect, it, vi } from 'vite-plus/test';
+
+import type { Announce } from '@/components/announcements';
+import type { CheckNumbersResult, SuggestPartnersResult } from '@/functions/invoices';
+import type { PartnerSuggestion } from '@/server/invoices/suggest';
+
+import type { DroppedFile, InvoiceDraft, InvoiceRun } from './invoice-draft';
+import { applyReading, EMPTY_RUN, withUploadedFile } from './invoice-draft';
+import { readDroppedFile } from './read-dropped-file';
+import type { FileReading } from './read/read-invoice-file';
+import type { ChangeRun, NumbersDeps, ReadingDeps } from './run-effects';
+import { checkNumbers, readDraft, suggestFor, takeReading } from './run-effects';
+
+vi.mock(import('./read-dropped-file'), async (importOriginal) => ({
+	...(await importOriginal()),
+	readDroppedFile: vi.fn<typeof readDroppedFile>(),
+}));
+
+const readMock = vi.mocked(readDroppedFile);
+
+const PDF: DroppedFile = { id: 'a.pdf', name: 'a.pdf', type: 'application/pdf' };
+const XML: DroppedFile = { id: 'a.xml', name: 'a.xml', type: 'application/xml' };
+const XML_BYTES = new TextEncoder().encode('<Invoice/>');
+const OCCASION_ID = 'occasion-1';
+
+const READ: FileReading = {
+	invoice: {
+		buyerEmail: 'buchhaltung@firma.example',
+		buyerId: 'K-1',
+		buyerName: 'Firma Beispiel',
+		currency: 'EUR',
+		date: '2027-03-12',
+		dueDate: '2027-03-26',
+		number: 'RE-1',
+		payable: '1234.56',
+		root: 'ublInvoice',
+		typeCode: '380',
+	},
+	ok: true,
+	source: 'xml',
+};
+
+const SUGGESTION: PartnerSuggestion = {
+	address: 'buchhaltung@firma.example',
+	block: null,
+	contactId: '7d1c2f4e-5a6b-4c8d-9e0f-1a2b3c4d5e6f',
+	customerNumber: 'K-1',
+	displayName: 'Firma Beispiel',
+	email: 'buchhaltung@firma.example',
+	invoiceEmail: null,
+	matchedBy: 'customerNumber',
+};
+
+/**
+ * A run with one invoice of a PDF and an XML file, not read yet.
+ *
+ * @returns The run.
+ */
+function pendingRun(): InvoiceRun {
+	return withUploadedFile(withUploadedFile(EMPTY_RUN, PDF), XML);
+}
+
+/**
+ * The first invoice of a run.
+ *
+ * @param run The run.
+ * @returns The invoice.
+ * @throws {Error} When there is none.
+ */
+function firstOf(run: InvoiceRun): InvoiceDraft {
+	const [draft] = run.drafts;
+	if (draft === undefined) throw new Error('No invoice.');
+	return draft;
+}
+
+/**
+ * A run with one read invoice, number RE-1.
+ *
+ * @param changes What differs on the invoice.
+ * @returns The run.
+ */
+function readRun(changes: Partial<InvoiceDraft> = {}): InvoiceRun {
+	const run = pendingRun();
+	return { ...run, drafts: [{ ...applyReading(firstOf(run), READ, 'invoice'), ...changes }] };
+}
+
+/**
+ * The run as the flow keeps it: every change applies at once.
+ *
+ * @param run The run at first.
+ * @returns The function that changes it and the one that gives it.
+ */
+function store(run: InvoiceRun): { change: ChangeRun; now: () => InvoiceRun } {
+	let current = run;
+	return {
+		change: (update) => {
+			current = update(current);
+		},
+		now: () => current,
+	};
+}
+
+/** The deps of a test, the run as it is now and the stand-ins of the callbacks. */
+interface TestDeps<Deps> {
+	readonly announce: Mock<Announce>;
+	readonly deps: Deps;
+	readonly now: () => InvoiceRun;
+	readonly onFailure: Mock<(failure: 'changed' | 'gone') => void>;
+}
+
+/**
+ * What reading needs, with stand-ins.
+ *
+ * @param run The run at first.
+ * @param suggest The suggestion's server function.
+ * @returns The deps, the run as it is now and the stand-ins.
+ */
+function readingDeps(run: InvoiceRun, suggest: ReadingDeps['suggest']): TestDeps<ReadingDeps> {
+	const { change, now } = store(run);
+	const announce = vi.fn<Announce>();
+	const onFailure = vi.fn<ReadingDeps['onFailure']>();
+	const deps: ReadingDeps = {
+		announce,
+		bytes: new Map([[XML.id, XML_BYTES]]),
+		change,
+		documentType: 'invoice',
+		failed: 'failed',
+		occasionId: OCCASION_ID,
+		onFailure,
+		suggest,
+	};
+	return { announce, deps, now, onFailure };
+}
+
+/**
+ * What the check of the numbers needs, with stand-ins.
+ *
+ * @param run The run at first.
+ * @param check The check's server function.
+ * @returns The deps, the run as it is now and the stand-ins.
+ */
+function numbersDeps(run: InvoiceRun, check: NumbersDeps['check']): TestDeps<NumbersDeps> {
+	const { change, now } = store(run);
+	const announce = vi.fn<Announce>();
+	const onFailure = vi.fn<NumbersDeps['onFailure']>();
+	const deps: NumbersDeps = {
+		announce,
+		change,
+		check,
+		failed: 'check failed',
+		occasionId: OCCASION_ID,
+		onFailure,
+	};
+	return { announce, deps, now, onFailure };
+}
+
+/**
+ * A suggestion's server function that answers with the given result.
+ *
+ * @param result The answer.
+ * @returns The stand-in.
+ */
+function suggestAnswering(result: SuggestPartnersResult): Mock<ReadingDeps['suggest']> {
+	return vi.fn<ReadingDeps['suggest']>().mockResolvedValue(result);
+}
+
+/**
+ * A check's server function that answers with the given result.
+ *
+ * @param result The answer.
+ * @returns The stand-in.
+ */
+function checkAnswering(result: CheckNumbersResult): Mock<NumbersDeps['check']> {
+	return vi.fn<NumbersDeps['check']>().mockResolvedValue(result);
+}
+
+describe(takeReading, () => {
+	it('takes a reading while the invoice waits for that file', () => {
+		const { deps, now } = readingDeps(
+			pendingRun(),
+			suggestAnswering({ ok: true, suggestions: [] }),
+		);
+		const read = takeReading(deps, { key: PDF.id, sourceId: XML.id }, READ);
+
+		expect(read?.values.number).toBe('RE-1');
+		expect(firstOf(now())).toBe(read);
+	});
+
+	it('drops a reading the invoice no longer waits for', () => {
+		const run = pendingRun();
+		const { deps, now } = readingDeps(run, suggestAnswering({ ok: true, suggestions: [] }));
+
+		expect(takeReading(deps, { key: PDF.id, sourceId: PDF.id }, READ)).toBeNull();
+		expect(takeReading(deps, { key: 'gone.pdf', sourceId: XML.id }, READ)).toBeNull();
+		expect(now()).toBe(run);
+	});
+});
+
+describe(readDraft, () => {
+	beforeEach(() => {
+		readMock.mockReset();
+	});
+
+	it('reads the file and puts the partners its buyer matches on the invoice', async () => {
+		readMock.mockResolvedValue(READ);
+		const suggest = suggestAnswering({ ok: true, suggestions: [SUGGESTION] });
+		const { deps, now } = readingDeps(pendingRun(), suggest);
+		await readDraft(deps, firstOf(now()), XML.id);
+
+		expect(readMock).toHaveBeenCalledWith(XML_BYTES, 'application/xml');
+		expect(suggest).toHaveBeenCalledWith({
+			data: { buyer: { email: 'buchhaltung@firma.example', id: 'K-1' }, occasionId: OCCASION_ID },
+		});
+		expect(firstOf(now()).suggestions).toStrictEqual([SUGGESTION]);
+	});
+
+	it('says a file without its bytes is unreadable and asks for no partner', async () => {
+		const suggest = suggestAnswering({ ok: true, suggestions: [] });
+		const { deps, now } = readingDeps(pendingRun(), suggest);
+		await readDraft({ ...deps, bytes: new Map() }, firstOf(now()), XML.id);
+
+		expect(readMock).not.toHaveBeenCalled();
+		expect(firstOf(now()).reading).toStrictEqual({ ok: false, reason: 'unreadable' });
+		expect(suggest).not.toHaveBeenCalled();
+	});
+});
+
+describe(suggestFor, () => {
+	it('asks nothing for a buyer without customer number and e-mail', async () => {
+		const suggest = suggestAnswering({ ok: true, suggestions: [] });
+		const { deps } = readingDeps(readRun(), suggest);
+		await suggestFor(deps, PDF.id, { email: null, id: null, name: 'Firma Beispiel' });
+
+		expect(suggest).not.toHaveBeenCalled();
+	});
+
+	it('says a failed call and hands on a failure of the flow', async () => {
+		const suggest = vi.fn<ReadingDeps['suggest']>();
+		const { announce, deps, onFailure } = readingDeps(readRun(), suggest);
+		const buyer = { email: null, id: 'K-1', name: null };
+		suggest.mockRejectedValueOnce(new Error('offline'));
+		await suggestFor(deps, PDF.id, buyer);
+
+		expect(announce).toHaveBeenCalledWith('failed', 'alert');
+
+		suggest.mockResolvedValueOnce({ failure: 'gone', ok: false });
+		await suggestFor(deps, PDF.id, buyer);
+
+		expect(onFailure).toHaveBeenCalledWith('gone');
+	});
+
+	it('changes nothing after a redirect', async () => {
+		const run = readRun();
+		const suggest = suggestAnswering(undefined as unknown as SuggestPartnersResult);
+		const { announce, deps, now, onFailure } = readingDeps(run, suggest);
+		await suggestFor(deps, PDF.id, { email: null, id: 'K-1', name: null });
+
+		expect(now()).toBe(run);
+		expect(announce).not.toHaveBeenCalled();
+		expect(onFailure).not.toHaveBeenCalled();
+	});
+});
+
+describe(checkNumbers, () => {
+	const at = '2027-02-01T08:00:00.000Z';
+
+	it('marks the invoices whose number a wave sent before', async () => {
+		const check = checkAnswering({ ok: true, sent: [{ at, number: 'RE-1' }] });
+		const { deps, now } = numbersDeps(readRun(), check);
+		await checkNumbers(deps, ['RE-1'], () => true);
+
+		expect(check).toHaveBeenCalledWith({ data: { numbers: ['RE-1'], occasionId: OCCASION_ID } });
+		expect(firstOf(now()).sentAt).toBe(at);
+	});
+
+	it('says a failed check and marks the invoices unchecked until a check answers', async () => {
+		const check = vi.fn<NumbersDeps['check']>();
+		const { announce, deps, now } = numbersDeps(readRun(), check);
+		check.mockRejectedValueOnce(new Error('offline'));
+		await checkNumbers(deps, ['RE-1'], () => true);
+
+		expect(announce).toHaveBeenCalledWith('check failed', 'alert');
+		expect(firstOf(now()).numberUnchecked).toBe(true);
+
+		check.mockResolvedValueOnce({ ok: true, sent: [] });
+		await checkNumbers(deps, ['RE-1'], () => true);
+
+		expect(firstOf(now()).numberUnchecked).toBe(false);
+	});
+
+	it('hands on a failure of the flow', async () => {
+		const { deps, onFailure } = numbersDeps(
+			readRun(),
+			checkAnswering({ failure: 'changed', ok: false }),
+		);
+		await checkNumbers(deps, ['RE-1'], () => true);
+
+		expect(onFailure).toHaveBeenCalledWith('changed');
+	});
+
+	it('clears every mark without a call when the run has no number', async () => {
+		const check = checkAnswering({ ok: true, sent: [] });
+		const { deps, now } = numbersDeps(readRun({ numberUnchecked: true, sentAt: at }), check);
+		await checkNumbers(deps, [], () => true);
+
+		expect(check).not.toHaveBeenCalled();
+		expect(firstOf(now())).toMatchObject({ numberUnchecked: false, sentAt: null });
+	});
+
+	it('drops an answer that no longer counts, and keeps the run after a redirect', async () => {
+		const run = readRun();
+		const sent = numbersDeps(run, checkAnswering({ ok: true, sent: [{ at, number: 'RE-1' }] }));
+		await checkNumbers(sent.deps, ['RE-1'], () => false);
+
+		expect(sent.now()).toBe(run);
+
+		const redirected = numbersDeps(run, checkAnswering(undefined as unknown as CheckNumbersResult));
+		await checkNumbers(redirected.deps, ['RE-1'], () => true);
+
+		expect(redirected.now()).toBe(run);
+		expect(redirected.announce).not.toHaveBeenCalled();
+	});
+});

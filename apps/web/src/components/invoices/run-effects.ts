@@ -2,22 +2,31 @@
  * What the invoice flow does by itself once its invoices change: it reads the file of each new
  * invoice in the browser and asks the server for the partners the file's buyer matches (Design
  * 8.2, 8.3), and it asks which numbers of the run a wave of the occasion sent before (8.4). Each
- * answer goes into the run only while the invoice still waits for it.
+ * answer goes into the run only while the invoice still waits for it. A check of the numbers that
+ * failed is said and marks the invoices of those numbers as unchecked until a check succeeds.
  */
 import { useServerFn } from '@tanstack/react-start';
-import { useEffect, useMemo, useRef } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 
 import type { Announce } from '@/components/announcements';
 import { FAILED, settle } from '@/components/settle';
 import { useDebouncedValue } from '@/components/use-debounced-value';
-import type { SuggestPartnersResult } from '@/functions/invoices';
+import type { CheckNumbersResult, SuggestPartnersResult } from '@/functions/invoices';
 import { checkInvoiceNumbers, suggestInvoicePartners } from '@/functions/invoices';
 import { useT } from '@/i18n/use-t';
 import type { InvoiceFlowFailure } from '@/server/invoices/failures';
 import type { DocumentType } from '@/server/invoices/limits';
 
 import type { Buyer, InvoiceDraft, InvoiceRun } from './invoice-draft';
-import { applyReading, buyerOf, numbersOf, sourceOf, updateDraft, withSent } from './invoice-draft';
+import {
+	applyReading,
+	buyerOf,
+	numbersOf,
+	sourceOf,
+	updateDraft,
+	withSent,
+	withUncheckedNumbers,
+} from './invoice-draft';
 import { readDroppedFile } from './read-dropped-file';
 
 /** How long the check of the numbers waits after the last key. */
@@ -174,52 +183,105 @@ function useFileReadings(
 	useReadingsOf(drafts, deps);
 }
 
+/** What the check of the numbers needs. */
+interface NumbersDeps {
+	readonly announce: Announce;
+	readonly change: ChangeRun;
+	readonly check: (
+		// oxlint-disable-next-line typescript/prefer-readonly-parameter-types -- the server function's validator gives the list as a mutable array
+		request: Readonly<{ data: Readonly<{ numbers: string[]; occasionId: string }> }>,
+	) => Promise<CheckNumbersResult>;
+	/** The text that says a failed check. */
+	readonly failed: string;
+	readonly occasionId: string;
+	readonly onFailure: OnFailure;
+}
+
+/**
+ * The run with other invoices; the same run when none of them changed.
+ *
+ * @param run The run.
+ * @param drafts Its invoices after a change.
+ * @returns The run.
+ */
+function withDrafts(run: InvoiceRun, drafts: readonly InvoiceDraft[]): InvoiceRun {
+	return drafts.every((draft, index) => draft === run.drafts[index]) ? run : { ...run, drafts };
+}
+
+/**
+ * Asks which numbers a wave of the occasion sent before and marks the invoices with them (Design
+ * 8.4). A failed call is said, and the invoices of those numbers say that the check failed until
+ * one succeeds. Never rejects.
+ *
+ * @param deps The run and the occasion.
+ * @param numbers The numbers of the run; none: every mark goes.
+ * @param isCurrent Whether the answer still counts (the numbers did not change meanwhile).
+ */
+async function checkNumbers(
+	deps: NumbersDeps,
+	numbers: readonly string[],
+	isCurrent: () => boolean,
+): Promise<void> {
+	const data = { numbers: [...numbers], occasionId: deps.occasionId };
+	const result = numbers.length === 0 ? null : await settle(deps.check({ data }));
+	if (!isCurrent() || result === undefined) return;
+	if (result === FAILED) {
+		deps.announce(deps.failed, 'alert');
+		const unchecked = new Set(numbers);
+		deps.change((run) => withDrafts(run, withUncheckedNumbers(run.drafts, unchecked)));
+	} else if (result === null || result.ok) {
+		const sent = new Map((result?.sent ?? []).map(({ at, number }) => [number, at]));
+		deps.change((run) => withDrafts(run, withSent(run.drafts, sent)));
+	} else deps.onFailure(result.failure);
+}
+
 /**
  * Marks the invoices whose number a wave of the occasion sent before, after a pause in typing.
  *
  * @param drafts The invoices of the run.
  * @param options What the check needs.
+ * @param options.announce Announces a failed check.
  * @param options.change Changes the run.
  * @param options.occasionId The occasion.
- * @param options.onFailure Called with a failure of the flow; a failed call leaves the marks.
+ * @param options.onFailure Called with a failure of the flow.
+ * @returns A function that checks again while an invoice's number is unchecked.
  */
 function useSentNumbers(
 	drafts: readonly InvoiceDraft[],
-	{
-		change,
-		occasionId,
-		onFailure,
-	}: Readonly<{ change: ChangeRun; occasionId: string; onFailure: OnFailure }>,
-): void {
+	options: Readonly<Omit<NumbersDeps, 'check' | 'failed'>>,
+): () => void {
+	const t = useT();
 	const check = useServerFn(checkInvoiceNumbers);
+	const { announce, change, occasionId, onFailure } = options;
+	// Counts the checks asked for again; each one runs the check anew.
+	const [attempt, setAttempt] = useState(0);
 	const numbers = useMemo(() => numbersOf(drafts).join(NUMBER_SEPARATOR), [drafts]);
 	const asked = useDebouncedValue(numbers, NUMBERS_DELAY_MS);
+	const deps = useMemo(
+		(): NumbersDeps => ({
+			announce,
+			change,
+			check,
+			failed: t('invoices.numbersCheckFailed'),
+			occasionId,
+			onFailure,
+		}),
+		[announce, change, check, occasionId, onFailure, t],
+	);
 	useEffect(() => {
 		let current = true;
-		async function run(): Promise<void> {
-			const list = asked === '' ? [] : asked.split(NUMBER_SEPARATOR);
-			const result =
-				list.length === 0 ? null : await settle(check({ data: { numbers: list, occasionId } }));
-			if (!current || result === undefined || result === FAILED) return;
-			if (result !== null && !result.ok) {
-				onFailure(result.failure);
-				return;
-			}
-			const sent = new Map((result?.sent ?? []).map(({ at, number }) => [number, at]));
-			change((previous) => {
-				const marked = withSent(previous.drafts, sent);
-				return marked.every((draft, index) => draft === previous.drafts[index])
-					? previous
-					: { ...previous, drafts: marked };
-			});
-		}
-		// oxlint-disable-next-line no-void -- `run` never rejects: `settle` catches a failed call
-		void run();
+		const list = asked === '' ? [] : asked.split(NUMBER_SEPARATOR);
+		// oxlint-disable-next-line no-void -- `checkNumbers` never rejects: `settle` catches a failed call
+		void checkNumbers(deps, list, () => current);
 		return () => {
 			current = false;
 		};
-	}, [asked, change, check, occasionId, onFailure]);
+	}, [asked, attempt, deps]);
+	const unchecked = drafts.some((draft) => draft.numberUnchecked);
+	return useCallback(() => {
+		if (unchecked) setAttempt((previous) => previous + 1);
+	}, [unchecked]);
 }
 
-export { useFileReadings, useSentNumbers };
-export type { ChangeRun };
+export { checkNumbers, readDraft, suggestFor, takeReading, useFileReadings, useSentNumbers };
+export type { ChangeRun, NumbersDeps, ReadingDeps };

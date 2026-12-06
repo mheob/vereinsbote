@@ -16,6 +16,7 @@ import {
 	confirmationOf,
 	draftsFromFiles,
 	EMPTY_RUN,
+	focusAfterRemoval,
 	formatAmountInput,
 	numbersOf,
 	parseAmountInput,
@@ -26,6 +27,7 @@ import {
 	warningsOf,
 	withoutFiles,
 	withSent,
+	withUncheckedNumbers,
 	withUploadedFile,
 } from './invoice-draft';
 import type { ReadInvoice } from './read/invoice-xml';
@@ -429,6 +431,51 @@ describe(withSent, () => {
 		const drafts = [readyDraft('a', 'RE-1'), readyDraft('b', 'X'.repeat(101))];
 
 		expect(numbersOf(drafts)).toStrictEqual(['RE-1']);
+	});
+});
+
+describe(withUncheckedNumbers, () => {
+	it('marks the invoices of the numbers a failed check asked about, until a check answers', () => {
+		const drafts = [readyDraft('a', 'RE-1'), readyDraft('b', 'RE-2')];
+		const marked = withUncheckedNumbers(drafts, new Set(['RE-2']));
+
+		expect(marked.map(({ numberUnchecked }) => numberUnchecked)).toStrictEqual([false, true]);
+		expect(marked[0]).toBe(drafts[0]);
+		expect(marked.map((draft) => warningsOf(draft))).toStrictEqual([[], [{ kind: 'unchecked' }]]);
+
+		const checked = withSent(marked, new Map());
+
+		expect(checked.map(({ numberUnchecked }) => numberUnchecked)).toStrictEqual([false, false]);
+		expect(checked[0]).toBe(drafts[0]);
+	});
+
+	it('keeps an invoice marked already as it is', () => {
+		const marked = withUncheckedNumbers([readyDraft('a', 'RE-1')], new Set(['RE-1']));
+
+		expect(withUncheckedNumbers(marked, new Set(['RE-1']))[0]).toBe(marked[0]);
+	});
+});
+
+describe(focusAfterRemoval, () => {
+	const drafts = [readyDraft('a', 'RE-1'), readyDraft('b', 'RE-2'), readyDraft('c', 'RE-3')];
+
+	/**
+	 * The invoices without one.
+	 *
+	 * @param key The removed invoice.
+	 * @returns The invoices left.
+	 */
+	function without(key: string): InvoiceDraft[] {
+		return drafts.filter((draft) => draft.key !== key);
+	}
+
+	it('leads to the invoice after the removed one, else to the one before', () => {
+		expect(focusAfterRemoval(drafts, without('b.pdf'), 'b.pdf')).toBe('c.pdf');
+		expect(focusAfterRemoval(drafts, without('c.pdf'), 'c.pdf')).toBe('b.pdf');
+	});
+
+	it('leads to none when no invoice is left', () => {
+		expect(focusAfterRemoval(drafts.slice(0, 1), [], 'a.pdf')).toBeNull();
 	});
 });
 

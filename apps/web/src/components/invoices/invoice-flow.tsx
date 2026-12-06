@@ -3,14 +3,15 @@ import type { ReactNode } from 'react';
 import { startTransition, useCallback, useId, useMemo, useRef, useState } from 'react';
 
 import type { Announce } from '@/components/announcements';
-import type { ConfirmedWave } from '@/components/sending/confirm-dialog';
+import type { ConfirmedWave } from '@/components/sending/confirm-call';
 import { waveFailureMessage } from '@/components/sending/send-messages';
 import { useDebouncedValue } from '@/components/use-debounced-value';
 import type { InvoiceFlowPage } from '@/functions/invoices';
 import { useT } from '@/i18n/use-t';
 
 import { ConfirmInvoicesDialog } from './confirm-invoices-dialog';
-import { DiscardRun, FileDrop, OldFilesNotice } from './file-drop';
+import type { Removal } from './file-drop';
+import { FileDrop, OldFilesNotice, RemoveFiles } from './file-drop';
 import { InvoiceCard } from './invoice-card';
 import type {
 	DraftBlock,
@@ -26,6 +27,7 @@ import {
 	blocksOf,
 	confirmationOf,
 	EMPTY_RUN,
+	focusAfterRemoval,
 	partnerCount,
 	requiredOf,
 	updateDraft,
@@ -47,6 +49,12 @@ type FlowFailure = Parameters<typeof waveFailureMessage>[0];
 const NO_BLOCKS: readonly DraftBlock[] = [];
 const NO_FILES: readonly DroppedFile[] = [];
 const NO_WARNINGS: readonly DraftWarning[] = [];
+
+/**
+ * Where the focus goes when the control that had it is gone: an invoice's heading by its key, or
+ * „Dateien auswählen“ (null); `request` counts the moves, 0: none yet.
+ */
+type FocusMove = Readonly<{ key: string | null; request: number }>;
 
 /**
  * The run of the flow: its state for the page, a function that changes it at once and one that
@@ -72,7 +80,9 @@ function useRun(): readonly [InvoiceRun, ChangeRun, () => InvoiceRun] {
  * The invoice flow of an occasion (Design 8), one screen: the drop zone, one section per invoice,
  * the preview with the test mail, „… bestätigen“ with its dialog and „Alles verwerfen“. A live
  * region reads the counts after a pause. A template that cannot go out shows its problem only. The
- * flow's key comes from the page and is kept from its first load (ruling R19).
+ * flow's key comes from the page and is kept from its first load (ruling R19). When a removal or
+ * an assignment takes away the control that had the focus, the focus moves to the next invoice's
+ * heading, else to the file chooser.
  *
  * @param props The props.
  * @param props.announce Announces in the page's live region.
@@ -117,7 +127,11 @@ export function InvoiceFlow({
 		occasionId,
 		onFailure,
 	});
-	useSentNumbers(run.drafts, { change, occasionId, onFailure });
+	const retryNumbers = useSentNumbers(run.drafts, { announce, change, occasionId, onFailure });
+	const [focus, setFocus] = useState<FocusMove>({ key: null, request: 0 });
+	const moveFocus = useCallback((key: string | null) => {
+		setFocus((previous) => ({ key, request: previous.request + 1 }));
+	}, []);
 	const admits = useCallback(
 		(file: Omit<DroppedFile, 'id'>) => admitsFile(runNow(), file),
 		[runNow],
@@ -129,13 +143,34 @@ export function InvoiceFlow({
 		},
 		[bytes, change],
 	);
+	// Takes the removed files out of the run and says so: one invoice (its key) or all (null).
 	const removed = useCallback(
-		(ids: ReadonlySet<string>) => {
+		({ refusal, removed: ids }: Removal, key: string | null) => {
 			for (const id of ids) bytes.delete(id);
+			const before = runNow().drafts;
 			change((current) => withoutFiles(current, ids));
+			const after = runNow().drafts;
+			const done =
+				key === null
+					? t('invoices.discarded')
+					: t(`invoices.removed.${documentType}`, { count: after.length });
+			announce(refusal ?? done, refusal === null ? 'status' : 'alert');
+			// The pressed button goes with its invoice, „Alles verwerfen“ with the last invoice.
+			if (key === null ? after.length === 0 : !after.some((draft) => draft.key === key)) {
+				moveFocus(key === null ? null : focusAfterRemoval(before, after, key));
+			}
 		},
-		[bytes, change],
+		[announce, bytes, change, documentType, moveFocus, runNow, t],
 	);
+	const discarded = useCallback(
+		(removal: Removal) => {
+			removed(removal, null);
+		},
+		[removed],
+	);
+	const oldDiscarded = useCallback(() => {
+		moveFocus(null);
+	}, [moveFocus]);
 	const update = useCallback(
 		(key: string, changeDraft: (draft: InvoiceDraft) => InvoiceDraft) => {
 			change((current) => updateDraft(current, key, changeDraft));
@@ -145,8 +180,10 @@ export function InvoiceFlow({
 	const assign = useCallback(
 		(key: string, fileId: string) => {
 			change((current) => ({ ...current, drafts: assignFile(current.drafts, key, fileId) }));
+			// The choice goes once the invoice has both files.
+			moveFocus(key);
 		},
-		[change],
+		[change, moveFocus],
 	);
 	const names = useCallback(
 		(keys: readonly string[]) => valueNames(keys, page.placeholders, t),
@@ -194,12 +231,14 @@ export function InvoiceFlow({
 				count={page.ownFreeFiles}
 				keep={fileIds}
 				occasionId={occasionId}
+				onDiscarded={oldDiscarded}
 				onFailure={onFailure}
 			/>
 			<FileDrop
 				admits={admits}
 				announce={announce}
 				documentType={documentType}
+				focusRequest={focus.key === null ? focus.request : 0}
 				occasionId={occasionId}
 				onUploaded={uploaded}
 			/>
@@ -218,6 +257,7 @@ export function InvoiceFlow({
 						blocks={blocks[index] ?? NO_BLOCKS}
 						documentType={documentType}
 						draft={draft}
+						focusRequest={focus.key === draft.key ? focus.request : 0}
 						index={index}
 						key={draft.key}
 						mayCreatePartner={page.mayCreatePartner}
@@ -225,6 +265,7 @@ export function InvoiceFlow({
 						occasionId={occasionId}
 						onAssign={assign}
 						onFailure={onFailure}
+						onRemoved={removed}
 						onUpdate={update}
 						required={required}
 						warnings={warnings[index] ?? NO_WARNINGS}
@@ -242,10 +283,13 @@ export function InvoiceFlow({
 							names={names}
 							onConfirmed={onConfirmed}
 							onFailure={onFailure}
+							onOpen={retryNumbers}
 							partners={partnerCount(drafts)}
 							warnings={warnings}
 						/>
-						<DiscardRun announce={announce} files={files} onRemoved={removed} />
+						<RemoveFiles files={files} onRemoved={discarded}>
+							{t('invoices.discardAll')}
+						</RemoveFiles>
 					</div>
 				</>
 			)}

@@ -1,22 +1,19 @@
 import { useServerFn } from '@tanstack/react-start';
 import type { ReactNode } from 'react';
-import { useCallback, useState, useTransition } from 'react';
-import type { FormProps } from 'react-aria-components';
+import { useCallback, useState } from 'react';
 import { Button, Dialog, DialogTrigger, Heading, Modal, ModalOverlay } from 'react-aria-components';
 
 import { PostForm } from '@/components/post-form';
-import type { ConfirmedWave } from '@/components/sending/confirm-dialog';
-import type { When } from '@/components/sending/schedule';
-import { defaultSchedule, scheduledInstant } from '@/components/sending/schedule';
+import type { ConfirmAnswer, ConfirmedWave } from '@/components/sending/confirm-call';
+import { useConfirmCall } from '@/components/sending/confirm-call';
 import { StartFields } from '@/components/sending/schedule-field';
-import { FAILED, settle } from '@/components/settle';
 import { primaryButtonClass, secondaryButtonClass } from '@/components/styles';
 import { SubmitButton } from '@/components/submit-button';
 import { useHydrated } from '@/components/use-hydrated';
 import { confirmInvoices } from '@/functions/invoices';
 import { useLocale, useT } from '@/i18n/use-t';
 import type { InvoiceRefusal } from '@/server/invoices/confirm';
-import type { InvoiceFlowFailure } from '@/server/invoices/failures';
+import type { ConfirmInvoicesResult, InvoiceFlowFailure } from '@/server/invoices/failures';
 import type { DocumentType } from '@/server/invoices/limits';
 
 import type { ConfirmedItem, DraftWarning, InvoiceDraft } from './invoice-draft';
@@ -37,6 +34,26 @@ interface ConfirmInvoicesInput {
 }
 
 const NO_WARNINGS: readonly DraftWarning[] = [];
+
+/** A planned start without a valid date and time, refused before any call. */
+const SCHEDULE_REFUSAL: InvoiceRefusal = { reason: 'schedule' };
+
+/**
+ * Reads the result of a confirmation.
+ *
+ * @param result The result of `confirmInvoices`.
+ * @returns The wave, the refusal or the failure of the flow.
+ */
+function answerOf(
+	result: ConfirmInvoicesResult,
+): ConfirmAnswer<InvoiceRefusal, InvoiceFlowFailure['failure']> {
+	if (result.ok) {
+		const { existing, mails, notBefore } = result;
+		return { kind: 'confirmed', wave: { existing, mails, notBefore } };
+	}
+	if (result.failure === 'refused') return { kind: 'refused', refusal: result.refusal };
+	return { failure: result.failure, kind: 'failed' };
+}
 
 /** The invoice a refusal names, if any. */
 type RefusalIndex = number | null;
@@ -139,37 +156,10 @@ function ConfirmForm({
 }>): ReactNode {
 	const t = useT();
 	const confirm = useServerFn(confirmInvoices);
-	// Counts the failed calls since the last try: a new alert element per failure is read again.
-	const [failedCall, setFailedCall] = useState<number | null>(null);
-	const [isPending, startPending] = useTransition();
-	const [when, setWhen] = useState<When>('now');
-	const [at, setAt] = useState<ReturnType<typeof defaultSchedule> | null>(() =>
-		defaultSchedule(new Date()),
-	);
-	const [refusal, setRefusal] = useState<InvoiceRefusal | null>(null);
-	const changeWhen = useCallback((value: When) => {
-		setWhen(value);
-		setRefusal(null);
-	}, []);
-	const changeAt = useCallback(
-		// oxlint-disable-next-line typescript/prefer-readonly-parameter-types -- a date of @internationalized/date is an immutable value whose class the rule cannot see into
-		(value: ReturnType<typeof defaultSchedule> | null) => {
-			setAt(value);
-			setRefusal(null);
-		},
-		[],
-	);
-	const onSubmit = useCallback<NonNullable<FormProps['onSubmit']>>(
-		(event) => {
-			event.preventDefault();
-			if (when === 'later' && at === null) {
-				setRefusal({ reason: 'schedule' });
-				return;
-			}
-			const notBefore = when === 'later' && at !== null ? scheduledInstant(at) : null;
-			setFailedCall(null);
-			startPending(async () => {
-				const data = {
+	const call = useCallback(
+		async (notBefore: Date | null) =>
+			confirm({
+				data: {
 					...input,
 					invoices: input.invoices.map((item) => ({
 						attachmentIds: [...item.attachmentIds],
@@ -177,23 +167,18 @@ function ConfirmForm({
 						values: { ...item.values },
 					})),
 					notBefore,
-				};
-				const result = await settle(confirm({ data }));
-				if (result === undefined) return;
-				if (result === FAILED) {
-					setFailedCall((previous) => (previous ?? 0) + 1);
-				} else if (result.ok) {
-					// The server's start: an earlier confirmation of the run may have set another.
-					const { existing, mails } = result;
-					onConfirmed({ existing, mails, notBefore: result.notBefore });
-				} else if (result.failure === 'refused') {
-					setRefusal(result.refusal);
-				} else {
-					onFailure(result.failure);
-				}
-			});
+				},
+			}),
+		[confirm, input],
+	);
+	const { at, changeAt, changeWhen, failedCall, isPending, refusal, submit, when } = useConfirmCall(
+		{
+			answerOf,
+			call,
+			onConfirmed,
+			onFailure,
+			scheduleRefusal: SCHEDULE_REFUSAL,
 		},
-		[at, confirm, input, onConfirmed, onFailure, when],
 	);
 	const atRefused = refusal?.reason === 'schedule';
 	const refused =
@@ -201,7 +186,7 @@ function ConfirmForm({
 	const index = refusal === null ? null : refusalIndex(refusal);
 	const refusedHeading = index === null ? null : cardHeading(documentType, index);
 	return (
-		<PostForm className="flex flex-col gap-4" onSubmit={onSubmit}>
+		<PostForm className="flex flex-col gap-4" onSubmit={submit}>
 			<ul className="flex flex-col gap-3">
 				{drafts.map((draft, position) => (
 					<ConfirmItem
@@ -255,6 +240,7 @@ function ConfirmForm({
  * @param props.names Names values by their labels.
  * @param props.onConfirmed Called with the wave the confirmation made.
  * @param props.onFailure Called with a failure of the flow.
+ * @param props.onOpen Called when the dialog opens.
  * @param props.partners How many partners the invoices go to.
  * @param props.warnings The warnings of each invoice.
  * @returns The button with its dialog.
@@ -266,6 +252,7 @@ export function ConfirmInvoicesDialog({
 	names,
 	onConfirmed,
 	onFailure,
+	onOpen,
 	partners,
 	warnings,
 }: Readonly<{
@@ -275,12 +262,20 @@ export function ConfirmInvoicesDialog({
 	names: Names;
 	onConfirmed: (wave: ConfirmedWave) => void;
 	onFailure: (failure: InvoiceFlowFailure['failure']) => void;
+	onOpen: () => void;
 	partners: number;
 	warnings: readonly (readonly DraftWarning[])[];
 }>): ReactNode {
 	const t = useT();
 	const hydrated = useHydrated();
 	const [isOpen, setIsOpen] = useState(false);
+	const openChange = useCallback(
+		(open: boolean) => {
+			if (open) onOpen();
+			setIsOpen(open);
+		},
+		[onOpen],
+	);
 	const fail = useCallback(
 		(failure: InvoiceFlowFailure['failure']) => {
 			setIsOpen(false);
@@ -291,7 +286,7 @@ export function ConfirmInvoicesDialog({
 	const documents = documentCount(documentType, drafts.length);
 	const partnerText = partnerCount(partners);
 	return (
-		<DialogTrigger isOpen={isOpen} onOpenChange={setIsOpen}>
+		<DialogTrigger isOpen={isOpen} onOpenChange={openChange}>
 			{/* Pending until hydrated: focusable, but a press does nothing yet. */}
 			<Button className={`self-start ${primaryButtonClass}`} isPending={!hydrated}>
 				{t(`invoices.confirmOpen.${documentType}`)}

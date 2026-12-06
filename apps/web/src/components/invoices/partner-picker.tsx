@@ -1,6 +1,6 @@
 import { useServerFn } from '@tanstack/react-start';
 import type { ReactNode } from 'react';
-import { useCallback, useMemo, useRef } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Button } from 'react-aria-components';
 
 import type { Announce } from '@/components/announcements';
@@ -21,6 +21,12 @@ import type { Buyer } from './invoice-draft';
 
 /** A failure of the flow: the occasion is gone or changed. */
 type FlowFailure = InvoiceFlowFailure['failure'];
+
+/**
+ * Where the focus goes once the control that had it is gone: „Anderen Partner wählen“ after a
+ * partner was confirmed, the search after that button; `request` counts the moves, 0: none yet.
+ */
+type FocusMove = Readonly<{ request: number; to: 'change' | 'search' }>;
 
 /**
  * A partner as the search box lists it.
@@ -97,7 +103,8 @@ function SuggestionItem({
  * and „Partner anlegen“ with the buyer filled in; once confirmed the partner with its customer
  * number and the address the mail goes to, „Anderen Partner wählen“ and, when the file names
  * another e-mail, the offer to save it as the partner's invoice e-mail. Creating and editing a
- * partner need its right; without it the invoice says so.
+ * partner need its right; without it the invoice says so. The button that was pressed goes with
+ * the view, so the focus moves to the other view's first control.
  *
  * @param props The props.
  * @param props.announce Announces in the page's live region.
@@ -138,9 +145,18 @@ export function PartnerPicker({
 	const loadFn = useServerFn(loadInvoicePartner);
 	// The partners the search listed, by id, to confirm the picked one with its address.
 	const found = useRef(new Map<string, PartnerChoice>());
+	const changeButton = useRef<HTMLButtonElement>(null);
+	const searchBox = useRef<HTMLDivElement>(null);
+	const [focus, setFocus] = useState<FocusMove>({ request: 0, to: 'change' });
+	useEffect(() => {
+		if (focus.request === 0) return;
+		if (focus.to === 'change') changeButton.current?.focus();
+		else searchBox.current?.querySelector('input')?.focus();
+	}, [focus]);
 	const confirm = useCallback(
 		(chosen: PartnerChoice) => {
 			onPartner(chosen);
+			setFocus((previous) => ({ request: previous.request + 1, to: 'change' }));
 			announce(t('invoices.partnerConfirmed', { name: chosen.displayName }), 'status');
 		},
 		[announce, onPartner, t],
@@ -178,6 +194,7 @@ export function PartnerPicker({
 	);
 	const choose = useCallback(() => {
 		onPartner(null);
+		setFocus((previous) => ({ request: previous.request + 1, to: 'search' }));
 	}, [onPartner]);
 	const newPartner = useMemo(
 		(): Partial<{ email: string; organization: string }> => ({
@@ -199,7 +216,12 @@ export function PartnerPicker({
 				{partner.address === null ? null : (
 					<p>{t('invoices.mailTo', { address: partner.address })}</p>
 				)}
-				<Button className={secondaryButtonClass} isPending={!hydrated} onPress={choose}>
+				<Button
+					className={secondaryButtonClass}
+					isPending={!hydrated}
+					onPress={choose}
+					ref={changeButton}
+				>
 					{t('invoices.changePartner')}
 				</Button>
 				{invoiceEmail !== null && mayCreatePartner ? (
@@ -236,14 +258,16 @@ export function PartnerPicker({
 				</ul>
 			) : null}
 			{isRead && suggestions.length === 0 ? <p>{t('invoices.noSuggestions')}</p> : null}
-			<ContactPicker
-				announce={announce}
-				help={t('send.pickHelp')}
-				label={t('invoices.searchLabel')}
-				onPick={pick}
-				picked={null}
-				search={search}
-			/>
+			<div ref={searchBox}>
+				<ContactPicker
+					announce={announce}
+					help={t('send.pickHelp')}
+					label={t('invoices.searchLabel')}
+					onPick={pick}
+					picked={null}
+					search={search}
+				/>
+			</div>
 			{mayCreatePartner ? (
 				<PartnerDialog
 					announce={announce}

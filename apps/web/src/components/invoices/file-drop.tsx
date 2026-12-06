@@ -1,6 +1,6 @@
 import { useServerFn } from '@tanstack/react-start';
 import type { ReactNode } from 'react';
-import { useCallback, useId, useState, useTransition } from 'react';
+import { useCallback, useEffect, useId, useRef, useState, useTransition } from 'react';
 import type { FileDropItem, FileTriggerProps } from 'react-aria-components';
 import { Button, DropZone, FileTrigger, Text } from 'react-aria-components';
 
@@ -30,6 +30,9 @@ const dropZoneClass =
 
 /** The last refusal at the drop zone, numbered so that the same text is read again. */
 type DropError = Readonly<{ id: number; text: string }> | null;
+
+/** What a removal did: the files it removed, and the text of a refusal when a file stays. */
+type Removal = Readonly<{ removed: ReadonlySet<string>; refusal: string | null }>;
 
 /**
  * The type a file's name says; the server sniffs the real one.
@@ -96,6 +99,8 @@ async function fileOfItem(item: Readonly<FileDropItem>): Promise<File | null> {
  * @param props.admits Whether a file of this name and type would belong to an invoice of the run.
  * @param props.announce Announces in the page's live region.
  * @param props.documentType The occasion's document type, for the texts.
+ * @param props.focusRequest Counts the requests to focus „Dateien auswählen“ (after the last
+ *   invoice was removed); 0: none.
  * @param props.occasionId The occasion.
  * @param props.onUploaded Called with each stored file and its bytes.
  * @returns The drop zone.
@@ -104,12 +109,14 @@ export function FileDrop({
 	admits,
 	announce,
 	documentType,
+	focusRequest,
 	occasionId,
 	onUploaded,
 }: Readonly<{
 	admits: (file: Omit<DroppedFile, 'id'>) => boolean;
 	announce: Announce;
 	documentType: DocumentType;
+	focusRequest: number;
 	occasionId: string;
 	onUploaded: (file: DroppedFile, bytes: Uint8Array) => void;
 }>): ReactNode {
@@ -117,6 +124,10 @@ export function FileDrop({
 	const hydrated = useHydrated();
 	const helpId = useId();
 	const errorId = useId();
+	const chooser = useRef<HTMLButtonElement>(null);
+	useEffect(() => {
+		if (focusRequest > 0) chooser.current?.focus();
+	}, [focusRequest]);
 	const upload = useServerFn(uploadAttachment);
 	const remove = useServerFn(removeAttachment);
 	const [isPending, startPending] = useTransition();
@@ -219,6 +230,7 @@ export function FileDrop({
 						aria-describedby={error === null ? helpId : `${helpId} ${errorId}`}
 						className={primaryButtonClass}
 						isPending={!hydrated || isPending}
+						ref={chooser}
 					>
 						{t('invoices.chooseFiles')}
 					</Button>
@@ -234,24 +246,28 @@ export function FileDrop({
 }
 
 /**
- * „Alles verwerfen“ (Design 8.1): removes every uploaded file of the run, one after the other
- * (`removeAttachment`). A file that is gone already counts as removed; a refusal is announced and
- * the file stays in the run.
+ * Removes files of the run, one after the other (`removeAttachment`): „Alles verwerfen“ with every
+ * file of the run, „… entfernen“ with the files of one invoice (Design 8.1). A file that is gone
+ * already counts as removed; a refusal keeps the file in the run. The caller announces what the
+ * removal did and moves the focus when the button goes.
  *
  * @param props The props.
- * @param props.announce Announces in the page's live region.
- * @param props.files The files of the run.
- * @param props.onRemoved Called with the ids of the removed files.
+ * @param props.children The button's text.
+ * @param props.describedBy The id of what the button belongs to, e.g. the invoice's heading.
+ * @param props.files The files to remove.
+ * @param props.onRemoved Called with what the removal did; not after a redirect.
  * @returns The button.
  */
-export function DiscardRun({
-	announce,
+export function RemoveFiles({
+	children,
+	describedBy,
 	files,
 	onRemoved,
 }: Readonly<{
-	announce: Announce;
+	children: string;
+	describedBy?: string;
 	files: readonly DroppedFile[];
-	onRemoved: (ids: ReadonlySet<string>) => void;
+	onRemoved: (removal: Removal) => void;
 }>): ReactNode {
 	const t = useT();
 	const hydrated = useHydrated();
@@ -269,17 +285,17 @@ export function DiscardRun({
 				else
 					refusal = result === FAILED ? t('auth.requestFailed') : t(uploadFailureMessage(result));
 			}
-			onRemoved(removed);
-			announce(refusal ?? t('invoices.discarded'), refusal === null ? 'status' : 'alert');
+			onRemoved({ refusal, removed });
 		});
-	}, [announce, files, onRemoved, remove, t]);
+	}, [files, onRemoved, remove, t]);
 	return (
 		<Button
+			aria-describedby={describedBy}
 			className={`self-start ${secondaryButtonClass}`}
 			isPending={!hydrated || isPending}
 			onPress={discard}
 		>
-			{t('invoices.discardAll')}
+			{children}
 		</Button>
 	);
 }
@@ -294,6 +310,7 @@ export function DiscardRun({
  * @param props.count How many such files the page found.
  * @param props.keep The ids of this run's files.
  * @param props.occasionId The occasion.
+ * @param props.onDiscarded Called once they are removed, when the notice and its button go.
  * @param props.onFailure Called with a failure of the flow.
  * @returns The notice, or nothing once they are removed.
  */
@@ -302,12 +319,14 @@ export function OldFilesNotice({
 	count,
 	keep,
 	occasionId,
+	onDiscarded,
 	onFailure,
 }: Readonly<{
 	announce: Announce;
 	count: number;
 	keep: readonly string[];
 	occasionId: string;
+	onDiscarded: () => void;
 	onFailure: OnFailure;
 }>): ReactNode {
 	const t = useT();
@@ -323,11 +342,12 @@ export function OldFilesNotice({
 			else if (result.ok) {
 				setRemoved(true);
 				announce(t('invoices.oldFilesDiscarded', { count: result.removed }), 'status');
+				onDiscarded();
 			} else if (result.failure === 'storageMissing') {
 				announce(t('send.attachment.storageMissing'), 'alert');
 			} else onFailure(result.failure);
 		});
-	}, [announce, discardFn, keep, occasionId, onFailure, t]);
+	}, [announce, discardFn, keep, occasionId, onDiscarded, onFailure, t]);
 	if (count === 0 || removed) return null;
 	return (
 		<div className="flex max-w-2xl flex-col items-start gap-2">
@@ -338,3 +358,5 @@ export function OldFilesNotice({
 		</div>
 	);
 }
+
+export type { Removal };

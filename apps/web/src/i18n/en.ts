@@ -893,6 +893,8 @@ export const en: Record<keyof typeof de, string> = {
 	'invoices.note': 'Personal note (optional)',
 	'invoices.noteHelp':
 		'Appears in the mail where the template has “Personal note”; at most 1,000 characters.',
+	'invoices.numbersCheckFailed':
+		'Could not check whether invoice numbers went out before. The check runs again when you change a number or open the confirmation.',
 	'invoices.oldFiles':
 		'You still have files in this occasion from an earlier run: {count}. They are no longer in the browser; without “Discard” the app removes them after a day.',
 	'invoices.oldFilesDiscard': 'Discard',
@@ -935,6 +937,10 @@ export const en: Record<keyof typeof de, string> = {
 	'invoices.refusal.stale': 'Another run was confirmed in the meantime. Please reload the page.',
 	'invoices.refusal.values': 'Invalid or missing values: {list}.',
 	'invoices.refusalAt': '{heading}: {text}',
+	'invoices.remove.creditNote': 'Remove credit note',
+	'invoices.remove.invoice': 'Remove invoice',
+	'invoices.removed.creditNote': 'Credit note removed. Credit notes: {count}.',
+	'invoices.removed.invoice': 'Invoice removed. Invoices: {count}.',
 	'invoices.searchLabel': 'Search for a partner',
 	'invoices.suggestion': '{name} ({matchedBy})',
 	'invoices.suggestionsLabel': 'Suggestions from the file',
@@ -961,6 +967,7 @@ export const en: Record<keyof typeof de, string> = {
 	'invoices.warning.changed': '{field} changed, in the file: {value}',
 	'invoices.warning.changedBoth': '{field}: {value} (in the file: {fromFile})',
 	'invoices.warning.sent': 'This number went out before, with a wave of {date}.',
+	'invoices.warning.unchecked': 'Check failed: whether this number went out before is unknown.',
 	'invoices.warningsLabel': 'Warnings:',
 	// Each language is named in its own language, in both files (the switcher sets `lang`).
 	'language.de': 'Deutsch',

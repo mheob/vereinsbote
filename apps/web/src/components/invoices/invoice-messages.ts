@@ -174,6 +174,7 @@ function shownValue(key: keyof InvoiceValuesInput, value: string, locale: Locale
  */
 function warningMessage(warning: DraftWarning, names: Names, locale: Locale): Message {
 	if (warning.kind === 'buyerEmail') return plain('invoices.warning.buyerEmail');
+	if (warning.kind === 'unchecked') return plain('invoices.warning.unchecked');
 	if (warning.kind === 'sent') {
 		return {
 			key: 'invoices.warning.sent',
