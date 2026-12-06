@@ -95,6 +95,7 @@ describe(readInvoiceFile, () => {
 		['UTF-16 with a byte order mark', encoded(`\uFEFF${ciiInvoiceXml()}`, 'utf16le')],
 		['invalid UTF-8', encoded('<a>\u00C3(</a>', 'latin1')],
 		['a control character', encoded(ciiInvoiceXml({ buyerName: 'Muster\u0007GmbH' }))],
+		['a declared UTF-7', encoded(ciiInvoiceXml().replace('encoding="UTF-8"', 'encoding="UTF-7"'))],
 	])('cannot read an XML file the server refuses on upload: %s', async (_, bytes) => {
 		await expect(readInvoiceFile(xmlFile(bytes), parser)).resolves.toStrictEqual({
 			ok: false,

@@ -26,11 +26,18 @@ function startsWith(bytes: Uint8Array, signature: readonly number[]): boolean {
 }
 
 const NO_XML = { xml: false } as const;
-const BYTE_ORDER_MARK = '\uFEFF';
 const DOCUMENT_TYPE = /<!doctype/iu;
 /** A C0 control character but tab, CR and LF: UTF-16 text read as UTF-8 is full of NULs. */
 // oxlint-disable-next-line no-control-regex -- the control characters are what is refused
 const CONTROL = /[\u0000-\u0008\v\f\u000E-\u001F]/u;
+/** The start of an XML declaration: `<?xml` and white space (not `<?xml-stylesheet`). */
+const DECLARATION = /^<\?xml[\t\n\r ]/u;
+const DECLARATION_END = '?>';
+const ENCODING_NAME = /encoding/iu;
+/** A declared encoding in quotes, e.g. ` encoding="UTF-8"`. */
+const ENCODING = /[\t\n\r ]encoding[\t\n\r ]*=[\t\n\r ]*(?:"(?<double>[^"]*)"|'(?<single>[^']*)')/u;
+/** The one encoding a declaration may name, in any case. */
+const UTF_8 = /^utf-8$/iu;
 
 function decodeUtf8(bytes: Uint8Array): string | null {
 	try {
@@ -41,18 +48,50 @@ function decodeUtf8(bytes: Uint8Array): string | null {
 }
 
 /**
- * Whether the bytes are an XML document the club may attach: valid UTF-8 without control characters (so no UTF-16, whose readers would find a document type
- * declaration this check cannot see), an optional byte order
- * mark and white space, then `<?xml` or `<`, and no document type declaration anywhere (no
+ * Whether a document starts with an XML declaration that names an encoding other than UTF-8, or
+ * names one in a way this check cannot read. No declaration, or one without an encoding, means
+ * UTF-8.
+ *
+ * @param body The text without a byte order mark and leading white space.
+ * @returns True when a reader could take the bytes for another encoding.
+ */
+function declaresOtherEncoding(body: string): boolean {
+	if (!DECLARATION.test(body)) return false;
+	const end = body.indexOf(DECLARATION_END);
+	const declaration = end === -1 ? body : body.slice(0, end);
+	if (!ENCODING_NAME.test(declaration)) return false;
+	const groups = ENCODING.exec(declaration)?.groups;
+	return !UTF_8.test(groups?.double ?? groups?.single ?? '');
+}
+
+/**
+ * Decodes an XML file as the club may attach it and the invoice flow reads it: valid UTF-8 (a
+ * byte order mark is dropped) without a C0 control character but tab, CR and LF, so no UTF-16,
+ * whose readers would find a document type declaration this check cannot see; and no XML
+ * declaration of another encoding, as UTF-7 can spell `<!DOCTYPE` as `+ADw-!DOCTYPE`. The
+ * server's signature check and the browser's invoice reader share it, so the browser never reads
+ * values from a file the server refuses. Browser-safe: this module has no server imports.
+ *
+ * @param bytes The file, or the file embedded in a PDF.
+ * @returns The text, or null when the bytes are no such XML text.
+ */
+function decodeXmlText(bytes: Uint8Array): string | null {
+	const text = decodeUtf8(bytes);
+	if (text === null || CONTROL.test(text)) return null;
+	// `trimStart` drops a byte order mark the decoder left, and white space.
+	return declaresOtherEncoding(text.trimStart()) ? null : text;
+}
+
+/**
+ * Whether the bytes are an XML document the club may attach: a text `decodeXmlText` gives, then
+ * optional white space and `<?xml` or `<`, and no document type declaration anywhere (no
  * entities to expand in the recipient's reader).
  *
  * @param bytes The content.
  * @returns Whether it is such an XML document.
  */
 function isXml(bytes: Uint8Array): boolean {
-	const text = decodeUtf8(bytes);
-	if (text === null || CONTROL.test(text)) return false;
-	const body = (text.startsWith(BYTE_ORDER_MARK) ? text.slice(1) : text).trimStart();
+	const body = decodeXmlText(bytes)?.trimStart() ?? '';
 	return body.startsWith('<') && !DOCUMENT_TYPE.test(body);
 }
 
@@ -100,4 +139,4 @@ function safeFileName(name: string, type: AttachmentType): string {
 	return `${stem === '' ? FALLBACK_NAME : stem}${extension}`;
 }
 
-export { safeFileName, sniffAttachmentType };
+export { decodeXmlText, safeFileName, sniffAttachmentType };

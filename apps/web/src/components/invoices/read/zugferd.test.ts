@@ -1,7 +1,10 @@
 import { describe, expect, it } from 'vite-plus/test';
 
+import { MAX_INVOICE_XML_READ_BYTES } from '@/server/invoices/limits';
+
 import { buildZugferdPdf, ciiInvoiceXml } from './testing';
-import { chooseXmlAttachment, EMBEDDED_XML_NAMES, embeddedInvoiceXml } from './zugferd';
+import type { LoadingTaskLike } from './zugferd';
+import { chooseXmlAttachment, EMBEDDED_XML_NAMES, embeddedInvoiceXml, xmlOfTask } from './zugferd';
 
 function attachment(name: string): { id: string; name: string } {
 	return { id: `key-${name}`, name };
@@ -62,13 +65,34 @@ describe(embeddedInvoiceXml, () => {
 		});
 	});
 
-	it('cannot read an embedded file the server would refuse as XML', async () => {
-		const withControl = buildZugferdPdf(ciiInvoiceXml({ buyerName: 'Muster\u0000GmbH' }));
-
-		await expect(embeddedInvoiceXml(withControl)).resolves.toStrictEqual({
+	it.each([
+		['a control character', ciiInvoiceXml({ buyerName: 'Muster\u0000GmbH' })],
+		['a declared UTF-7', ciiInvoiceXml().replace('encoding="UTF-8"', 'encoding="UTF-7"')],
+	])('cannot read an embedded file the server would refuse as XML: %s', async (_, xml) => {
+		await expect(embeddedInvoiceXml(buildZugferdPdf(xml))).resolves.toStrictEqual({
 			ok: false,
 			reason: 'unreadable',
 		});
+	});
+
+	it('refuses an embedded XML above 1 MiB before decoding it', async () => {
+		const xml = ciiInvoiceXml({ buyerName: 'x'.repeat(MAX_INVOICE_XML_READ_BYTES) });
+		const pdf = buildZugferdPdf(xml, { compress: true });
+
+		expect(pdf.byteLength).toBeLessThan(MAX_INVOICE_XML_READ_BYTES / 100);
+		await expect(embeddedInvoiceXml(pdf)).resolves.toStrictEqual({ ok: false, reason: 'tooLarge' });
+	});
+
+	it('reads an embedded XML of exactly 1 MiB', async () => {
+		const xml = ciiInvoiceXml();
+		const padded = xml
+			.replace('</rsm:CrossIndustryInvoice>', '')
+			.padEnd(MAX_INVOICE_XML_READ_BYTES - '</rsm:CrossIndustryInvoice>'.length, ' ');
+		const exact = `${padded}</rsm:CrossIndustryInvoice>`;
+		const pdf = buildZugferdPdf(exact, { compress: true });
+
+		expect(new TextEncoder().encode(exact).byteLength).toBe(MAX_INVOICE_XML_READ_BYTES);
+		await expect(embeddedInvoiceXml(pdf)).resolves.toStrictEqual({ ok: true, xml: exact });
 	});
 
 	it('leaves the bytes it was given usable', async () => {
@@ -77,6 +101,67 @@ describe(embeddedInvoiceXml, () => {
 		await embeddedInvoiceXml(pdf);
 
 		expect(pdf).toStrictEqual(copy);
+	});
+});
+
+/**
+ * A loading task of pdf.js whose document holds one embedded file.
+ *
+ * @param content The content of the file `factur-x.xml`.
+ * @param destroy What destroying the task does.
+ * @returns The task.
+ */
+function taskOf(content: Uint8Array, destroy: () => Promise<void>): LoadingTaskLike {
+	const file = { description: '', filename: 'factur-x.xml', rawFilename: 'factur-x.xml' };
+	return {
+		destroy,
+		promise: Promise.resolve({
+			// oxlint-disable-next-line typescript/require-await -- the fake resolves immediately
+			getAttachmentContent: async () => content,
+			// oxlint-disable-next-line typescript/require-await -- the fake resolves immediately
+			getAttachments: async () => new Map([['f', file]]),
+		}),
+	};
+}
+
+/**
+ * A destruction that fails.
+ *
+ * @returns Never; it rejects.
+ */
+async function failingDestroy(): Promise<void> {
+	await Promise.reject(new Error('destroy failed'));
+}
+
+describe(xmlOfTask, () => {
+	const xml = ciiInvoiceXml();
+
+	it('gives the XML although destroying the task fails', async () => {
+		const task = taskOf(new TextEncoder().encode(xml), failingDestroy);
+
+		await expect(xmlOfTask(task)).resolves.toStrictEqual({ ok: true, xml });
+	});
+
+	it('destroys the task also when the PDF cannot be read', async () => {
+		let destroyed = 0;
+		const task: LoadingTaskLike = {
+			destroy: async () => {
+				destroyed += 1;
+				return failingDestroy();
+			},
+			promise: Promise.reject(new Error('broken')),
+		};
+
+		await expect(xmlOfTask(task)).resolves.toStrictEqual({ ok: false, reason: 'unreadable' });
+		expect(destroyed).toBe(1);
+	});
+
+	it('refuses more than 1 MiB without decoding it', async () => {
+		const task = taskOf(new Uint8Array(MAX_INVOICE_XML_READ_BYTES + 1), async () => {
+			// Nothing to end.
+		});
+
+		await expect(xmlOfTask(task)).resolves.toStrictEqual({ ok: false, reason: 'tooLarge' });
 	});
 });
 

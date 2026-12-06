@@ -3,10 +3,11 @@
  * PDF through the XML embedded in it (ZUGFeRD 2.x / Factur-X). A file that cannot be read stays an
  * invoice with values typed by hand; the reason says why.
  */
+import { decodeXmlText } from '@/server/attachments/signature';
 import { MAX_INVOICE_XML_READ_BYTES } from '@/server/invoices/limits';
 
 import type { ReadInvoice, XmlParser, XmlReadFailure } from './invoice-xml';
-import { decodeXmlBytes, readInvoiceXml } from './invoice-xml';
+import { readInvoiceXml } from './invoice-xml';
 import type { DroppedFile } from './pairing';
 import { embeddedInvoiceXml } from './zugferd';
 
@@ -33,7 +34,7 @@ async function xmlOf(
 	}
 	// Not decoded at all when too large; `readInvoiceXml` checks the text again.
 	if (file.bytes.byteLength > MAX_INVOICE_XML_READ_BYTES) return { ok: false, reason: 'tooLarge' };
-	const xml = decodeXmlBytes(file.bytes);
+	const xml = decodeXmlText(file.bytes);
 	return xml === null ? { ok: false, reason: 'unreadable' } : { ok: true, source: 'xml', xml };
 }
 

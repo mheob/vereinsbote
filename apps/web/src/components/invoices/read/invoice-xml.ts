@@ -179,9 +179,6 @@ const LAYOUTS: readonly Layout[] = [
 ];
 
 const DOCUMENT_TYPE = /<!doctype/iu;
-/** A C0 control character but tab, CR and LF, as the server refuses them (`isXml`). */
-// oxlint-disable-next-line no-control-regex -- the control characters are what is refused
-const CONTROL = /[\u0000-\u0008\v\f\u000E-\u001F]/u;
 /** An `xsd:date`, maybe with a time zone. */
 const ISO_DATE = /^(?<day>\d{4}-\d{2}-\d{2})(?:Z|[+-]\d{2}:\d{2})?$/u;
 /** A date of the format 102 of UNTDID 2379. */
@@ -189,33 +186,6 @@ const CII_DATE = /^(?<year>\d{4})(?<month>\d{2})(?<day>\d{2})$/u;
 const CII_DATE_FORMAT = '102';
 /** A decimal with a point, maybe with a sign. */
 const DECIMAL = /^[+-]?\d+(?:\.\d+)?$/u;
-
-/**
- * Decodes bytes as UTF-8, never throwing.
- *
- * @param bytes The bytes.
- * @returns The text without a byte order mark, or null when the bytes are not valid UTF-8.
- */
-function decodeUtf8(bytes: Uint8Array): string | null {
-	try {
-		return new TextDecoder('utf-8', { fatal: true }).decode(bytes);
-	} catch {
-		return null;
-	}
-}
-
-/**
- * Decodes the bytes of an XML file the way the server accepts it on upload: valid UTF-8 (a byte
- * order mark is dropped) without a C0 control character but tab, CR and LF. So the browser never
- * reads values from a file the server refuses, e.g. UTF-16.
- *
- * @param bytes The file, or the file embedded in a PDF.
- * @returns The text, or null when the server would refuse the bytes.
- */
-function decodeXmlBytes(bytes: Uint8Array): string | null {
-	const text = decodeUtf8(bytes);
-	return text === null || CONTROL.test(text) ? null : text;
-}
 
 /**
  * Turns a path into its steps.
@@ -421,7 +391,7 @@ function readInvoiceXml(text: string, parser: Readonly<XmlParser>): XmlReading {
 	return { invoice: invoiceOf(root, layout), ok: true };
 }
 
-export { decodeXmlBytes, readInvoiceXml };
+export { readInvoiceXml };
 export type {
 	ReadInvoice,
 	XmlDocumentLike,

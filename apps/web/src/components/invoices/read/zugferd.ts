@@ -8,7 +8,8 @@
  */
 import type { PDFDocumentProxy } from 'unpdf/pdfjs';
 
-import { decodeXmlBytes } from './invoice-xml';
+import { decodeXmlText } from '@/server/attachments/signature';
+import { MAX_INVOICE_XML_READ_BYTES } from '@/server/invoices/limits';
 
 /** The names ZUGFeRD 2.x, Factur-X and XRechnung give the embedded invoice, in this order. */
 const EMBEDDED_XML_NAMES = ['factur-x.xml', 'zugferd-invoice.xml', 'xrechnung.xml'] as const;
@@ -21,7 +22,18 @@ interface Attachment {
 	readonly name: string;
 }
 
-type EmbeddedXml = { ok: true; xml: string } | { ok: false; reason: 'noXml' | 'unreadable' };
+type EmbeddedXml =
+	| { ok: true; xml: string }
+	| { ok: false; reason: 'noXml' | 'tooLarge' | 'unreadable' };
+
+/** The PDF as the reader uses it. */
+type DocumentLike = Readonly<Pick<PDFDocumentProxy, 'getAttachmentContent' | 'getAttachments'>>;
+
+/** A loading task of pdf.js as the reader uses it: the PDF it opens, and its end. */
+interface LoadingTaskLike {
+	readonly promise: Promise<DocumentLike>;
+	readonly destroy: () => Promise<void>;
+}
 
 /** pdf.js says only what it reports as errors. */
 const ERRORS_ONLY = 0;
@@ -48,9 +60,7 @@ function chooseXmlAttachment(attachments: readonly Attachment[]): Attachment | n
  * @param document The PDF.
  * @returns The XML, or why there is none.
  */
-async function xmlOfDocument(
-	document: Readonly<Pick<PDFDocumentProxy, 'getAttachmentContent' | 'getAttachments'>>,
-): Promise<EmbeddedXml> {
+async function xmlOfDocument(document: DocumentLike): Promise<EmbeddedXml> {
 	const attachments = [...((await document.getAttachments()) ?? [])].map(([id, { filename }]) => ({
 		id,
 		name: filename,
@@ -58,16 +68,38 @@ async function xmlOfDocument(
 	const chosen = chooseXmlAttachment(attachments);
 	if (chosen === null) return { ok: false, reason: 'noXml' };
 	const content = await document.getAttachmentContent(chosen.id);
-	const xml = content === null ? null : decodeXmlBytes(content);
+	// Not decoded at all when too large; `readInvoiceXml` checks the text again.
+	if (content !== null && content.byteLength > MAX_INVOICE_XML_READ_BYTES) {
+		return { ok: false, reason: 'tooLarge' };
+	}
+	const xml = content === null ? null : decodeXmlText(content);
 	return xml === null ? { ok: false, reason: 'unreadable' } : { ok: true, xml };
 }
 
 /**
- * Finds the XML embedded in a PDF. Its size is checked by `readInvoiceXml`.
+ * Takes the embedded invoice out of the PDF a loading task opens, and destroys the task in any
+ * case. A failing destruction changes nothing about the answer: the file was read or not.
+ *
+ * @param task The loading task.
+ * @returns The XML, or why there is none.
+ */
+async function xmlOfTask(task: LoadingTaskLike): Promise<EmbeddedXml> {
+	try {
+		return await xmlOfDocument(await task.promise);
+	} catch {
+		return { ok: false, reason: 'unreadable' };
+	} finally {
+		await task.destroy().catch(() => null);
+	}
+}
+
+/**
+ * Finds the XML embedded in a PDF, at most 1 MiB of it (`MAX_INVOICE_XML_READ_BYTES`).
  *
  * @param bytes The PDF; they stay usable (pdf.js gets a copy, as it takes over its buffer).
- * @returns The XML, `noXml` for a PDF without an XML file, `unreadable` for a broken PDF or an
- *   embedded file the server would refuse as XML (`decodeXmlBytes`).
+ * @returns The XML, `noXml` for a PDF without an XML file, `tooLarge` for an embedded file above
+ *   1 MiB, `unreadable` for a broken PDF or an embedded file the server would refuse as XML
+ *   (`decodeXmlText`).
  */
 async function embeddedInvoiceXml(bytes: Uint8Array): Promise<EmbeddedXml> {
 	if (import.meta.env.SSR && import.meta.env.PROD) throw new Error('browser only');
@@ -76,15 +108,10 @@ async function embeddedInvoiceXml(bytes: Uint8Array): Promise<EmbeddedXml> {
 	const { getDocument } = await getResolvedPDFJS();
 	// Not unpdf's `getDocumentProxy`: it compiles a WebAssembly module to see whether it may, which
 	// the CSP reports as a violation.
-	const task = getDocument({ data: new Uint8Array(bytes), useWasm: false, verbosity: ERRORS_ONLY });
-	try {
-		return await xmlOfDocument(await task.promise);
-	} catch {
-		return { ok: false, reason: 'unreadable' };
-	} finally {
-		await task.destroy();
-	}
+	return xmlOfTask(
+		getDocument({ data: new Uint8Array(bytes), useWasm: false, verbosity: ERRORS_ONLY }),
+	);
 }
 
-export { chooseXmlAttachment, EMBEDDED_XML_NAMES, embeddedInvoiceXml };
-export type { Attachment, EmbeddedXml };
+export { chooseXmlAttachment, EMBEDDED_XML_NAMES, embeddedInvoiceXml, xmlOfTask };
+export type { Attachment, EmbeddedXml, LoadingTaskLike };
