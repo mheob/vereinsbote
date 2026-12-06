@@ -1,8 +1,8 @@
 /*
  * The starter "Gutschrift" (Design 9) for an occasion of credit notes, built like the starter
- * "Rechnung" (`invoice.ts`): the credit note's number, date and the amount credited, the
- * personal note, no due date. The texts are German, like the club's mails; they are content, not
- * interface text.
+ * "Rechnung" (`invoice.ts`), with "Sie": the credit note's number, date and the amount
+ * credited, the personal note, no due date. The texts are German, like the club's mails; they are
+ * content, not interface text.
  */
 import type { InlineNode } from '@/mail/blocks/text-doc';
 
@@ -23,11 +23,11 @@ const placeholder = (key: string): InlineNode => ({
 function creditNoteStarter(): StarterTemplate {
 	return documentStarter({
 		content: [
-			text('anbei erhaltet ihr unsere Gutschrift '),
+			text('anbei erhalten Sie unsere Gutschrift '),
 			placeholder('invoice.number'),
 			text(' vom '),
 			placeholder('invoice.date'),
-			text('. Wir schreiben euch '),
+			text('. Wir schreiben Ihnen '),
 			placeholder('invoice.amount'),
 			text(' gut.'),
 		],

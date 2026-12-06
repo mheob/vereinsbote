@@ -1,9 +1,10 @@
 /*
  * The starter "Rechnung" (Design 9) for an invoice occasion: heading, salutation line, a text with
  * the invoice's number, date, amount and due date, a paragraph of the personal note alone (left
- * out when the note is empty), a spacer and a greeting with the club's name. The starter
- * "Gutschrift" (`credit-note.ts`) is built the same way. No unsubscribe link: an invoice occasion
- * sends none. The texts are German, like the club's mails; they are content, not interface text.
+ * out when the note is empty), a spacer and a greeting with the club's name, addressing the
+ * partner with "Sie". The starter "Gutschrift" (`credit-note.ts`) is built the same way. No
+ * unsubscribe link: an invoice occasion sends none. The texts are German, like the club's mails;
+ * they are content, not interface text.
  */
 import type { Block } from '@/mail/blocks/block-schema';
 import type { InlineNode } from '@/mail/blocks/text-doc';
@@ -71,7 +72,8 @@ function documentBlocks(document: DocumentText): Block[] {
 }
 
 /**
- * The starter of a document, addressing the recipients with "du" (the texts say "ihr").
+ * The starter of a document, addressing the recipients formally with "Sie": invoices go to
+ * partners, mostly organizations, which get „Sehr geehrte Damen und Herren“ (ruling R14).
  *
  * @param document What sets the document apart.
  * @returns A new copy of the starter.
@@ -82,8 +84,8 @@ function documentStarter(document: DocumentText): StarterTemplate {
 		defaultName: document.name,
 		defaultSubject: `${document.name} {{invoice.number}}`,
 		preheader: '',
-		salutationForm: 'du',
-		salutationTexts: { ...DEFAULT_SALUTATIONS.du },
+		salutationForm: 'sie',
+		salutationTexts: { ...DEFAULT_SALUTATIONS.sie },
 	};
 }
 
@@ -95,13 +97,13 @@ function documentStarter(document: DocumentText): StarterTemplate {
 function invoiceStarter(): StarterTemplate {
 	return documentStarter({
 		content: [
-			text('anbei erhaltet ihr unsere Rechnung '),
+			text('anbei erhalten Sie unsere Rechnung '),
 			placeholder('invoice.number'),
 			text(' vom '),
 			placeholder('invoice.date'),
 			text(' über '),
 			placeholder('invoice.amount'),
-			text('. Bitte überweist den Betrag bis zum '),
+			text('. Bitte überweisen Sie den Betrag bis zum '),
 			placeholder('invoice.dueDate'),
 			text('.'),
 		],

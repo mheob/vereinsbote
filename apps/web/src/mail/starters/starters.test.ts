@@ -4,6 +4,7 @@ import type { Block } from '@/mail/blocks/block-schema';
 import { collectMediaIds, collectPlaceholderRefs } from '@/mail/blocks/block-schema';
 import { DEFAULT_BRAND } from '@/mail/brand/brand-schema';
 import { BUILTIN_PLACEHOLDERS } from '@/mail/placeholders/registry';
+import { DEFAULT_SALUTATIONS } from '@/mail/placeholders/salutation';
 import { compileMail } from '@/mail/render/compile';
 import { mailSourceOf } from '@/mail/templates/mail-source';
 import type { TemplateBody, TemplateInput } from '@/mail/templates/template-schema';
@@ -118,7 +119,7 @@ describe(starterTemplate, () => {
 				defaultName: name,
 				defaultSubject: `${name} {{invoice.number}}`,
 				preheader: '',
-				salutationForm: 'du',
+				salutationForm: 'sie',
 			});
 			expect(blocks.map(({ type }) => type)).toStrictEqual([
 				'heading',
@@ -146,6 +147,26 @@ describe(starterTemplate, () => {
 			);
 		},
 	);
+
+	it.each([
+		['invoice', 'anbei erhalten Sie unsere Rechnung', 'Bitte überweisen Sie den Betrag bis zum'],
+		['creditNote', 'anbei erhalten Sie unsere Gutschrift', 'Wir schreiben Ihnen'],
+	] as const)('addresses the partners of %s formally, with "Sie"', (id, opening, request) => {
+		const starter = starterTemplate(id);
+		const words = JSON.stringify(blocksOf(starter.body));
+
+		expect(starter.salutationTexts).toStrictEqual(DEFAULT_SALUTATIONS.sie);
+		expect(words).toContain(opening);
+		expect(words).toContain(request);
+		expect(words).not.toMatch(/ (?:ihr|euch|erhaltet|überweist)[ .,]/u);
+	});
+
+	it.each(['invitation', 'birthday', 'anniversary'] as const)('keeps "du" in %s', (id) => {
+		expect(starterTemplate(id)).toMatchObject({
+			salutationForm: 'du',
+			salutationTexts: DEFAULT_SALUTATIONS.du,
+		});
+	});
 
 	it('names no due date in the credit note', () => {
 		const keys = collectPlaceholderRefs(blocksOf(starterTemplate('creditNote').body)).map(

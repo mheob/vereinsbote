@@ -1363,7 +1363,7 @@ exports[`the rendered mails > render the starter "Gutschrift" > html 1`] = `
 </tr>
 <tr>
 <td align="left" style="padding:0 20px 16px">
-<p style="color:#1f2937;font-family:Arial, Helvetica, sans-serif;font-size:16px;line-height:24px;margin:0;mso-line-height-rule:exactly">anbei erhaltet ihr unsere Gutschrift RE-2027-0042 vom 12. März 2027. Wir schreiben euch 1.234,56 € gut.</p>
+<p style="color:#1f2937;font-family:Arial, Helvetica, sans-serif;font-size:16px;line-height:24px;margin:0;mso-line-height-rule:exactly">anbei erhalten Sie unsere Gutschrift RE-2027-0042 vom 12. März 2027. Wir schreiben Ihnen 1.234,56 € gut.</p>
 </td>
 </tr>
 <tr>
@@ -1413,7 +1413,7 @@ exports[`the rendered mails > render the starter "Gutschrift" > text 1`] = `
 
 Sehr geehrte Damen und Herren,
 
-anbei erhaltet ihr unsere Gutschrift RE-2027-0042 vom 12. März 2027. Wir schreiben euch 1.234,56 € gut.
+anbei erhalten Sie unsere Gutschrift RE-2027-0042 vom 12. März 2027. Wir schreiben Ihnen 1.234,56 € gut.
 
 Vielen Dank für eure Unterstützung beim Sommerfest!
 
@@ -1459,7 +1459,7 @@ exports[`the rendered mails > render the starter "Rechnung" with a personal note
 </tr>
 <tr>
 <td align="left" style="padding:0 20px 16px">
-<p style="color:#1f2937;font-family:Arial, Helvetica, sans-serif;font-size:16px;line-height:24px;margin:0;mso-line-height-rule:exactly">anbei erhaltet ihr unsere Rechnung RE-2027-0042 vom 12. März 2027 über 1.234,56 €. Bitte überweist den Betrag bis zum 26. März 2027.</p>
+<p style="color:#1f2937;font-family:Arial, Helvetica, sans-serif;font-size:16px;line-height:24px;margin:0;mso-line-height-rule:exactly">anbei erhalten Sie unsere Rechnung RE-2027-0042 vom 12. März 2027 über 1.234,56 €. Bitte überweisen Sie den Betrag bis zum 26. März 2027.</p>
 </td>
 </tr>
 <tr>
@@ -1509,7 +1509,7 @@ exports[`the rendered mails > render the starter "Rechnung" with a personal note
 
 Sehr geehrte Damen und Herren,
 
-anbei erhaltet ihr unsere Rechnung RE-2027-0042 vom 12. März 2027 über 1.234,56 €. Bitte überweist den Betrag bis zum 26. März 2027.
+anbei erhalten Sie unsere Rechnung RE-2027-0042 vom 12. März 2027 über 1.234,56 €. Bitte überweisen Sie den Betrag bis zum 26. März 2027.
 
 Danke für das Sommerfest!
 Bis bald
@@ -1556,7 +1556,7 @@ exports[`the rendered mails > render the starter "Rechnung" without a personal n
 </tr>
 <tr>
 <td align="left" style="padding:0 20px 16px">
-<p style="color:#1f2937;font-family:Arial, Helvetica, sans-serif;font-size:16px;line-height:24px;margin:0;mso-line-height-rule:exactly">anbei erhaltet ihr unsere Rechnung RE-2027-0042 vom 12. März 2027 über 1.234,56 €. Bitte überweist den Betrag bis zum 26. März 2027.</p>
+<p style="color:#1f2937;font-family:Arial, Helvetica, sans-serif;font-size:16px;line-height:24px;margin:0;mso-line-height-rule:exactly">anbei erhalten Sie unsere Rechnung RE-2027-0042 vom 12. März 2027 über 1.234,56 €. Bitte überweisen Sie den Betrag bis zum 26. März 2027.</p>
 </td>
 </tr>
 <tr>
@@ -1601,7 +1601,7 @@ exports[`the rendered mails > render the starter "Rechnung" without a personal n
 
 Sehr geehrte Damen und Herren,
 
-anbei erhaltet ihr unsere Rechnung RE-2027-0042 vom 12. März 2027 über 1.234,56 €. Bitte überweist den Betrag bis zum 26. März 2027.
+anbei erhalten Sie unsere Rechnung RE-2027-0042 vom 12. März 2027 über 1.234,56 €. Bitte überweisen Sie den Betrag bis zum 26. März 2027.
 
 Viele Grüße
 Verein
