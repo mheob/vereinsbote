@@ -281,7 +281,10 @@ describe(confirmInvoices, () => {
 
 	it('answers stale or existing also when the occasion was archived since', async () => {
 		const c = await setUpInvoiceClub(await createTestDb());
-		const input = confirmationOf(c, [await invoiceFor(c, '1')]);
+		const requestId = randomUUID();
+		const input = confirmationOf(c, [await invoiceFor(c, '1')], { requestId });
+		// Uploaded before the archiving: an archived occasion takes no file.
+		const other = confirmationOf(c, [await invoiceFor(c, '2')], { requestId });
 		await confirmInvoices(c.db, c.sender, input, APP_ORIGIN, NOW);
 		await c.db.update(occasions).set({ archivedAt: NOW }).where(eq(occasions.id, c.occasionId));
 
@@ -289,6 +292,8 @@ describe(confirmInvoices, () => {
 			existing: true,
 			mails: 1,
 		});
+		await expect(refusal(c, other)).resolves.toStrictEqual({ reason: 'stale' });
+		await expect(freeFiles(c.db)).resolves.toBe(1);
 	});
 
 	it('refuses an archived occasion', async () => {
