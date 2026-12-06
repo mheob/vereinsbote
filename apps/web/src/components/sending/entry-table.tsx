@@ -52,9 +52,10 @@ function Recipient({ entry }: Readonly<{ entry: EntryRow }>): ReactNode {
 
 /**
  * The entries of a wave as a table: the recipient (base fields only), the status and the reason of
- * a skip, a failure or a bounce, never the mail itself. Whoever may send in the wave's area gets
- * „Erneut senden“ at an uncertain entry while the wave is not stopped. Without entries the table
- * says so.
+ * a skip, a failure or a bounce, never the mail itself. An invoice wave adds the column
+ * „Belegnummer“ (only when an entry of the page has a number; never the amount). Whoever may send
+ * in the wave's area gets „Erneut senden“ at an uncertain entry while the wave is not stopped.
+ * Without entries the table says so.
  *
  * @param props The props.
  * @param props.announce Announces results in the page's live region.
@@ -80,10 +81,11 @@ export function EntryTable({
 		() => <p className="px-3 py-6">{t('overview.entriesEmpty')}</p>,
 		[t],
 	);
+	const withNumbers = entries.some(({ invoiceNumber }) => invoiceNumber !== null);
 	// What the rows read besides their entry: a change renders them anew.
 	const rowDependencies = useMemo(
-		() => [announce, canResend, onChanged],
-		[announce, canResend, onChanged],
+		() => [announce, canResend, onChanged, withNumbers],
+		[announce, canResend, onChanged, withNumbers],
 	);
 	return (
 		<div className="overflow-x-auto">
@@ -95,6 +97,9 @@ export function EntryTable({
 					<Column className={headerCellClass} isRowHeader>
 						{t('overview.recipientColumn')}
 					</Column>
+					{withNumbers ? (
+						<Column className={headerCellClass}>{t('overview.invoiceNumberColumn')}</Column>
+					) : null}
 					<Column className={headerCellClass}>{t('overview.statusColumn')}</Column>
 					<Column className={headerCellClass}>{t('overview.codeColumn')}</Column>
 					{canResend ? (
@@ -112,6 +117,7 @@ export function EntryTable({
 							<Cell className={cellClass}>
 								<Recipient entry={entry} />
 							</Cell>
+							{withNumbers ? <Cell className={cellClass}>{entry.invoiceNumber}</Cell> : null}
 							<Cell className={cellClass}>{entryStatusText(entry.status, t)}</Cell>
 							<Cell className={cellClass}>
 								{entry.code === null ? null : entryCodeText(entry.code, t)}

@@ -2,6 +2,8 @@
  * Fixtures of the invoice tests: a club with an invoice occasion in the partners' area. For tests
  * only.
  */
+import { randomUUID } from 'node:crypto';
+
 import { eq } from 'drizzle-orm';
 
 import { starterTemplate } from '@/mail/starters/starters';
@@ -10,14 +12,16 @@ import { pdfBytes } from '@/server/attachments/testing';
 import { insertContact, setUpClub, userWith } from '@/server/contacts/testing';
 import type { Db } from '@/server/db/client';
 import { occasions } from '@/server/db/schema';
+import { createTestDb } from '@/server/db/test-db';
 import { insertOccasion } from '@/server/occasions/testing';
 import type { Principal } from '@/server/permissions/principal';
 import { createMemoryStorage } from '@/server/storage/memory';
 import type { ObjectStorage } from '@/server/storage/storage';
 import { getTemplate } from '@/server/templates/templates';
-import { saveTemplate } from '@/server/templates/testing';
+import { APP_ORIGIN, saveTemplate } from '@/server/templates/testing';
 
-import type { DocumentType } from './limits';
+import { confirmInvoices } from './confirm';
+import type { DocumentType, InvoiceValuesInput } from './limits';
 
 interface InvoiceClub {
 	readonly db: Db;
@@ -117,5 +121,43 @@ async function useInvoiceStarter(c: Readonly<InvoiceClub>): Promise<void> {
 	);
 }
 
-export { insertInvoicePartner, setUpInvoiceClub, uploadInvoicePdf, useInvoiceStarter };
+/**
+ * An invoice club in a fresh test database with one confirmed invoice: for the partner `K-1`, with
+ * a PDF of its own, sent at once.
+ *
+ * @param values The values of the invoice.
+ * @param now The instant of the confirmation.
+ * @returns The club, the partner and the wave.
+ * @throws {Error} When the confirmation was refused.
+ */
+async function setUpInvoiceWave(
+	values: Readonly<InvoiceValuesInput>,
+	now: Date,
+): Promise<InvoiceClub & Readonly<{ contactId: string; waveId: string }>> {
+	const c = await setUpInvoiceClub(await createTestDb());
+	const contactId = await insertInvoicePartner(c.db, 'K-1');
+	const file = await uploadInvoicePdf(c.db, c.sender, c.occasionId);
+	const confirmed = await confirmInvoices(
+		c.db,
+		c.sender,
+		{
+			invoices: [{ attachmentIds: [file], contactId, values }],
+			notBefore: null,
+			occasionId: c.occasionId,
+			requestId: randomUUID(),
+		},
+		APP_ORIGIN,
+		now,
+	);
+	if (!('waveId' in confirmed)) throw new Error('The test invoice was refused.');
+	return { ...c, contactId, waveId: confirmed.waveId };
+}
+
+export {
+	insertInvoicePartner,
+	setUpInvoiceClub,
+	setUpInvoiceWave,
+	uploadInvoicePdf,
+	useInvoiceStarter,
+};
 export type { InvoiceClub };

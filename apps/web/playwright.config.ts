@@ -17,6 +17,7 @@ export default defineConfig({
 	globalSetup: './e2e/global-setup.ts',
 	// One project per flow. `contacts` and `design` need the club that `fundament` sets up, so they run after it; `templates` needs the areas and the CD of those two.
 	// `sending` sets the system sender, so from then on the app's mails go through the fake provider; `automatic` runs after it and uses its Graph sender.
+	// `invoices` runs after `automatic` and sends invoices to the partners of `contacts` through the same Graph sender.
 	projects: [
 		{ name: 'fundament', testMatch: 'fundament.e2e.ts', use: { ...devices['Desktop Chrome'] } },
 		{
@@ -47,6 +48,12 @@ export default defineConfig({
 			dependencies: ['sending'],
 			name: 'automatic',
 			testMatch: 'automatic.e2e.ts',
+			use: { ...devices['Desktop Chrome'] },
+		},
+		{
+			dependencies: ['automatic'],
+			name: 'invoices',
+			testMatch: 'invoices.e2e.ts',
 			use: { ...devices['Desktop Chrome'] },
 		},
 	],

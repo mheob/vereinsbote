@@ -1504,6 +1504,7 @@ export const de = {
 	'overview.entriesIntro':
 		'Wer die Mails bekommt und was aus ihnen wurde, ohne ihren Inhalt. Einträge, die einen Blick brauchen, stehen oben.',
 	'overview.entryGone': 'Diesen Eintrag gibt es nicht mehr.',
+	'overview.invoiceNumberColumn': 'Belegnummer',
 	'overview.merged': 'und {count} weitere Kontakte an dieser Adresse',
 	'overview.mergedOne': 'und 1 weiterer Kontakt an dieser Adresse',
 	'overview.noArea': 'Du hast in keinem Bereich Zugriff auf den Versand.',

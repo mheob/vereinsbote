@@ -1466,6 +1466,7 @@ export const en: Record<keyof typeof de, string> = {
 	'overview.entriesIntro':
 		'Who gets the mails and what became of them, without their content. Entries that need a look come first.',
 	'overview.entryGone': 'This entry no longer exists.',
+	'overview.invoiceNumberColumn': 'Document number',
 	'overview.merged': 'and {count} more contacts at this address',
 	'overview.mergedOne': 'and 1 more contact at this address',
 	'overview.noArea': 'You have access to sending in no area.',
