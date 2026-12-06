@@ -614,6 +614,80 @@ describe('the partner import', () => {
 		});
 	});
 
+	it('imports the invoice e-mail, normalized, and allows it for several partners', async () => {
+		const club = await setUp();
+		const invoiceColumn = {
+			header: 'Rechnungs-E-Mail',
+			target: { field: 'invoiceEmail', type: 'field' },
+		} as const;
+		const payload = withColumn(
+			partnerPayload(
+				[
+					organizationRow('100001', 'Bäckerei Körner GmbH', 'info@baeckerei-koerner.example'),
+					organizationRow('100002', 'Gasthof Linde', 'info@gasthof-linde.example'),
+					organizationRow('100003', 'Autohaus Weber GmbH', 'info@autohaus-weber.example'),
+				],
+				ORGANIZATION_RULE,
+			),
+			invoiceColumn,
+			[' Buchhaltung@Gruppe.Example ', 'buchhaltung@gruppe.example', ''],
+		);
+
+		await expect(importPartners(club, payload)).resolves.toMatchObject({
+			counts: { created: 3 },
+			ok: true,
+		});
+
+		const rows = await club.db
+			.select({ invoiceEmail: contacts.invoiceEmail })
+			.from(contacts)
+			.orderBy(asc(contacts.customerNumber));
+
+		expect(rows.map((row) => row.invoiceEmail)).toStrictEqual([
+			'buchhaltung@gruppe.example',
+			'buchhaltung@gruppe.example',
+			null,
+		]);
+
+		// An empty cell is empty like any optional cell: the stored value stays.
+		const again = withColumn(
+			partnerPayload(
+				[organizationRow('100001', 'Bäckerei Körner GmbH', 'info@baeckerei-koerner.example')],
+				ORGANIZATION_RULE,
+			),
+			invoiceColumn,
+			[''],
+		);
+		const p = await preview(club, again);
+
+		expect(p.counts).toMatchObject({ unchanged: 1 });
+		expect(p.keptValues).toMatchObject([{ column: 'Rechnungs-E-Mail', line: 2 }]);
+	});
+
+	it('refuses an invalid invoice e-mail as a field issue like the e-mail', async () => {
+		const club = await setUp();
+		const payload = withColumn(
+			partnerPayload(
+				[organizationRow('100001', 'Bäckerei Körner GmbH', 'info@baeckerei-koerner.example')],
+				ORGANIZATION_RULE,
+			),
+			{ header: 'Rechnungs-E-Mail', target: { field: 'invoiceEmail', type: 'field' } },
+			['rechnung@'],
+		);
+
+		const p = await preview(club, payload);
+
+		expect(p.fieldIssues).toStrictEqual([
+			{ column: 'Rechnungs-E-Mail', line: 2, reason: 'invalidEmail' },
+		]);
+		await expect(
+			confirm(club, payload, { deleteIds: [], stockVersion: p.stockVersion }),
+		).resolves.toMatchObject({ counts: { created: 1, warnings: 1 }, ok: true });
+		await expect(
+			club.db.select({ invoiceEmail: contacts.invoiceEmail }).from(contacts),
+		).resolves.toStrictEqual([{ invoiceEmail: null }]);
+	});
+
 	it('keeps a stored custom value for an empty cell and merges the others', async () => {
 		const club = await setUp();
 		const { db } = club;

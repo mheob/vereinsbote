@@ -3,7 +3,7 @@
  * on Vercel and on Workers.
  */
 
-type AttachmentType = 'application/pdf' | 'image/jpeg' | 'image/png';
+type AttachmentType = 'application/pdf' | 'image/jpeg' | 'image/png' | 'application/xml';
 
 interface MailAttachment {
 	readonly filename: string;

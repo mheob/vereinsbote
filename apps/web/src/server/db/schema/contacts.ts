@@ -66,6 +66,8 @@ export const contacts = pgTable(
 			.notNull()
 			.default(sql`'{}'::text[]`),
 		id: uuid('id').primaryKey().defaultRandom(),
+		/** Partners only: the address invoices go to, else `email`. Stored normalized. */
+		invoiceEmail: text('invoice_email'),
 		kind: text('kind', { enum: CONTACT_KINDS }).notNull(),
 		lastName: text('last_name'),
 		memberNumber: text('member_number'),
@@ -95,6 +97,10 @@ export const contacts = pgTable(
 		check(
 			'contacts_partner_identity_check',
 			sql`${table.kind} = 'member' or ${table.customerNumber} is not null or ${table.email} is not null`,
+		),
+		check(
+			'contacts_invoice_email_kind_check',
+			sql`${table.kind} = 'partner' or ${table.invoiceEmail} is null`,
 		),
 		uniqueIndex('contacts_member_number_idx')
 			.on(table.memberNumber)

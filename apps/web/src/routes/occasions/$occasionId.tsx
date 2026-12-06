@@ -30,7 +30,8 @@ import { overlappingNames } from '@/server/occasions/overlaps';
  * One occasion. Whoever edits its area changes it in a form and may delete it (archive it when it
  * has waves); a switched-on occasion with a date rule needs `send` for both (Design 6.4).
  * Everybody else, and everybody for an archived occasion, reads it. Whoever may send in its area
- * finds the send flow of a manual occasion here, and the switch of a date rule; the rule itself
+ * finds the send flow of a manual occasion here, the button into the invoice flow of an invoice
+ * occasion, and the switch of a date rule; the rule itself
  * is shown in words, with a note on overlapping occasions, and under it the coming mails, the
  * preview with the test mail and the last waves. An occasion that does not exist, or that the user
  * may not read, is "not found". After a removal the list announces it once, from the history
@@ -166,6 +167,25 @@ export const Route = createFileRoute('/occasions/$occasionId')({
 						to="/occasions/$occasionId/send"
 					>
 						{t('occasions.send')}
+					</Link>
+				) : null}
+				{page.canSendInvoices ? (
+					<Link
+						aria-label={t(
+							occasion.documentType === 'creditNote'
+								? 'occasions.sendCreditNotesAria'
+								: 'occasions.sendInvoicesAria',
+							{ name },
+						)}
+						className={`self-start ${linkClass}`}
+						params={sendParams}
+						to="/occasions/$occasionId/invoices"
+					>
+						{t(
+							occasion.documentType === 'creditNote'
+								? 'occasions.sendCreditNotes'
+								: 'occasions.sendInvoices',
+						)}
 					</Link>
 				) : null}
 				{page.canEdit ? (

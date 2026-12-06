@@ -190,6 +190,34 @@
       "when": 1796122186926,
       "tag": "0026_breezy_blockbuster",
       "breakpoints": true
+    },
+    {
+      "idx": 27,
+      "version": "7",
+      "when": 1796502984874,
+      "tag": "0027_flashy_moonstone",
+      "breakpoints": true
+    },
+    {
+      "idx": 28,
+      "version": "7",
+      "when": 1796506458632,
+      "tag": "0028_swift_jackal",
+      "breakpoints": true
+    },
+    {
+      "idx": 29,
+      "version": "7",
+      "when": 1796545189221,
+      "tag": "0029_sparkling_titania",
+      "breakpoints": true
+    },
+    {
+      "idx": 30,
+      "version": "7",
+      "when": 1796548361261,
+      "tag": "0030_complex_tempest",
+      "breakpoints": true
     }
   ]
 }

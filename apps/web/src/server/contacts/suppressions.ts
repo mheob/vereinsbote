@@ -1,4 +1,4 @@
-import { and, eq, inArray, isNull, sql } from 'drizzle-orm';
+import { and, eq, inArray, isNull, ne, sql } from 'drizzle-orm';
 
 import { writeAudit } from '@/server/audit/audit';
 import type { Db } from '@/server/db/client';
@@ -260,15 +260,15 @@ async function setOptOut(
 /**
  * Records or removes a contact's objection to the mail of one occasion. A repeated call changes
  * nothing: no log entry, no new stock version. Waits for a running import or partner edit of the
- * contact's kind. Only an occasion that is not archived can be chosen; the objection to an
- * archived one can still be removed.
+ * contact's kind. Only an occasion that is not archived and no invoice occasion can be chosen
+ * (an invoice is no mail one objects to); the objection to an archived one can still be removed.
  *
  * @param db The database.
  * @param principal Who acts; needs `edit` in the area of the contact's kind.
  * @param input The contact, the occasion and whether the contact objects afterwards.
  * @throws {ForbiddenError} Without the right.
  * @throws {ContactNotFoundError} For an unknown contact.
- * @throws {UnknownOccasionError} For an unknown or archived occasion when setting.
+ * @throws {UnknownOccasionError} For an unknown, archived or invoice occasion when setting.
  */
 async function setOccasionOptOut(
 	db: Db,
@@ -282,7 +282,13 @@ async function setOccasionOptOut(
 			const [occasion] = await tx
 				.select({ id: occasions.id })
 				.from(occasions)
-				.where(and(eq(occasions.id, input.occasionId), isNull(occasions.archivedAt)));
+				.where(
+					and(
+						eq(occasions.id, input.occasionId),
+						isNull(occasions.archivedAt),
+						ne(occasions.trigger, 'invoice'),
+					),
+				);
 			if (occasion === undefined) throw new UnknownOccasionError();
 		}
 		const changed = input.optedOut

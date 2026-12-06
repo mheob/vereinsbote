@@ -1,9 +1,12 @@
-import { setUpClub, userWith } from '@/server/contacts/testing';
 /* oxlint-disable no-magic-numbers -- the bytes are the signatures of the file formats */
 /*
  * Files and fixtures for the attachment tests. For tests only.
  */
+import { randomUUID } from 'node:crypto';
+
+import { setUpClub, userWith } from '@/server/contacts/testing';
 import type { Db } from '@/server/db/client';
+import { outboxEntries } from '@/server/db/schema';
 import { createTestDb } from '@/server/db/test-db';
 import { insertOccasion } from '@/server/occasions/testing';
 import type { Principal } from '@/server/permissions/principal';
@@ -66,4 +69,19 @@ async function setUpAttachments(): Promise<AttachmentsFixture> {
 	};
 }
 
-export { bytesOf, pdfBytes, setUpAttachments };
+/**
+ * Inserts a bare outbox entry, to hang a file on.
+ *
+ * @param db The database.
+ * @returns The id of the entry.
+ */
+async function insertBareEntry(db: Db): Promise<string> {
+	const [entry] = await db
+		.insert(outboxEntries)
+		.values({ priority: 'personal', source: 'wave', sourceId: randomUUID() })
+		.returning({ id: outboxEntries.id });
+	if (entry === undefined) throw new Error('Inserting the entry returned no row.');
+	return entry.id;
+}
+
+export { bytesOf, insertBareEntry, pdfBytes, setUpAttachments };

@@ -70,6 +70,32 @@ describe(editorPlaceholders, () => {
 		});
 	});
 
+	it('offers the values of the occasion and of the invoice after the salutation', () => {
+		const invoiceKeys = [
+			'invoice.number',
+			'invoice.date',
+			'invoice.dueDate',
+			'invoice.amount',
+			'invoice.note',
+		];
+		const offered = editorPlaceholders(
+			new Set([...BASE_KEYS, 'occasion.years', 'occasion.date', ...invoiceKeys]),
+			[],
+		);
+		const groups = offered.map(({ group }) => group);
+
+		expect(offered.filter(({ group }) => group === 'invoice')).toStrictEqual(
+			invoiceKeys.map((key) => ({
+				group: 'invoice',
+				key,
+				labelKey: `mail.placeholder.${key}`,
+				name: null,
+			})),
+		);
+		expect(groups.indexOf('invoice')).toBeGreaterThan(groups.lastIndexOf('occasion'));
+		expect(groups.lastIndexOf('invoice')).toBeLessThan(groups.indexOf('brand'));
+	});
+
 	it('does not offer the unsubscribe link or the content of a layout', () => {
 		const offered = editorPlaceholders(new Set([...BASE_KEYS, 'unsubscribe.url', 'content']), []);
 

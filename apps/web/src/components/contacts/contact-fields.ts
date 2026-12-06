@@ -61,6 +61,7 @@ function baseRows(contact: ContactDetail, locale: Locale): ContactFieldRow[] {
 			? row('memberNumber', 'import.field.memberNumber', contact.memberNumber)
 			: row('customerNumber', 'import.field.customerNumber', contact.customerNumber),
 		...BASE_ROWS.map((field) => row(field, `import.field.${field}`, contact[field])),
+		...(isMember ? [] : [row('invoiceEmail', 'import.field.invoiceEmail', contact.invoiceEmail)]),
 		row('gender', 'import.field.gender', translate(locale, `import.gender.${contact.gender}`)),
 		isMember
 			? row('groups', 'import.field.groups', listValue(contact.groups))

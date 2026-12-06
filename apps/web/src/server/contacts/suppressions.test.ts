@@ -582,6 +582,23 @@ describe(setOccasionOptOut, () => {
 		await expect(stockVersions(c.db)).resolves.toStrictEqual([2, 0]);
 	});
 
+	it.each(['invoice', 'creditNote'] as const)(
+		'refuses a %s occasion when setting and changes nothing',
+		async (documentType) => {
+			const c = await setUpDateRuleClub();
+			const editor = await userWith(c.db, { [c.membersAreaId]: 'edit' });
+			const id = await insertMember(c.db, '9');
+			const occasionId = await insertOccasion(c.db, c.admin, c.membersAreaId, 'Belege', {
+				documentType,
+			});
+			const set = setOccasionOptOut(c.db, editor, { contactId: id, occasionId, optedOut: true });
+
+			await expect(set).rejects.toBeInstanceOf(UnknownOccasionError);
+			await expect(c.db.select().from(contactOptOuts)).resolves.toStrictEqual([]);
+			await expect(contactAudit(c.db)).resolves.toStrictEqual([]);
+		},
+	);
+
 	it('refuses an unknown or archived occasion when setting and changes nothing', async () => {
 		const c = await setUpDateRuleClub();
 		const editor = await userWith(c.db, { [c.membersAreaId]: 'edit' });

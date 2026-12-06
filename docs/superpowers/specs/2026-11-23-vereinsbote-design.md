@@ -117,13 +117,14 @@ Die ersten Zielvereine hosten ihre Websites bereits auf **Vercel oder Cloudflare
 ## 5. Fachliches Modell (Begriffe)
 
 - **Kontakt:** ein Mitglied oder ein Partner.
-  - Felder: Typ, Mitgliedsnummer (bei Mitgliedern der Schlüssel für den Import), Kundennummer (bei Partnern, optional), Firma, Geschlecht, Vorname, Nachname, E-Mail, Geburtsdatum, Eintrittsdatum, Austrittsdatum, Adresse, Gruppen/Abteilungen (Mitglieder, aus dem Import), Schlagworte (nur Partner, in der App vergeben), frei definierbare Zusatzfelder aus der Import-Zuordnung. *(Teilplan 2: „Geschlecht“ ersetzt „Anrede“; Kontakte haben keine Sprache, Mails an Kontakte sind deutsch. Details: `2026-11-24-vereinsbote-02-kontakte-design.md`.)*
+  - Felder: Typ, Mitgliedsnummer (bei Mitgliedern der Schlüssel für den Import), Kundennummer (bei Partnern, optional), Firma, Geschlecht, Vorname, Nachname, E-Mail, Geburtsdatum, Eintrittsdatum, Austrittsdatum, Adresse, Gruppen/Abteilungen (Mitglieder, aus dem Import), Schlagworte (nur Partner, in der App vergeben), frei definierbare Zusatzfelder aus der Import-Zuordnung. *(Teilplan 6: Partner haben zusätzlich eine optionale Rechnungs-E-Mail; Rechnungen gehen an sie, sonst an die E-Mail.)* *(Teilplan 2: „Geschlecht“ ersetzt „Anrede“; Kontakte haben keine Sprache, Mails an Kontakte sind deutsch. Details: `2026-11-24-vereinsbote-02-kontakte-design.md`.)*
   - Jedes Feld hat eine Schutzstufe: **Basis** (Name, Firma, E-Mail, Typ, Geschlecht, Gruppen, Schlagworte) oder **geschützt** (z. B. Geburtsdatum, Eintrittsdatum, Austrittsdatum, Adresse). Geschützte Felder sind pro Kontaktart (Mitglied, Partner) einem oder mehreren Bereichen zugeordnet.
 - **Bereich:** vom Verein selbst angelegt, z. B. „Mitglieder“, „Finanzen“, „Veranstaltungen“. Ein Bereich bündelt Anlässe und ist die Grundlage für Rechte.
-- **Anlass:** gehört zu genau einem Bereich. Ein Anlass besteht aus Vorlage, Auslöser, Empfängern, Anhängen und Absender. *(Teilplan 4: Ein Anlass hat eine Art – „persönlich“ (eine Mail pro Kontakt, Vorrang beim Tageslimit) oder „Rundschreiben“ (eine Mail pro Adresse, nachrangig) – und die Einstellung „Abmeldelink“. Anlässe sind auf Dauer angelegt, jede Veranstaltung ist eine neue Welle. Empfänger und Anhänge gehören zur Welle. Details: `2026-11-25-vereinsbote-04-versand-design.md`.)*
+- **Anlass:** gehört zu genau einem Bereich. Ein Anlass besteht aus Vorlage, Auslöser, Empfängern, Anhängen und Absender. *(Teilplan 4: Ein Anlass hat eine Art – „persönlich“ (eine Mail pro Kontakt, Vorrang beim Tageslimit) oder „Rundschreiben“ (eine Mail pro Adresse, nachrangig) – und die Einstellung „Abmeldelink“. Anlässe sind auf Dauer angelegt, jede Veranstaltung ist eine neue Welle. Empfänger und Anhänge gehören zur Welle. Details: `2026-11-25-vereinsbote-04-versand-design.md`.)* *(Teilplan 6: Die Anhänge einer Rechnung gehören zur einzelnen Mail, nicht zur Welle.)*
 - **Auslöser:**
   - Datumsregel: ein Datumsfeld plus eine Regel, z. B. „Alter ∈ {50, 60, 70, 75, 80, 85, …}“ oder „Jahre seit Eintritt ∈ {10, 25, 40, 50, …}“. Die Werte konfiguriert der Verein. *(Teilplan 5: nur für Mitglieder, Feld Geburts- oder Eintrittsdatum; Regel „ab X alle N Jahre“ und/oder einzelne Werte; dazu Uhrzeit, optionale Gruppe und Ein/Aus. Details: `2026-11-26-vereinsbote-05-anlaesse-design.md`.)*
   - oder manuell.
+  - oder Rechnung *(Teilplan 6)*: eigener Ablauf für Rechnungen oder Gutschriften an Partner, immer persönlich, ohne Abmeldelink. Details: `2026-12-05-vereinsbote-06-rechnungen-design.md`.
 - **Empfänger:** einzelne Kontakte oder ein Filter (Typ, Gruppe, Schlagwort, Feldwerte).
 - **CD (Theme):**
   - Logo(s), Farben (Primär, Sekundär, Text, Hintergrund, Links)
@@ -232,10 +233,18 @@ Ein Assistent führt durch die Einrichtung:
 - Die App schlägt den Empfänger vor, indem sie die Käufer-E-Mail mit der Partnerliste abgleicht. Der Vorschlag muss immer bestätigt werden.
 - Ohne XRechnung trägt man die Felder von Hand ein.
 - Mehrere Rechnungen in einem Durchgang sind möglich. Jede wird einzeln zugeordnet und bestätigt.
+- *(Teilplan 6, Details: `2026-12-05-vereinsbote-06-rechnungen-design.md`:)*
+  - Rechnungen haben einen eigenen Ablauf in einem Anlass mit dem Auslöser „Rechnung“; Gutschriften laufen genauso in eigenen Anlässen mit der Belegart „Gutschrift“.
+  - Formate: PDF allein, XML allein, PDF und XML getrennt, ZUGFeRD 2.x / Factur-X. Ausgelesen wird im Browser.
+  - Werte als Platzhalter: Rechnungsnummer, Rechnungsdatum, Fälligkeit, Betrag (`invoice.*`). Käufer-E-Mail und Kundennummer dienen nur dem Vorschlag, zuerst über die Kundennummer.
+  - Pro Rechnung ein optionaler persönlicher Satz (`{{invoice.note}}`).
+  - Die Mail geht an die Rechnungsadresse des Partners (Rechnungs-E-Mail, sonst E-Mail).
+  - Ein Widerspruch hält eine Rechnung nicht auf, die Sperre schon.
 
 **Einladungen**
 
 - Optional hängt die App einen Kalendereintrag (.ics) an, mit Titel, Ort, Beginn und Ende.
+- *(Teilplan 6: Titel, Ort, Beginn und Ende gibt man pro Welle ein; sie stehen als Platzhalter `event.*` im Text und optional als `.ics` im Anhang. Die `.ics` hat keine Zu- und Absage.)*
 
 ### 6.5 Gestaltung
 

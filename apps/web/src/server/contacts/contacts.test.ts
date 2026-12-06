@@ -357,6 +357,64 @@ describe(getContact, () => {
 		]);
 	});
 
+	it('offers no invoice occasion for an opt-out', async () => {
+		const db = await createTestDb();
+		const { admin, membersAreaId } = await setUpClub(db);
+		const id = await insertContact(db, { kind: 'member', memberNumber: '7' });
+		const open = await insertOccasion(db, admin, membersAreaId, 'Einladungen');
+		await insertOccasion(db, admin, membersAreaId, 'Rechnungen', { documentType: 'invoice' });
+		await insertOccasion(db, admin, membersAreaId, 'Gutschriften', { documentType: 'creditNote' });
+		const manager = await detail(db, await userWith(db, { [membersAreaId]: 'edit' }), id);
+
+		expect(manager.occasionChoices).toStrictEqual([
+			{ areaName: 'Mitglieder', id: open, name: 'Einladungen' },
+		]);
+	});
+
+	it('shows the marking of the invoice e-mail apart from the one of the e-mail', async () => {
+		const db = await createTestDb();
+		const { partnersAreaId } = await setUpClub(db);
+		const separate = await insertContact(db, {
+			customerNumber: 'K-1',
+			email: 'info@example.org',
+			invoiceEmail: 'rechnung@example.org',
+			kind: 'partner',
+		});
+		const shared = await insertContact(db, {
+			customerNumber: 'K-2',
+			email: 'team@example.org',
+			invoiceEmail: 'team@example.org',
+			kind: 'partner',
+		});
+		await db.insert(contactBounces).values([
+			{
+				contactKey: 'nr:K-1',
+				createdAt: new Date('2026-05-04T11:00:00Z'),
+				email: 'rechnung@example.org',
+				kind: 'partner',
+				source: 'resend',
+			},
+			{
+				contactKey: 'nr:K-2',
+				createdAt: new Date('2026-05-05T11:00:00Z'),
+				email: 'team@example.org',
+				kind: 'partner',
+				source: 'graph',
+			},
+		]);
+		const editor = await userWith(db, { [partnersAreaId]: 'edit' });
+
+		await expect(detail(db, editor, separate)).resolves.toMatchObject({
+			bounce: null,
+			invoiceEmail: 'rechnung@example.org',
+			invoiceEmailBounce: { at: '2026-05-04T11:00:00.000Z', canClear: true },
+		});
+		await expect(detail(db, editor, shared)).resolves.toMatchObject({
+			bounce: { at: '2026-05-05T11:00:00.000Z', canClear: true },
+			invoiceEmailBounce: { at: '2026-05-05T11:00:00.000Z', canClear: true },
+		});
+	});
+
 	it('shows the marking of an invalid address with whether the user may clear it', async () => {
 		const db = await createTestDb();
 		const { membersAreaId, partnersAreaId } = await setUpClub(db);

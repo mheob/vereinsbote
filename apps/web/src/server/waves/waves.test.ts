@@ -469,6 +469,32 @@ describe('waves and the trigger of an occasion', () => {
 		await expect(countsOf(c.db)).resolves.toStrictEqual({ entries: 0, waves: 0 });
 	});
 
+	it.each(['invoice', 'creditNote'] as const)(
+		'makes no manual wave of a %s occasion',
+		async (documentType) => {
+			const c = await setUpWaveClub();
+			await member(c.db, '1');
+			const occasionId = await insertOccasion(c.db, c.admin, c.membersAreaId, 'Belege', {
+				documentType,
+			});
+			const summary = summarizeWave(c.db, c.sender, inputOf(c, { occasionId }), APP_ORIGIN, NOW);
+
+			await expect(summary).rejects.toThrow(OccasionInvalidError);
+			await expect(summary).rejects.toMatchObject({ problem: 'trigger' });
+
+			const confirmed = confirmWave(
+				c.db,
+				c.sender,
+				confirmationOf(c, { occasionId }),
+				APP_ORIGIN,
+				NOW,
+			);
+
+			await expect(confirmed).rejects.toMatchObject({ problem: 'trigger' });
+			await expect(countsOf(c.db)).resolves.toStrictEqual({ entries: 0, waves: 0 });
+		},
+	);
+
 	it('refuses a manual wave whose template uses occasion values', async () => {
 		const c = await setUpWaveClub();
 		await member(c.db, '1');

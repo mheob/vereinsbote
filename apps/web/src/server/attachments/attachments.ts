@@ -3,6 +3,7 @@ import { and, asc, eq, isNull, sql } from 'drizzle-orm';
 import type { Db } from '@/server/db/client';
 import { attachments, occasions } from '@/server/db/schema';
 import { errorLabel } from '@/server/error-label';
+import { INVOICE_MAX_FREE_BYTES, INVOICE_MAX_FREE_FILES } from '@/server/invoices/limits';
 import { newMediaId } from '@/server/media/ids';
 import { OccasionInvalidError, OccasionNotFoundError } from '@/server/occasions/errors';
 import { getOccasion } from '@/server/occasions/occasions';
@@ -73,59 +74,89 @@ async function freeAttachmentsOf(
 	return rows.map((row) => Object.assign(toRecord(row), { own: row.createdByUserId === userId }));
 }
 
+const MANUAL_ROOM = { bytes: MAX_ATTACHMENTS_TOTAL, files: MAX_ATTACHMENTS } as const;
+const INVOICE_ROOM = { bytes: INVOICE_MAX_FREE_BYTES, files: INVOICE_MAX_FREE_FILES } as const;
+
 /**
  * Checks the open attachments of an occasion together with a new file.
  *
  * @param count How many files are open.
  * @param total How many bytes they hold.
  * @param size The size of the new file.
+ * @param limits The most files and bytes; those of a manual occasion by default.
+ * @param limits.files The most files.
+ * @param limits.bytes The most bytes together.
  * @throws {AttachmentInvalidError} When there would be too many files or bytes (`count`, `total`).
  */
-function checkRoom(count: number, total: number, size: number): void {
-	if (count >= MAX_ATTACHMENTS) throw new AttachmentInvalidError('count');
-	if (total + size > MAX_ATTACHMENTS_TOTAL) throw new AttachmentInvalidError('total');
+// oxlint-disable-next-line max-params -- the counts, the new file and the limits
+function checkRoom(
+	count: number,
+	total: number,
+	size: number,
+	limits: Readonly<{ files: number; bytes: number }> = MANUAL_ROOM,
+): void {
+	if (count >= limits.files) throw new AttachmentInvalidError('count');
+	if (total + size > limits.bytes) throw new AttachmentInvalidError('total');
 }
 
 /**
  * Checks the count and the sum of the open attachments of the occasion together with the new one.
  * The occasion row is locked first, so two uploads at once cannot both pass, and an occasion
- * archived meanwhile takes no file.
+ * archived meanwhile takes no file. A manual occasion counts the files of all users (5 files,
+ * 20 MiB); an invoice occasion only those of the acting user (20 files, 40 MiB), so each user has
+ * a room of their own.
  *
  * @param tx The transaction.
  * @param occasionId The occasion.
+ * @param actor Who uploads.
  * @param size The size of the new file.
  * @throws {OccasionNotFoundError} When the occasion is gone.
  * @throws {OccasionInvalidError} When the occasion is archived (`archived`).
  * @throws {AttachmentInvalidError} When there would be too many files or bytes (`count`, `total`).
  */
-async function assertRoom(tx: Db, occasionId: string, size: number): Promise<void> {
+// oxlint-disable-next-line max-params -- the transaction, the occasion, the user and the size
+async function assertRoom(
+	tx: Db,
+	occasionId: string,
+	actor: Principal,
+	size: number,
+): Promise<void> {
 	const [locked] = await tx
-		.select({ archivedAt: occasions.archivedAt })
+		.select({ archivedAt: occasions.archivedAt, trigger: occasions.trigger })
 		.from(occasions)
 		.where(eq(occasions.id, occasionId))
 		.for('update');
 	if (locked === undefined) throw new OccasionNotFoundError();
 	if (locked.archivedAt !== null) throw new OccasionInvalidError('archived');
+	const invoice = locked.trigger === 'invoice';
 	const [open] = await tx
 		.select({
 			count: sql<number>`count(*)::int`,
 			total: sql<number>`coalesce(sum(${attachments.size}), 0)::int`,
 		})
 		.from(attachments)
-		.where(and(eq(attachments.occasionId, occasionId), isNull(attachments.waveId)));
-	checkRoom(open?.count ?? 0, open?.total ?? 0, size);
+		.where(
+			and(
+				eq(attachments.occasionId, occasionId),
+				isNull(attachments.waveId),
+				invoice ? eq(attachments.createdByUserId, actor.userId) : undefined,
+			),
+		);
+	checkRoom(open?.count ?? 0, open?.total ?? 0, size, invoice ? INVOICE_ROOM : MANUAL_ROOM);
 }
 
 /**
  * The type of a file that may be attached.
  *
  * @param bytes The content.
+ * @param xml Whether an XML file is accepted too (invoice occasions).
  * @returns The sniffed type.
- * @throws {AttachmentInvalidError} For a file over 4 MiB (`size`) or no PDF, JPEG or PNG (`type`).
+ * @throws {AttachmentInvalidError} For a file over 4 MiB (`size`) or no PDF, JPEG or PNG, nor XML
+ *   where accepted (`type`).
  */
-function checkedType(bytes: Uint8Array): AttachmentType {
+function checkedType(bytes: Uint8Array, xml: boolean): AttachmentType {
 	if (bytes.byteLength > MAX_ATTACHMENT_BYTES) throw new AttachmentInvalidError('size');
-	const type = sniffAttachmentType(bytes);
+	const type = sniffAttachmentType(bytes, { xml });
 	if (type === null) throw new AttachmentInvalidError('type');
 	return type;
 }
@@ -136,16 +167,20 @@ function checkedType(bytes: Uint8Array): AttachmentType {
  * @param db The database.
  * @param actor Who uploads; needs `send` in the area.
  * @param occasionId The occasion.
- * @returns The area.
+ * @returns The area, and whether the occasion has the invoice trigger.
  * @throws {OccasionNotFoundError} When the occasion is gone.
  * @throws {ForbiddenError} Without `send` in the area.
  * @throws {OccasionInvalidError} When the occasion is archived (`archived`): it sends no wave.
  */
-async function sendingArea(db: Db, actor: Principal, occasionId: string): Promise<string> {
-	const { archivedAt, areaId } = await getOccasion(db, actor, occasionId);
+async function sendingArea(
+	db: Db,
+	actor: Principal,
+	occasionId: string,
+): Promise<{ areaId: string; invoice: boolean }> {
+	const { archivedAt, areaId, trigger } = await getOccasion(db, actor, occasionId);
 	assertArea(actor, areaId, 'send');
 	if (archivedAt !== null) throw new OccasionInvalidError('archived');
-	return areaId;
+	return { areaId, invoice: trigger === 'invoice' };
 }
 
 /**
@@ -167,7 +202,8 @@ async function deleteStoredObject(storage: ObjectStorage, id: string): Promise<v
 /**
  * Stores a file for the next wave of an occasion. Type and size come from the file itself, never
  * from its name. The object is written first, then the row; when that fails the object is deleted
- * again (should that fail too, the refusal goes on and the failed deletion is logged). Attachments without a wave count against the limits (5 files, 20 MiB together).
+ * again (should that fail too, the refusal goes on and the failed deletion is logged). Attachments without a wave count against the limits (5 files, 20 MiB together; in an invoice occasion
+ * 20 files, 40 MiB per user, and XML is accepted too).
  *
  * @param db The database.
  * @param storage The object storage.
@@ -180,7 +216,8 @@ async function deleteStoredObject(storage: ObjectStorage, id: string): Promise<v
  * @throws {OccasionNotFoundError} When the occasion is gone.
  * @throws {ForbiddenError} Without `send` in the area.
  * @throws {OccasionInvalidError} When the occasion is archived (`archived`): it sends no wave.
- * @throws {AttachmentInvalidError} For anything but a PDF, JPEG or PNG of at most 4 MiB, or when
+ * @throws {AttachmentInvalidError} For anything but a PDF, JPEG or PNG (or XML in an invoice
+ *   occasion) of at most 4 MiB, or when
  *   the mail would have too many files or bytes.
  */
 // oxlint-disable-next-line max-params -- the plan fixes this signature
@@ -191,14 +228,14 @@ async function storeAttachment(
 	occasionId: string,
 	file: Readonly<{ name: string; bytes: Uint8Array }>,
 ): Promise<AttachmentRecord> {
-	const areaId = await sendingArea(db, actor, occasionId);
+	const { areaId, invoice } = await sendingArea(db, actor, occasionId);
 	const { bytes } = file;
-	const type = checkedType(bytes);
+	const type = checkedType(bytes, invoice);
 	const id = newMediaId();
 	await storage.put(attachmentStorageKey(id), bytes, { contentType: type });
 	try {
 		return await db.transaction(async (tx) => {
-			await assertRoom(tx, occasionId, bytes.byteLength);
+			await assertRoom(tx, occasionId, actor, bytes.byteLength);
 			const [row] = await tx
 				.insert(attachments)
 				.values({

@@ -1,0 +1,2 @@
+ALTER TABLE "contacts" ADD COLUMN "invoice_email" text;--> statement-breakpoint
+ALTER TABLE "contacts" ADD CONSTRAINT "contacts_invoice_email_kind_check" CHECK ("contacts"."kind" = 'partner' or "contacts"."invoice_email" is null);

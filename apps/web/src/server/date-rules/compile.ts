@@ -44,7 +44,8 @@ async function isReleased(db: Db, senderId: string, areaId: string): Promise<boo
 
 /**
  * The compiled template, or why it cannot go out. A date rule never meets `occasionValues`; a
- * template that places the unsubscribe link for an occasion without it does not compile.
+ * template that uses invoice values (`invoiceValues`), or places the unsubscribe link for an
+ * occasion without it, cannot go out either and counts as `compile`.
  *
  * @param compiled What compiling gave.
  * @returns The ready template, or the problem.

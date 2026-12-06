@@ -8,6 +8,12 @@
  * `unsubscribe.url`: the standard layout shows the link in its footer, imported HTML where it places
  * `{{unsubscribe.url}}`, else in a line before `</body>` (and so at the end of the plain text).
  * Without the link the placeholder is refused, so no dead link goes out.
+ *
+ * A paragraph that holds nothing but the personal note (`{{invoice.note}}`, an optional slot, with
+ * or without a fallback) becomes a section: its markers stand around the rendered row of its block
+ * (a text block of that paragraph alone, a placeholder line of the note without a suffix) or around
+ * the paragraph in a text block of several, and filling leaves it out when the slot is empty (no
+ * note and no fallback text).
  */
 import { render, toPlainText } from '@react-email/render';
 import { createElement } from 'react';
@@ -26,7 +32,7 @@ import { brandPlaceholderValues } from '@/mail/brand/brand-values';
 import { COLUMN_STYLE } from '@/mail/components/mobile-rules';
 import { Preheader } from '@/mail/components/preheader';
 import { cleanHeaderText, stripMarkers } from '@/mail/escape';
-import { CONTENT_KEY, UNSUBSCRIBE_URL_KEY } from '@/mail/placeholders/registry';
+import { CONTENT_KEY, OPTIONAL_SLOT_KEYS, UNSUBSCRIBE_URL_KEY } from '@/mail/placeholders/registry';
 import type { PlaceholderRef } from '@/mail/placeholders/syntax';
 import { parsePlaceholders } from '@/mail/placeholders/syntax';
 import { compareCodePoints } from '@/server/compare-code-points';
@@ -35,9 +41,15 @@ import { mediaPath } from '@/server/media/ids';
 
 import type { Segments } from './html-segments';
 import { joinHtml, withStyleInHead } from './html-segments';
-import type { ResolvePlaceholder } from './inline-text';
+import type { ResolvePlaceholder, SectionOf } from './inline-text';
 import type { Part } from './parts';
-import { referencesMarker, slotMarker, splitParts } from './parts';
+import {
+	moveSeparatorsIntoSections,
+	referencesMarker,
+	sectionMarkers,
+	slotMarker,
+	splitParts,
+} from './parts';
 import type { BlockContext } from './render-blocks';
 import { BlockContent, BlockRows } from './render-blocks';
 import { StandardLayout } from './standard-layout';
@@ -366,6 +378,19 @@ function resolverFor(
 }
 
 /**
+ * The markers of the section of a placeholder while rendering: an optional slot (the personal
+ * note) makes its paragraph a section, which filling leaves out when the slot is empty, whatever
+ * its fallback (none or `''`; a fallback text fills the slot); any other placeholder has none.
+ *
+ * @param table The slot table.
+ * @returns The function that gives the markers.
+ */
+function sectionsFor(table: SlotTable): SectionOf {
+	return (ref) =>
+		OPTIONAL_SLOT_KEYS.has(ref.key) ? sectionMarkers(table.indexes.get(slotKey(ref)) ?? 0) : null;
+}
+
+/**
  * Joins the segments of a plain text (the subject, the preview text), with a placeholder's value
  * from the resolver.
  *
@@ -420,6 +445,7 @@ async function withPreheader(html: string, preheader: string): Promise<string> {
 interface RenderInput {
 	readonly prepared: Prepared;
 	readonly resolve: ResolvePlaceholder;
+	readonly sectionOf: SectionOf;
 	readonly media: ReadonlyMap<string, MediaInfo>;
 	readonly origin: string;
 	readonly locale: Locale;
@@ -445,6 +471,7 @@ function blockContext(input: RenderInput): BlockContext {
 			return { height: info.height, src, width: info.width };
 		},
 		resolve: input.resolve,
+		sectionOf: input.sectionOf,
 		theme: mailTheme(input.prepared.brand),
 	};
 }
@@ -565,6 +592,7 @@ async function renderMail(input: MailInput): Promise<CompiledMail> {
 		preheader,
 		prepared,
 		resolve,
+		sectionOf: sectionsFor(table),
 		subject,
 		unsubscribe,
 	});
@@ -574,7 +602,7 @@ async function renderMail(input: MailInput): Promise<CompiledMail> {
 		preheader: splitParts(preheader),
 		slots: table.slots,
 		subject: splitParts(subject),
-		text: splitParts(text),
+		text: moveSeparatorsIntoSections(splitParts(text)),
 	};
 }
 

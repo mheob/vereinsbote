@@ -13,23 +13,34 @@ import { useLocale, useT } from '@/i18n/use-t';
 import { formatClubDate } from '@/server/contacts/calendar';
 import type { ContactDetail } from '@/server/contacts/contacts';
 
+type BounceMark = NonNullable<ContactDetail['bounce']>;
+
 /**
- * The mark „E-Mail ungültig“ of the contact's address (a hard bounce): since when it holds and,
- * for who has `edit` in its area, the button „Markierung aufheben“. The section goes once the mark
- * is cleared; the focus then moves to the page's heading (`onCleared`) and the page announces it.
- * Without a mark there is no section.
+ * One mark „E-Mail ungültig“ (a hard bounce): since when it holds and, for who has `edit` in its
+ * area, the button „Markierung aufheben“. The section goes once the mark is cleared; the focus
+ * then moves to the page's heading (`onCleared`) and the page announces it.
  *
  * @param props The props.
  * @param props.announce Announces the result.
- * @param props.contact The contact.
+ * @param props.contactId The contact.
+ * @param props.field Which address the mark is on.
+ * @param props.mark The mark.
  * @param props.onCleared Called once the mark is cleared and the page is loaded anew.
- * @returns The section, or nothing.
+ * @returns The section.
  */
-export function BounceSection({
+function MarkSection({
 	announce,
-	contact,
+	contactId,
+	field,
+	mark,
 	onCleared,
-}: Readonly<{ announce: Announce; contact: ContactDetail; onCleared: () => void }>): ReactNode {
+}: Readonly<{
+	announce: Announce;
+	contactId: string;
+	field: 'email' | 'invoiceEmail';
+	mark: BounceMark;
+	onCleared: () => void;
+}>): ReactNode {
 	const t = useT();
 	const locale = useLocale();
 	const router = useRouter();
@@ -39,7 +50,7 @@ export function BounceSection({
 	const [isPending, startPending] = useTransition();
 	const onPress = useCallback(() => {
 		startPending(async () => {
-			const result = await settle(clear({ data: { contactId: contact.id } }));
+			const result = await settle(clear({ data: { contactId, field } }));
 			if (result === undefined) return;
 			if (result === FAILED || !result.ok) {
 				announce(t(result === FAILED ? 'auth.requestFailed' : 'contact.gone'), 'alert');
@@ -49,17 +60,19 @@ export function BounceSection({
 			onCleared();
 			announce(t('contact.bounceCleared'), 'status');
 		});
-	}, [announce, clear, contact.id, onCleared, router, t]);
-	if (contact.bounce === null) return null;
+	}, [announce, clear, contactId, field, onCleared, router, t]);
+	const invoice = field === 'invoiceEmail';
 	return (
 		<section aria-labelledby={headingId} className="flex flex-col gap-3">
 			<h2 className="text-xl font-bold" id={headingId}>
-				{t('contact.bounceTitle')}
+				{t(invoice ? 'contact.invoiceBounceTitle' : 'contact.bounceTitle')}
 			</h2>
 			<p>
-				{t('contact.bounceText', { date: formatClubDate(new Date(contact.bounce.at), locale) })}
+				{t(invoice ? 'contact.invoiceBounceText' : 'contact.bounceText', {
+					date: formatClubDate(new Date(mark.at), locale),
+				})}
 			</p>
-			{contact.bounce.canClear ? (
+			{mark.canClear ? (
 				<Button
 					className={`self-start ${secondaryButtonClass}`}
 					// Pending until hydrated: focusable, but a press does nothing yet.
@@ -70,5 +83,46 @@ export function BounceSection({
 				</Button>
 			) : null}
 		</section>
+	);
+}
+
+/**
+ * The marks „E-Mail ungültig“ of the contact's addresses: one section for the address and one for
+ * a partner's invoice e-mail, which is left out when it equals the address (both show the same
+ * mark, and clearing it clears both). Without a mark there is no section.
+ *
+ * @param props The props.
+ * @param props.announce Announces the result.
+ * @param props.contact The contact.
+ * @param props.onCleared Called once a mark is cleared and the page is loaded anew.
+ * @returns The sections, or nothing.
+ */
+export function BounceSection({
+	announce,
+	contact,
+	onCleared,
+}: Readonly<{ announce: Announce; contact: ContactDetail; onCleared: () => void }>): ReactNode {
+	const sharesAddress = contact.invoiceEmail === contact.email;
+	return (
+		<>
+			{contact.bounce === null ? null : (
+				<MarkSection
+					announce={announce}
+					contactId={contact.id}
+					field="email"
+					mark={contact.bounce}
+					onCleared={onCleared}
+				/>
+			)}
+			{contact.invoiceEmailBounce === null || sharesAddress ? null : (
+				<MarkSection
+					announce={announce}
+					contactId={contact.id}
+					field="invoiceEmail"
+					mark={contact.invoiceEmailBounce}
+					onCleared={onCleared}
+				/>
+			)}
+		</>
 	);
 }

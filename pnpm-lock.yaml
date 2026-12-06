@@ -297,6 +297,9 @@ catalogs:
     '@vitest/coverage-v8':
       specifier: 5.1.2
       version: 5.1.2
+    '@xmldom/xmldom':
+      specifier: ^0.9.12
+      version: 0.9.12
     better-auth:
       specifier: ^1.7.29
       version: 1.7.29
@@ -378,6 +381,9 @@ catalogs:
     typescript:
       specifier: ^7.0.2
       version: 7.0.2
+    unpdf:
+      specifier: ^2.2.3
+      version: 2.2.3
     vite:
       specifier: npm:@voidzero-dev/vite-plus-core@8.4.0
       version: 8.4.0
@@ -565,6 +571,9 @@ importers:
       s3mini:
         specifier: 'catalog:'
         version: 1.0.3
+      unpdf:
+        specifier: 'catalog:'
+        version: 2.2.3
       web-streams-polyfill:
         specifier: 'catalog:'
         version: 4.5.1
@@ -611,6 +620,9 @@ importers:
       '@vitejs/plugin-react':
         specifier: 'catalog:'
         version: 6.3.1(@voidzero-dev/vite-plus-core@8.4.0(@types/node@26.6.11)(esbuild@0.28.2)(jiti@2.7.0)(tsrs@7.1.0-beta.tsrs7)(tsx@4.23.15)(typescript@7.0.2)(yaml@2.9.1))
+      '@xmldom/xmldom':
+        specifier: 'catalog:'
+        version: 0.9.12
       drizzle-kit:
         specifier: 'catalog:'
         version: 0.31.11
@@ -2636,6 +2648,10 @@ packages:
     cpu: [x64]
     os: [win32]
 
+  '@xmldom/xmldom@0.9.12':
+    resolution: {integrity: sha512-5AXjrcMClTryPe9LgZrygpB1lj7s0S9E0+W+AHaVKAVyHanafK86iPSvG5xHVSp/jC+VH1UXu0TAEmY279xH7A==}
+    engines: {node: '>=14.6'}
+
   '@yarnpkg/lockfile@1.1.0':
     resolution: {integrity: sha512-GpSwvyXOcOOlV70vbnzjj4fW5xW/FdUF6nQEt1ENy7m4ZCczi1+/buVUPAqmGfqznsORNFzUMjctTIp8a9tuCQ==}
 
@@ -4421,6 +4437,17 @@ packages:
 
   unist-util-visit@5.2.0:
     resolution: {integrity: sha512-fpsYs/VVoZxfGY9/j3FQpZmN8wdLJaV1Pt38AaJNZu9uKIHcFU3halCdBveEq1HGKO1OEfJY65w1zvoFV1b3qQ==}
+
+  unpdf@2.2.3:
+    resolution: {integrity: sha512-fDdQW4Wh+fYow4W0/Cid+Hh4ql1hw3RxhpwXCVHrDzwOpcptqww5QejjssClz7l/srO1S8ObdYswXQbtg+bjbg==}
+    peerDependencies:
+      '@napi-rs/canvas': ^0.1.69 || ^1.0.0
+      pdfjs-dist: '*'
+    peerDependenciesMeta:
+      '@napi-rs/canvas':
+        optional: true
+      pdfjs-dist:
+        optional: true
 
   unplugin@3.7.0:
     resolution: {integrity: sha512-GrM2uq3DQo3hvLU2FjeYhooJ8BY9N6j1Fbzgx7Pta3VVJevsD3VP4dPjZkZOS0mLvN8w9zzr9OlP+31bSMyuLw==}
@@ -6434,6 +6461,8 @@ snapshots:
   '@voidzero-dev/vite-plus-win32-x64-msvc@1.9.0':
     optional: true
 
+  '@xmldom/xmldom@0.9.12': {}
+
   '@yarnpkg/lockfile@1.1.0': {}
 
   '@yuku-toolchain/darwin-arm64@0.29.0':
@@ -8092,6 +8121,8 @@ snapshots:
       '@types/unist': 3.0.3
       unist-util-is: 6.0.1
       unist-util-visit-parents: 6.1.0
+
+  unpdf@2.2.3: {}
 
   unplugin@3.7.0(@voidzero-dev/vite-plus-core@8.4.0(@types/node@26.6.11)(esbuild@0.28.2)(jiti@2.7.0)(tsrs@7.1.0-beta.tsrs7)(tsx@4.23.15)(typescript@7.0.2)(yaml@2.9.1))(esbuild@0.28.2):
     dependencies:

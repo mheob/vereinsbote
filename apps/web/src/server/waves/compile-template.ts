@@ -1,15 +1,18 @@
 /*
  * The template of an occasion compiled as its waves send it (Design 11.1): in German, with or
  * without the unsubscribe link as the occasion says. Needs no user, so the confirmation of a
- * wave, the test mail, the save of an occasion and the tick (sub-plan 5) share it. A manual
- * occasion has no occasion values (Design 7): a template that uses them is refused for it
- * (`occasionValues`). It lives apart from `waves.ts` because `occasions.ts` checks a manual
- * occasion's template with it, and `waves.ts` imports `occasions.ts`.
+ * wave, the test mail, the save of an occasion and the tick (sub-plan 5) share it. Only an
+ * occasion with a date rule has occasion values (Design 7): a manual occasion and an invoice
+ * occasion refuse a template that uses them (`occasionValues`). Only an invoice occasion has invoice
+ * values (sub-plan 6): a manual occasion and one with a date rule refuse a template that uses them
+ * (`invoiceValues`). It lives apart from
+ * `waves.ts` because `occasions.ts` checks a manual occasion's template with it, and `waves.ts`
+ * imports `occasions.ts`.
  */
 import type { SalutationTexts } from '@/mail/placeholders/salutation';
 import type { CompiledMail, CompileFailure } from '@/mail/render/compile';
 import { compileMail } from '@/mail/render/compile';
-import { usesOccasionValues } from '@/mail/render/occasion-slots';
+import { usesGroupValues } from '@/mail/render/group-slots';
 import { getBrand } from '@/server/brand/brand';
 import type { Db } from '@/server/db/client';
 import type { OccasionTrigger } from '@/server/occasions/limits';
@@ -17,7 +20,12 @@ import { templateMailSource } from '@/server/templates/sending-values';
 import type { TemplateRecord } from '@/server/templates/templates';
 
 /** Why a template cannot go out for an occasion. */
-type TemplateProblem = 'compile' | 'missingBrand' | 'occasionValues' | 'unsubscribe';
+type TemplateProblem =
+	| 'compile'
+	| 'missingBrand'
+	| 'occasionValues'
+	| 'invoiceValues'
+	| 'unsubscribe';
 
 /** The template of a wave, compiled at the confirmation. */
 interface CompiledTemplate {
@@ -53,7 +61,9 @@ function problemOf(compiled: CompileOutcome, trigger: OccasionTrigger): Template
 		if ('missingBrand' in compiled) return 'missingBrand';
 		return compiled.invalid === 'unsubscribe' ? 'unsubscribe' : 'compile';
 	}
-	return trigger === 'manual' && usesOccasionValues(compiled.mail) ? 'occasionValues' : null;
+	if (trigger !== 'dateRule' && usesGroupValues(compiled.mail, 'occasion')) return 'occasionValues';
+	if (trigger !== 'invoice' && usesGroupValues(compiled.mail, 'invoice')) return 'invoiceValues';
+	return null;
 }
 
 /**

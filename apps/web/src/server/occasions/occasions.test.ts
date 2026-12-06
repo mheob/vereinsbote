@@ -1,7 +1,7 @@
 import { eq, sql } from 'drizzle-orm';
 import { describe, expect, it } from 'vite-plus/test';
 
-import { emptyTemplate } from '@/mail/starters/starters';
+import { emptyTemplate, starterTemplate } from '@/mail/starters/starters';
 import { createArea } from '@/server/areas/areas';
 import { UnknownAreaError } from '@/server/contacts/errors';
 import { setFieldAreas } from '@/server/contacts/settings';
@@ -95,6 +95,7 @@ async function club(): Promise<Club> {
 
 const inputFor = (c: Club, overrides: Partial<OccasionInput> = {}): OccasionInput => ({
 	dateRule: null,
+	documentType: null,
 	kind: 'circular',
 	name: 'Einladungen',
 	senderId: c.senderId,
@@ -243,6 +244,7 @@ describe('occasion rights', () => {
 			archivedAt: null,
 			areaId: c.membersAreaId,
 			dateRule: null,
+			documentType: null,
 			id,
 			kind: 'circular',
 			lastWaveAt: null,
@@ -1031,5 +1033,214 @@ describe('occasions with a date rule', () => {
 		await expect(
 			c.db.insert(occasions).values({ ...rule, sendTime: '08:00' }),
 		).resolves.toBeDefined();
+	});
+});
+
+/**
+ * A template of "Mitglieder" with a subject.
+ *
+ * @param c The club.
+ * @param subject The subject.
+ * @returns Its id.
+ */
+async function templateWithSubject(c: Club, subject: string): Promise<string> {
+	const { id } = await createTemplate(
+		c.db,
+		c.editor,
+		c.membersAreaId,
+		emptyTemplate({ name: `Vorlage ${subject}`, subject }),
+	);
+	return id;
+}
+
+const invoiceInputFor = (c: Club, overrides: Partial<OccasionInput> = {}): OccasionInput =>
+	inputFor(c, { documentType: 'invoice', name: 'Rechnungen', unsubscribe: false, ...overrides });
+
+describe('occasions with the invoice trigger', () => {
+	it.each(['invoice', 'creditNote'] as const)(
+		'stores a %s occasion as personal and without the unsubscribe link',
+		async (documentType) => {
+			const c = await club();
+			const input = invoiceInputFor(c, { documentType, kind: 'circular', unsubscribe: true });
+			const { id } = await createOccasion(c.db, c.editor, c.membersAreaId, input);
+
+			await expect(getOccasion(c.db, c.editor, id)).resolves.toMatchObject({
+				dateRule: null,
+				documentType,
+				kind: 'personal',
+				trigger: 'invoice',
+				unsubscribe: false,
+			});
+		},
+	);
+
+	it('keeps no document type on manual and date rule occasions', async () => {
+		const c = await club();
+		const { id } = await createOccasion(c.db, c.editor, c.membersAreaId, inputFor(c));
+
+		await expect(getOccasion(c.db, c.editor, id)).resolves.toMatchObject({
+			documentType: null,
+			trigger: 'manual',
+		});
+	});
+
+	it('refuses a date rule and a document type together', async () => {
+		const c = await club();
+		const input = invoiceInputFor(c, { dateRule: BIRTHDAYS });
+		const refused = problemOf(createOccasion(c.db, c.editor, c.membersAreaId, input));
+
+		await expect(refused).resolves.toBe('trigger');
+		await expect(occasionsOf(c.db)).resolves.toHaveLength(0);
+	});
+
+	it('refuses another document type, and a change from or to an invoice occasion', async () => {
+		const c = await club();
+		const { id } = await createOccasion(c.db, c.editor, c.membersAreaId, invoiceInputFor(c));
+		const other = problemOf(
+			updateOccasion(c.db, c.editor, id, invoiceInputFor(c, { documentType: 'creditNote' }), 1),
+		);
+		const toManual = problemOf(updateOccasion(c.db, c.editor, id, inputFor(c), 1));
+
+		await expect(other).resolves.toBe('trigger');
+		await expect(toManual).resolves.toBe('trigger');
+
+		const manual = await createOccasion(c.db, c.editor, c.membersAreaId, inputFor(c));
+		const toInvoice = problemOf(
+			updateOccasion(c.db, c.editor, manual.id, invoiceInputFor(c, { name: 'Einladungen' }), 1),
+		);
+
+		await expect(toInvoice).resolves.toBe('trigger');
+	});
+
+	it('saves a change of the name and keeps the stored values', async () => {
+		const c = await club();
+		const { id } = await createOccasion(c.db, c.editor, c.membersAreaId, invoiceInputFor(c));
+		const input = invoiceInputFor(c, {
+			kind: 'circular',
+			name: 'Rechnungen 2027',
+			unsubscribe: true,
+		});
+
+		await expect(updateOccasion(c.db, c.editor, id, input, 1)).resolves.toStrictEqual({
+			version: 2,
+		});
+		await expect(getOccasion(c.db, c.editor, id)).resolves.toMatchObject({
+			kind: 'personal',
+			name: 'Rechnungen 2027',
+			unsubscribe: false,
+		});
+	});
+
+	it('needs edit to create and read to view; the admin role alone gives nothing', async () => {
+		const c = await club();
+		const reader = await userWith(c.db, { [c.membersAreaId]: 'read' });
+		const adminWithoutArea = await userWith(c.db, {}, { isAdmin: true });
+
+		await expect(createOccasion(c.db, reader, c.membersAreaId, invoiceInputFor(c))).rejects.toThrow(
+			ForbiddenError,
+		);
+		await expect(
+			createOccasion(c.db, adminWithoutArea, c.membersAreaId, invoiceInputFor(c)),
+		).rejects.toThrow(ForbiddenError);
+
+		const { id } = await createOccasion(c.db, c.editor, c.membersAreaId, invoiceInputFor(c));
+
+		await expect(getOccasion(c.db, reader, id)).resolves.toMatchObject({ trigger: 'invoice' });
+		await expect(getOccasion(c.db, adminWithoutArea, id)).rejects.toThrow(ForbiddenError);
+	});
+
+	it('is refused by the database unless the columns fit the trigger', async () => {
+		const c = await club();
+		const { id } = await createOccasion(c.db, c.editor, c.membersAreaId, invoiceInputFor(c));
+		const manual = await createOccasion(c.db, c.editor, c.membersAreaId, inputFor(c));
+		const noType = c.db.update(occasions).set({ documentType: null }).where(eq(occasions.id, id));
+		const manualWithType = c.db
+			.update(occasions)
+			.set({ documentType: 'invoice' })
+			.where(eq(occasions.id, manual.id));
+		const circularInvoice = c.db
+			.update(occasions)
+			.set({ kind: 'circular' })
+			.where(eq(occasions.id, id));
+		const withLink = c.db.update(occasions).set({ unsubscribe: true }).where(eq(occasions.id, id));
+		const withRule = c.db
+			.update(occasions)
+			.set({ dateField: 'birthDate', ruleValues: [18], sendTime: '08:00' })
+			.where(eq(occasions.id, id));
+
+		await expect(noType).rejects.toThrow();
+		await expect(manualWithType).rejects.toThrow();
+		await expect(circularInvoice).rejects.toThrow();
+		await expect(withLink).rejects.toThrow();
+		await expect(withRule).rejects.toThrow();
+	});
+
+	it('refuses a template with invoice values for a manual occasion', async () => {
+		const c = await club();
+		const templateId = await templateWithSubject(c, 'Rechnung {{invoice.number}}');
+		const refused = problemOf(
+			createOccasion(c.db, c.editor, c.membersAreaId, inputFor(c, { templateId })),
+		);
+
+		await expect(refused).resolves.toBe('invoiceValues');
+		await expect(occasionsOf(c.db)).resolves.toHaveLength(0);
+	});
+
+	it('refuses a template with occasion values or the unsubscribe link for an invoice occasion', async () => {
+		const c = await club();
+		const years = await templateWithSubject(c, 'Zum {{occasion.years}}.');
+		const link = await templateWithSubject(c, '{{unsubscribe.url}}');
+		const withYears = problemOf(
+			createOccasion(c.db, c.editor, c.membersAreaId, invoiceInputFor(c, { templateId: years })),
+		);
+		const withLink = problemOf(
+			createOccasion(c.db, c.editor, c.membersAreaId, invoiceInputFor(c, { templateId: link })),
+		);
+
+		await expect(withYears).resolves.toBe('occasionValues');
+		await expect(withLink).resolves.toBe('unsubscribe');
+	});
+
+	it('refuses a later save of a template that no longer fits the occasion', async () => {
+		const c = await club();
+		const { id } = await createOccasion(c.db, c.editor, c.membersAreaId, invoiceInputFor(c));
+		const templateId = await templateWithSubject(c, 'Zum {{occasion.years}}.');
+		const refused = problemOf(
+			updateOccasion(c.db, c.editor, id, invoiceInputFor(c, { templateId }), 1),
+		);
+
+		await expect(refused).resolves.toBe('occasionValues');
+	});
+
+	it('saves the starters Rechnung and Gutschrift for an invoice occasion', async () => {
+		const c = await club();
+		const ids = await Promise.all(
+			(['invoice', 'creditNote'] as const).map(async (starter) => {
+				const { defaultName, defaultSubject, ...rest } = starterTemplate(starter);
+				const { id } = await createTemplate(c.db, c.editor, c.membersAreaId, {
+					...rest,
+					name: defaultName,
+					subject: defaultSubject,
+				});
+				return id;
+			}),
+		);
+		const [invoice, creditNote] = ids;
+
+		await expect(
+			createOccasion(c.db, c.editor, c.membersAreaId, invoiceInputFor(c, { templateId: invoice })),
+		).resolves.toHaveProperty('id');
+		await expect(
+			createOccasion(
+				c.db,
+				c.editor,
+				c.membersAreaId,
+				invoiceInputFor(c, {
+					documentType: 'creditNote',
+					name: 'Gutschriften',
+					templateId: creditNote,
+				}),
+			),
+		).resolves.toHaveProperty('id');
 	});
 });

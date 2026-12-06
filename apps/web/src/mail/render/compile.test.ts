@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vite-plus/test';
 
 import type { Locale } from '@/i18n/locale';
-import type { Block } from '@/mail/blocks/block-schema';
+import type { Block, ColumnBlock, PlaceholderLineBlock } from '@/mail/blocks/block-schema';
 import type { InlineNode } from '@/mail/blocks/text-doc';
 import type { Brand } from '@/mail/brand/brand-schema';
 import { DEFAULT_BRAND } from '@/mail/brand/brand-schema';
@@ -697,5 +697,208 @@ describe('the unsubscribe link', () => {
 		['the subject', source([], { subject: 'Abmelden: {{unsubscribe.url}}' })],
 	])('refuses {{unsubscribe.url}} when the occasion allows no link (%s)', async (_name, mail) => {
 		await expect(compile(mail)).resolves.toStrictEqual({ invalid: 'unsubscribe', ok: false });
+	});
+});
+
+const NOTE = 'invoice.note';
+const textBlock = (id: string, ...paragraphs: readonly (readonly InlineNode[])[]): ColumnBlock => ({
+	doc: { content: paragraphs.map((content) => ({ content, type: 'paragraph' })), type: 'doc' },
+	id,
+	type: 'text',
+});
+const BEFORE = textBlock('before', [text('Hallo '), placeholder('contact.firstName'), text(',')]);
+const AFTER = textBlock('after', [text('Viele Grüße')]);
+/** A paragraph of the note alone, with spaces around it. */
+const NOTE_ONLY: readonly InlineNode[] = [text(' '), placeholder(NOTE), text('  ')];
+const NOTE_BLOCK = textBlock('note', NOTE_ONLY);
+const NOTE_LINE: PlaceholderLineBlock = {
+	id: 'line',
+	ref: { fallback: null, key: NOTE },
+	suffix: ' ',
+	type: 'placeholderLine',
+};
+const columns = (left: readonly ColumnBlock[], right: readonly ColumnBlock[]): Block => ({
+	id: 'columns',
+	left,
+	right,
+	type: 'columns',
+});
+const LAYOUT = '<html><body><p>Kopf</p>{{content}}<p>Fuß</p></body></html>';
+
+/**
+ * Fills a source with Anna's values and a note.
+ *
+ * @param mail The source.
+ * @param note The note; left out when undefined.
+ * @returns The filled mail.
+ */
+async function withNote(mail: Readonly<MailSource>, note?: string): Promise<FilledMail> {
+	const values = new Map(ANNA);
+	if (note !== undefined) values.set(NOTE, note);
+	return filled(mail, values);
+}
+
+/**
+ * The HTML and the plain text of a filled mail.
+ *
+ * @param mail The filled mail.
+ * @returns Both.
+ */
+const body = (mail: Readonly<FilledMail>): Pick<FilledMail, 'html' | 'text'> => ({
+	html: mail.html,
+	text: mail.text,
+});
+
+/**
+ * The HTML and the plain text of a source filled with Anna's values and a note.
+ *
+ * @param blocks The blocks of the source.
+ * @param note The note; left out when undefined.
+ * @returns Both.
+ */
+async function noteBody(
+	blocks: readonly Block[],
+	note?: string,
+): Promise<Pick<FilledMail, 'html' | 'text'>> {
+	return body(await withNote(source(blocks), note));
+}
+
+describe('the personal note', () => {
+	it.each([
+		['a text block', [BEFORE, NOTE_BLOCK, AFTER], [BEFORE, AFTER]],
+		['a placeholder line without suffix', [BEFORE, NOTE_LINE, AFTER], [BEFORE, AFTER]],
+		['two blocks in a row', [BEFORE, NOTE_BLOCK, NOTE_LINE, AFTER], [BEFORE, AFTER]],
+		['the first block', [NOTE_BLOCK, AFTER], [AFTER]],
+		['the last block', [BEFORE, NOTE_BLOCK], [BEFORE]],
+		['the only block', [NOTE_BLOCK], []],
+		[
+			'a paragraph between two others',
+			[textBlock('text', [text('Eins')], NOTE_ONLY, [text('Drei')])],
+			[textBlock('text', [text('Eins')], [text('Drei')])],
+		],
+		[
+			'the last paragraph of a text block',
+			[textBlock('text', [text('Eins')], NOTE_ONLY), AFTER],
+			[textBlock('text', [text('Eins')]), AFTER],
+		],
+		[
+			'the first paragraph of a text block',
+			[BEFORE, textBlock('text', NOTE_ONLY, [text('Zwei')])],
+			[BEFORE, textBlock('text', [text('Zwei')])],
+		],
+		['a block in a column', [columns([BEFORE, NOTE_BLOCK], [AFTER])], [columns([BEFORE], [AFTER])]],
+	] as const)(
+		'leaves out an empty note in %s as if it were not there',
+		async (_name, blocks, without) => {
+			const expected = await noteBody(without);
+			const empty = await Promise.all(
+				['', '   ', undefined].map(async (note) => noteBody(blocks, note)),
+			);
+
+			expect(empty).toStrictEqual([expected, expected, expected]);
+		},
+	);
+
+	it('leaves out an empty note in the content of an HTML layout', async () => {
+		const layout = { html: LAYOUT, kind: 'html' } as const;
+		const without = source([], { body: { blocks: [BEFORE, AFTER], kind: 'blocks', layout } });
+		const empty = source([], {
+			body: { blocks: [BEFORE, NOTE_BLOCK, AFTER], kind: 'blocks', layout },
+		});
+		const expected = body(await withNote(without));
+
+		expect(body(await withNote(empty, ''))).toStrictEqual(expected);
+	});
+
+	it('shows a note with its line breaks: <br> in HTML, a line feed in plain text', async () => {
+		const mail = await withNote(source([BEFORE, NOTE_BLOCK, AFTER]), 'Danke!\r\nBis bald');
+
+		expect(mail.html).toContain('Danke!<br>Bis bald');
+		expect(mail.text).toContain('Hallo Anna,\n\nDanke!\nBis bald\n\nViele Grüße');
+		expect(mail.html).not.toMatch(MARKERS);
+	});
+
+	it('shows a note in two blocks in a row with a blank line around each', async () => {
+		const mail = await withNote(source([BEFORE, NOTE_BLOCK, NOTE_LINE, AFTER]), 'Danke');
+
+		expect(mail.text).toContain('Hallo Anna,\n\nDanke\n\nDanke\n\nViele Grüße');
+	});
+
+	it('shows a note at the start with a blank line after it', async () => {
+		const mail = await withNote(source([NOTE_BLOCK, NOTE_LINE, AFTER]), 'Danke');
+
+		expect(mail.text).toMatch(/^Danke\n\nDanke\n\nViele Grüße/u);
+	});
+
+	it('shows a note in a paragraph between others with the gaps of a paragraph', async () => {
+		const withSection = textBlock('text', [text('Eins')], NOTE_ONLY, [text('Drei')]);
+		const plain = textBlock('text', [text('Eins')], [text(' Zwei  ')], [text('Drei')]);
+
+		await expect(noteBody([withSection], 'Zwei')).resolves.toStrictEqual(await noteBody([plain]));
+	});
+
+	it('escapes a note and never reads it again', async () => {
+		const mail = await withNote(source([BEFORE, NOTE_BLOCK, AFTER]), '{{contact.firstName}} <b>');
+
+		expect(mail.html).toContain('{{contact.firstName}} &lt;b&gt;');
+		expect(mail.text).toContain('{{contact.firstName}} <b>');
+	});
+
+	it('never needs a note', async () => {
+		const mail = await compiled(source([BEFORE, NOTE_BLOCK, AFTER]));
+
+		expect(fillMail(mail, ANNA)).toMatchObject({ ok: true });
+		expect(mail.slots).toContainEqual({ fallback: null, key: NOTE });
+	});
+
+	it('keeps a paragraph with other text and writes the empty note into it', async () => {
+		const hint = textBlock('hint', [text('Hinweis: '), placeholder(NOTE)]);
+		const mail = await withNote(source([BEFORE, hint, AFTER]), '');
+
+		expect(mail.html).toContain('>Hinweis: </p>');
+		expect(mail.text).toContain('Hallo Anna,\n\nHinweis: \n\nViele Grüße');
+	});
+
+	it('leaves out an empty note with an empty fallback as one without a fallback', async () => {
+		const emptyFallback = textBlock('note', [text(' '), placeholder(NOTE, ''), text(' ')]);
+		const line: PlaceholderLineBlock = { ...NOTE_LINE, ref: { fallback: '', key: NOTE } };
+		const expected = await noteBody([BEFORE, AFTER]);
+		const empty = await Promise.all(
+			['', '  ', undefined].map(async (note) =>
+				noteBody([BEFORE, emptyFallback, line, AFTER], note),
+			),
+		);
+
+		expect(empty).toStrictEqual([expected, expected, expected]);
+	});
+
+	it('shows a note with an empty fallback like one without', async () => {
+		const emptyFallback = textBlock('note', [text(' '), placeholder(NOTE, ''), text('  ')]);
+
+		await expect(noteBody([BEFORE, emptyFallback, AFTER], 'Danke')).resolves.toStrictEqual(
+			await noteBody([BEFORE, NOTE_BLOCK, AFTER], 'Danke'),
+		);
+	});
+
+	it('keeps a note with a fallback and a placeholder line with a suffix', async () => {
+		const fallback = textBlock('fallback', [placeholder(NOTE, 'Danke')]);
+		const suffixed: PlaceholderLineBlock = { ...NOTE_LINE, suffix: '!' };
+		const mail = await withNote(source([BEFORE, fallback, suffixed, AFTER]), '');
+
+		expect(mail.text).toContain('Hallo Anna,\n\nDanke\n\n!\n\nViele Grüße');
+	});
+
+	it('makes no section of a forged section marker in a template text', async () => {
+		const forged = textBlock('forged', [text('\uE000[0\uE001x\uE000]0\uE001'), placeholder(NOTE)]);
+		const mail = await compiled(source([forged]));
+
+		expect(JSON.stringify(mail.html)).not.toContain('"section"');
+		expect(fillOrThrow(mail, ANNA).text).toContain('[0x]0');
+	});
+
+	it('writes no section into a mail without a note', async () => {
+		const mail = await compiled(source([BEFORE, AFTER]));
+
+		expect([...mail.html, ...mail.text].some((part) => part.kind === 'section')).toBe(false);
 	});
 });

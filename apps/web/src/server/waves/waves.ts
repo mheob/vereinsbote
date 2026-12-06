@@ -51,8 +51,11 @@ interface WaveSummaryInput {
 }
 
 /**
- * What a template or a selection lacks: no wave can be made with it. `occasionValues`: the
- * template uses occasion values, which a manual occasion does not have (Design 7).
+ * What a template or a selection lacks: no wave can be made with it. `compile`: the template does
+ * not compile; `missingBrand`: a brand value it needs is not set; `occasionValues`: it uses
+ * occasion values, which a manual occasion does not have (Design 7); `invoiceValues`: it uses
+ * invoice values, which only an invoice occasion has; `unsubscribe`: it places the unsubscribe
+ * link for an occasion that sends none; `noRecipients`: the selection leaves nobody.
  */
 type WaveProblem = TemplateProblem | 'noRecipients';
 
@@ -109,6 +112,8 @@ interface WaveAttachment {
 	readonly name: string;
 	readonly type: typeof attachments.$inferSelect.type;
 	readonly size: number;
+	/** Who uploaded it; null once that user is gone. */
+	readonly createdByUserId: string | null;
 }
 
 /** Everything a summary and a confirmation read before a wave is made. */
@@ -135,12 +140,14 @@ const NO_CONTENT = { html: '', subject: '', text: '' } as const;
 
 /**
  * Checks that a user may send waves of an occasion by hand: `send` in its area, and a manual
- * occasion; the tick makes the waves of a date rule (Design 6.4).
+ * occasion; the tick makes the waves of a date rule (Design 6.4), and the invoice flow those of an
+ * invoice occasion (sub-plan 6).
  *
  * @param actor Who sends.
  * @param occasion The occasion.
  * @throws {ForbiddenError} Without `send` in the area.
- * @throws {OccasionInvalidError} When the occasion has a date rule (`trigger`).
+ * @throws {OccasionInvalidError} When the occasion has a date rule or is an invoice occasion
+ *   (`trigger`).
  */
 function assertSendsByHand(actor: Principal, occasion: Readonly<OccasionRecord>): void {
 	assertArea(actor, occasion.areaId, 'send');
@@ -212,6 +219,7 @@ async function freeAttachments(
 	if (unique.length === 0) return [];
 	const query = db
 		.select({
+			createdByUserId: attachments.createdByUserId,
 			id: attachments.id,
 			name: attachments.name,
 			size: attachments.size,
@@ -224,7 +232,8 @@ async function freeAttachments(
 				eq(attachments.occasionId, occasionId),
 				isNull(attachments.waveId),
 			),
-		);
+		)
+		.orderBy(attachments.id);
 	const rows = lock ? await query.for('update') : await query;
 	const byId = new Map(rows.map((row) => [row.id, row]));
 	return unique.map((id) => {
@@ -339,24 +348,31 @@ function filledWithStandIns(
 }
 
 /**
- * Whether a mail of the wave with all its attachments exceeds a Graph request (Design 6.4). The
- * probe carries the attachments as zero bytes of their sizes: the request's size depends on the
- * size only.
+ * Whether a mail with all its attachments exceeds a Graph request (Design 6.4). The probe carries
+ * the attachments as zero bytes of their sizes: the request's size depends on the size only.
  *
- * @param plan The plan.
- * @param appOrigin The origin of the app.
+ * @param sender The sender; only a Graph sender has the limit.
+ * @param mail The compiled mail, or null when it does not compile: the probe then carries its
+ *   files only.
+ * @param files The files of the mail.
+ * @param link The unsubscribe link (stand-in token) in header and body, or null for none.
  * @param now The `Date` header's time.
  * @returns True for a Graph sender whose request would be too large.
  */
-function graphTooLarge(plan: WavePlan, appOrigin: string, now: Date): boolean {
-	const { sender, template } = plan;
+// oxlint-disable-next-line max-params -- the sender, the mail, its files, the link and the clock
+function mailTooLargeForGraph(
+	sender: Readonly<WaveSender>,
+	mail: CompiledMail | null,
+	files: readonly Readonly<Pick<WaveAttachment, 'name' | 'size' | 'type'>>[],
+	link: string | null,
+	now: Date,
+): boolean {
 	if (sender.provider !== 'graph') return false;
-	const link = standInLink(plan, appOrigin);
-	const content = template.mail === null ? NO_CONTENT : filledWithStandIns(template.mail, link);
+	const content = mail === null ? NO_CONTENT : filledWithStandIns(mail, link);
 	const domain = sender.email.slice(sender.email.lastIndexOf('@') + 1);
 	const probe = {
 		...content,
-		attachments: plan.attachments.map(({ name, size, type }) => ({
+		attachments: files.map(({ name, size, type }) => ({
 			bytes: new Uint8Array(size),
 			contentType: type,
 			filename: name,
@@ -371,6 +387,19 @@ function graphTooLarge(plan: WavePlan, appOrigin: string, now: Date): boolean {
 		to: sender.email,
 	};
 	return graphRequestBytes(probe, now) > GRAPH_REQUEST_LIMIT_BYTES;
+}
+
+/**
+ * Whether a mail of the wave with all its attachments exceeds a Graph request (Design 6.4).
+ *
+ * @param plan The plan.
+ * @param appOrigin The origin of the app.
+ * @param now The `Date` header's time.
+ * @returns True for a Graph sender whose request would be too large.
+ */
+function graphTooLarge(plan: WavePlan, appOrigin: string, now: Date): boolean {
+	const link = standInLink(plan, appOrigin);
+	return mailTooLargeForGraph(plan.sender, plan.template.mail, plan.attachments, link, now);
 }
 
 /**
@@ -536,6 +565,8 @@ interface WaveEntriesInput {
 	/** When the mails may go. */
 	readonly notBefore: Date;
 	readonly mails: readonly PlannedMail[];
+	/** The ids of the entries, one per mail in its order; random ones by default. */
+	readonly entryIds?: readonly string[];
 }
 
 /**
@@ -551,7 +582,10 @@ async function insertWaveEntries(
 	input: Readonly<WaveEntriesInput>,
 ): Promise<Map<string, string>> {
 	const { notBefore, priority, senderId, waveId } = input;
-	const entries = input.mails.map((mail) => ({ id: crypto.randomUUID(), mail }));
+	const entries = input.mails.map((mail, position) => ({
+		id: input.entryIds?.[position] ?? crypto.randomUUID(),
+		mail,
+	}));
 	await insertChunked(entries, async (chunk) =>
 		tx.insert(outboxEntries).values(
 			chunk.map(({ id }) => ({
@@ -800,17 +834,24 @@ export {
 	compileFor,
 	confirmWave,
 	freeAttachments,
+	holdOccasion,
+	inSchedule,
 	insertWaveEntries,
+	mailTooLargeForGraph,
 	sendableOccasion,
+	senderOf,
 	summarizeWave,
+	waveOfRequest,
 };
 export type {
 	ConfirmedWave,
 	FlowWave,
+	WaveAttachment,
 	WaveConfirmation,
 	WaveEntriesInput,
 	WaveProblem,
 	WaveRefusal,
+	WaveSender,
 	WaveSummary,
 	WaveSummaryInput,
 };

@@ -1,37 +1,25 @@
 import { useServerFn } from '@tanstack/react-start';
 import type { ReactNode } from 'react';
-import { useCallback, useState, useTransition } from 'react';
-import type { FormProps } from 'react-aria-components';
+import { useCallback, useState } from 'react';
 import { Button, Dialog, DialogTrigger, Heading, Modal, ModalOverlay } from 'react-aria-components';
 
 import { PostForm } from '@/components/post-form';
-import { FAILED, settle } from '@/components/settle';
 import { primaryButtonClass, secondaryButtonClass } from '@/components/styles';
 import { SubmitButton } from '@/components/submit-button';
 import { useHydrated } from '@/components/use-hydrated';
 import { confirmWave } from '@/functions/waves';
 import { useT } from '@/i18n/use-t';
-import type { WaveFailure } from '@/server/waves/failures';
+import type { ConfirmWaveResult, WaveFailure } from '@/server/waves/failures';
 import type { RecipientSelection } from '@/server/waves/recipients';
 import type { WaveRefusal } from '@/server/waves/waves';
 
-import type { When } from './schedule';
-import { defaultSchedule, scheduledInstant } from './schedule';
+import type { ConfirmAnswer, ConfirmedWave } from './confirm-call';
+import { useConfirmCall } from './confirm-call';
 import { StartFields } from './schedule-field';
 import { selectionRequest } from './selection';
-import { blockOf, confirmRefusalMessage, flowFailureOf } from './send-messages';
+import { blockOf, confirmRefusalMessage } from './send-messages';
 import type { SummaryState } from './summary-state';
 import { WaveSummaryView } from './wave-summary';
-
-/**
- * A wave the confirmation made, or an earlier confirmation of the flow (`existing`): its mails and
- * when they start (null: at once), as the server has them.
- */
-interface ConfirmedWave {
-	readonly mails: number;
-	readonly notBefore: Date | null;
-	readonly existing: boolean;
-}
 
 /** What the confirmation sends besides the start. */
 interface ConfirmInput {
@@ -39,6 +27,24 @@ interface ConfirmInput {
 	readonly occasionId: string;
 	readonly requestId: string;
 	readonly selection: RecipientSelection;
+}
+
+/** The refusal of a planned start without a valid date and time, before any call. */
+const SCHEDULE_REFUSAL: WaveRefusal = 'scheduleOutOfRange';
+
+/**
+ * Reads the result of a confirmation.
+ *
+ * @param result The result of `confirmWave`.
+ * @returns The wave, the refusal or the failure of the flow.
+ */
+function answerOf(result: ConfirmWaveResult): ConfirmAnswer<WaveRefusal, WaveFailure['failure']> {
+	if (result.ok) {
+		const { existing, mails, notBefore } = result;
+		return { kind: 'confirmed', wave: { existing, mails, notBefore } };
+	}
+	if (result.failure === 'refused') return { kind: 'refused', refusal: result.reason };
+	return { failure: result.failure, kind: 'failed' };
 }
 
 /**
@@ -71,64 +77,31 @@ function ConfirmForm({
 }>): ReactNode {
 	const t = useT();
 	const confirm = useServerFn(confirmWave);
-	// Counts the failed calls since the last try: a new alert element per failure is read again.
-	const [failedCall, setFailedCall] = useState<number | null>(null);
-	const [isPending, startPending] = useTransition();
-	const [when, setWhen] = useState<When>('now');
-	const [at, setAt] = useState<ReturnType<typeof defaultSchedule> | null>(() =>
-		defaultSchedule(new Date()),
-	);
-	const [refusal, setRefusal] = useState<WaveRefusal | null>(null);
-	const blocked = blockOf(summary.status === 'ready' ? summary.summary : null);
-	const changeWhen = useCallback((value: When) => {
-		setWhen(value);
-		setRefusal(null);
-	}, []);
-	const changeAt = useCallback(
-		// oxlint-disable-next-line typescript/prefer-readonly-parameter-types -- a date of @internationalized/date is an immutable value whose class the rule cannot see into
-		(value: ReturnType<typeof defaultSchedule> | null) => {
-			setAt(value);
-			setRefusal(null);
-		},
-		[],
-	);
-	const onSubmit = useCallback<NonNullable<FormProps['onSubmit']>>(
-		(event) => {
-			event.preventDefault();
-			if (when === 'later' && at === null) {
-				setRefusal('scheduleOutOfRange');
-				return;
-			}
-			const notBefore = when === 'later' && at !== null ? scheduledInstant(at) : null;
-			setFailedCall(null);
-			startPending(async () => {
-				const data = {
+	const call = useCallback(
+		async (notBefore: Date | null) =>
+			confirm({
+				data: {
 					...input,
 					attachmentIds: [...input.attachmentIds],
 					notBefore,
 					selection: selectionRequest(input.selection),
-				};
-				const result = await settle(confirm({ data }));
-				if (result === undefined) return;
-				if (result === FAILED) {
-					setFailedCall((previous) => (previous ?? 0) + 1);
-				} else if (result.ok) {
-					// The server's start: an earlier confirmation of the flow may have set another.
-					const { existing, mails } = result;
-					onConfirmed({ existing, mails, notBefore: result.notBefore });
-				} else if (result.failure === 'refused') {
-					setRefusal(result.reason);
-				} else {
-					const failure = flowFailureOf(result);
-					if (failure !== null) onFailure(failure);
-				}
-			});
-		},
-		[at, confirm, input, onConfirmed, onFailure, when],
+				},
+			}),
+		[confirm, input],
 	);
-	const atRefused = refusal === 'scheduleOutOfRange';
+	const { at, changeAt, changeWhen, failedCall, isPending, refusal, submit, when } = useConfirmCall(
+		{
+			answerOf,
+			call,
+			onConfirmed,
+			onFailure,
+			scheduleRefusal: SCHEDULE_REFUSAL,
+		},
+	);
+	const blocked = blockOf(summary.status === 'ready' ? summary.summary : null);
+	const atRefused = refusal === SCHEDULE_REFUSAL;
 	return (
-		<PostForm className="flex flex-col gap-4" onSubmit={onSubmit}>
+		<PostForm className="flex flex-col gap-4" onSubmit={submit}>
 			<p>{t('send.confirmIntro')}</p>
 			<WaveSummaryView attachments={attachments} live={false} state={summary} withAttachments />
 			<StartFields at={at} isInvalid={atRefused} onAt={changeAt} onWhen={changeWhen} when={when} />
@@ -238,4 +211,5 @@ export function ConfirmDialog({
 	);
 }
 
-export type { ConfirmedWave, ConfirmInput };
+export type { ConfirmInput };
+export type { ConfirmedWave } from './confirm-call';

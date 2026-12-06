@@ -5,7 +5,9 @@ import type { InlineNode, Mark, Paragraph, TextDoc } from '@/mail/blocks/text-do
 import { Link } from '@/mail/components/link';
 import { List, ListItem, Text } from '@/mail/components/text';
 
-import type { ResolvePlaceholder } from './inline-text';
+import type { ResolvePlaceholder, SectionOf } from './inline-text';
+import { withSectionMarkers } from './inline-text';
+import { nodeSections, nodeSpaces } from './text-doc-sections';
 import type { MailTheme } from './theme';
 
 /** Space between paragraphs and lists of a text block, in pixels. */
@@ -82,6 +84,7 @@ interface ParagraphProps {
 	readonly theme: MailTheme;
 	readonly resolve: ResolvePlaceholder;
 	readonly spaceAfter: number;
+	readonly spaceBefore: number;
 }
 
 /**
@@ -92,12 +95,24 @@ interface ParagraphProps {
  * @param props.theme The theme.
  * @param props.resolve The placeholder values.
  * @param props.spaceAfter The space below, in pixels.
+ * @param props.spaceBefore The space above, in pixels.
  * @returns The paragraph.
  */
-function ParagraphContent({ paragraph, resolve, spaceAfter, theme }: ParagraphProps): ReactNode {
+function ParagraphContent({
+	paragraph,
+	resolve,
+	spaceAfter,
+	spaceBefore,
+	theme,
+}: ParagraphProps): ReactNode {
 	const empty = paragraph.content === undefined || paragraph.content.length === 0;
 	return (
-		<Text color={theme.text} fontFamily={theme.font} spaceAfter={spaceAfter}>
+		<Text
+			color={theme.text}
+			fontFamily={theme.font}
+			spaceAfter={spaceAfter}
+			spaceBefore={spaceBefore}
+		>
 			{empty ? (
 				NO_BREAK_SPACE
 			) : (
@@ -111,29 +126,39 @@ interface TextDocProps {
 	readonly doc: TextDoc;
 	readonly theme: MailTheme;
 	readonly resolve: ResolvePlaceholder;
+	readonly sectionOf: SectionOf;
 }
 
 /**
  * The content of a text block: paragraphs and lists. The paragraphs of a list item stand in the
- * item, separated by a line break, so the list stays tight in every client.
+ * item, separated by a line break, so the list stays tight in every client. In a block of several
+ * nodes a paragraph that is left out when its value is empty stands between the markers of its
+ * section; a block of that paragraph alone is a section as a whole (`textDocSection`).
  *
  * @param props The document props.
  * @param props.doc The document.
  * @param props.theme The theme.
  * @param props.resolve The placeholder values.
+ * @param props.sectionOf The markers of a placeholder's section.
  * @returns The paragraphs and lists.
  */
-function TextDocContent({ doc, resolve, theme }: TextDocProps): ReactNode {
-	return doc.content.map((node, index) => {
+function TextDocContent({ doc, resolve, sectionOf, theme }: TextDocProps): ReactNode {
+	const markers = nodeSections(doc, sectionOf);
+	const spaces = nodeSpaces(
+		markers.map((marker) => marker !== null),
+		PARAGRAPH_GAP,
+	);
+	const elements = doc.content.map((node, index) => {
 		const key = String(index);
-		const spaceAfter = index === doc.content.length - 1 ? 0 : PARAGRAPH_GAP;
+		const { after, before } = spaces[index] ?? { after: 0, before: 0 };
 		if (node.type === 'paragraph') {
 			return (
 				<ParagraphContent
 					key={key}
 					paragraph={node}
 					resolve={resolve}
-					spaceAfter={spaceAfter}
+					spaceAfter={after}
+					spaceBefore={before}
 					theme={theme}
 				/>
 			);
@@ -144,7 +169,7 @@ function TextDocContent({ doc, resolve, theme }: TextDocProps): ReactNode {
 				color={theme.text}
 				fontFamily={theme.font}
 				ordered={node.type === 'orderedList'}
-				spaceAfter={spaceAfter}
+				spaceAfter={after}
 			>
 				{node.content.map((item, itemIndex) => (
 					<ListItem key={String(itemIndex)} color={theme.text} fontFamily={theme.font}>
@@ -159,6 +184,7 @@ function TextDocContent({ doc, resolve, theme }: TextDocProps): ReactNode {
 			</List>
 		);
 	});
+	return withSectionMarkers(elements.map((element, index) => [element, markers[index] ?? null]));
 }
 
 export { TextDocContent };

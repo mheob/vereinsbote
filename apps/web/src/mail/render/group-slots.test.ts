@@ -4,7 +4,7 @@ import { DEFAULT_BRAND } from '@/mail/brand/brand-schema';
 import type { CompiledMail, MailSource } from '@/mail/render/compile';
 import { compileMail } from '@/mail/render/compile';
 
-import { usesOccasionValues } from './occasion-slots';
+import { usesGroupValues } from './group-slots';
 
 const ORIGIN = 'https://verein.example.org';
 
@@ -26,16 +26,31 @@ async function compiledWith(subject: string): Promise<CompiledMail> {
 	return result.mail;
 }
 
-describe(usesOccasionValues, () => {
+describe(usesGroupValues, () => {
 	it('is true for a slot occasion.years in the subject', async () => {
-		expect(usesOccasionValues(await compiledWith('{{occasion.years}}. Geburtstag'))).toBe(true);
+		expect(usesGroupValues(await compiledWith('{{occasion.years}}. Geburtstag'), 'occasion')).toBe(
+			true,
+		);
 	});
 
 	it('is true for occasion.date', async () => {
-		expect(usesOccasionValues(await compiledWith('Am {{occasion.date}}'))).toBe(true);
+		expect(usesGroupValues(await compiledWith('Am {{occasion.date}}'), 'occasion')).toBe(true);
 	});
 
-	it('is false without an occasion slot', async () => {
-		expect(usesOccasionValues(await compiledWith('Hallo {{contact.firstName}}'))).toBe(false);
+	it.each(['number', 'date', 'dueDate', 'amount', 'note'])(
+		'is true for invoice.%s in the group invoice only',
+		async (name) => {
+			const mail = await compiledWith(`Beleg {{invoice.${name}}}`);
+
+			expect(usesGroupValues(mail, 'invoice')).toBe(true);
+			expect(usesGroupValues(mail, 'occasion')).toBe(false);
+		},
+	);
+
+	it('is false without a slot of the group', async () => {
+		const mail = await compiledWith('Hallo {{contact.firstName}} von {{brand.name}}');
+
+		expect(usesGroupValues(mail, 'occasion')).toBe(false);
+		expect(usesGroupValues(mail, 'invoice')).toBe(false);
 	});
 });

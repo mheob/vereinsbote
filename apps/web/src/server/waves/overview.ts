@@ -1,10 +1,10 @@
 /*
  * The sending overview (Design 16): per area its waves with their state and the number of entries
- * in each status, per wave its entries with the recipient's base fields, status and code, and the
- * bounce marks of the area; and the number of marks the navigation shows. Nothing of a mail's
- * content leaves here. Reading needs `read` in the area; the admin role alone gives nothing. A code
- * that tells about a protected field (a reached exit date) reaches only users who see that field
- * (ruling R10).
+ * in each status, per wave its entries with the recipient's base fields, status, code and an
+ * invoice's number, and the bounce marks of the area; and the number of marks the navigation
+ * shows. Nothing else of a mail's content leaves here, never an invoice's amount. Reading needs
+ * `read` in the area; the admin role alone gives nothing. A code that tells about a protected field
+ * (a reached exit date) reaches only users who see that field (ruling R10).
  */
 import { asc, count, desc, eq, inArray, sql } from 'drizzle-orm';
 
@@ -20,6 +20,7 @@ import {
 	contactBounces,
 	contacts,
 	contactSettings,
+	invoiceEntries,
 	occasions,
 	outboxEntries,
 	waveContacts,
@@ -74,6 +75,8 @@ interface EntryRow {
 	readonly code: string | null;
 	/** The number of contacts of the entry: more than one for a circular to a shared address. */
 	readonly merged: number;
+	/** The invoice number of an entry of an invoice wave; null for any other. Never the amount. */
+	readonly invoiceNumber: string | null;
 }
 
 /** A contact whose current address is marked invalid (Design 13). */
@@ -471,7 +474,7 @@ function shownCode(
  * fields of the contact as it is now.
  *
  * @param db The database.
- * @param entries The entries: their id, address, status and code.
+ * @param entries The entries: their id, address, status, code and invoice number.
  * @param sight Whether the user sees the exit date, per kind.
  * @returns The rows, in the order of the entries.
  */
@@ -480,6 +483,7 @@ async function entryRowsOf(
 	entries: readonly Readonly<{
 		id: string;
 		code: string | null;
+		invoiceNumber: string | null;
 		recipient: string | null;
 		status: EntryStatus;
 	}>[],
@@ -501,6 +505,7 @@ async function entryRowsOf(
 			code: shownCode(entry.code, entryContacts[0]?.kind, sight),
 			contactId,
 			id: entry.id,
+			invoiceNumber: entry.invoiceNumber,
 			merged: entryContacts.length,
 			recipientEmail: entry.recipient ?? entryContacts[0]?.email ?? '',
 			recipientName: contactId === null ? null : (names.get(contactId) ?? null),
@@ -512,8 +517,9 @@ async function entryRowsOf(
 /**
  * Lists one page of the entries of a wave: the ones that need a look first (uncertain, failed,
  * bounced, skipped), then by address. A row names the recipient by the base fields of the first
- * contact of the entry that still exists and gives the address, the status and the code; nothing
- * of the mail.
+ * contact of the entry that still exists and gives the address, the status, the code and, for an
+ * invoice, its number (plan decision 15 of sub-plan 6a); nothing else of the mail, never the
+ * amount.
  *
  * @param db The database.
  * @param actor Who asks; needs `read` in the wave's area.
@@ -544,10 +550,12 @@ async function listEntries(
 		.select({
 			code: outboxEntries.lastErrorCode,
 			id: outboxEntries.id,
+			invoiceNumber: invoiceEntries.number,
 			recipient: outboxEntries.recipient,
 			status: outboxEntries.status,
 		})
 		.from(outboxEntries)
+		.leftJoin(invoiceEntries, eq(invoiceEntries.entryId, outboxEntries.id))
 		.where(where)
 		.orderBy(
 			STATUS_ORDER,

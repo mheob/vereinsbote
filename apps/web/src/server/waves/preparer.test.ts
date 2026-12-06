@@ -15,6 +15,7 @@ import {
 } from '@/server/date-rules/testing';
 import type { Db } from '@/server/db/client';
 import {
+	attachments,
 	contactBounces,
 	contactOptOuts,
 	contacts,
@@ -258,6 +259,7 @@ async function secondOccasion(c: WaveClub): Promise<string> {
 	]);
 	const { id } = await createOccasion(c.db, c.editor, c.membersAreaId, {
 		dateRule: null,
+		documentType: null,
 		kind: 'circular',
 		name: 'Rundbriefe',
 		senderId,
@@ -572,6 +574,31 @@ describe('the wave preparer', () => {
 
 		expect(other.attachments).toStrictEqual(mail.attachments);
 		expect(reads()).toHaveLength(1);
+	});
+
+	it('attaches only the files of the wave, not those of one entry', async () => {
+		const c = await setUpWaveClub({ provider: 'resend' });
+		const first = await member(c.db, '1');
+		const memory = createMemoryStorage();
+		const flyer = await storeAttachment(c.db, memory, c.sender, c.occasionId, {
+			bytes: pdfBytes(2000),
+			name: 'flyer.pdf',
+		});
+		const waveId = await confirmTestWave(c, NOW, [flyer.id]);
+		const entry = await entryOf(c.db, first);
+		await c.db.insert(attachments).values({
+			areaId: c.membersAreaId,
+			entryId: entry.id,
+			id: 'entry-file-0000000000000',
+			name: 'rechnung.pdf',
+			occasionId: c.occasionId,
+			size: 10,
+			type: 'application/pdf',
+			waveId,
+		});
+		const { mail } = sent(await prepareFor(c, first, { storage: memory }));
+
+		expect(mail.attachments.map(({ filename }) => filename)).toStrictEqual(['flyer.pdf']);
 	});
 
 	it('reads the files of the wave of each sender once per run while the lanes take turns', async () => {

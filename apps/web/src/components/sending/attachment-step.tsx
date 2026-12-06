@@ -20,7 +20,7 @@ import { attachmentFailureMessage } from './send-messages';
 import type { SummaryState } from './summary-state';
 
 /** What the file chooser offers; the server checks what really arrives by its content. */
-const ACCEPTED_FILE_TYPES = [...ATTACHMENT_TYPES];
+const ACCEPTED_FILE_TYPES = ATTACHMENT_TYPES.filter((type) => type !== 'application/xml');
 
 /** The last refusal of the field, numbered so that the same text is read again. */
 type FieldError = Readonly<{ id: number; text: string }> | null;

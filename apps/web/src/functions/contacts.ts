@@ -44,6 +44,10 @@ const contactPageRequest = z.object({ contactId: z.string().max(MAX_CONTACT_PAGE
 
 const contactRequest = z.object({ contactId: z.uuid() });
 
+const clearBounceRequest = contactRequest.extend({
+	field: z.enum(['email', 'invoiceEmail']).default('email'),
+});
+
 const suppressionRequest = contactRequest.extend({ suppressed: z.boolean() });
 
 const optOutRequest = contactRequest.extend({ areaId: z.uuid(), optedOut: z.boolean() });
@@ -138,7 +142,7 @@ const submitSuppression = createServerFn({ method: 'POST' })
  * changes nothing.
  */
 const submitClearBounce = createServerFn({ method: 'POST' })
-	.validator(contactRequest)
+	.validator(clearBounceRequest)
 	.handler(async ({ data }): Promise<ContactChangeResult> => {
 		const [{ requireRequestPrincipal }, { clearBounce }, { CONTACT_GONE, ContactNotFoundError }] =
 			await Promise.all([
@@ -148,7 +152,7 @@ const submitClearBounce = createServerFn({ method: 'POST' })
 			]);
 		const { context, principal } = await requireRequestPrincipal();
 		try {
-			await clearBounce(context.db, principal, data.contactId);
+			await clearBounce(context.db, principal, data.contactId, data.field);
 			return { ok: true };
 		} catch (error) {
 			if (error instanceof ContactNotFoundError) return CONTACT_GONE;

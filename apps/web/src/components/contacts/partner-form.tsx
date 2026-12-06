@@ -16,6 +16,7 @@ import {
 	Popover,
 	Select,
 	SelectValue,
+	Text,
 	TextField,
 } from 'react-aria-components';
 
@@ -59,7 +60,18 @@ const TEXT_FIELDS = [
 	{ label: 'import.field.firstName', maxLength: MAX_LENGTH.name, name: 'firstName' },
 	{ label: 'import.field.lastName', maxLength: MAX_LENGTH.name, name: 'lastName' },
 	{ label: 'import.field.email', maxLength: MAX_LENGTH.email, name: 'email' },
-] as const satisfies readonly Readonly<{ label: MessageKey; maxLength: number; name: string }>[];
+	{
+		description: 'partner.invoiceEmailHelp',
+		label: 'partner.invoiceEmail',
+		maxLength: MAX_LENGTH.email,
+		name: 'invoiceEmail',
+	},
+] as const satisfies readonly Readonly<{
+	description?: MessageKey;
+	label: MessageKey;
+	maxLength: number;
+	name: string;
+}>[];
 
 /** The longest value of the protected text fields of the address. */
 const ADDRESS_MAX_LENGTH: Readonly<Record<'city' | 'postalCode' | 'street', number>> = {
@@ -134,6 +146,7 @@ function PartnerDateField({
  *
  * @param props The props.
  * @param props.defaultValue The stored value, or empty.
+ * @param props.description A help text under the input, or nothing.
  * @param props.label The label.
  * @param props.maxLength The longest value.
  * @param props.name The name of the input.
@@ -141,10 +154,17 @@ function PartnerDateField({
  */
 function PartnerTextField({
 	defaultValue,
+	description,
 	label,
 	maxLength,
 	name,
-}: Readonly<{ defaultValue: string; label: string; maxLength: number; name: string }>): ReactNode {
+}: Readonly<{
+	defaultValue: string;
+	description?: string | undefined;
+	label: string;
+	maxLength: number;
+	name: string;
+}>): ReactNode {
 	return (
 		<TextField
 			autoComplete="off"
@@ -156,6 +176,11 @@ function PartnerTextField({
 		>
 			<Label className="font-semibold">{label}</Label>
 			<Input className={inputClass} />
+			{description === undefined ? null : (
+				<Text className="text-sm text-gray-700" slot="description">
+					{description}
+				</Text>
+			)}
 			<FieldError className={errorClass} />
 		</TextField>
 	);
@@ -293,6 +318,7 @@ export function PartnerForm({
 				{TEXT_FIELDS.map((field) => (
 					<PartnerTextField
 						defaultValue={values?.[field.name] ?? ''}
+						description={'description' in field ? t(field.description) : undefined}
 						key={field.name}
 						label={t(field.label)}
 						maxLength={field.maxLength}

@@ -83,6 +83,20 @@ describe(createResendTransport, () => {
 		expect(transport.fetchBounces).toBeNull();
 	});
 
+	it('sends an XML file with the content type application/xml', async () => {
+		const { deps, requests } = setup(() => Response.json({ id: 'prov-1' }));
+		const attachment = {
+			bytes: new Uint8Array([1, 2, 3]),
+			contentType: 'application/xml',
+			filename: 'rechnung.xml',
+		} as const;
+		await createResendTransport(KEY, deps).send({ ...MAIL, attachments: [attachment] });
+
+		expect(requests[0]?.body).toMatchObject({
+			attachments: [{ content: 'AQID', content_type: 'application/xml', filename: 'rechnung.xml' }],
+		});
+	});
+
 	it('sends with an idempotency key and the unsubscribe headers', async () => {
 		const { deps, requests } = setup(() => Response.json({ id: 'prov-1' }));
 		const result = await createResendTransport(KEY, deps).send(MAIL);

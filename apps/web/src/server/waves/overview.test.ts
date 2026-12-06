@@ -10,6 +10,7 @@ import { setFieldAreas } from '@/server/contacts/settings';
 import { insertContact, userWith } from '@/server/contacts/testing';
 import type { Db } from '@/server/db/client';
 import { contactBounces, contacts, outboxEntries } from '@/server/db/schema';
+import { setUpInvoiceWave } from '@/server/invoices/testing';
 import { insertOccasion } from '@/server/occasions/testing';
 import { ForbiddenError } from '@/server/permissions/principal';
 import type { EntryStatus } from '@/server/sending/outbox';
@@ -483,6 +484,7 @@ describe(listEntries, () => {
 					code: 'missing:contact.lastName',
 					contactId: clara,
 					id: single,
+					invoiceNumber: null,
 					merged: 1,
 					recipientEmail: 'clara.neu@example.org',
 					recipientName: 'Clara Beispiel',
@@ -492,6 +494,7 @@ describe(listEntries, () => {
 					code: null,
 					contactId: anna,
 					id: family,
+					invoiceNumber: null,
 					merged: 2,
 					recipientEmail: FAMILY,
 					recipientName: 'Anna Muster',
@@ -518,6 +521,32 @@ describe(listEntries, () => {
 			recipientEmail: FAMILY,
 			recipientName: null,
 		});
+	});
+
+	it('names the invoice number of an invoice entry, never its amount', async () => {
+		const c = await setUpInvoiceWave(
+			{
+				amount: '1234.56',
+				currency: 'EUR',
+				date: '2026-11-25',
+				dueDate: '2026-12-09',
+				note: 'Danke für das Sommerfest!',
+				number: 'RE-1',
+			},
+			NOW,
+		);
+		const reader = await userWith(c.db, { [c.partnersAreaId]: 'read' });
+		const listed = await listEntries(c.db, reader, c.waveId, 1);
+
+		expect(listed.items).toStrictEqual([
+			expect.objectContaining({
+				contactId: c.contactId,
+				invoiceNumber: 'RE-1',
+				recipientEmail: 'k-k-1@example.test',
+			}),
+		]);
+		// Neither the amount nor the note reaches the page.
+		expect(JSON.stringify(listed)).not.toMatch(/1234|Sommerfest|EUR/u);
 	});
 
 	it('needs read in the area of the wave', async () => {

@@ -6,6 +6,7 @@ import type { Db } from '@/server/db/client';
 import { attachments } from '@/server/db/schema';
 import { parseEnv } from '@/server/env';
 import { removeOccasion } from '@/server/occasions/occasions';
+import { insertOccasion } from '@/server/occasions/testing';
 import type { ObjectStorage } from '@/server/storage/storage';
 import type { TickContext } from '@/server/tick/tick';
 import { insertWave } from '@/server/waves/testing';
@@ -13,7 +14,7 @@ import { insertWave } from '@/server/waves/testing';
 import type { AttachmentRecord } from './attachments';
 import { storeAttachment } from './attachments';
 import { attachmentCleanup } from './cleanup';
-import { pdfBytes, setUpAttachments } from './testing';
+import { insertBareEntry, pdfBytes, setUpAttachments } from './testing';
 
 const DAY_MS = 86_400_000;
 const env = parseEnv({
@@ -47,6 +48,42 @@ async function stored(): Promise<
 		.where(eq(attachments.id, record.id));
 	return { ...setUp, record };
 }
+
+describe('attachment-cleanup of invoice files', () => {
+	it('removes a free file of an invoice occasion after a day, but keeps an entry file of a wave', async () => {
+		const { admin, db, membersAreaId, sender, storage } = await setUpAttachments();
+		const invoiceId = await insertOccasion(db, admin, membersAreaId, 'Rechnung', {
+			documentType: 'invoice',
+		});
+		const xml = new TextEncoder().encode('<?xml version="1.0"?><Invoice/>');
+		const free = await storeAttachment(db, storage, sender, invoiceId, {
+			bytes: xml,
+			name: 'rechnung.xml',
+		});
+		const kept = await storeAttachment(db, storage, sender, invoiceId, {
+			bytes: xml,
+			name: 'andere.xml',
+		});
+		const entryId = await insertBareEntry(db);
+		await db
+			.update(attachments)
+			.set({ createdAt: new Date(Date.now() - 2 * DAY_MS) })
+			.where(eq(attachments.id, free.id));
+		await db
+			.update(attachments)
+			.set({
+				createdAt: new Date(Date.now() - 2 * DAY_MS),
+				entryId,
+				waveId: await insertWave(db, invoiceId),
+			})
+			.where(eq(attachments.id, kept.id));
+
+		await attachmentCleanup.run(context(db, storage));
+		const rows = await db.select({ id: attachments.id }).from(attachments);
+
+		expect(rows).toStrictEqual([{ id: kept.id }]);
+	});
+});
 
 describe('attachment-cleanup', () => {
 	it('removes attachments without a wave after one day', async () => {

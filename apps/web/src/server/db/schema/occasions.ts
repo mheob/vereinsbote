@@ -13,6 +13,7 @@ import {
 import { sql } from 'drizzle-orm/sql';
 
 import { DATE_FIELDS } from '@/server/date-rules/limits';
+import { DOCUMENT_TYPES } from '@/server/invoices/limits';
 
 import { areas } from './areas';
 import { user } from './auth';
@@ -24,9 +25,10 @@ import { templates } from './templates';
 const OCCASION_KINDS = ['personal', 'circular'] as const;
 /**
  * The triggers of an occasion: a person confirms each wave (`manual`), or the tick makes a wave on
- * each day a member's date field matches the rule (`dateRule`, sub-plan 5).
+ * each day a member's date field matches the rule (`dateRule`, sub-plan 5), or a person sends the
+ * invoices or credit notes of the flow (`invoice`, sub-plan 6; `document_type` says which).
  */
-const OCCASION_TRIGGERS = ['manual', 'dateRule'] as const;
+const OCCASION_TRIGGERS = ['manual', 'dateRule', 'invoice'] as const;
 
 /**
  * The name Drizzle gives the foreign key of `template_id` (`<table>_<column>_<target>_<column>_fk`);
@@ -47,7 +49,9 @@ const OCCASION_SENDER_FK = 'occasions_sender_id_senders_id_fk';
  * the members (`date_field`): from `rule_start` every `rule_step` years and the single years in
  * `rule_values`, sent at `send_time` (`HH:MM`, club clock), to the members of `group_name` only
  * when set. `active_since` is the club day it was switched on; null means off. A manual occasion
- * has none of these (`occasions_date_rule_check`).
+ * has none of these (`occasions_date_rule_check`). An invoice occasion (sub-plan 6) has a
+ * `document_type`, is personal, carries no unsubscribe link and has no date rule either; the other
+ * two triggers have no document type.
  */
 export const occasions = pgTable(
 	'occasions',
@@ -62,6 +66,7 @@ export const occasions = pgTable(
 			onDelete: 'set null',
 		}),
 		dateField: text('date_field', { enum: DATE_FIELDS }),
+		documentType: text('document_type', { enum: DOCUMENT_TYPES }),
 		groupName: text('group_name'),
 		id: uuid('id').primaryKey().defaultRandom(),
 		kind: text('kind', { enum: OCCASION_KINDS }).notNull(),
@@ -89,11 +94,12 @@ export const occasions = pgTable(
 	},
 	(table) => [
 		check('occasions_kind_check', sql`${table.kind} in ('personal', 'circular')`),
-		check('occasions_trigger_check', sql`${table.trigger} in ('manual', 'dateRule')`),
+		check('occasions_trigger_check', sql`${table.trigger} in ('manual', 'dateRule', 'invoice')`),
 		check('occasions_date_field_check', sql`${table.dateField} in ('birthDate', 'entryDate')`),
+		check('occasions_document_type_check', sql`${table.documentType} in ('invoice', 'creditNote')`),
 		check(
 			'occasions_date_rule_check',
-			sql`(${table.trigger} = 'manual' and ${table.dateField} is null and ${table.ruleStart} is null and ${table.ruleStep} is null and ${table.sendTime} is null and ${table.groupName} is null and ${table.activeSince} is null and ${table.ruleValues} = '{}') or (${table.trigger} = 'dateRule' and ${table.dateField} is not null and ${table.sendTime} is not null and ${table.kind} = 'personal' and (${table.ruleStart} is null) = (${table.ruleStep} is null) and (${table.ruleStart} is not null or cardinality(${table.ruleValues}) > 0))`,
+			sql`(${table.trigger} = 'manual' and ${table.documentType} is null and ${table.dateField} is null and ${table.ruleStart} is null and ${table.ruleStep} is null and ${table.sendTime} is null and ${table.groupName} is null and ${table.activeSince} is null and ${table.ruleValues} = '{}') or (${table.trigger} = 'dateRule' and ${table.documentType} is null and ${table.dateField} is not null and ${table.sendTime} is not null and ${table.kind} = 'personal' and (${table.ruleStart} is null) = (${table.ruleStep} is null) and (${table.ruleStart} is not null or cardinality(${table.ruleValues}) > 0)) or (${table.trigger} = 'invoice' and ${table.documentType} is not null and ${table.kind} = 'personal' and ${table.unsubscribe} = false and ${table.dateField} is null and ${table.ruleStart} is null and ${table.ruleStep} is null and ${table.sendTime} is null and ${table.groupName} is null and ${table.activeSince} is null and ${table.ruleValues} = '{}')`,
 		),
 		uniqueIndex('occasions_area_name_lower_idx').on(table.areaId, sql`lower(${table.name})`),
 		index('occasions_template_idx').on(table.templateId),

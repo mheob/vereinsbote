@@ -5,6 +5,7 @@
  */
 import type { Translate } from '@/i18n/translate';
 import type { DateRule } from '@/server/date-rules/rule';
+import type { DocumentType } from '@/server/invoices/limits';
 import type { OccasionDateRule } from '@/server/occasions/occasions';
 
 /**
@@ -71,12 +72,13 @@ function ruleTiming(
 }
 
 /**
- * The trigger of an occasion in the list: „Manuell“, or the field of its date rule and whether it
- * is switched on („Geburtstag, ein“).
+ * The trigger of an occasion in the list: „Manuell“, „Rechnungen“ or „Gutschriften“, or the field of
+ * its date rule and whether it is switched on („Geburtstag, ein“).
  *
- * @param occasion The date rule of the occasion and since when it is on.
+ * @param occasion The date rule and document type of the occasion and since when it is on.
  * @param occasion.activeSince The club day it was switched on; null while it is off.
- * @param occasion.dateRule The date rule; null for a manual occasion.
+ * @param occasion.dateRule The date rule; null for a manual or an invoice occasion.
+ * @param occasion.documentType The document type of an invoice occasion; null for the others.
  * @param t Translates.
  * @returns The short form.
  */
@@ -84,9 +86,11 @@ function triggerText(
 	occasion: Readonly<{
 		activeSince: string | null;
 		dateRule: Readonly<Pick<DateRule, 'field'>> | null;
+		documentType: DocumentType | null;
 	}>,
 	t: Translate,
 ): string {
+	if (occasion.documentType !== null) return t(`occasions.trigger.${occasion.documentType}`);
 	if (occasion.dateRule === null) return t('occasions.trigger.manual');
 	const field = t(`occasions.dateField.${occasion.dateRule.field}`);
 	return occasion.activeSince === null

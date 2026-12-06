@@ -7,10 +7,11 @@
 type OccasionKind = 'circular' | 'personal';
 
 /**
- * What makes the waves of an occasion: a person confirms each (`manual`), or the tick on the days
- * a member's date field matches the rule (`dateRule`). Chosen when the occasion is created.
+ * What makes the waves of an occasion: a person confirms each (`manual`), the tick on the days a
+ * member's date field matches the rule (`dateRule`), or a person sends invoices or credit notes in
+ * the invoice flow (`invoice`, sub-plan 6). Chosen when the occasion is created.
  */
-type OccasionTrigger = 'dateRule' | 'manual';
+type OccasionTrigger = 'dateRule' | 'invoice' | 'manual';
 
 /** The most characters of an occasion's name. */
 const MAX_OCCASION_NAME_LENGTH = 100;

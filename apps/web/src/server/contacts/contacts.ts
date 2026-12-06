@@ -1,4 +1,4 @@
-import { and, count, eq, isNull, sql } from 'drizzle-orm';
+import { and, count, eq, isNull, ne, sql } from 'drizzle-orm';
 
 import { bounceMarkOf, bounceOfContact, canClearBounce } from '@/server/bounces/bounces';
 import type { Db } from '@/server/db/client';
@@ -90,6 +90,8 @@ interface ContactDetail {
 	readonly firstName: string | null;
 	readonly lastName: string | null;
 	readonly email: string | null;
+	/** Partners only: where invoices go, else to `email`; null for members and without one. */
+	readonly invoiceEmail: string | null;
 	readonly gender: Gender;
 	readonly groups: readonly string[];
 	readonly tags: readonly string[];
@@ -109,6 +111,8 @@ interface ContactDetail {
 	 * clear it (`edit` in the area of the wave it came from); null without one.
 	 */
 	readonly bounce: Readonly<{ at: string; canClear: boolean }> | null;
+	/** The same mark for the invoice e-mail; null without an invoice e-mail or a mark. */
+	readonly invoiceEmailBounce: Readonly<{ at: string; canClear: boolean }> | null;
 	/** The opt-outs per area, by area name. */
 	readonly optOuts: readonly Readonly<{ areaId: string; areaName: string; at: string }>[];
 	/** The opt-outs of single occasions, by area and occasion name; archived occasions are marked. */
@@ -350,7 +354,8 @@ async function occasionOptOutsOf(
 }
 
 /**
- * The occasions that are not archived, by area and occasion name.
+ * The occasions that are not archived, by area and occasion name. An invoice occasion is left
+ * out: it sends no mail one could object to (sub-plan 6).
  *
  * @param db The database.
  * @returns The occasions with their area's name.
@@ -360,7 +365,7 @@ async function openOccasions(db: Db): Promise<ContactDetail['occasionChoices']> 
 		.select({ areaName: areas.name, id: occasions.id, name: occasions.name })
 		.from(occasions)
 		.innerJoin(areas, eq(areas.id, occasions.areaId))
-		.where(isNull(occasions.archivedAt))
+		.where(and(isNull(occasions.archivedAt), ne(occasions.trigger, 'invoice')))
 		.orderBy(sql`lower(${areas.name})`, areas.name, sql`lower(${occasions.name})`, occasions.name);
 }
 
@@ -422,6 +427,8 @@ async function getContact(
 		gender: row.gender,
 		groups: row.groups,
 		id: row.id,
+		invoiceEmail: row.invoiceEmail,
+		invoiceEmailBounce: await bounceOf(db, principal, { ...row, email: row.invoiceEmail }),
 		kind: row.kind,
 		lastName: row.lastName,
 		memberNumber: row.memberNumber,

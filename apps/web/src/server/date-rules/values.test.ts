@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vite-plus/test';
 
-import { occasionValues, SAMPLE_OCCASION_YEARS } from './values';
+import { longGermanDate, occasionValues, SAMPLE_OCCASION_YEARS } from './values';
 
 describe(occasionValues, () => {
 	it('gives the years and the long German date', () => {
@@ -18,5 +18,13 @@ describe(occasionValues, () => {
 
 	it('has the sample years of the preview', () => {
 		expect(SAMPLE_OCCASION_YEARS).toBe(40);
+	});
+});
+
+describe(longGermanDate, () => {
+	it('writes a calendar date as a long German date without shifting the day', () => {
+		expect(longGermanDate('2027-03-12')).toBe('12. März 2027');
+		expect(longGermanDate('2027-01-01')).toBe('1. Januar 2027');
+		expect(longGermanDate('2027-12-31')).toBe('31. Dezember 2027');
 	});
 });

@@ -5,6 +5,7 @@ import { afterEach, describe, expect, it, vi } from 'vite-plus/test';
 
 import { userWith } from '@/server/contacts/testing';
 import { attachments, occasions } from '@/server/db/schema';
+import { INVOICE_MAX_FREE_FILES } from '@/server/invoices/limits';
 import { OccasionInvalidError, OccasionNotFoundError } from '@/server/occasions/errors';
 import { removeOccasion } from '@/server/occasions/occasions';
 import { insertOccasion } from '@/server/occasions/testing';
@@ -29,7 +30,108 @@ import {
 	AttachmentMissingError,
 	AttachmentNotFoundError,
 } from './errors';
-import { bytesOf, pdfBytes, setUpAttachments } from './testing';
+import { bytesOf, insertBareEntry, pdfBytes, setUpAttachments } from './testing';
+
+const XML = new TextEncoder().encode('<?xml version="1.0"?><Invoice/>');
+
+async function invoiceSetUp(): Promise<
+	Awaited<ReturnType<typeof setUpAttachments>> & { invoiceId: string }
+> {
+	const setUp = await setUpAttachments();
+	const invoiceId = await insertOccasion(setUp.db, setUp.admin, setUp.membersAreaId, 'Rechnung', {
+		documentType: 'invoice',
+	});
+	return { ...setUp, invoiceId };
+}
+
+describe('files of an invoice occasion', () => {
+	it('refuses XML in a manual occasion', async () => {
+		const { db, occasionId, sender, storage } = await setUpAttachments();
+
+		await expect(
+			storeAttachment(db, storage, sender, occasionId, { bytes: XML, name: 'rechnung.xml' }),
+		).rejects.toMatchObject({ reason: 'type' });
+	});
+
+	it('stores XML as rechnung.xml', async () => {
+		const { db, invoiceId, sender, storage } = await invoiceSetUp();
+
+		await expect(
+			storeAttachment(db, storage, sender, invoiceId, { bytes: XML, name: 'rechnung.xml' }),
+		).resolves.toMatchObject({ name: 'rechnung.xml', type: 'application/xml' });
+	});
+
+	it('stores a PDF named .xml as a PDF with a .pdf name', async () => {
+		const { db, invoiceId, sender, storage } = await invoiceSetUp();
+
+		await expect(
+			storeAttachment(db, storage, sender, invoiceId, { bytes: pdfBytes(), name: 'rechnung.xml' }),
+		).resolves.toMatchObject({ name: 'rechnung.pdf', type: 'application/pdf' });
+	});
+
+	it('allows 20 free files per user and a second user has own room', async () => {
+		const { db, invoiceId, membersAreaId, sender, storage } = await invoiceSetUp();
+		const second = await userWith(db, { [membersAreaId]: 'send' });
+		const add = async (user: typeof sender): Promise<AttachmentRecord> =>
+			storeAttachment(db, storage, user, invoiceId, { bytes: pdfBytes(), name: 'a.pdf' });
+		for (let index = 0; index < INVOICE_MAX_FREE_FILES; index += 1) {
+			// oxlint-disable-next-line no-await-in-loop -- one after another, the count matters
+			await add(sender);
+		}
+
+		await expect(add(sender)).rejects.toMatchObject({ reason: 'count' });
+		await expect(add(second)).resolves.toBeDefined();
+	});
+
+	it('refuses more than 40 MiB of free files per user', async () => {
+		const { db, invoiceId, membersAreaId, sender, storage } = await invoiceSetUp();
+		const second = await userWith(db, { [membersAreaId]: 'send' });
+		const add = async (user: typeof sender, length: number): Promise<AttachmentRecord> =>
+			storeAttachment(db, storage, user, invoiceId, { bytes: pdfBytes(length), name: 'a.pdf' });
+		for (let index = 0; index < 10; index += 1) {
+			// oxlint-disable-next-line no-await-in-loop -- one after another
+			await add(sender, MAX_ATTACHMENT_BYTES);
+		}
+
+		await expect(add(sender, 100)).rejects.toMatchObject({ reason: 'total' });
+		await expect(add(second, 100)).resolves.toBeDefined();
+	});
+
+	it('keeps 5 files and 20 MiB per occasion across users in a manual occasion', async () => {
+		const { db, membersAreaId, occasionId, sender, storage } = await setUpAttachments();
+		const second = await userWith(db, { [membersAreaId]: 'send' });
+		const add = async (user: typeof sender): Promise<AttachmentRecord> =>
+			storeAttachment(db, storage, user, occasionId, { bytes: pdfBytes(), name: 'a.pdf' });
+		for (let index = 0; index < MAX_ATTACHMENTS - 1; index += 1) {
+			// oxlint-disable-next-line no-await-in-loop -- one after another
+			await add(sender);
+		}
+		await add(second);
+
+		await expect(
+			storeAttachment(db, storage, second, occasionId, { bytes: pdfBytes(), name: 'a.pdf' }),
+		).rejects.toMatchObject({ reason: 'count' });
+	});
+
+	it('rejects an entry file without a wave in the database', async () => {
+		const { db, invoiceId, sender, storage } = await invoiceSetUp();
+		const record = await storeAttachment(db, storage, sender, invoiceId, {
+			bytes: pdfBytes(),
+			name: 'a.pdf',
+		});
+		const entryId = await insertBareEntry(db);
+
+		await expect(
+			db.update(attachments).set({ entryId }).where(eq(attachments.id, record.id)),
+		).rejects.toThrow();
+
+		const waveId = await insertWave(db, invoiceId);
+		await db.update(attachments).set({ entryId, waveId }).where(eq(attachments.id, record.id));
+		const [row] = await db.select().from(attachments).where(eq(attachments.id, record.id));
+
+		expect(row?.entryId).toBe(entryId);
+	});
+});
 
 describe(storeAttachment, () => {
 	it('stores the object under attachments/<id> and the row', async () => {

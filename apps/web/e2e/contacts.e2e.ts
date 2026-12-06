@@ -365,7 +365,7 @@ test('creates, edits and deletes a partner with tags', async () => {
 	await expect(admin.getByLabel('Firma')).toBeFocused();
 	await expectNoA11yViolations(admin);
 	await admin.getByLabel('Firma').fill('Sportpresse Nord');
-	await admin.getByLabel('E-Mail').fill('redaktion@sportpresse.example');
+	await admin.getByLabel('E-Mail', { exact: true }).fill('redaktion@sportpresse.example');
 	await admin.getByLabel('Schlagwort hinzufügen').fill('Presse');
 	await admin.keyboard.press('Enter');
 	await expect(admin.getByRole('row', { name: 'Presse' })).toBeVisible();

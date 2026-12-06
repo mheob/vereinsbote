@@ -16,6 +16,7 @@ const emptyPartner: PartnerInput = {
 	email: '',
 	firstName: '',
 	gender: 'unspecified',
+	invoiceEmail: '',
 	lastName: '',
 	organization: '',
 	tags: [],
@@ -185,6 +186,7 @@ describe(checkPartnerInput, () => {
 					email: ' Presse@Stadtwerke.Example ',
 					firstName: '',
 					gender: 'female',
+					invoiceEmail: '',
 					lastName: ' Beispiel ',
 					organization: ' Stadtwerke\tNord ',
 					postalCode: '',
@@ -203,6 +205,7 @@ describe(checkPartnerInput, () => {
 				email: 'presse@stadtwerke.example',
 				firstName: null,
 				gender: 'female',
+				invoiceEmail: null,
 				lastName: 'Beispiel',
 				organization: 'Stadtwerke Nord',
 				postalCode: null,
@@ -221,10 +224,26 @@ describe(checkPartnerInput, () => {
 				email: 'presse@stadtwerke.example',
 				firstName: null,
 				gender: 'unspecified',
+				invoiceEmail: null,
 				lastName: null,
 				organization: 'Stadtwerke',
 				tags: [],
 			},
+		});
+	});
+
+	it('normalizes the invoice e-mail and refuses an invalid or too long one', () => {
+		expect(
+			checkPartnerInput({ ...stadtwerke, invoiceEmail: ' Rechnung@Stadtwerke.Example ' }),
+		).toMatchObject({ ok: true, values: { invoiceEmail: 'rechnung@stadtwerke.example' } });
+		expect(checkPartnerInput({ ...stadtwerke, invoiceEmail: 'nope' })).toStrictEqual({
+			errors: { invoiceEmail: 'invalid' },
+			ok: false,
+		});
+		expect(
+			invalidPartnerFields({ ...stadtwerke, invoiceEmail: `${'a'.repeat(250)}@x.test` }),
+		).toStrictEqual({
+			invoiceEmail: 'invalid',
 		});
 	});
 

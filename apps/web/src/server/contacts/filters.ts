@@ -91,5 +91,5 @@ function filterConditions(filters: ContactFilters, today: string): (SQL | undefi
 	];
 }
 
-export { filterConditions, searchCondition, suppressionOfContact };
+export { containsPattern, filterConditions, searchCondition, suppressionOfContact };
 export type { ContactFilters };

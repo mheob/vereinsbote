@@ -354,6 +354,57 @@ describe(recordComplaint, () => {
 });
 
 describe(clearBounce, () => {
+	it('clears only the marking of the invoice e-mail and logs it', async () => {
+		const { club } = await setUpSentWave();
+		const { db, partnersAreaId } = club;
+		const partnerEditor = await userWith(db, { [partnersAreaId]: 'edit' });
+		const reader = await userWith(db, { [partnersAreaId]: 'read' });
+		const withInvoice = await insertContact(db, {
+			customerNumber: 'K-1',
+			email: 'info@example.org',
+			invoiceEmail: 'rechnung@example.org',
+			kind: 'partner',
+		});
+		const withoutInvoice = await insertContact(db, {
+			customerNumber: 'K-2',
+			email: 'team@example.org',
+			kind: 'partner',
+		});
+		await db.insert(contactBounces).values([
+			{ contactKey: 'nr:K-1', email: 'info@example.org', kind: 'partner', source: 'graph' },
+			{ contactKey: 'nr:K-1', email: 'rechnung@example.org', kind: 'partner', source: 'resend' },
+			{ contactKey: 'nr:K-2', email: 'team@example.org', kind: 'partner', source: 'graph' },
+		]);
+		const logged = async (): Promise<number> => {
+			const rows = await db
+				.select()
+				.from(auditLog)
+				.where(eq(auditLog.action, 'contact.bounce_cleared'));
+			return rows.length;
+		};
+
+		await expect(
+			clearBounce(db, reader, withInvoice, 'invoiceEmail').catch((error: unknown) => error),
+		).resolves.toBeInstanceOf(ForbiddenError);
+
+		await clearBounce(db, partnerEditor, withInvoice, 'invoiceEmail');
+
+		const afterClear = await logged();
+
+		// Without an invoice e-mail nothing changes and nothing is logged.
+		await clearBounce(db, partnerEditor, withoutInvoice, 'invoiceEmail');
+
+		const left = await db
+			.select({ email: contactBounces.email })
+			.from(contactBounces)
+			.orderBy(contactBounces.email);
+
+		expect(left.map((row) => row.email)).toStrictEqual(['info@example.org', 'team@example.org']);
+		expect(afterClear).toBe(1);
+
+		await expect(logged()).resolves.toBe(1);
+	});
+
 	it('lets a new address clear the marking', async () => {
 		const wave = await setUpSentWave();
 		const { club, contactIds } = wave;

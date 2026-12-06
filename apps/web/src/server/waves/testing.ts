@@ -67,6 +67,7 @@ async function setUpWaveClubOn(db: Db, options: Readonly<WaveClubOptions> = {}):
 	const kind = options.kind ?? 'circular';
 	const { id: occasionId } = await createOccasion(db, editor, membersAreaId, {
 		dateRule: null,
+		documentType: null,
 		kind,
 		name: 'Einladungen',
 		senderId,

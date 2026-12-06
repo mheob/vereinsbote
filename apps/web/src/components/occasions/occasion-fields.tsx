@@ -8,28 +8,36 @@ import type { AreaChoice } from '@/components/templates/area-select';
 import { AreaSelect } from '@/components/templates/area-select';
 import type { MessageKey } from '@/i18n/translate';
 import { useT } from '@/i18n/use-t';
-import type { OccasionKind, OccasionTrigger } from '@/server/occasions/limits';
+import type { OccasionKind } from '@/server/occasions/limits';
 import type { ActiveRule } from '@/server/occasions/overlaps';
 import { overlappingNames } from '@/server/occasions/overlaps';
 
 import { DateRuleFields } from './date-rule-fields';
 import { OverlapNote } from './occasion-details';
 import type { DateRuleDraft } from './rule-input';
+import type { TriggerChoice } from './trigger-choice';
+import { TRIGGER_CHOICES } from './trigger-choice';
 
 const KINDS: readonly OccasionKind[] = ['personal', 'circular'];
-const TRIGGERS: readonly OccasionTrigger[] = ['manual', 'dateRule'];
 // Sets of strings, so a radio's value can be looked up without widening the lists' types.
 const KIND_VALUES: ReadonlySet<string> = new Set(KINDS);
-const TRIGGER_VALUES: ReadonlySet<string> = new Set(TRIGGERS);
+const TRIGGER_VALUES: ReadonlySet<string> = new Set(TRIGGER_CHOICES);
+/** The line that shows the chosen trigger of a saved occasion. */
+const TRIGGER_SHOWN: Readonly<Record<TriggerChoice, MessageKey>> = {
+	creditNote: 'occasions.triggerCreditNote',
+	dateRule: 'occasions.triggerDateRule',
+	invoice: 'occasions.triggerInvoice',
+	manual: 'occasions.triggerManual',
+};
 const helpClass = 'text-sm text-gray-700';
 
 /**
- * Narrows a radio value to a trigger.
+ * Narrows a radio value to a choice of the trigger.
  *
  * @param value The value of the chosen radio.
- * @returns True for a trigger.
+ * @returns True for a choice.
  */
-function isTrigger(value: string): value is OccasionTrigger {
+function isTrigger(value: string): value is TriggerChoice {
 	return TRIGGER_VALUES.has(value);
 }
 
@@ -44,8 +52,9 @@ function isKind(value: string): value is OccasionKind {
 }
 
 /**
- * The choice of the trigger of a new occasion with a line of help under each: manual or a date
- * rule. It cannot be changed after the occasion was created, which the group says.
+ * The choice of the trigger of a new occasion with a line of help under each: manual, a date rule,
+ * invoices or credit notes. It cannot be changed after the occasion was created, which the group
+ * says.
  *
  * @param props The props.
  * @param props.onChange Called with the chosen trigger.
@@ -55,7 +64,7 @@ function isKind(value: string): value is OccasionKind {
 function TriggerField({
 	onChange,
 	value,
-}: Readonly<{ onChange: (trigger: OccasionTrigger) => void; value: OccasionTrigger }>): ReactNode {
+}: Readonly<{ onChange: (trigger: TriggerChoice) => void; value: TriggerChoice }>): ReactNode {
 	const t = useT();
 	const change = useCallback(
 		(chosen: string) => {
@@ -66,7 +75,7 @@ function TriggerField({
 	return (
 		<RadioGroup className="flex flex-col gap-2" onChange={change} value={value}>
 			<Label className="font-semibold">{t('occasions.triggerLabel')}</Label>
-			{TRIGGERS.map((choice) => (
+			{TRIGGER_CHOICES.map((choice) => (
 				<div className="flex flex-col" key={choice}>
 					<Choice label={t(`occasions.trigger.${choice}`)} value={choice} />
 					<span className={`pl-7 ${helpClass}`}>{t(`occasions.triggerHelp.${choice}`)}</span>
@@ -113,9 +122,10 @@ function KindField({
 
 /**
  * The trigger and what follows from it: for a new occasion the choice of the trigger, for a saved
- * one the trigger as text (it never changes); then the kind of a manual occasion, or the fixed
- * kind and the fields of a date rule with the note on overlapping occasions (Design 6.1). The note
- * follows the field and the group as they are chosen, in a live region.
+ * one the trigger as text (it never changes); then the kind of a manual occasion, the fixed kind
+ * of an invoice occasion (personal, without an unsubscribe link), or the fixed kind and the fields
+ * of a date rule with the note on overlapping occasions (Design 6.1). The note follows the field
+ * and the group as they are chosen, in a live region.
  *
  * @param props The props.
  * @param props.activeRules The switched-on date rules to compare with.
@@ -128,7 +138,7 @@ function KindField({
  * @param props.onDraft Changes the date rule.
  * @param props.onKind Called with the chosen kind.
  * @param props.onTrigger Called with the chosen trigger.
- * @param props.trigger The trigger.
+ * @param props.trigger The chosen trigger; the invoice trigger once per document type.
  * @returns The fields.
  */
 // oxlint-disable-next-line typescript/prefer-readonly-parameter-types -- the ref of the date field is mutable by design
@@ -154,8 +164,8 @@ function TriggerFields({
 	occasionId: string | null;
 	onDraft: (patch: Readonly<Partial<DateRuleDraft>>) => void;
 	onKind: (kind: OccasionKind) => void;
-	onTrigger: (trigger: OccasionTrigger) => void;
-	trigger: OccasionTrigger;
+	onTrigger: (trigger: TriggerChoice) => void;
+	trigger: TriggerChoice;
 }>): ReactNode {
 	const t = useT();
 	const { field, group } = draft;
@@ -168,7 +178,7 @@ function TriggerFields({
 			{occasionId === null ? (
 				<TriggerField onChange={onTrigger} value={trigger} />
 			) : (
-				<p>{t(trigger === 'dateRule' ? 'occasions.triggerDateRule' : 'occasions.triggerManual')}</p>
+				<p>{t(TRIGGER_SHOWN[trigger])}</p>
 			)}
 			{trigger === 'dateRule' ? (
 				<>
@@ -178,26 +188,36 @@ function TriggerFields({
 						<OverlapNote names={overlaps} />
 					</output>
 				</>
-			) : (
-				<KindField onChange={onKind} value={kind} />
-			)}
+			) : null}
+			{trigger === 'manual' ? <KindField onChange={onKind} value={kind} /> : null}
+			{trigger === 'invoice' || trigger === 'creditNote' ? (
+				<p>{t('occasions.invoiceFixed')}</p>
+			) : null}
 		</>
 	);
 }
 
 /**
- * Whether the mails carry an unsubscribe link, with the line that says how it is preset.
+ * Whether the mails carry an unsubscribe link, with the line that says how it is preset. Nothing
+ * for an invoice occasion, whose mails never carry it.
  *
  * @param props The props.
+ * @param props.isHidden Whether the occasion has no such choice.
  * @param props.isSelected Whether they carry it.
  * @param props.onChange Called with the new choice.
  * @returns The checkbox with its help.
  */
 function UnsubscribeField({
+	isHidden,
 	isSelected,
 	onChange,
-}: Readonly<{ isSelected: boolean; onChange: (isSelected: boolean) => void }>): ReactNode {
+}: Readonly<{
+	isHidden: boolean;
+	isSelected: boolean;
+	onChange: (isSelected: boolean) => void;
+}>): ReactNode {
 	const t = useT();
+	if (isHidden) return null;
 	return (
 		<div className="flex flex-col gap-1">
 			<LabelledCheckbox

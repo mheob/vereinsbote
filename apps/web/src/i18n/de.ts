@@ -155,6 +155,9 @@ export const de = {
 	'contact.clearBounce': 'Markierung aufheben',
 	'contact.detailsTitle': 'Angaben',
 	'contact.gone': 'Diesen Kontakt gibt es nicht mehr.',
+	'contact.invoiceBounceText':
+		'Eine Mail an die Rechnungs-E-Mail kam am {date} als unzustellbar zurück. Rechnungen gehen nicht an diese Adresse, bis die Markierung aufgehoben ist oder sie geändert wird.',
+	'contact.invoiceBounceTitle': 'Rechnungs-E-Mail ungültig',
 	'contact.memberHint': 'Änderungen in der Mitgliederverwaltung vornehmen.',
 	'contact.noOccasionOptOuts': 'Keine Widersprüche für einzelne Anlässe.',
 	'contact.noOptOuts': 'Keine Widersprüche.',
@@ -418,6 +421,9 @@ export const de = {
 	'editor.missing': 'Wenn der Wert fehlt',
 	'editor.missing.empty': 'Leer lassen',
 	'editor.missing.emptyHelp': 'Die Stelle bleibt leer.',
+	'editor.missing.omit': 'Weglassen',
+	'editor.missing.omitHelp':
+		'Ein Absatz nur mit diesem Platzhalter entfällt; neben anderem Text bleibt die Stelle leer.',
 	'editor.missing.required': 'Pflicht',
 	'editor.missing.requiredHelp': 'Die Mail an diesen Kontakt wird nicht verschickt.',
 	'editor.missing.text': 'Text',
@@ -431,9 +437,11 @@ export const de = {
 	'editor.placeholderChoose': 'Bitte wähle einen Platzhalter.',
 	'editor.placeholderGroup.brand': 'Verein',
 	'editor.placeholderGroup.contact': 'Kontakt',
+	'editor.placeholderGroup.invoice': 'Beleg',
 	'editor.placeholderGroup.occasion': 'Anlass',
 	'editor.placeholderGroup.salutation': 'Anrede',
 	'editor.placeholderInsert': 'Einfügen',
+	'editor.placeholderOmitted': '{name}, optional – ein Absatz nur mit ihm entfällt ohne Wert',
 	'editor.placeholderOptional': '{name}, sonst leer',
 	'editor.placeholderRequired': '{name}, Pflicht',
 	'editor.placeholderWithFallback': '{name}, sonst „{fallback}“',
@@ -725,6 +733,7 @@ export const de = {
 	'import.field.firstName': 'Vorname',
 	'import.field.gender': 'Geschlecht',
 	'import.field.groups': 'Gruppen',
+	'import.field.invoiceEmail': 'Rechnungs-E-Mail',
 	'import.field.lastName': 'Nachname',
 	'import.field.memberNumber': 'Mitgliedsnummer',
 	'import.field.organization': 'Firma',
@@ -834,6 +843,167 @@ export const de = {
 	'import.toMapping': 'Weiter zur Zuordnung',
 	'import.toPreview': 'Weiter zur Vorschau',
 	'import.tooManyRows': 'Die Datei hat mehr als 10 000 Zeilen.',
+	'invoices.amountHelp':
+		'Mit Komma oder Punkt und höchstens zwei Nachkommastellen, ohne Tausenderpunkte, z. B. 1234,50.',
+	'invoices.amountInvalid':
+		'Kein gültiger Betrag: Ziffern, dann Komma oder Punkt und höchstens zwei Nachkommastellen.',
+	'invoices.amountNotTaken':
+		'Den Betrag aus der Datei ({value}) übernimmt die App nicht, weil sie nicht rundet (mehr als zwei Nachkommastellen, mehr als zwölf Stellen oder null). Trage ihn von Hand ein.',
+	'invoices.assignChoose': 'Datei wählen',
+	'invoices.assignPdf': 'PDF zuordnen',
+	'invoices.assignXml': 'XML zuordnen',
+	'invoices.block.creditNoteInInvoices':
+		'Das ist eine Gutschrift. Verschicke sie über einen Anlass für Gutschriften.',
+	'invoices.block.duplicateNumber.creditNote':
+		'Eine andere Gutschrift dieses Durchgangs hat dieselbe Belegnummer.',
+	'invoices.block.duplicateNumber.invoice':
+		'Eine andere Rechnung dieses Durchgangs hat dieselbe Belegnummer.',
+	'invoices.block.invalid': 'Ungültig: {list}.',
+	'invoices.block.invoiceInCreditNotes':
+		'Das ist eine Rechnung. Verschicke sie über einen Anlass für Rechnungen.',
+	'invoices.block.missing': 'Es fehlt: {list}.',
+	'invoices.block.noPartner': 'Bestätige einen Partner.',
+	'invoices.block.reading': 'Die Datei wird noch gelesen.',
+	'invoices.blocksLabel': 'Hält auf:',
+	'invoices.buyer': 'Käufer in der Datei: {name}',
+	'invoices.card.creditNote': 'Gutschrift {number}',
+	'invoices.card.invoice': 'Rechnung {number}',
+	'invoices.changePartner': 'Anderen Partner wählen',
+	'invoices.chooseFiles': 'Dateien auswählen',
+	'invoices.confirmBlocked.creditNote':
+		'Noch nicht bereit: Jede Gutschrift braucht einen bestätigten Partner und ihre Werte. Was fehlt, steht bei der Gutschrift.',
+	'invoices.confirmBlocked.invoice':
+		'Noch nicht bereit: Jede Rechnung braucht einen bestätigten Partner und ihre Werte. Was fehlt, steht bei der Rechnung.',
+	'invoices.confirmItem': '{heading}: {name}, Nr. {number}, an {address}',
+	'invoices.confirmOpen.creditNote': 'Gutschriften bestätigen …',
+	'invoices.confirmOpen.invoice': 'Rechnungen bestätigen …',
+	'invoices.confirmPartner': 'Bestätigen',
+	'invoices.confirmPartnerAria': '{name} bestätigen',
+	'invoices.confirmTitle': '{documents} an {partners}',
+	'invoices.count.creditNote': '{count} Gutschriften',
+	'invoices.count.creditNoteOne': '1 Gutschrift',
+	'invoices.count.invoice': '{count} Rechnungen',
+	'invoices.count.invoiceOne': '1 Rechnung',
+	'invoices.count.partner': '{count} Partner',
+	'invoices.count.partnerOne': '1 Partner',
+	'invoices.createPartner': 'Partner anlegen',
+	'invoices.createPartnerTitle': 'Partner anlegen',
+	'invoices.currency': 'Währung',
+	'invoices.currencyHelp': 'ISO-Code aus drei Buchstaben, z. B. EUR.',
+	'invoices.currencyInvalid': 'Trage einen Währungscode aus drei Buchstaben ein, z. B. EUR.',
+	'invoices.customerNumber': 'Kundennummer: {number}',
+	'invoices.dateInvalid': 'Diesen Tag aus der Datei gibt es nicht. Trage das Datum von Hand ein.',
+	'invoices.discardAll': 'Alles verwerfen',
+	'invoices.discarded': 'Die Dateien dieses Durchgangs sind entfernt.',
+	'invoices.dropHelp.creditNote':
+		'Lege die Gutschriften als PDF (ZUGFeRD, Factur-X) oder XML (XRechnung) ab: höchstens 10 pro Durchgang und 4 MB pro Datei. Eine PDF und eine XML mit demselben Namen werden eine Gutschrift.',
+	'invoices.dropHelp.invoice':
+		'Lege die Rechnungen als PDF (ZUGFeRD, Factur-X) oder XML (XRechnung) ab: höchstens 10 pro Durchgang und 4 MB pro Datei. Eine PDF und eine XML mit demselben Namen werden eine Rechnung.',
+	'invoices.dropZone': 'Dateien hierher ziehen',
+	'invoices.editPartnerTitle': '{name} bearbeiten',
+	'invoices.empty.creditNote': 'Noch keine Gutschriften. Lege ihre Dateien oben ab.',
+	'invoices.empty.invoice': 'Noch keine Rechnungen. Lege ihre Dateien oben ab.',
+	'invoices.fileTooLarge': '{name} ist größer als 4 MB und wurde nicht hochgeladen.',
+	'invoices.fileType': '{name} ist keine PDF- oder XML-Datei und wurde nicht übernommen.',
+	'invoices.fileUnreadable': '{name}: Datei nicht lesbar. Sie wurde nicht hochgeladen.',
+	'invoices.files': 'Dateien: {names}',
+	'invoices.listHeading.creditNote': 'Gutschriften',
+	'invoices.listHeading.invoice': 'Rechnungen',
+	'invoices.mailTo': 'Die Mail geht an: {address}',
+	'invoices.matchedBy.customerNumber': 'Kundennummer passt',
+	'invoices.matchedBy.email': 'E-Mail passt',
+	'invoices.noCreateRight':
+		'Partner anlegen oder ändern dürfen nur Benutzer mit „Bearbeiten“ im Bereich der Partner.',
+	'invoices.noSuggestions': 'Kein Vorschlag aus der Datei.',
+	'invoices.note': 'Persönlicher Satz (optional)',
+	'invoices.noteHelp':
+		'Steht in der Mail an der Stelle „Persönlicher Satz“ der Vorlage; höchstens 1000 Zeichen.',
+	'invoices.numberInvalid': 'Trage eine Belegnummer mit höchstens 100 Zeichen ein.',
+	'invoices.numbersCheckFailed':
+		'Ob Belegnummern schon hinausgingen, ließ sich nicht prüfen. Die Prüfung läuft wieder, wenn du eine Nummer änderst oder die Bestätigung öffnest.',
+	'invoices.oldFiles':
+		'Du hast in diesem Anlass noch Dateien aus einem früheren Durchgang: {count}. Sie sind nicht mehr im Browser; ohne „Verwerfen“ entfernt die App sie nach einem Tag.',
+	'invoices.oldFilesDiscard': 'Verwerfen',
+	'invoices.oldFilesDiscarded': 'Dateien entfernt: {count}.',
+	'invoices.pageTitle.creditNote': 'Gutschriften versenden',
+	'invoices.pageTitle.invoice': 'Rechnungen versenden',
+	'invoices.partnerConfirmed': '{name} ist bestätigt.',
+	'invoices.partnerFormLoading': 'Das Formular wird geladen …',
+	'invoices.partnerHeading': 'Partner',
+	'invoices.previewAttachments': 'Anhänge: {names}',
+	'invoices.previewFor': 'Vorschau für',
+	'invoices.previewHeading': 'Vorschau',
+	'invoices.previewNone.creditNote':
+		'Die Vorschau zeigt eine Gutschrift, sobald sie einen bestätigten Partner hat.',
+	'invoices.previewNone.invoice':
+		'Die Vorschau zeigt eine Rechnung, sobald sie einen bestätigten Partner hat.',
+	'invoices.previewOption': '{heading}: {name}',
+	'invoices.problem.unsubscribe':
+		'Die Vorlage hat einen Abmeldelink. Rechnungen und Gutschriften gehen ohne ihn hinaus: Entferne ihn im Editor.',
+	'invoices.reading.doctype':
+		'Datei nicht lesbar: Die XML hat eine DOCTYPE-Angabe, die die App aus Sicherheitsgründen nicht liest. Trage die Werte von Hand ein.',
+	'invoices.reading.embedded': 'Die Werte kommen aus der XRechnung in der PDF. Prüfe sie.',
+	'invoices.reading.noXml': 'Keine XRechnung gefunden. Trage die Werte von Hand ein.',
+	'invoices.reading.notInvoice':
+		'Datei nicht lesbar: Die XML ist keine XRechnung. Trage die Werte von Hand ein.',
+	'invoices.reading.pending': 'Die Datei wird gelesen …',
+	'invoices.reading.tooLarge':
+		'Datei nicht lesbar: Die XML ist größer als 1 MB. Trage die Werte von Hand ein.',
+	'invoices.reading.unreadable': 'Datei nicht lesbar. Trage die Werte von Hand ein.',
+	'invoices.reading.xml': 'Die Werte kommen aus der XRechnung. Prüfe sie.',
+	'invoices.recipient.gone': 'Den Partner gibt es nicht mehr. Wähle einen anderen.',
+	'invoices.recipient.invalidEmail':
+		'Die Rechnungsadresse des Partners ist als „E-Mail ungültig“ markiert.',
+	'invoices.recipient.noEmail':
+		'Der Partner hat weder eine E-Mail-Adresse noch eine Rechnungs-E-Mail.',
+	'invoices.recipient.suppressed': 'Für diesen Partner ist ‚Keine Mails mehr‘ gesetzt.',
+	'invoices.refusal.count.creditNote': 'Höchstens {max} Gutschriften pro Durchgang.',
+	'invoices.refusal.count.invoice': 'Höchstens {max} Rechnungen pro Durchgang.',
+	'invoices.refusal.files.creditNote':
+		'Die Dateien dieser Gutschrift lassen sich nicht anhängen. Verwirf sie und lade sie erneut hoch.',
+	'invoices.refusal.files.invoice':
+		'Die Dateien dieser Rechnung lassen sich nicht anhängen. Verwirf sie und lade sie erneut hoch.',
+	'invoices.refusal.stale':
+		'Inzwischen wurde ein anderer Durchgang bestätigt. Bitte lade die Seite neu.',
+	'invoices.refusal.values': 'Ungültige oder fehlende Werte: {list}.',
+	'invoices.refusalAt': '{heading}: {text}',
+	'invoices.remove.creditNote': 'Gutschrift entfernen',
+	'invoices.remove.invoice': 'Rechnung entfernen',
+	'invoices.removed.creditNote': 'Gutschrift entfernt. Gutschriften: {count}.',
+	'invoices.removed.invoice': 'Rechnung entfernt. Rechnungen: {count}.',
+	'invoices.searchLabel': 'Partner suchen',
+	'invoices.suggestion': '{name} ({matchedBy})',
+	'invoices.suggestionsLabel': 'Vorschläge aus der Datei',
+	'invoices.summary.creditNote': 'Gutschriften: {count}, bereit: {ready}, Hinweise: {warnings}.',
+	'invoices.summary.invoice': 'Rechnungen: {count}, bereit: {ready}, Hinweise: {warnings}.',
+	'invoices.testMailHelp.creditNote':
+		'Die Testmail der gewählten Gutschrift geht an {address}, mit ihren Dateien und Werten und „[Test] “ vor dem Betreff.',
+	'invoices.testMailHelp.invoice':
+		'Die Testmail der gewählten Rechnung geht an {address}, mit ihren Dateien und Werten und „[Test] “ vor dem Betreff.',
+	'invoices.title.creditNote': '„{name}“: Gutschriften versenden',
+	'invoices.title.invoice': '„{name}“: Rechnungen versenden',
+	'invoices.tooMany.creditNote':
+		'{name} wurde nicht hochgeladen: Ein Durchgang hat höchstens {max} Gutschriften.',
+	'invoices.tooMany.invoice':
+		'{name} wurde nicht hochgeladen: Ein Durchgang hat höchstens {max} Rechnungen.',
+	'invoices.upload.count':
+		'Du hast in diesem Anlass schon 20 Dateien, die zu keiner Welle gehören. Verwirf alte Dateien oder bestätige zuerst.',
+	'invoices.upload.total':
+		'Deine Dateien in diesem Anlass dürfen zusammen höchstens 40 MB groß sein.',
+	'invoices.upload.type': 'Möglich sind nur PDF und XML.',
+	'invoices.uploadFailed': '{name} wurde nicht hochgeladen: Die Anfrage ist fehlgeschlagen.',
+	'invoices.uploadRefused': '{name} wurde nicht hochgeladen: {reason}',
+	'invoices.useBuyerEmail': 'Als Rechnungs-E-Mail eintragen',
+	'invoices.useBuyerEmailHelp': 'Die Datei nennt {email}, keine Adresse dieses Partners.',
+	'invoices.valuesHeading': 'Werte',
+	'invoices.warning.buyerEmail':
+		'Die E-Mail des Käufers in der Datei ist keine Adresse dieses Partners.',
+	'invoices.warning.changed': '{field} geändert, in der Datei: {value}',
+	'invoices.warning.changedBoth': '{field}: {value} (in der Datei: {fromFile})',
+	'invoices.warning.sent': 'Diese Belegnummer ging schon mit einer Welle vom {date} hinaus.',
+	'invoices.warning.unchecked':
+		'Prüfung fehlgeschlagen: Ob diese Belegnummer schon hinausging, ist offen.',
+	'invoices.warningsLabel': 'Hinweise:',
 	// Each language is named in its own language, in both files (the switcher sets `lang`).
 	'language.de': 'Deutsch',
 	'language.en': 'English',
@@ -916,6 +1086,11 @@ export const de = {
 	'mail.placeholder.contact.street': 'Straße',
 	'mail.placeholder.contact.tags': 'Schlagworte',
 	'mail.placeholder.content': 'Inhalt der Vorlage',
+	'mail.placeholder.invoice.amount': 'Betrag',
+	'mail.placeholder.invoice.date': 'Belegdatum',
+	'mail.placeholder.invoice.dueDate': 'Fälligkeit',
+	'mail.placeholder.invoice.note': 'Persönlicher Satz',
+	'mail.placeholder.invoice.number': 'Belegnummer',
 	'mail.placeholder.occasion.date': 'Datum des Anlasses',
 	'mail.placeholder.occasion.years': 'Jahre (Alter oder Mitgliedsjahre)',
 	'mail.placeholder.salutation': 'Briefanrede',
@@ -1117,6 +1292,9 @@ export const de = {
 	'occasions.inactive': 'Ausgeschaltet.',
 	'occasions.intro':
 		'Ein Anlass steht für eine wiederkehrende Art von Mail, zum Beispiel „Einladungen“ oder „Rundbrief“, nicht für ein einzelnes Ereignis: Jede Veranstaltung ist eine neue Welle desselben Anlasses.',
+	'occasions.invoiceFixed': 'Persönlich, ohne Abmeldelink',
+	'occasions.invoiceValuesInvalid':
+		'Die Vorlage nutzt Rechnungs-Platzhalter, die nur ein Anlass für Rechnungen oder Gutschriften füllt. Wähle eine andere Vorlage oder entferne die Platzhalter.',
 	'occasions.kind.circular': 'Rundschreiben',
 	'occasions.kind.personal': 'Persönlich',
 	'occasions.kindColumn': 'Art',
@@ -1177,6 +1355,10 @@ export const de = {
 	'occasions.saved': 'Gespeichert.',
 	'occasions.send': 'Versenden',
 	'occasions.sendAria': '{name} versenden',
+	'occasions.sendCreditNotes': 'Gutschriften versenden',
+	'occasions.sendCreditNotesAria': '{name}: Gutschriften versenden',
+	'occasions.sendInvoices': 'Rechnungen versenden',
+	'occasions.sendInvoicesAria': '{name}: Rechnungen versenden',
 	'occasions.sendTimeHelp':
 		'Die Mails gehen am fälligen Tag ab dieser Uhrzeit raus (deutsche Zeit).',
 	'occasions.sendTimeInvalid': 'Gib eine Uhrzeit an, zum Beispiel 08:00.',
@@ -1194,22 +1376,32 @@ export const de = {
 	'occasions.testMailHelp':
 		'Geht an {address}: mit den Werten aus der Vorschau und „[Test]“ im Betreff. Ihr Abmeldelink ändert nichts.',
 	'occasions.title': 'Anlässe',
+	'occasions.trigger.creditNote': 'Gutschriften',
 	'occasions.trigger.dateRule': 'Datumsregel',
+	'occasions.trigger.invoice': 'Rechnungen',
 	'occasions.trigger.manual': 'Manuell',
 	'occasions.triggerColumn': 'Auslöser',
+	'occasions.triggerCreditNote': 'Auslöser: Gutschriften',
 	'occasions.triggerDateRule': 'Auslöser: Datumsregel',
 	'occasions.triggerFixed': 'Der Auslöser lässt sich nach dem Anlegen nicht mehr ändern.',
+	'occasions.triggerHelp.creditNote':
+		'Gutschriften aus dem Ablauf „Gutschriften versenden“, eine persönliche Mail je Gutschrift.',
 	'occasions.triggerHelp.dateRule':
 		'Automatisch zum Geburtstag oder Mitgliedsjubiläum der Mitglieder.',
+	'occasions.triggerHelp.invoice':
+		'Rechnungen aus dem Ablauf „Rechnungen versenden“, eine persönliche Mail je Rechnung.',
 	'occasions.triggerHelp.manual': 'Jede Welle bestätigt eine Person im Versand.',
 	'occasions.triggerInvalid':
 		'Der Auslöser eines Anlasses lässt sich nach dem Anlegen nicht ändern.',
+	'occasions.triggerInvoice': 'Auslöser: Rechnungen',
 	'occasions.triggerLabel': 'Auslöser',
 	'occasions.triggerManual': 'Auslöser: Manuell',
 	'occasions.triggerShort.off': '{field}, aus',
 	'occasions.triggerShort.on': '{field}, ein',
 	'occasions.unsubscribeHelp':
 		'Vorbelegt nach Art: bei Rundschreiben an, bei persönlichen Anlässen aus.',
+	'occasions.unsubscribeInvalid':
+		'Die Vorlage enthält einen Abmeldelink, den Mails zu Rechnungen und Gutschriften nicht haben. Wähle eine andere Vorlage oder entferne den Link.',
 	'occasions.unsubscribeLabel': 'Abmeldelink in jeder Mail',
 	'occasions.upcomingCaption': 'Kommende Mails von „{name}“',
 	'occasions.upcomingEmpty': 'In diesen Tagen kommt keine Mail.',
@@ -1248,6 +1440,7 @@ export const de = {
 	'outbox.code.graph.unauthorized': 'Microsoft Graph hat die Zugangsdaten abgelehnt.',
 	'outbox.code.graph.unknown': 'Microsoft Graph hat unerwartet geantwortet.',
 	'outbox.code.invalidEmail': 'Die E-Mail-Adresse ist als ungültig markiert.',
+	'outbox.code.invoiceGone': 'Die Belegwerte fehlen.',
 	'outbox.code.mime.address': 'Eine Adresse der Mail ist ungültig.',
 	'outbox.code.missing': 'Pflichtwert fehlt: {key}',
 	'outbox.code.noEmail': 'Der Kontakt hat keine E-Mail-Adresse.',
@@ -1317,6 +1510,7 @@ export const de = {
 	'overview.entriesIntro':
 		'Wer die Mails bekommt und was aus ihnen wurde, ohne ihren Inhalt. Einträge, die einen Blick brauchen, stehen oben.',
 	'overview.entryGone': 'Diesen Eintrag gibt es nicht mehr.',
+	'overview.invoiceNumberColumn': 'Belegnummer',
 	'overview.merged': 'und {count} weitere Kontakte an dieser Adresse',
 	'overview.mergedOne': 'und 1 weiterer Kontakt an dieser Adresse',
 	'overview.noArea': 'Du hast in keinem Bereich Zugriff auf den Versand.',
@@ -1371,6 +1565,8 @@ export const de = {
 	'partner.forbiddenText':
 		'Um Partner anzulegen, brauchst du die Stufe „Bearbeiten“ im Partner-Bereich.',
 	'partner.invalid': 'Bitte prüfe die Eingabe.',
+	'partner.invoiceEmail': 'Rechnungs-E-Mail (optional)',
+	'partner.invoiceEmailHelp': 'Rechnungen gehen an diese Adresse, sonst an die E-Mail.',
 	'partner.keyRequired': 'Bitte gib eine Kundennummer oder eine E-Mail-Adresse ein.',
 	'partner.nameRequired': 'Bitte gib einen Namen oder eine Firma ein.',
 	'partner.newTitle': 'Partner anlegen',
@@ -1486,6 +1682,8 @@ export const de = {
 	'send.previewShowing': 'Vorschau für {name}.',
 	'send.previous': 'Zurück',
 	'send.problem.compile': 'Die Vorlage lässt sich nicht erstellen. Prüfe sie im Editor.',
+	'send.problem.invoiceValues':
+		'Die Vorlage nutzt Beleg-Platzhalter (Belegnummer, Betrag und andere), die nur ein Anlass für Rechnungen oder Gutschriften füllt. Entferne sie aus der Vorlage.',
 	'send.problem.missingBrand':
 		'Im CD fehlen Werte, die die Vorlage braucht. Ein Admin muss sie ergänzen.',
 	'send.problem.noRecipients': 'Diese Auswahl ergibt keine Mail.',
@@ -1529,6 +1727,7 @@ export const de = {
 		'Du hast in der letzten Stunde schon {count} Testmails gesendet. Versuche es später wieder.',
 	'send.testMail.uncertain':
 		'Unklar, ob die Testmail rausging: Der Anbieter hat nicht eindeutig geantwortet. Sieh in deinem Postfach nach, bevor du es erneut versuchst.',
+	'send.testMail.values': 'Die Belegwerte sind ungültig: {list}. Die Testmail ist nicht gesendet.',
 	'send.testMailHelp':
 		'Geht an {address}: mit den Werten aus der Vorschau, den Anhängen und „[Test]“ im Betreff. Ihr Abmeldelink ändert nichts.',
 	'send.testMailNeedsContact': 'Wähle zuerst einen Kontakt für die Vorschau.',
@@ -1748,9 +1947,11 @@ export const de = {
 	'templates.start': 'Start',
 	'templates.start.anniversary': 'Jubiläum',
 	'templates.start.birthday': 'Geburtstag',
+	'templates.start.creditNote': 'Gutschrift',
 	'templates.start.empty': 'Leer',
 	'templates.start.html': 'HTML importieren',
 	'templates.start.invitation': 'Einladung',
+	'templates.start.invoice': 'Rechnung',
 	'templates.subjectLabel': 'Betreff',
 	'templates.title': 'Vorlagen',
 	'templates.updatedAtColumn': 'Geändert am',
