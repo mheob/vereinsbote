@@ -421,6 +421,9 @@ export const de = {
 	'editor.missing': 'Wenn der Wert fehlt',
 	'editor.missing.empty': 'Leer lassen',
 	'editor.missing.emptyHelp': 'Die Stelle bleibt leer.',
+	'editor.missing.omit': 'Weglassen',
+	'editor.missing.omitHelp':
+		'Ein Absatz nur mit diesem Platzhalter entfällt; neben anderem Text bleibt die Stelle leer.',
 	'editor.missing.required': 'Pflicht',
 	'editor.missing.requiredHelp': 'Die Mail an diesen Kontakt wird nicht verschickt.',
 	'editor.missing.text': 'Text',
@@ -438,6 +441,7 @@ export const de = {
 	'editor.placeholderGroup.occasion': 'Anlass',
 	'editor.placeholderGroup.salutation': 'Anrede',
 	'editor.placeholderInsert': 'Einfügen',
+	'editor.placeholderOmitted': '{name}, optional – ein Absatz nur mit ihm entfällt ohne Wert',
 	'editor.placeholderOptional': '{name}, sonst leer',
 	'editor.placeholderRequired': '{name}, Pflicht',
 	'editor.placeholderWithFallback': '{name}, sonst „{fallback}“',

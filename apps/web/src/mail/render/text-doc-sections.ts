@@ -18,7 +18,7 @@ interface NodeSpace {
 
 /**
  * The markers of a paragraph that is left out when its value is empty: after trimming it holds
- * nothing but one placeholder that has a section (the personal note without a fallback).
+ * nothing but one placeholder that has a section (the personal note).
  *
  * @param paragraph The paragraph.
  * @param sectionOf The markers of a placeholder's section.

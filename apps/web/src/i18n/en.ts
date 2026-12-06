@@ -415,6 +415,9 @@ export const en: Record<keyof typeof de, string> = {
 	'editor.missing': 'If the value is missing',
 	'editor.missing.empty': 'Leave empty',
 	'editor.missing.emptyHelp': 'The place stays empty.',
+	'editor.missing.omit': 'Leave out',
+	'editor.missing.omitHelp':
+		'A paragraph holding only this placeholder is left out; next to other text the place stays empty.',
 	'editor.missing.required': 'Required',
 	'editor.missing.requiredHelp': 'The mail to this contact is not sent.',
 	'editor.missing.text': 'Text',
@@ -432,6 +435,8 @@ export const en: Record<keyof typeof de, string> = {
 	'editor.placeholderGroup.occasion': 'Occasion',
 	'editor.placeholderGroup.salutation': 'Salutation',
 	'editor.placeholderInsert': 'Insert',
+	'editor.placeholderOmitted':
+		'{name}, optional – a paragraph holding only it is left out without a value',
 	'editor.placeholderOptional': '{name}, otherwise empty',
 	'editor.placeholderRequired': '{name}, required',
 	'editor.placeholderWithFallback': '{name}, otherwise “{fallback}”',

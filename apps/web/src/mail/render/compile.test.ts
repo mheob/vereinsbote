@@ -859,6 +859,27 @@ describe('the personal note', () => {
 		expect(mail.text).toContain('Hallo Anna,\n\nHinweis: \n\nViele Grüße');
 	});
 
+	it('leaves out an empty note with an empty fallback as one without a fallback', async () => {
+		const emptyFallback = textBlock('note', [text(' '), placeholder(NOTE, ''), text(' ')]);
+		const line: PlaceholderLineBlock = { ...NOTE_LINE, ref: { fallback: '', key: NOTE } };
+		const expected = await noteBody([BEFORE, AFTER]);
+		const empty = await Promise.all(
+			['', '  ', undefined].map(async (note) =>
+				noteBody([BEFORE, emptyFallback, line, AFTER], note),
+			),
+		);
+
+		expect(empty).toStrictEqual([expected, expected, expected]);
+	});
+
+	it('shows a note with an empty fallback like one without', async () => {
+		const emptyFallback = textBlock('note', [text(' '), placeholder(NOTE, ''), text('  ')]);
+
+		await expect(noteBody([BEFORE, emptyFallback, AFTER], 'Danke')).resolves.toStrictEqual(
+			await noteBody([BEFORE, NOTE_BLOCK, AFTER], 'Danke'),
+		);
+	});
+
 	it('keeps a note with a fallback and a placeholder line with a suffix', async () => {
 		const fallback = textBlock('fallback', [placeholder(NOTE, 'Danke')]);
 		const suffixed: PlaceholderLineBlock = { ...NOTE_LINE, suffix: '!' };

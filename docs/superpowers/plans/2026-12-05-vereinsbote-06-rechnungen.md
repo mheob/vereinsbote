@@ -141,7 +141,7 @@ Was das Design dem Builder überlässt (Design 16), hier festgelegt:
    - Vor dem Parsen: Größe ≤ 1 MiB (UTF-8-Bytes), kein `<!DOCTYPE` (ohne Groß-/Kleinschreibung). Ein `parsererror`-Element gilt als unlesbar.
 5. **Leerer persönlicher Satz:**
    - `Part` bekommt die Art `{ kind: 'section'; index: number; parts: readonly Part[] }`.
-   - Der Compiler setzt um einen Textbaustein-Absatz, der nach `trim` nur aus `{{invoice.note}}` (ohne Fallback) besteht, die Marker `U+E000 [<index> U+E001` und `U+E000 ]<index> U+E001` um die gerenderte Zeile. Dasselbe gilt für einen `placeholderLine`-Baustein mit diesem Schlüssel und leerem Suffix.
+   - Der Compiler setzt um einen Textbaustein-Absatz, der nach `trim` nur aus `{{invoice.note}}` (mit oder ohne Fallback; Entscheid R15 der Abschluss-Korrektur: ein leerer Slot lässt den Abschnitt auch mit leerem Fallback weg, ein Fallback-Text füllt ihn) besteht, die Marker `U+E000 [<index> U+E001` und `U+E000 ]<index> U+E001` um die gerenderte Zeile. Dasselbe gilt für einen `placeholderLine`-Baustein mit diesem Schlüssel und leerem Suffix.
    - `splitParts` macht daraus einen Abschnitt.
    - `fillMail` lässt den Abschnitt in HTML und Nur-Text weg, wenn der Wert des Slots nach `stripMarkers` und `trim` leer ist.
    - Vorschau und Versand nutzen beide `fillMail`.

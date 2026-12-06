@@ -9,10 +9,11 @@
  * `{{unsubscribe.url}}`, else in a line before `</body>` (and so at the end of the plain text).
  * Without the link the placeholder is refused, so no dead link goes out.
  *
- * A paragraph that holds nothing but the personal note (`{{invoice.note}}` without a fallback, an
- * optional slot) becomes a section: its markers stand around the rendered row of its block (a text
- * block of that paragraph alone, a placeholder line of the note without a suffix) or around the
- * paragraph in a text block of several, and filling leaves it out when the note is empty.
+ * A paragraph that holds nothing but the personal note (`{{invoice.note}}`, an optional slot, with
+ * or without a fallback) becomes a section: its markers stand around the rendered row of its block
+ * (a text block of that paragraph alone, a placeholder line of the note without a suffix) or around
+ * the paragraph in a text block of several, and filling leaves it out when the slot is empty (no
+ * note and no fallback text).
  */
 import { render, toPlainText } from '@react-email/render';
 import { createElement } from 'react';
@@ -377,18 +378,16 @@ function resolverFor(
 }
 
 /**
- * The markers of the section of a placeholder while rendering: an optional slot without a fallback
- * (the personal note) makes its paragraph a section, which filling leaves out when the value is
- * empty; any other placeholder has none.
+ * The markers of the section of a placeholder while rendering: an optional slot (the personal
+ * note) makes its paragraph a section, which filling leaves out when the slot is empty, whatever
+ * its fallback (none or `''`; a fallback text fills the slot); any other placeholder has none.
  *
  * @param table The slot table.
  * @returns The function that gives the markers.
  */
 function sectionsFor(table: SlotTable): SectionOf {
 	return (ref) =>
-		ref.fallback === null && OPTIONAL_SLOT_KEYS.has(ref.key)
-			? sectionMarkers(table.indexes.get(slotKey(ref)) ?? 0)
-			: null;
+		OPTIONAL_SLOT_KEYS.has(ref.key) ? sectionMarkers(table.indexes.get(slotKey(ref)) ?? 0) : null;
 }
 
 /**

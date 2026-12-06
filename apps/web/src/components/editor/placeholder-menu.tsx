@@ -30,10 +30,9 @@ import type {
 } from '@/server/templates/editor-placeholders';
 import { placeholderLabel } from '@/server/templates/editor-placeholders';
 
-/** What happens when the value is missing: required, empty or a fallback text. */
-type MissingMode = 'required' | 'empty' | 'text';
+import type { MissingMode } from './missing-modes';
+import { fallbackOf, isMode, MODE_LABELS, modeFor, modeOf, modesOf } from './missing-modes';
 
-const MODES: readonly MissingMode[] = ['required', 'empty', 'text'];
 const GROUPS: readonly EditorPlaceholderGroup[] = [
 	'contact',
 	'salutation',
@@ -44,12 +43,6 @@ const GROUPS: readonly EditorPlaceholderGroup[] = [
 /** The longest fallback the schema allows. */
 const MAX_FALLBACK_LENGTH = 200;
 
-const MODE_LABELS = {
-	empty: ['editor.missing.empty', 'editor.missing.emptyHelp'],
-	required: ['editor.missing.required', 'editor.missing.requiredHelp'],
-	text: ['editor.missing.text', 'editor.missing.textHelp'],
-} as const;
-
 const GROUP_LABELS = {
 	brand: 'editor.placeholderGroup.brand',
 	contact: 'editor.placeholderGroup.contact',
@@ -59,39 +52,6 @@ const GROUP_LABELS = {
 } as const;
 
 const radioClass = 'flex items-center gap-2';
-
-/**
- * The mode of a fallback.
- *
- * @param fallback The fallback: null for required, `''` for empty, else a text.
- * @returns The mode.
- */
-function modeOf(fallback: string | null): MissingMode {
-	if (fallback === null) return 'required';
-	return fallback === '' ? 'empty' : 'text';
-}
-
-/**
- * The fallback of a mode.
- *
- * @param mode The mode.
- * @param text The fallback text for `text`.
- * @returns The fallback of the placeholder.
- */
-function fallbackOf(mode: MissingMode, text: string): string | null {
-	if (mode === 'required') return null;
-	return mode === 'empty' ? '' : text;
-}
-
-/**
- * Whether a key names a mode.
- *
- * @param key The key of the radio group.
- * @returns True for a mode.
- */
-function isMode(key: string): key is MissingMode {
-	return (MODES as readonly string[]).includes(key);
-}
 
 /**
  * One choice with a description below its label.
@@ -226,7 +186,9 @@ function PlaceholderForm({
 	const firstListRef = useRef<HTMLDivElement>(null);
 	const missingId = useId();
 	const [key, setKey] = useState<string | null>(initial?.key ?? null);
-	const [mode, setMode] = useState<MissingMode>(modeOf(initial?.fallback ?? null));
+	const [mode, setMode] = useState<MissingMode>(
+		modeOf(initial?.key ?? null, initial?.fallback ?? null),
+	);
 	const [text, setText] = useState(initial?.fallback ?? '');
 	const [missingKey, setMissingKey] = useState(false);
 	const groups = useMemo(
@@ -256,11 +218,12 @@ function PlaceholderForm({
 				firstListRef.current?.focus();
 				return;
 			}
-			onPick({ fallback: fallbackOf(mode, text), key });
+			onPick({ fallback: fallbackOf(modeFor(key, mode), text), key });
 		},
 		[key, mode, onPick, text],
 	);
 	const describedBy = missingKey ? missingId : undefined;
+	const shownMode = modeFor(key, mode);
 	return (
 		<PostForm className="flex flex-col gap-4" onSubmit={submit}>
 			{groups.map(({ group, items }) => (
@@ -280,9 +243,9 @@ function PlaceholderForm({
 					{t('editor.placeholderChoose')}
 				</p>
 			) : null}
-			<RadioGroup className="flex flex-col gap-2" onChange={onModeChange} value={mode}>
+			<RadioGroup className="flex flex-col gap-2" onChange={onModeChange} value={shownMode}>
 				<Label className="font-semibold">{t('editor.missing')}</Label>
-				{MODES.map((value) => (
+				{modesOf(key).map((value) => (
 					<ModeChoice
 						help={t(MODE_LABELS[value][1])}
 						key={value}
@@ -291,7 +254,7 @@ function PlaceholderForm({
 					/>
 				))}
 			</RadioGroup>
-			{mode === 'text' ? (
+			{shownMode === 'text' ? (
 				<TextField
 					autoComplete="off"
 					className="flex flex-col gap-1"
@@ -316,9 +279,10 @@ function PlaceholderForm({
 
 /**
  * The dialog that chooses a placeholder and what happens when its value is missing (Design 10):
- * „Pflicht“ (no fallback), „Leer lassen“ (empty fallback) or „Text“ (a fallback text). Only the
- * placeholders the area allows are offered. React Aria keeps the focus inside and gives it back
- * to the button that opened the dialog.
+ * „Pflicht“ (no fallback), „Leer lassen“ (empty fallback) or „Text“ (a fallback text); the
+ * personal note offers „Weglassen“ and „Text“ only (`missing-modes.ts`). Only the placeholders
+ * the area allows are offered. React Aria keeps the focus inside and gives it back to the button
+ * that opened the dialog.
  *
  * @param props The props.
  * @param props.initial The placeholder to change, or null to insert one.
