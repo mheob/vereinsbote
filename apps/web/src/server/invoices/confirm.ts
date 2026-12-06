@@ -13,7 +13,7 @@ import { and, eq, inArray, isNotNull } from 'drizzle-orm';
 import { OPTIONAL_SLOT_KEYS } from '@/mail/placeholders/registry';
 import type { CompiledMail } from '@/mail/render/compile';
 import { writeAudit } from '@/server/audit/audit';
-import { parseCalendarDate } from '@/server/contacts/calendar';
+import { compareCodePoints } from '@/server/compare-code-points';
 import type { Db } from '@/server/db/client';
 import { attachments, invoiceEntries, waves } from '@/server/db/schema';
 import { OccasionInvalidError, OccasionNotFoundError } from '@/server/occasions/errors';
@@ -37,17 +37,11 @@ import {
 } from '@/server/waves/waves';
 
 import type { InvoiceValuesInput } from './limits';
-import {
-	isAmount,
-	isCurrency,
-	MAX_INVOICE_NOTE_LENGTH,
-	MAX_INVOICE_NUMBER_LENGTH,
-	MAX_INVOICES_PER_RUN,
-} from './limits';
+import { MAX_INVOICES_PER_RUN } from './limits';
 import type { InvoiceBlock, InvoiceRecipient } from './recipient';
 import { invoiceRecipients } from './recipient';
 import { invoiceOccasion } from './suggest';
-import { INVOICE_KEYS, invoiceValues } from './values';
+import { invalidValueKeys, invoiceValues } from './values';
 
 /** One invoice of a run: its partner, its files and its values. */
 interface InvoiceItem {
@@ -84,7 +78,6 @@ type ConfirmedInvoices = FlowWave | { readonly refused: InvoiceRefusal };
 
 /** The file types an invoice carries, one of each at most. */
 const INVOICE_FILE_TYPES: ReadonlySet<string> = new Set(['application/pdf', 'application/xml']);
-const ISO_DATE = /^\d{4}-\d{2}-\d{2}$/u;
 
 /** What a check found: the refusal, or nothing. */
 type Check = InvoiceRefusal | null;
@@ -101,47 +94,18 @@ class FilesGoneAbortError extends Error {
 }
 
 /**
- * Whether a text is a calendar date in the form `YYYY-MM-DD`.
+ * The invoice values a compiled mail needs: the keys of its `invoice.*` slots without a fallback,
+ * but the note, whose slot is never required.
  *
- * @param text The text.
- * @returns True for an existing day.
+ * @param mail The compiled mail.
+ * @returns The keys, each once, sorted.
  */
-function isIsoDate(text: string): boolean {
-	return ISO_DATE.test(text) && parseCalendarDate(text).ok;
-}
-
-/**
- * The keys of the values that are invalid.
- *
- * @param values The values of one invoice.
- * @param values.amount The amount.
- * @param values.currency The currency.
- * @param values.date The invoice date.
- * @param values.dueDate The due date.
- * @param values.note The note.
- * @param values.number The invoice number.
- * @returns The keys; `invoice.currency` for a currency that is no code or has no amount.
- */
-function invalidValueKeys({
-	amount,
-	currency,
-	date,
-	dueDate,
-	note,
-	number,
-}: Readonly<InvoiceValuesInput>): string[] {
-	const tests: readonly (readonly [string, boolean])[] = [
-		[INVOICE_KEYS.number, number.trim() === '' || number.length > MAX_INVOICE_NUMBER_LENGTH],
-		[INVOICE_KEYS.date, date !== null && !isIsoDate(date)],
-		[INVOICE_KEYS.dueDate, dueDate !== null && !isIsoDate(dueDate)],
-		[INVOICE_KEYS.amount, amount !== null && !isAmount(amount)],
-		[
-			'invoice.currency',
-			(amount === null) !== (currency === null) || (currency !== null && !isCurrency(currency)),
-		],
-		[INVOICE_KEYS.note, note.length > MAX_INVOICE_NOTE_LENGTH],
-	];
-	return tests.filter(([, bad]) => bad).map(([key]) => key);
+function requiredInvoiceKeys(mail: Readonly<CompiledMail>): string[] {
+	const keys = mail.slots
+		.filter(({ fallback, key }) => key.startsWith('invoice.') && fallback === null)
+		.map(({ key }) => key)
+		.filter((key) => !OPTIONAL_SLOT_KEYS.has(key));
+	return [...new Set(keys)].toSorted(compareCodePoints);
 }
 
 /**
@@ -156,11 +120,7 @@ function lackingValueKeys(
 	mail: Readonly<CompiledMail>,
 ): string[] {
 	const given = invoiceValues(values);
-	const lacking = mail.slots
-		.filter(({ fallback, key }) => key.startsWith('invoice.') && fallback === null)
-		.map(({ key }) => key)
-		.filter((key) => !OPTIONAL_SLOT_KEYS.has(key) && (given.get(key) ?? '').trim() === '');
-	return [...new Set(lacking)];
+	return requiredInvoiceKeys(mail).filter((key) => (given.get(key) ?? '').trim() === '');
 }
 
 /**
@@ -723,5 +683,5 @@ async function confirmInvoices(
 	}
 }
 
-export { confirmInvoices, filesFit, invalidValueKeys };
+export { confirmInvoices, filesFit, requiredInvoiceKeys };
 export type { ConfirmedInvoices, InvoiceConfirmation, InvoiceItem, InvoiceRefusal };

@@ -1,0 +1,267 @@
+import type { ReactNode } from 'react';
+import { useCallback, useId, useMemo } from 'react';
+import type { Key } from 'react-aria-components';
+import {
+	Button,
+	Label,
+	ListBox,
+	ListBoxItem,
+	Popover,
+	Select,
+	SelectValue,
+} from 'react-aria-components';
+
+import type { Announce } from '@/components/announcements';
+import { ChevronIcon } from '@/components/icons';
+import { optionClass, popoverClass, selectButtonClass } from '@/components/styles';
+import { useLocale, useT } from '@/i18n/use-t';
+import type { InvoiceFlowFailure } from '@/server/invoices/failures';
+import type { DocumentType, InvoiceValuesInput } from '@/server/invoices/limits';
+import type { PartnerChoice } from '@/server/invoices/suggest';
+
+import type { DraftBlock, DraftWarning, DroppedFile, InvoiceDraft } from './invoice-draft';
+import { amountNotTaken, buyerOf, filesOf, formatAmountInput } from './invoice-draft';
+import type { Names } from './invoice-messages';
+import { blockMessage, cardHeading, readingMessage, warningMessage } from './invoice-messages';
+import { InvoiceValuesFields } from './invoice-values-fields';
+import { PartnerPicker } from './partner-picker';
+
+/** Changes one invoice of the run. */
+type UpdateDraft = (key: string, update: (draft: InvoiceDraft) => InvoiceDraft) => void;
+
+/**
+ * „XML zuordnen“ or „PDF zuordnen“ (Design 8.1): the single file of another invoice joins this
+ * one, which lacks a file of its type; the other invoice ends.
+ *
+ * @param props The props.
+ * @param props.files The files it can take.
+ * @param props.lacking The type the invoice lacks.
+ * @param props.onAssign Called with the chosen file's id.
+ * @returns The select.
+ */
+function AssignFile({
+	files,
+	lacking,
+	onAssign,
+}: Readonly<{
+	files: readonly DroppedFile[];
+	lacking: 'pdf' | 'xml';
+	onAssign: (fileId: string) => void;
+}>): ReactNode {
+	const t = useT();
+	const choose = useCallback(
+		(key: Key | null) => {
+			if (typeof key === 'string') onAssign(key);
+		},
+		[onAssign],
+	);
+	return (
+		<Select
+			className="flex max-w-md flex-col gap-1"
+			onChange={choose}
+			placeholder={t('invoices.assignChoose')}
+			value={null}
+		>
+			<Label className="font-semibold">
+				{t(lacking === 'xml' ? 'invoices.assignXml' : 'invoices.assignPdf')}
+			</Label>
+			<Button className={selectButtonClass}>
+				<SelectValue />
+				<ChevronIcon />
+			</Button>
+			<Popover className={popoverClass}>
+				<ListBox className="outline-none" items={files}>
+					{(file: DroppedFile) => (
+						<ListBoxItem className={optionClass} id={file.id} textValue={file.name}>
+							{file.name}
+						</ListBoxItem>
+					)}
+				</ListBox>
+			</Popover>
+		</Select>
+	);
+}
+
+/**
+ * The warnings or the blocks of an invoice as a list with its label.
+ *
+ * @param props The props.
+ * @param props.className The class of the list.
+ * @param props.items The texts.
+ * @param props.label The label.
+ * @returns The list, or nothing without items.
+ */
+function TextList({
+	className,
+	items,
+	label,
+}: Readonly<{ className: string; items: readonly string[]; label: string }>): ReactNode {
+	const labelId = useId();
+	if (items.length === 0) return null;
+	return (
+		<div className={className}>
+			<p className="font-semibold" id={labelId}>
+				{label}
+			</p>
+			<ul aria-labelledby={labelId} className="list-disc pl-6">
+				{items.map((item) => (
+					<li key={item}>{item}</li>
+				))}
+			</ul>
+		</div>
+	);
+}
+
+/**
+ * One invoice of the run (Design 8.1–8.4): its files, what reading them gave, the partner, the
+ * values and the personal note, then what it warns about and what keeps it from going out, and
+ * for an invoice of one file the choice of the other invoices' files of the missing type.
+ *
+ * @param props The props.
+ * @param props.announce Announces in the page's live region.
+ * @param props.assignable The files it can take from other invoices.
+ * @param props.blocks What keeps it from going out.
+ * @param props.documentType The occasion's document type.
+ * @param props.draft The invoice.
+ * @param props.index Its position in the run.
+ * @param props.mayCreatePartner Whether the user may create and edit partners.
+ * @param props.names Names values by their labels.
+ * @param props.occasionId The occasion.
+ * @param props.onAssign Called with the invoice and the file it takes.
+ * @param props.onFailure Called with a failure of the flow.
+ * @param props.onUpdate Changes the invoice.
+ * @param props.required The keys the template needs, the number always among them.
+ * @param props.warnings What it warns about.
+ * @returns The invoice's section.
+ */
+export function InvoiceCard({
+	announce,
+	assignable,
+	blocks,
+	documentType,
+	draft,
+	index,
+	mayCreatePartner,
+	names,
+	occasionId,
+	onAssign,
+	onFailure,
+	onUpdate,
+	required,
+	warnings,
+}: Readonly<{
+	announce: Announce;
+	assignable: readonly DroppedFile[];
+	blocks: readonly DraftBlock[];
+	documentType: DocumentType;
+	draft: InvoiceDraft;
+	index: number;
+	mayCreatePartner: boolean;
+	names: Names;
+	occasionId: string;
+	onAssign: (key: string, fileId: string) => void;
+	onFailure: (failure: InvoiceFlowFailure['failure']) => void;
+	onUpdate: UpdateDraft;
+	required: ReadonlySet<string>;
+	warnings: readonly DraftWarning[];
+}>): ReactNode {
+	const t = useT();
+	const locale = useLocale();
+	const headingId = useId();
+	const { key } = draft;
+	const heading = cardHeading(documentType, index);
+	const { fromFile, reading: fileReading } = draft;
+	const reading = readingMessage(fileReading);
+	// The buyer changes only with the reading: the partner form keeps its prefill while it is open.
+	const buyer = useMemo(() => buyerOf({ reading: fileReading }), [fileReading]);
+	const changeValues = useCallback(
+		(changes: Partial<InvoiceValuesInput>) => {
+			onUpdate(key, (current) => ({ ...current, values: { ...current.values, ...changes } }));
+		},
+		[key, onUpdate],
+	);
+	const changePartner = useCallback(
+		(partner: PartnerChoice | null) => {
+			onUpdate(key, (current) => ({ ...current, partner }));
+		},
+		[key, onUpdate],
+	);
+	const assign = useCallback(
+		(fileId: string) => {
+			onAssign(key, fileId);
+		},
+		[key, onAssign],
+	);
+	const notTaken =
+		amountNotTaken(draft) && typeof fromFile.amount === 'string'
+			? formatAmountInput(fromFile.amount, locale)
+			: null;
+	const warningTexts = useMemo(
+		() =>
+			warnings.map((warning) => {
+				const message = warningMessage(warning, names, locale);
+				return t(message.key, message.params);
+			}),
+		[locale, names, t, warnings],
+	);
+	const blockTexts = useMemo(
+		() =>
+			blocks.map((block) => {
+				const message = blockMessage(block, documentType, names);
+				return t(message.key, message.params);
+			}),
+		[blocks, documentType, names, t],
+	);
+	return (
+		<section
+			aria-labelledby={headingId}
+			className="flex flex-col gap-4 rounded-md border border-gray-400 p-4"
+		>
+			<h3 className="text-lg font-bold" id={headingId}>
+				{t(heading.key, heading.params)}
+			</h3>
+			<p>
+				{t('invoices.files', {
+					names: filesOf(draft.files)
+						.map(({ name }) => name)
+						.join(', '),
+				})}
+			</p>
+			{reading === null ? null : <p>{t(reading.key, reading.params)}</p>}
+			<PartnerPicker
+				announce={announce}
+				buyer={buyer}
+				isRead={fileReading !== 'pending'}
+				mayCreatePartner={mayCreatePartner}
+				occasionId={occasionId}
+				onFailure={onFailure}
+				onPartner={changePartner}
+				partner={draft.partner}
+				suggestions={draft.suggestions}
+			/>
+			<InvoiceValuesFields
+				notTaken={notTaken}
+				onChange={changeValues}
+				required={required}
+				values={draft.values}
+			/>
+			<TextList
+				className="flex flex-col gap-1"
+				items={warningTexts}
+				label={t('invoices.warningsLabel')}
+			/>
+			<TextList
+				className="flex flex-col gap-1 text-red-700"
+				items={blockTexts}
+				label={t('invoices.blocksLabel')}
+			/>
+			{assignable.length > 0 ? (
+				<AssignFile
+					files={assignable}
+					lacking={draft.files.pdf === null ? 'pdf' : 'xml'}
+					onAssign={assign}
+				/>
+			) : null}
+		</section>
+	);
+}

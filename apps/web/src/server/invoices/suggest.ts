@@ -232,5 +232,5 @@ async function partnerChoice(
 	return choice ?? null;
 }
 
-export { invoiceOccasion, partnerChoice, searchInvoicePartners, suggestPartners };
+export { choicesOf, invoiceOccasion, partnerChoice, searchInvoicePartners, suggestPartners };
 export type { PartnerChoice, PartnerSuggestion };

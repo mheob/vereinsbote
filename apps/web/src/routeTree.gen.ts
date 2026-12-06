@@ -45,6 +45,7 @@ import { Route as AdminSendingIndexRouteImport } from './routes/admin/sending/in
 import { Route as ApiAuthSplatRouteImport } from './routes/api/auth/$'
 import { Route as ContactsImportMembersRouteImport } from './routes/contacts/import/members'
 import { Route as ContactsImportPartnersRouteImport } from './routes/contacts/import/partners'
+import { Route as OccasionsOccasionIdInvoicesRouteImport } from './routes/occasions/$occasionId_.invoices'
 import { Route as OccasionsOccasionIdSendRouteImport } from './routes/occasions/$occasionId_.send'
 import { Route as SendingWavesWaveIdRouteImport } from './routes/sending/waves.$waveId'
 import { Route as AdminSendingConnectionsConnectionIdRouteImport } from './routes/admin/sending/connections.$connectionId'
@@ -233,6 +234,12 @@ const ContactsImportPartnersRoute = ContactsImportPartnersRouteImport.update({
   path: '/import/partners',
   getParentRoute: () => ContactsRouteRoute,
 } as any)
+const OccasionsOccasionIdInvoicesRoute =
+  OccasionsOccasionIdInvoicesRouteImport.update({
+    id: '/$occasionId_/invoices',
+    path: '/$occasionId/invoices',
+    getParentRoute: () => OccasionsRouteRoute,
+  } as any)
 const OccasionsOccasionIdSendRoute = OccasionsOccasionIdSendRouteImport.update({
   id: '/$occasionId_/send',
   path: '/$occasionId/send',
@@ -308,6 +315,7 @@ export interface FileRoutesByFullPath {
   '/api/auth/$': typeof ApiAuthSplatRoute
   '/contacts/import/members': typeof ContactsImportMembersRoute
   '/contacts/import/partners': typeof ContactsImportPartnersRoute
+  '/occasions/$occasionId/invoices': typeof OccasionsOccasionIdInvoicesRoute
   '/occasions/$occasionId/send': typeof OccasionsOccasionIdSendRoute
   '/sending/waves/$waveId': typeof SendingWavesWaveIdRoute
   '/admin/layouts/': typeof AdminLayoutsIndexRoute
@@ -348,6 +356,7 @@ export interface FileRoutesByTo {
   '/api/auth/$': typeof ApiAuthSplatRoute
   '/contacts/import/members': typeof ContactsImportMembersRoute
   '/contacts/import/partners': typeof ContactsImportPartnersRoute
+  '/occasions/$occasionId/invoices': typeof OccasionsOccasionIdInvoicesRoute
   '/occasions/$occasionId/send': typeof OccasionsOccasionIdSendRoute
   '/sending/waves/$waveId': typeof SendingWavesWaveIdRoute
   '/admin/layouts': typeof AdminLayoutsIndexRoute
@@ -394,6 +403,7 @@ export interface FileRoutesById {
   '/api/auth/$': typeof ApiAuthSplatRoute
   '/contacts/import/members': typeof ContactsImportMembersRoute
   '/contacts/import/partners': typeof ContactsImportPartnersRoute
+  '/occasions/$occasionId_/invoices': typeof OccasionsOccasionIdInvoicesRoute
   '/occasions/$occasionId_/send': typeof OccasionsOccasionIdSendRoute
   '/sending/waves/$waveId': typeof SendingWavesWaveIdRoute
   '/admin/layouts/': typeof AdminLayoutsIndexRoute
@@ -441,6 +451,7 @@ export interface FileRouteTypes {
     | '/api/auth/$'
     | '/contacts/import/members'
     | '/contacts/import/partners'
+    | '/occasions/$occasionId/invoices'
     | '/occasions/$occasionId/send'
     | '/sending/waves/$waveId'
     | '/admin/layouts/'
@@ -481,6 +492,7 @@ export interface FileRouteTypes {
     | '/api/auth/$'
     | '/contacts/import/members'
     | '/contacts/import/partners'
+    | '/occasions/$occasionId/invoices'
     | '/occasions/$occasionId/send'
     | '/sending/waves/$waveId'
     | '/admin/layouts'
@@ -526,6 +538,7 @@ export interface FileRouteTypes {
     | '/api/auth/$'
     | '/contacts/import/members'
     | '/contacts/import/partners'
+    | '/occasions/$occasionId_/invoices'
     | '/occasions/$occasionId_/send'
     | '/sending/waves/$waveId'
     | '/admin/layouts/'
@@ -811,6 +824,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ContactsImportPartnersRouteImport
       parentRoute: typeof ContactsRouteRoute
     }
+    '/occasions/$occasionId_/invoices': {
+      id: '/occasions/$occasionId_/invoices'
+      path: '/$occasionId/invoices'
+      fullPath: '/occasions/$occasionId/invoices'
+      preLoaderRoute: typeof OccasionsOccasionIdInvoicesRouteImport
+      parentRoute: typeof OccasionsRouteRoute
+    }
     '/occasions/$occasionId_/send': {
       id: '/occasions/$occasionId_/send'
       path: '/$occasionId/send'
@@ -922,6 +942,7 @@ interface OccasionsRouteRouteChildren {
   OccasionsOccasionIdRoute: typeof OccasionsOccasionIdRoute
   OccasionsNewRoute: typeof OccasionsNewRoute
   OccasionsIndexRoute: typeof OccasionsIndexRoute
+  OccasionsOccasionIdInvoicesRoute: typeof OccasionsOccasionIdInvoicesRoute
   OccasionsOccasionIdSendRoute: typeof OccasionsOccasionIdSendRoute
 }
 
@@ -929,6 +950,7 @@ const OccasionsRouteRouteChildren: OccasionsRouteRouteChildren = {
   OccasionsOccasionIdRoute: OccasionsOccasionIdRoute,
   OccasionsNewRoute: OccasionsNewRoute,
   OccasionsIndexRoute: OccasionsIndexRoute,
+  OccasionsOccasionIdInvoicesRoute: OccasionsOccasionIdInvoicesRoute,
   OccasionsOccasionIdSendRoute: OccasionsOccasionIdSendRoute,
 }
 

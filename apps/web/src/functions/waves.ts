@@ -246,7 +246,8 @@ const summarizeWave = createServerFn({ method: 'POST' })
 
 /**
  * Starts the first mails of a wave sent at once in the background (Design 8.7): a short run of the
- * outbox on a database of its own, with the subrequests of this invocation.
+ * outbox on a database of its own, with the subrequests of this invocation. The invoice flow's
+ * confirmation calls it too; only from inside a handler.
  *
  * @param context The app context of the request.
  */
@@ -405,6 +406,7 @@ const loadWaveEntries = createServerFn({ method: 'GET' })
 
 export {
 	confirmWave,
+	kickAfterConfirmation,
 	loadAreaOverview,
 	loadRecipientValues,
 	loadSendFlow,

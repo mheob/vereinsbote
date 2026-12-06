@@ -19,6 +19,10 @@ const MAX_INVOICE_XML_READ_BYTES = 1_048_576;
 const INVOICE_MAX_FREE_FILES = 20;
 /** The most bytes of the free files of an invoice occasion per user (40 MiB). */
 const INVOICE_MAX_FREE_BYTES = 41_943_040;
+/** The longest buyer identifier of a file the partner suggestion looks at. */
+const MAX_BUYER_ID_LENGTH = 200;
+/** The longest buyer e-mail of a file the partner suggestion looks at. */
+const MAX_BUYER_EMAIL_LENGTH = 320;
 /** The currency of an amount unless the file or the user names another. */
 const DEFAULT_CURRENCY = 'EUR';
 
@@ -70,6 +74,8 @@ export {
 	INVOICE_MAX_FREE_FILES,
 	isAmount,
 	isCurrency,
+	MAX_BUYER_EMAIL_LENGTH,
+	MAX_BUYER_ID_LENGTH,
 	MAX_INVOICE_NOTE_LENGTH,
 	MAX_INVOICE_NUMBER_LENGTH,
 	MAX_INVOICE_XML_READ_BYTES,

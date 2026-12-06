@@ -12,11 +12,11 @@ import {
 } from '@/server/attachments/attachments';
 import type { Db } from '@/server/db/client';
 import { attachments, invoiceEntries } from '@/server/db/schema';
-import { filesFit, invalidValueKeys } from '@/server/invoices/confirm';
+import { filesFit } from '@/server/invoices/confirm';
 import type { InvoiceValuesInput } from '@/server/invoices/limits';
 import type { InvoiceRecipient } from '@/server/invoices/recipient';
 import { invoiceRecipients } from '@/server/invoices/recipient';
-import { invoiceValues } from '@/server/invoices/values';
+import { invalidValueKeys, invoiceValues } from '@/server/invoices/values';
 import type { MailAttachment } from '@/server/sending/transport';
 import type { ObjectStorage } from '@/server/storage/storage';
 import { StorageNotConfiguredError } from '@/server/storage/storage';

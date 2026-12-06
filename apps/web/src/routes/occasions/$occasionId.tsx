@@ -170,7 +170,7 @@ export const Route = createFileRoute('/occasions/$occasionId')({
 					</Link>
 				) : null}
 				{page.canSendInvoices ? (
-					<a
+					<Link
 						aria-label={t(
 							occasion.documentType === 'creditNote'
 								? 'occasions.sendCreditNotesAria'
@@ -178,14 +178,15 @@ export const Route = createFileRoute('/occasions/$occasionId')({
 							{ name },
 						)}
 						className={`self-start ${linkClass}`}
-						href={`/occasions/${occasion.id}/invoices`}
+						params={sendParams}
+						to="/occasions/$occasionId/invoices"
 					>
 						{t(
 							occasion.documentType === 'creditNote'
 								? 'occasions.sendCreditNotes'
 								: 'occasions.sendInvoices',
 						)}
-					</a>
+					</Link>
 				) : null}
 				{page.canEdit ? (
 					<>

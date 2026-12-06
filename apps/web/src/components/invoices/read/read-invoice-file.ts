@@ -12,8 +12,8 @@ import { embeddedInvoiceXml } from './zugferd';
 
 /** What a file gave: the values and where they came from, or why there are none. */
 type FileReading =
-	| { ok: true; invoice: ReadInvoice; source: 'xml' | 'embedded' }
-	| { ok: false; reason: XmlReadFailure | 'noXml' };
+	| { readonly ok: true; readonly invoice: ReadInvoice; readonly source: 'xml' | 'embedded' }
+	| { readonly ok: false; readonly reason: XmlReadFailure | 'noXml' };
 
 /**
  * Reads the XML text of a file.

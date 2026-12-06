@@ -1,13 +1,21 @@
 /*
  * The values of the invoice placeholders (`invoice.*`, Design 9) of a mail. Browser-safe: the
- * editor's preview fills in the sample invoice, the sending the values the flow confirmed. Mails to
- * contacts are German, so the dates read like the occasion date („12. März 2027“) and the amount
+ * editor's preview fills in the sample invoice, the sending the values the flow confirmed. The
+ * checks of the values live here too, so that the flow's page checks them as the server does. Mails
+ * to contacts are German, so the dates read like the occasion date („12. März 2027“) and the amount
  * German with its currency behind it („1.234,56 €“), whatever the language of the page.
  */
+import { parseCalendarDate } from '@/server/contacts/calendar';
 import { longGermanDate } from '@/server/date-rules/values';
 
 import type { InvoiceValuesInput } from './limits';
-import { DEFAULT_CURRENCY } from './limits';
+import {
+	DEFAULT_CURRENCY,
+	isAmount,
+	isCurrency,
+	MAX_INVOICE_NOTE_LENGTH,
+	MAX_INVOICE_NUMBER_LENGTH,
+} from './limits';
 
 /** The placeholder keys of the invoice values (the group `invoice` of the registry). */
 const INVOICE_KEYS = {
@@ -27,6 +35,8 @@ const SAMPLE_INVOICE: InvoiceValuesInput = {
 	note: 'Vielen Dank für eure Unterstützung beim Sommerfest!',
 	number: 'RE-2027-0042',
 };
+
+const ISO_DATE = /^\d{4}-\d{2}-\d{2}$/u;
 
 /** Keeps the number and its currency on one line. */
 const NO_BREAK_SPACE = ' ';
@@ -68,4 +78,48 @@ function invoiceValues(values: Readonly<InvoiceValuesInput>): Map<string, string
 	return result;
 }
 
-export { formatInvoiceAmount, INVOICE_KEYS, invoiceValues, SAMPLE_INVOICE };
+/**
+ * Whether a text is a calendar date in the form `YYYY-MM-DD`.
+ *
+ * @param text The text.
+ * @returns True for an existing day.
+ */
+function isIsoDate(text: string): boolean {
+	return ISO_DATE.test(text) && parseCalendarDate(text).ok;
+}
+
+/**
+ * The keys of the values that are invalid.
+ *
+ * @param values The values of one invoice.
+ * @param values.amount The amount.
+ * @param values.currency The currency.
+ * @param values.date The invoice date.
+ * @param values.dueDate The due date.
+ * @param values.note The note.
+ * @param values.number The invoice number.
+ * @returns The keys; `invoice.currency` for a currency that is no code or has no amount.
+ */
+function invalidValueKeys({
+	amount,
+	currency,
+	date,
+	dueDate,
+	note,
+	number,
+}: Readonly<InvoiceValuesInput>): string[] {
+	const tests: readonly (readonly [string, boolean])[] = [
+		[INVOICE_KEYS.number, number.trim() === '' || number.length > MAX_INVOICE_NUMBER_LENGTH],
+		[INVOICE_KEYS.date, date !== null && !isIsoDate(date)],
+		[INVOICE_KEYS.dueDate, dueDate !== null && !isIsoDate(dueDate)],
+		[INVOICE_KEYS.amount, amount !== null && !isAmount(amount)],
+		[
+			'invoice.currency',
+			(amount === null) !== (currency === null) || (currency !== null && !isCurrency(currency)),
+		],
+		[INVOICE_KEYS.note, note.length > MAX_INVOICE_NOTE_LENGTH],
+	];
+	return tests.filter(([, bad]) => bad).map(([key]) => key);
+}
+
+export { formatInvoiceAmount, INVOICE_KEYS, invalidValueKeys, invoiceValues, SAMPLE_INVOICE };

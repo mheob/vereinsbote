@@ -839,6 +839,157 @@ export const de = {
 	'import.toMapping': 'Weiter zur Zuordnung',
 	'import.toPreview': 'Weiter zur Vorschau',
 	'import.tooManyRows': 'Die Datei hat mehr als 10 000 Zeilen.',
+	'invoices.amountHelp':
+		'Mit Komma oder Punkt und höchstens zwei Nachkommastellen, ohne Tausenderpunkte, z. B. 1234,50.',
+	'invoices.amountInvalid':
+		'Kein gültiger Betrag: Ziffern, dann Komma oder Punkt und höchstens zwei Nachkommastellen.',
+	'invoices.amountNotTaken':
+		'Den Betrag aus der Datei ({value}) übernimmt die App nicht, weil sie nicht rundet (mehr als zwei Nachkommastellen, mehr als zwölf Stellen oder null). Trage ihn von Hand ein.',
+	'invoices.assignChoose': 'Datei wählen',
+	'invoices.assignPdf': 'PDF zuordnen',
+	'invoices.assignXml': 'XML zuordnen',
+	'invoices.block.creditNoteInInvoices':
+		'Das ist eine Gutschrift. Verschicke sie über einen Anlass für Gutschriften.',
+	'invoices.block.duplicateNumber.creditNote':
+		'Eine andere Gutschrift dieses Durchgangs hat dieselbe Belegnummer.',
+	'invoices.block.duplicateNumber.invoice':
+		'Eine andere Rechnung dieses Durchgangs hat dieselbe Belegnummer.',
+	'invoices.block.invalid': 'Ungültig: {list}.',
+	'invoices.block.invoiceInCreditNotes':
+		'Das ist eine Rechnung. Verschicke sie über einen Anlass für Rechnungen.',
+	'invoices.block.missing': 'Es fehlt: {list}.',
+	'invoices.block.noPartner': 'Bestätige einen Partner.',
+	'invoices.block.reading': 'Die Datei wird noch gelesen.',
+	'invoices.blocksLabel': 'Hält auf:',
+	'invoices.buyer': 'Käufer in der Datei: {name}',
+	'invoices.card.creditNote': 'Gutschrift {number}',
+	'invoices.card.invoice': 'Rechnung {number}',
+	'invoices.changePartner': 'Anderen Partner wählen',
+	'invoices.chooseFiles': 'Dateien auswählen',
+	'invoices.confirmBlocked.creditNote':
+		'Noch nicht bereit: Jede Gutschrift braucht einen bestätigten Partner und ihre Werte. Was fehlt, steht bei der Gutschrift.',
+	'invoices.confirmBlocked.invoice':
+		'Noch nicht bereit: Jede Rechnung braucht einen bestätigten Partner und ihre Werte. Was fehlt, steht bei der Rechnung.',
+	'invoices.confirmItem': '{heading}: {name}, Nr. {number}, an {address}',
+	'invoices.confirmOpen.creditNote': 'Gutschriften bestätigen …',
+	'invoices.confirmOpen.invoice': 'Rechnungen bestätigen …',
+	'invoices.confirmPartner': 'Bestätigen',
+	'invoices.confirmPartnerAria': '{name} bestätigen',
+	'invoices.confirmTitle': '{documents} an {partners}',
+	'invoices.count.creditNote': '{count} Gutschriften',
+	'invoices.count.creditNoteOne': '1 Gutschrift',
+	'invoices.count.invoice': '{count} Rechnungen',
+	'invoices.count.invoiceOne': '1 Rechnung',
+	'invoices.count.partner': '{count} Partner',
+	'invoices.count.partnerOne': '1 Partner',
+	'invoices.createPartner': 'Partner anlegen',
+	'invoices.createPartnerTitle': 'Partner anlegen',
+	'invoices.currency': 'Währung',
+	'invoices.currencyHelp': 'ISO-Code aus drei Buchstaben, z. B. EUR.',
+	'invoices.currencyInvalid': 'Trage einen Währungscode aus drei Buchstaben ein, z. B. EUR.',
+	'invoices.customerNumber': 'Kundennummer: {number}',
+	'invoices.discardAll': 'Alles verwerfen',
+	'invoices.discarded': 'Die Dateien dieses Durchgangs sind entfernt.',
+	'invoices.dropHelp.creditNote':
+		'Lege die Gutschriften als PDF (ZUGFeRD, Factur-X) oder XML (XRechnung) ab: höchstens 10 pro Durchgang und 4 MB pro Datei. Eine PDF und eine XML mit demselben Namen werden eine Gutschrift.',
+	'invoices.dropHelp.invoice':
+		'Lege die Rechnungen als PDF (ZUGFeRD, Factur-X) oder XML (XRechnung) ab: höchstens 10 pro Durchgang und 4 MB pro Datei. Eine PDF und eine XML mit demselben Namen werden eine Rechnung.',
+	'invoices.dropZone': 'Dateien hierher ziehen',
+	'invoices.editPartnerTitle': '{name} bearbeiten',
+	'invoices.empty.creditNote': 'Noch keine Gutschriften. Lege ihre Dateien oben ab.',
+	'invoices.empty.invoice': 'Noch keine Rechnungen. Lege ihre Dateien oben ab.',
+	'invoices.fileTooLarge': '{name} ist größer als 4 MB und wurde nicht hochgeladen.',
+	'invoices.fileType': '{name} ist keine PDF- oder XML-Datei und wurde nicht übernommen.',
+	'invoices.fileUnreadable': '{name}: Datei nicht lesbar. Sie wurde nicht hochgeladen.',
+	'invoices.files': 'Dateien: {names}',
+	'invoices.listHeading.creditNote': 'Gutschriften',
+	'invoices.listHeading.invoice': 'Rechnungen',
+	'invoices.mailTo': 'Die Mail geht an: {address}',
+	'invoices.matchedBy.customerNumber': 'Kundennummer passt',
+	'invoices.matchedBy.email': 'E-Mail passt',
+	'invoices.noCreateRight':
+		'Partner anlegen oder ändern dürfen nur Benutzer mit „Bearbeiten“ im Bereich der Partner.',
+	'invoices.noSuggestions': 'Kein Vorschlag aus der Datei.',
+	'invoices.note': 'Persönlicher Satz (optional)',
+	'invoices.noteHelp':
+		'Steht in der Mail an der Stelle „Persönlicher Satz“ der Vorlage; höchstens 1000 Zeichen.',
+	'invoices.oldFiles':
+		'Du hast in diesem Anlass noch Dateien aus einem früheren Durchgang: {count}. Sie sind nicht mehr im Browser; ohne „Verwerfen“ entfernt die App sie nach einem Tag.',
+	'invoices.oldFilesDiscard': 'Verwerfen',
+	'invoices.oldFilesDiscarded': 'Dateien entfernt: {count}.',
+	'invoices.pageTitle.creditNote': 'Gutschriften versenden',
+	'invoices.pageTitle.invoice': 'Rechnungen versenden',
+	'invoices.partnerConfirmed': '{name} ist bestätigt.',
+	'invoices.partnerFormLoading': 'Das Formular wird geladen …',
+	'invoices.partnerHeading': 'Partner',
+	'invoices.previewAttachments': 'Anhänge: {names}',
+	'invoices.previewFor': 'Vorschau für',
+	'invoices.previewHeading': 'Vorschau',
+	'invoices.previewNone.creditNote':
+		'Die Vorschau zeigt eine Gutschrift, sobald sie einen bestätigten Partner hat.',
+	'invoices.previewNone.invoice':
+		'Die Vorschau zeigt eine Rechnung, sobald sie einen bestätigten Partner hat.',
+	'invoices.previewOption': '{heading}: {name}',
+	'invoices.problem.unsubscribe':
+		'Die Vorlage hat einen Abmeldelink. Rechnungen und Gutschriften gehen ohne ihn hinaus: Entferne ihn im Editor.',
+	'invoices.reading.doctype':
+		'Datei nicht lesbar: Die XML hat eine DOCTYPE-Angabe, die die App aus Sicherheitsgründen nicht liest. Trage die Werte von Hand ein.',
+	'invoices.reading.embedded': 'Die Werte kommen aus der XRechnung in der PDF. Prüfe sie.',
+	'invoices.reading.noXml': 'Keine XRechnung gefunden. Trage die Werte von Hand ein.',
+	'invoices.reading.notInvoice':
+		'Datei nicht lesbar: Die XML ist keine XRechnung. Trage die Werte von Hand ein.',
+	'invoices.reading.pending': 'Die Datei wird gelesen …',
+	'invoices.reading.tooLarge':
+		'Datei nicht lesbar: Die XML ist größer als 1 MB. Trage die Werte von Hand ein.',
+	'invoices.reading.unreadable': 'Datei nicht lesbar. Trage die Werte von Hand ein.',
+	'invoices.reading.xml': 'Die Werte kommen aus der XRechnung. Prüfe sie.',
+	'invoices.recipient.gone': 'Den Partner gibt es nicht mehr. Wähle einen anderen.',
+	'invoices.recipient.invalidEmail':
+		'Die Rechnungsadresse des Partners ist als „E-Mail ungültig“ markiert.',
+	'invoices.recipient.noEmail':
+		'Der Partner hat weder eine E-Mail-Adresse noch eine Rechnungs-E-Mail.',
+	'invoices.recipient.suppressed': 'Für diesen Partner ist ‚Keine Mails mehr‘ gesetzt.',
+	'invoices.refusal.count.creditNote': 'Höchstens {max} Gutschriften pro Durchgang.',
+	'invoices.refusal.count.invoice': 'Höchstens {max} Rechnungen pro Durchgang.',
+	'invoices.refusal.files.creditNote':
+		'Die Dateien dieser Gutschrift lassen sich nicht anhängen. Verwirf sie und lade sie erneut hoch.',
+	'invoices.refusal.files.invoice':
+		'Die Dateien dieser Rechnung lassen sich nicht anhängen. Verwirf sie und lade sie erneut hoch.',
+	'invoices.refusal.stale':
+		'Inzwischen wurde ein anderer Durchgang bestätigt. Bitte lade die Seite neu.',
+	'invoices.refusal.values': 'Ungültige oder fehlende Werte: {list}.',
+	'invoices.refusalAt': '{heading}: {text}',
+	'invoices.searchLabel': 'Partner suchen',
+	'invoices.suggestion': '{name} ({matchedBy})',
+	'invoices.suggestionsLabel': 'Vorschläge aus der Datei',
+	'invoices.summary.creditNote': 'Gutschriften: {count}, bereit: {ready}, Hinweise: {warnings}.',
+	'invoices.summary.invoice': 'Rechnungen: {count}, bereit: {ready}, Hinweise: {warnings}.',
+	'invoices.testMailHelp.creditNote':
+		'Die Testmail der gewählten Gutschrift geht an {address}, mit ihren Dateien und Werten und „[Test] “ vor dem Betreff.',
+	'invoices.testMailHelp.invoice':
+		'Die Testmail der gewählten Rechnung geht an {address}, mit ihren Dateien und Werten und „[Test] “ vor dem Betreff.',
+	'invoices.title.creditNote': '„{name}“: Gutschriften versenden',
+	'invoices.title.invoice': '„{name}“: Rechnungen versenden',
+	'invoices.tooMany.creditNote':
+		'{name} wurde nicht hochgeladen: Ein Durchgang hat höchstens {max} Gutschriften.',
+	'invoices.tooMany.invoice':
+		'{name} wurde nicht hochgeladen: Ein Durchgang hat höchstens {max} Rechnungen.',
+	'invoices.upload.count':
+		'Du hast in diesem Anlass schon 20 Dateien, die zu keiner Welle gehören. Verwirf alte Dateien oder bestätige zuerst.',
+	'invoices.upload.total':
+		'Deine Dateien in diesem Anlass dürfen zusammen höchstens 40 MB groß sein.',
+	'invoices.upload.type': 'Möglich sind nur PDF und XML.',
+	'invoices.uploadFailed': '{name} wurde nicht hochgeladen: Die Anfrage ist fehlgeschlagen.',
+	'invoices.uploadRefused': '{name} wurde nicht hochgeladen: {reason}',
+	'invoices.useBuyerEmail': 'Als Rechnungs-E-Mail eintragen',
+	'invoices.useBuyerEmailHelp': 'Die Datei nennt {email}, keine Adresse dieses Partners.',
+	'invoices.valuesHeading': 'Werte',
+	'invoices.warning.buyerEmail':
+		'Die E-Mail des Käufers in der Datei ist keine Adresse dieses Partners.',
+	'invoices.warning.changed': '{field} geändert, in der Datei: {value}',
+	'invoices.warning.changedBoth': '{field}: {value} (in der Datei: {fromFile})',
+	'invoices.warning.sent': 'Diese Belegnummer ging schon mit einer Welle vom {date} hinaus.',
+	'invoices.warningsLabel': 'Hinweise:',
 	// Each language is named in its own language, in both files (the switcher sets `lang`).
 	'language.de': 'Deutsch',
 	'language.en': 'English',
