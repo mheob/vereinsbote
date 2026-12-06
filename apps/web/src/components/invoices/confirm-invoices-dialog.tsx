@@ -1,6 +1,6 @@
 import { useServerFn } from '@tanstack/react-start';
 import type { ReactNode } from 'react';
-import { useCallback, useState } from 'react';
+import { useCallback, useId, useState } from 'react';
 import { Button, Dialog, DialogTrigger, Heading, Modal, ModalOverlay } from 'react-aria-components';
 
 import { PostForm } from '@/components/post-form';
@@ -283,6 +283,7 @@ export function ConfirmInvoicesDialog({
 		},
 		[onFailure],
 	);
+	const blockedId = useId();
 	const documents = documentCount(documentType, drafts.length);
 	const partnerText = partnerCount(partners);
 	return (
@@ -293,7 +294,10 @@ export function ConfirmInvoicesDialog({
 			</Button>
 			<ModalOverlay className="fixed inset-0 z-10 flex items-center justify-center overflow-y-auto bg-black/50 p-4">
 				<Modal className="max-h-full w-full max-w-xl overflow-y-auto rounded-md bg-white p-6 shadow-lg">
-					<Dialog className="flex flex-col gap-4 outline-none">
+					<Dialog
+						aria-describedby={input === null ? blockedId : undefined}
+						className="flex flex-col gap-4 outline-none"
+					>
 						<Heading className="text-xl font-bold" slot="title">
 							{t('invoices.confirmTitle', {
 								documents: t(documents.key, documents.params),
@@ -302,7 +306,7 @@ export function ConfirmInvoicesDialog({
 						</Heading>
 						{input === null ? (
 							<>
-								<p className="font-semibold text-red-700">
+								<p className="font-semibold text-red-700" id={blockedId}>
 									{t(`invoices.confirmBlocked.${documentType}`)}
 								</p>
 								<Button className={`self-end ${secondaryButtonClass}`} slot="close">

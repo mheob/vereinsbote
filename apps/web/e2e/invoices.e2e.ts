@@ -770,11 +770,11 @@ test('a credit note is refused among invoices and taken without a minus among cr
 	await confirmSuggestion(refused, JONAS.name);
 	// Even with its partner it cannot be confirmed.
 	const dialog = await openConfirmation(admin, '1 Rechnung an 1 Partner');
-	await expect(
-		dialog.getByText(
-			'Noch nicht bereit: Jede Rechnung braucht einen bestätigten Partner und ihre Werte. Was fehlt, steht bei der Rechnung.',
-		),
-	).toBeVisible();
+	const blocked =
+		'Noch nicht bereit: Jede Rechnung braucht einen bestätigten Partner und ihre Werte. Was fehlt, steht bei der Rechnung.';
+	await expect(dialog.getByText(blocked)).toBeVisible();
+	// The dialog names why, so a screen reader says it when the dialog opens.
+	await expect(dialog).toHaveAccessibleDescription(blocked);
 	await expect(dialog.getByRole('button', { name: 'Jetzt versenden' })).toHaveCount(0);
 	await expectNoA11yViolations(admin);
 	await dialog.getByRole('button', { name: 'Abbrechen' }).click();
