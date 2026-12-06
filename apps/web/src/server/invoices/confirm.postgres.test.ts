@@ -1,6 +1,6 @@
 import { randomUUID } from 'node:crypto';
 
-import { eq, sql } from 'drizzle-orm';
+import { count, eq, sql } from 'drizzle-orm';
 import { afterAll, beforeAll, describe, expect, it } from 'vite-plus/test';
 
 import { deleteFreeAttachment, storeAttachment } from '@/server/attachments/attachments';
@@ -8,7 +8,7 @@ import { pdfBytes } from '@/server/attachments/testing';
 import type { Db, DbHandle } from '@/server/db/client';
 import { runMigrations } from '@/server/db/migrate';
 import { openPgDb } from '@/server/db/pg-client';
-import { attachments } from '@/server/db/schema';
+import { attachments, waves } from '@/server/db/schema';
 import { createMemoryStorage } from '@/server/storage/memory';
 import type { ObjectStorage } from '@/server/storage/storage';
 import { APP_ORIGIN } from '@/server/templates/testing';
@@ -104,13 +104,68 @@ async function raceRounds(base: Readonly<Omit<Round, 'round'>>): Promise<string[
 }
 
 /**
+ * Confirms the same run twice at once and tells what the two answers were: `same` when both carry
+ * one wave, whose entries exist once, `same, existing` when one of them was marked `existing`.
+ *
+ * @param race The databases, the storage, the club and the number of the round.
+ * @returns `same`, `same, existing` or a description of the inconsistency.
+ */
+async function doubleClickRound(race: Readonly<Round>): Promise<string> {
+	const { c, memory, one, other, round } = race;
+	const contactId = await insertInvoicePartner(one, `K-D${round}`);
+	const file = await storeAttachment(one, memory, c.sender, c.occasionId, {
+		bytes: pdfBytes(),
+		name: `d${round}.pdf`,
+	});
+	const invoice = {
+		attachmentIds: [file.id],
+		contactId,
+		values: { ...VALUES, number: `D-${round}` },
+	};
+	const input = {
+		invoices: [invoice],
+		notBefore: null,
+		occasionId: c.occasionId,
+		requestId: randomUUID(),
+	};
+	const answers = await Promise.all([
+		confirmInvoices(one, c.sender, input, APP_ORIGIN, new Date()),
+		confirmInvoices(other, c.sender, input, APP_ORIGIN, new Date()),
+	]);
+	const ids = new Set(answers.map((answer) => ('waveId' in answer ? answer.waveId : 'refused')));
+	const [made] = await one
+		.select({ n: count() })
+		.from(waves)
+		.where(eq(waves.requestId, input.requestId));
+	if (ids.size !== 1 || ids.has('refused') || made?.n !== 1)
+		return `inconsistent ${[...ids].join(',')}`;
+	return answers.some((answer) => 'existing' in answer && answer.existing) ? 'existing' : 'same';
+}
+
+/**
  * The outcomes that are neither a clean confirmation nor a clean refusal.
  *
  * @param outcomes The outcomes of the rounds.
+ * @param clean The outcomes that are consistent.
  * @returns The inconsistent ones.
  */
-function inconsistent(outcomes: readonly string[]): string[] {
-	return outcomes.filter((outcome) => outcome !== 'confirmed' && outcome !== 'refused');
+function inconsistent(outcomes: readonly string[], clean: readonly string[]): string[] {
+	return outcomes.filter((outcome) => !clean.includes(outcome));
+}
+
+/**
+ * Runs the double-click rounds one after the other.
+ *
+ * @param base What each round needs but its number.
+ * @returns The outcome of every round.
+ */
+async function doubleClickRounds(base: Readonly<Omit<Round, 'round'>>): Promise<string[]> {
+	const outcomes: string[] = [];
+	for (let round = 0; round < ROUNDS; round += 1) {
+		// oxlint-disable-next-line no-await-in-loop -- the race is the point of each round
+		outcomes.push(await doubleClickRound({ ...base, round }));
+	}
+	return outcomes;
 }
 
 describe.skipIf(serverUrl === '')(
@@ -156,7 +211,14 @@ describe.skipIf(serverUrl === '')(
 		it('keeps a file with its object or refuses it, never both gone and linked', async () => {
 			const outcomes = await raceRounds(setUp());
 
-			expect(inconsistent(outcomes)).toStrictEqual([]);
+			expect(inconsistent(outcomes, ['confirmed', 'refused'])).toStrictEqual([]);
+		});
+
+		it('gives both of two confirmations of one flow at once the same single wave', async () => {
+			const outcomes = await doubleClickRounds(setUp());
+
+			expect(inconsistent(outcomes, ['same', 'existing'])).toStrictEqual([]);
+			expect(outcomes).toContain('existing');
 		});
 	},
 );

@@ -663,6 +663,29 @@ async function planInvoices(
 }
 
 /**
+ * The answer for a refusal. Files that are not free may be those a confirmation of the same flow
+ * took while this one checked (a double click): then that wave is the answer, as `planOrMade` does
+ * for a manual wave.
+ *
+ * @param db The database.
+ * @param input The confirmation.
+ * @param occasionId The occasion.
+ * @param refusal The refusal.
+ * @returns The flow's wave (or `stale`) for a `files` refusal when the flow made one, else the refusal.
+ */
+// oxlint-disable-next-line max-params -- the database, the input, the occasion and the refusal
+async function refusedOrMade(
+	db: Db,
+	input: Readonly<InvoiceConfirmation>,
+	occasionId: string,
+	refusal: InvoiceRefusal,
+): Promise<ConfirmedInvoices> {
+	const made =
+		refusal.reason === 'files' ? await waveOfRequest(db, input.requestId, occasionId) : null;
+	return made === null ? { refused: refusal } : existingOrStale(db, made, input);
+}
+
+/**
  * Confirms a run of invoices as one wave (Design 8.6).
  *
  * @param db The database.
@@ -691,13 +714,12 @@ async function confirmInvoices(
 	if (made !== null) return existingOrStale(db, made, input);
 	if (occasion.archivedAt !== null) throw new OccasionInvalidError('archived');
 	const plan = await planInvoices(db, actor, input, appOrigin, now);
-	if ('reason' in plan) return { refused: plan };
+	if ('reason' in plan) return refusedOrMade(db, input, occasion.id, plan);
 	try {
 		return await db.transaction(async (tx) => createInvoiceWave(tx, actor, plan, input, now));
 	} catch (error) {
-		if (error instanceof FilesGoneAbortError)
-			return { refused: { index: error.index, reason: 'files' } };
-		throw error;
+		if (!(error instanceof FilesGoneAbortError)) throw error;
+		return refusedOrMade(db, input, occasion.id, { index: error.index, reason: 'files' });
 	}
 }
 
