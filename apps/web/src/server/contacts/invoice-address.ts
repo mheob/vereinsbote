@@ -12,7 +12,9 @@
 function invoiceAddressOf(
 	contact: Readonly<{ email: string | null; invoiceEmail: string | null }>,
 ): string | null {
-	const chosen = (contact.invoiceEmail ?? contact.email)?.trim().toLowerCase();
+	// A blank invoice e-mail counts as none.
+	const invoice = contact.invoiceEmail?.trim() ?? '';
+	const chosen = (invoice === '' ? contact.email?.trim() : invoice)?.toLowerCase();
 	return chosen === undefined || chosen === '' ? null : chosen;
 }
 
