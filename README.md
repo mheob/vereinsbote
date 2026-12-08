@@ -350,7 +350,7 @@ Rules of this repository in `.github/renovate.json`:
   - It squash-merges: the pull request's title and description become the commit message, then the branch is deleted.
   - So the title follows Conventional Commits, and closing keywords such as `Closes #123` belong in the pull request's description, not only in individual commits.
 - **Issues first:** every pull request needs an issue, written in English, that exists before the pull request and that its description closes (see [CONTRIBUTING.md](CONTRIBUTING.md#pull-requests)).
-- **Labels:** issues and pull requests carry the labels that fit them; when none fits, a new label is created.
+- **Labels:** issues and pull requests carry the labels that fit them (the set is in [AGENTS.md](AGENTS.md#labels)); when none fits, a new label is created and added there.
 - **Private vulnerability reporting** must be switched on in the repository settings (the "Private vulnerability reporting" switch on the security settings page, called "Advanced Security" or "Code security" depending on the GitHub plan). Without it the Security tab offers no "Report a vulnerability" button, and `SECURITY.md` points nowhere.
 - **Major updates:** Renovate labels them `major ⚠️`. Kodiak does not merge them; they are reviewed and merged by hand.
 - **Code-owner review:**

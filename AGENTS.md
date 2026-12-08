@@ -240,7 +240,41 @@ Run them from the repository root.
 - Pull requests are squash-merged with the PR title and description as the commit message. Put `Closes #123` in the PR description.
 - Every pull request needs an issue that exists before the PR. If there is none, create it first; if you are unsure whether to create one, ask the maintainer. Write issues in English.
 - A brainstorming, a design spec or a plan that yields a sensible unit of work gets an issue too, without waiting to be asked.
-- Set the fitting labels on every issue and pull request. If no existing label fits, create one (`gh label create`) and use it.
+- Set the fitting labels on every issue and pull request (see Labels below).
+
+## Labels
+
+Every issue and pull request carries the labels that fit it. The names include the emoji; use them exactly as written (`gh issue edit --add-label "bug 🐛"`).
+
+| Label | Use |
+| --- | --- |
+| `bug 🐛` | Something isn't working. |
+| `enhancement ✨` | New feature or request; also the follow-ups of a sub-plan. |
+| `documentation 📝` | Improvements or additions to documentation. |
+| `accessibility ♿` | Barrier affecting people with disabilities (WCAG 2.2 AA). |
+| `security 🔒` | Fixes a vulnerability or hardens security. |
+| `deps 📦` | Dependency updates; Renovate sets it. |
+| `major ⚠️` | Major dependency update; Renovate creates and sets it, Kodiak does not merge these. |
+| `bot 🤖` | Issues and pull requests that bots open (the Dependency Dashboard). |
+| `epic 🎯` | Parent issue that groups the work of one stage or theme. Its sub-issues are the tickets; it has start and due dates and shows in the Roadmap view of the project board. |
+| `decision ⚖️` | Open decision the owner has to make. The result is recorded in the issue. |
+| `ops 🛠️` | Owner step outside the code (accounts, DNS, settings, checks against real accounts). |
+| `question ❓` | Further information is requested. |
+| `help wanted` | Extra attention is needed. |
+| `good first issue` | Good for newcomers. |
+| `duplicate 👯`, `invalid 🚫`, `wontfix 🙅` | Reasons to close an issue or pull request without a change. |
+
+- An issue usually carries one type label (`bug 🐛`, `enhancement ✨`, `documentation 📝`) and, where they apply, `accessibility ♿` and `security 🔒`. A pull request takes the labels of its issue.
+- The set can grow. If no label fits and a new one would help in more than one case, create it with `gh label create` (name with one emoji, a one-line description, a colour) and add it to this table in the same change. Do not create a label for a single issue.
+- GitHub labels belong to the repository. The project board only shows them; it holds no labels of its own.
+
+## Project board
+
+The maintainer's board "Own Projects" (https://github.com/users/mheob/projects/4) holds the issues of all their repositories. Its Status is Todo, In Progress or Done, and it has the Roadmap view for epics.
+
+- **Set the ticket to "In Progress" as soon as work on it starts**, without being asked, and the same for its epic when the first sub-issue of that epic starts. Do it with `gh project item-edit` (`--project-id`, `--id` of the item from `gh project item-list 4 --owner mheob --format json`, `--field-id` of Status and `--single-select-option-id` of "In Progress"; look the ids up with `gh project view 4 --owner mheob --format json` and `gh project field-list 4 --owner mheob --format json`).
+- "Done" is set when the pull request that closes the issue is merged. Check it after the merge and fix it by hand if it did not happen.
+- A new issue is added to the board (`gh project item-add 4 --owner mheob --url <issue url>`). An epic gets a start and a due date, an owner step or decision a due date, so that they show in the Roadmap view.
 
 ## Keeping the docs current
 
