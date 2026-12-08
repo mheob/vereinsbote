@@ -1,0 +1,115 @@
+import { describe, expect, it } from 'vite-plus/test';
+
+import {
+	checkEvent,
+	EVENT_KEYS,
+	eventValues,
+	SAMPLE_EVENT,
+	type WaveEvent,
+} from '@/server/events/event';
+
+const timed: WaveEvent = {
+	allDay: false,
+	end: '2027-06-12T23:00',
+	ics: true,
+	location: 'Vereinsheim',
+	start: '2027-06-12T18:00',
+	title: 'Sommerfest',
+};
+const allDay: WaveEvent = { ...timed, allDay: true, end: '2027-06-13', start: '2027-06-12' };
+const TODAY = '2027-05-01';
+
+describe(eventValues, () => {
+	it('formats a timed event', () => {
+		const values = eventValues(timed);
+
+		expect(values.get(EVENT_KEYS.start)).toBe('Samstag, 12. Juni 2027, 18:00 Uhr');
+		expect(values.get(EVENT_KEYS.end)).toBe('Samstag, 12. Juni 2027, 23:00 Uhr');
+		expect(values.get(EVENT_KEYS.title)).toBe('Sommerfest');
+		expect(values.get(EVENT_KEYS.location)).toBe('Vereinsheim');
+	});
+
+	it('formats an all-day event without a time', () => {
+		const values = eventValues(allDay);
+
+		expect(values.get('event.start')).toBe('Samstag, 12. Juni 2027');
+		expect(values.get('event.end')).toBe('Sonntag, 13. Juni 2027');
+	});
+
+	it('ends a one-day all-day event on its start', () => {
+		const values = eventValues({ ...allDay, end: '2027-06-12' });
+
+		expect(values.get('event.end')).toBe(values.get('event.start'));
+	});
+
+	it('has a sample', () => {
+		expect(SAMPLE_EVENT.title).toBe('Sommerfest');
+		expect(SAMPLE_EVENT.start).toBe('2027-06-12T18:00');
+		expect(SAMPLE_EVENT.ics).toBe(true);
+	});
+});
+
+describe(checkEvent, () => {
+	it('accepts and trims', () => {
+		const result = checkEvent({ ...timed, location: ' Hof ', title: '  Fest ' }, TODAY);
+
+		expect(result).toStrictEqual({ event: { ...timed, location: 'Hof', title: 'Fest' }, ok: true });
+	});
+
+	it('refuses an empty or too long title', () => {
+		expect(checkEvent({ ...timed, title: '  ' }, TODAY)).toStrictEqual({
+			ok: false,
+			problem: 'title',
+		});
+		expect(checkEvent({ ...timed, title: 'a'.repeat(201) }, TODAY)).toStrictEqual({
+			ok: false,
+			problem: 'title',
+		});
+		expect(checkEvent({ ...timed, title: 'a'.repeat(200) }, TODAY).ok).toBe(true);
+	});
+
+	it('refuses a too long location', () => {
+		expect(checkEvent({ ...timed, location: 'a'.repeat(201) }, TODAY)).toStrictEqual({
+			ok: false,
+			problem: 'location',
+		});
+	});
+
+	it('refuses an end before the start', () => {
+		expect(checkEvent({ ...timed, end: '2027-06-12T17:59' }, TODAY)).toStrictEqual({
+			ok: false,
+			problem: 'end',
+		});
+		expect(checkEvent({ ...allDay, end: '2027-06-11' }, TODAY)).toStrictEqual({
+			ok: false,
+			problem: 'end',
+		});
+	});
+
+	it('accepts an all-day event ending on its start', () => {
+		expect(checkEvent({ ...allDay, end: allDay.start }, TODAY).ok).toBe(true);
+	});
+
+	it('refuses a start more than two years ahead', () => {
+		expect(checkEvent({ ...allDay, end: '2029-05-02', start: '2029-05-02' }, TODAY)).toStrictEqual({
+			ok: false,
+			problem: 'range',
+		});
+		expect(checkEvent({ ...allDay, end: '2029-05-01', start: '2029-05-01' }, TODAY).ok).toBe(true);
+	});
+
+	it('refuses malformed or impossible dates', () => {
+		expect(checkEvent({ ...timed, start: '2027-02-30T10:00' }, TODAY)).toStrictEqual({
+			ok: false,
+			problem: 'start',
+		});
+		expect(checkEvent({ ...timed, start: '2027-06-12' }, TODAY)).toStrictEqual({
+			ok: false,
+			problem: 'start',
+		});
+		expect(checkEvent({ ...timed, end: 'nonsense' }, TODAY)).toStrictEqual({
+			ok: false,
+			problem: 'end',
+		});
+	});
+});

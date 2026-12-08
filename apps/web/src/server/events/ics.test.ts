@@ -1,0 +1,116 @@
+import { describe, expect, it } from 'vite-plus/test';
+
+import type { WaveEvent } from '@/server/events/event';
+import { ICS_CONTENT_TYPE, icsFileName, icsOf } from '@/server/events/ics';
+
+const timed: WaveEvent = {
+	allDay: false,
+	end: '2027-06-12T23:00',
+	ics: true,
+	location: 'Vereinsheim',
+	start: '2027-06-12T18:00',
+	title: 'Sommerfest',
+};
+const meta = { host: 'verein.test', stamp: new Date('2027-05-01T08:00:00Z'), waveId: 'wave-1' };
+const lines = (text: string): string[] => text.split('\r\n');
+
+describe(icsOf, () => {
+	it('writes a calendar with CRLF lines', () => {
+		const text = icsOf(timed, meta);
+
+		expect(text.endsWith('\r\n')).toBe(true);
+		expect(lines(text).slice(0, 6)).toStrictEqual([
+			'BEGIN:VCALENDAR',
+			'VERSION:2.0',
+			'PRODID:-//Vereinsbote//DE',
+			'CALSCALE:GREGORIAN',
+			'METHOD:PUBLISH',
+			'BEGIN:VEVENT',
+		]);
+		expect(lines(text).slice(-3)).toStrictEqual(['END:VEVENT', 'END:VCALENDAR', '']);
+	});
+
+	it('identifies the event and names no people', () => {
+		const text = icsOf(timed, meta);
+
+		expect(lines(text)).toStrictEqual(
+			expect.arrayContaining([
+				'UID:wave-1@verein.test',
+				'DTSTAMP:20270501T080000Z',
+				'SUMMARY:Sommerfest',
+				'LOCATION:Vereinsheim',
+			]),
+		);
+		expect(text).not.toMatch(/ORGANIZER|ATTENDEE/u);
+	});
+
+	it('converts club time to UTC in summer and winter', () => {
+		const summer = lines(icsOf(timed, meta));
+
+		expect(summer).toContain('DTSTART:20270612T160000Z');
+		expect(summer).toContain('DTEND:20270612T210000Z');
+
+		const winter = icsOf({ ...timed, end: '2027-12-12T19:00', start: '2027-12-12T18:00' }, meta);
+
+		expect(lines(winter)).toContain('DTSTART:20271212T170000Z');
+	});
+
+	it('moves a skipped spring time forward', () => {
+		const text = icsOf({ ...timed, end: '2027-03-28T04:00', start: '2027-03-28T02:30' }, meta);
+
+		expect(lines(text)).toContain('DTSTART:20270328T013000Z');
+	});
+
+	it('writes all-day events with an exclusive end', () => {
+		const text = icsOf({ ...timed, allDay: true, end: '2027-06-13', start: '2027-06-12' }, meta);
+
+		expect(lines(text)).toContain('DTSTART;VALUE=DATE:20270612');
+		expect(lines(text)).toContain('DTEND;VALUE=DATE:20270614');
+	});
+
+	it('escapes text', () => {
+		const text = icsOf({ ...timed, title: 'Fest; Grill, Musik\\Tanz\nEnde' }, meta);
+
+		expect(text).toContain(String.raw`SUMMARY:Fest\; Grill\, Musik\\Tanz\nEnde`);
+	});
+
+	it('folds long lines at 75 octets without splitting characters', () => {
+		const text = icsOf(
+			{ ...timed, location: 'ü'.repeat(100), title: 'Äöüß-Fest '.repeat(30) },
+			meta,
+		);
+		const encoder = new TextEncoder();
+		const all = lines(text);
+		for (const line of all) {
+			expect(encoder.encode(line).length).toBeLessThanOrEqual(75);
+		}
+
+		expect(all.some((line) => line.startsWith(' '))).toBe(true);
+
+		const unfolded = text.replaceAll('\r\n ', '');
+
+		expect(unfolded).toContain(`SUMMARY:${'Äöüß-Fest '.repeat(30)}`);
+		expect(unfolded).toContain(`LOCATION:${'ü'.repeat(100)}`);
+		expect(unfolded).not.toContain('�');
+	});
+
+	it('is byte-identical for the same input', () => {
+		expect(icsOf(timed, meta)).toBe(icsOf({ ...timed }, { ...meta, stamp: new Date(meta.stamp) }));
+	});
+});
+
+describe(icsFileName, () => {
+	it('cleans the title', () => {
+		expect(icsFileName('Sommerfest / 2027')).toBe('Sommerfest 2027.ics');
+	});
+
+	it('falls back and limits the length', () => {
+		expect(icsFileName(' / ')).toBe('termin.ics');
+		expect(icsFileName('a'.repeat(300)).length).toBeLessThanOrEqual(100);
+		expect(icsFileName('a'.repeat(300)).endsWith('.ics')).toBe(true);
+	});
+
+	it('has a content type', () => {
+		expect(ICS_CONTENT_TYPE).toBe('text/calendar; charset=utf-8; method=PUBLISH');
+	});
+});
