@@ -121,6 +121,44 @@ function eventOf(
 }
 
 /**
+ * Whether the user typed nothing into the section: no text and no date.
+ *
+ * @param draft The draft.
+ * @returns True when every field is empty.
+ */
+function isEmpty(draft: Readonly<EventDraft>): boolean {
+	return draft.title === '' && draft.location === '' && draft.start === null && draft.end === null;
+}
+
+/**
+ * A text as the request takes it: one longer than the request's limit goes as empty, which the
+ * server refuses as it would refuse the long one.
+ *
+ * @param text The text as typed.
+ * @returns The text, or empty.
+ */
+function fittingText(text: string): string {
+	return text.length > MAX_EVENT_TEXT_LENGTH ? '' : text;
+}
+
+/**
+ * The event the flow counts with: none while the section is not used or wholly empty (a template
+ * that needs an event then names it as missing), the checked event when it passes, else the event
+ * as typed, so the server names it as the wave's event problem rather than a missing event.
+ *
+ * @param draft The draft.
+ * @param today The club's today, `YYYY-MM-DD`.
+ * @returns The event to count with, or null.
+ */
+function countedEventOf(draft: Readonly<EventDraft>, today: string): WaveEvent | null {
+	if (!draft.used || isEmpty(draft)) return null;
+	const checked = eventOf(draft, today);
+	if ('event' in checked) return checked.event;
+	const typed = typedEvent(draft);
+	return { ...typed, location: fittingText(typed.location), title: fittingText(typed.title) };
+}
+
+/**
  * Whether the mail needs an event: its template uses an event placeholder.
  *
  * @param mail The compiled template, or null while it is not compiled (or does not compile).
@@ -220,6 +258,7 @@ function eventWhen(event: Readonly<WaveEvent>, locale: Locale): string {
 }
 
 export {
+	countedEventOf,
 	EMPTY_EVENT_DRAFT,
 	eventFieldErrors,
 	eventOf,

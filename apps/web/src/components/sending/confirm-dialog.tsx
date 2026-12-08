@@ -124,14 +124,19 @@ function ConfirmForm({
 			scheduleRefusal: SCHEDULE_REFUSAL,
 		},
 	);
-	const blocked = eventInvalid
-		? 'send.eventInvalid'
-		: blockOf(summary.status === 'ready' ? summary.summary : null);
+	const blocked = blockOf(summary.status === 'ready' ? summary.summary : null, eventInvalid);
 	const atRefused = refusal === SCHEDULE_REFUSAL;
 	return (
 		<PostForm className="flex flex-col gap-4" onSubmit={submit}>
 			<p>{t('send.confirmIntro')}</p>
-			<WaveSummaryView attachments={attachments} live={false} state={summary} withAttachments />
+			{/* The reason that blocks the wave stands once, below the numbers. */}
+			<WaveSummaryView
+				attachments={attachments}
+				live={false}
+				state={summary}
+				withAttachments
+				withProblems={false}
+			/>
 			{input.event === null ? null : <EventNote event={input.event} />}
 			<StartFields at={at} isInvalid={atRefused} onAt={changeAt} onWhen={changeWhen} when={when} />
 			{refusal === null || atRefused ? null : (

@@ -130,11 +130,24 @@ describe(attachmentFailureMessage, () => {
 
 describe(blockOf, () => {
 	it('names a problem, attachments too large for graph, or nothing', () => {
-		expect(blockOf(null)).toBeNull();
-		expect(blockOf(SUMMARY)).toBeNull();
-		expect(blockOf({ ...SUMMARY, problem: 'noRecipients' })).toBe('send.problem.noRecipients');
-		expect(blockOf({ ...SUMMARY, problem: 'event' })).toBe('send.eventInvalid');
-		expect(blockOf({ ...SUMMARY, graphTooLarge: true })).toBe('send.graphTooLarge');
+		expect(blockOf(null, false)).toBeNull();
+		expect(blockOf(SUMMARY, false)).toBeNull();
+		expect(blockOf({ ...SUMMARY, problem: 'noRecipients' }, false)).toBe(
+			'send.problem.noRecipients',
+		);
+		expect(blockOf({ ...SUMMARY, problem: 'event' }, true)).toBe('send.eventInvalid');
+		expect(blockOf({ ...SUMMARY, graphTooLarge: true }, false)).toBe('send.graphTooLarge');
+	});
+
+	it('names a wrong event once, and a missing one as missing', () => {
+		// Not counted yet, or counted before the event went wrong: the flow knows it itself.
+		expect(blockOf(null, true)).toBe('send.eventInvalid');
+		expect(blockOf(SUMMARY, true)).toBe('send.eventInvalid');
+		expect(blockOf({ ...SUMMARY, graphTooLarge: true }, true)).toBe('send.eventInvalid');
+		// A used section left empty: the template's event is missing, no second reason.
+		expect(blockOf({ ...SUMMARY, problem: 'eventMissing' }, true)).toBe(
+			'send.problem.eventMissing',
+		);
 	});
 });
 

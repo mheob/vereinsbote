@@ -386,7 +386,9 @@ const AUTUMN_INVITATION = 'Herbsteinladung';
 const AUTUMN_GUEST: readonly [string, string] = ['Jonas Jung', 'jonas.jung@example.org'];
 const EVENT_MISSING =
 	'Die Vorlage nutzt Termin-Platzhalter (Titel, Ort, Beginn, Ende). Gib den Termin dieser Welle an.';
-const END_BEFORE_START = 'Das Ende liegt nach dem Beginn.';
+const END_BEFORE_START = 'Das Ende muss nach dem Beginn liegen.';
+/** What the summary and the dialog say about an event that was typed but does not pass. */
+const EVENT_INVALID = /^Der Termin ist unvollständig oder ungültig: /u;
 const ICS_LABEL = 'Kalendereintrag (.ics) anhängen';
 const MERGED_LABEL = 'Adressen, die mehrere Kontakte teilen (eine Mail für alle)';
 const NOT_FOUND = 'Seite nicht gefunden';
@@ -1468,8 +1470,10 @@ test('an invitation names its event and carries it as a calendar file', async ()
 			'Die Vorlage nutzt Termin-Platzhalter. Gib im Schritt „Anhänge“ einen vollständigen Termin an, dann zeigt die Vorschau die Mail.',
 		),
 	).toBeVisible();
+	// The section is used but empty: the dialog names the missing event, once.
 	const blocked = await openConfirmation(eva, AUTUMN_INVITATION);
-	await expect(blocked.getByText(/^Der Termin ist unvollständig oder ungültig: /u)).toBeVisible();
+	await expect(blocked.getByText(EVENT_MISSING)).toHaveCount(1);
+	await expect(blocked.getByText(EVENT_INVALID)).toHaveCount(0);
 	await expect(blocked.getByRole('button', { name: 'Jetzt versenden' })).toHaveCount(0);
 	await expectNoA11yViolations(eva);
 	await blocked.getByRole('button', { name: 'Abbrechen' }).click();
@@ -1479,7 +1483,8 @@ test('an invitation names its event and carries it as a calendar file', async ()
 		eva.getByRole('heading', { level: 2, name: 'Schritt 2 von 3: Anhänge' }),
 	).toBeFocused();
 
-	// An end before the start shows its error at the field.
+	// An end before the start shows its error at the field; the count and the dialog name the wrong
+	// event as such, never as a missing one.
 	const day = dateAhead(DAYS_AHEAD);
 	await fillEvent(eva, {
 		end: `${day}1700`,
@@ -1489,6 +1494,24 @@ test('an invitation names its event and carries it as a calendar file', async ()
 	});
 	await expect(section.getByText(END_BEFORE_START)).toBeVisible();
 	await expectNoA11yViolations(eva);
+	await eva.getByRole('button', { exact: true, name: 'Zurück' }).click();
+	await expect(
+		eva.getByRole('heading', { level: 2, name: 'Schritt 1 von 3: Empfänger' }),
+	).toBeFocused();
+	await expect(summary.getByText(EVENT_INVALID)).toBeVisible();
+	await expect(summary.getByText(EVENT_MISSING)).toHaveCount(0);
+	await nextStep(eva, 'Schritt 2 von 3: Anhänge');
+	await nextStep(eva, 'Schritt 3 von 3: Vorschau und Testmail');
+	const wrong = await openConfirmation(eva, AUTUMN_INVITATION);
+	await expect(wrong.getByText(EVENT_INVALID)).toHaveCount(1);
+	await expect(wrong.getByText(EVENT_MISSING)).toHaveCount(0);
+	await expect(wrong.getByRole('button', { name: 'Jetzt versenden' })).toHaveCount(0);
+	await wrong.getByRole('button', { name: 'Abbrechen' }).click();
+	await expect(wrong).toHaveCount(0);
+	await eva.getByRole('button', { exact: true, name: 'Zurück' }).click();
+	await expect(
+		eva.getByRole('heading', { level: 2, name: 'Schritt 2 von 3: Anhänge' }),
+	).toBeFocused();
 	await typeDate(section.getByRole('group', { exact: true, name: 'Ende' }), `${day}2300`);
 	await expect(section.getByText(END_BEFORE_START)).toHaveCount(0);
 	await section.getByText(ICS_LABEL, { exact: true }).click();

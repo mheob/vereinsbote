@@ -69,8 +69,15 @@ export function SendFlow({
 	const { add, attachments, choose, chosen, remove } = useFlowAttachments(page.attachments);
 	const selection = useMemo(() => selectionOf(draft), [draft]);
 	const counted = useDebouncedValue(selection, COUNT_DELAY_MS);
-	const { event, invalid: eventInvalid, section: eventSection, source } = useFlowEvent(page);
-	const countedEvent = useDebouncedValue(event, COUNT_DELAY_MS);
+	const {
+		counted: typedEvent,
+		event,
+		invalid: eventInvalid,
+		section: eventSection,
+		source,
+	} = useFlowEvent(page);
+	// The count gets a wrong event as typed, so it names the event problem, not a missing event.
+	const countedEvent = useDebouncedValue(typedEvent, COUNT_DELAY_MS);
 	// The files the mail carries: at first the user's own uploads only.
 	const attachmentIds = useMemo(() => chosenIdsOf(attachments, chosen), [attachments, chosen]);
 	const request = useMemo(

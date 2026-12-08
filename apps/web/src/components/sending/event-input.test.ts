@@ -4,9 +4,11 @@ import { describe, expect, it } from 'vite-plus/test';
 import { DEFAULT_BRAND } from '@/mail/brand/brand-schema';
 import type { CompiledMail } from '@/mail/render/compile';
 import { compileMail } from '@/mail/render/compile';
+import { checkEvent, MAX_EVENT_TEXT_LENGTH } from '@/server/events/event';
 
 import type { EventDraft } from './event-input';
 import {
+	countedEventOf,
 	EMPTY_EVENT_DRAFT,
 	eventFieldErrors,
 	eventOf,
@@ -29,6 +31,16 @@ const EVENING: EventDraft = {
 	start: new CalendarDateTime(2027, 6, 12, 18, 0),
 	title: 'Sommerfest',
 	used: true,
+};
+
+/** The evening event as `checkEvent` takes it. */
+const SUMMER_PARTY_TYPED = {
+	allDay: false,
+	end: '2027-06-12T23:00',
+	ics: true,
+	location: 'Vereinsheim',
+	start: '2027-06-12T18:00',
+	title: 'Sommerfest',
 };
 
 /**
@@ -129,6 +141,61 @@ describe(eventOf, () => {
 		};
 
 		expect(eventOf(draft, TODAY)).toStrictEqual({ problem: 'range' });
+	});
+});
+
+describe(countedEventOf, () => {
+	it('counts no event while the section is not used or is wholly empty', () => {
+		expect(countedEventOf(EMPTY_EVENT_DRAFT, TODAY)).toBeNull();
+		expect(countedEventOf({ ...EVENING, used: false }, TODAY)).toBeNull();
+		// Ticked, but nothing typed: the template's missing event is the problem.
+		expect(countedEventOf({ ...EMPTY_EVENT_DRAFT, ics: true, used: true }, TODAY)).toBeNull();
+	});
+
+	it('counts a valid event as checked, its texts trimmed', () => {
+		expect(countedEventOf({ ...EVENING, title: ' Sommerfest ' }, TODAY)).toStrictEqual({
+			allDay: false,
+			end: '2027-06-12T23:00',
+			ics: true,
+			location: 'Vereinsheim',
+			start: '2027-06-12T18:00',
+			title: 'Sommerfest',
+		});
+	});
+
+	it('counts a wrong event as typed, so the server names it as the event problem', () => {
+		const counted = countedEventOf(
+			{ ...EVENING, end: new CalendarDateTime(2027, 6, 12, 17, 0) },
+			TODAY,
+		);
+
+		const typed = {
+			allDay: false,
+			end: '2027-06-12T17:00',
+			ics: true,
+			location: 'Vereinsheim',
+			start: '2027-06-12T18:00',
+			title: 'Sommerfest',
+		};
+
+		expect(counted).toStrictEqual(typed);
+		expect(checkEvent(typed, TODAY)).toStrictEqual({ ok: false, problem: 'end' });
+		// One field typed is enough: the rest is missing, not the event.
+		expect(countedEventOf({ ...EMPTY_EVENT_DRAFT, title: 'S', used: true }, TODAY)).toHaveProperty(
+			'title',
+			'S',
+		);
+	});
+
+	it('counts a text too long for the request as empty, which the server refuses the same', () => {
+		const long = 'x'.repeat(MAX_EVENT_TEXT_LENGTH + 1);
+		const counted = countedEventOf({ ...EVENING, location: long }, TODAY);
+
+		expect(counted).toHaveProperty('location', '');
+		expect(checkEvent({ ...SUMMER_PARTY_TYPED, location: '' }, TODAY)).toStrictEqual({
+			ok: false,
+			problem: 'location',
+		});
 	});
 });
 

@@ -3,9 +3,10 @@
  * The event of the send flow (Design 11.1): the draft of the section „Termin“, whether the template
  * needs an event (it uses an event placeholder, as the compiled template says), and the event the
  * wave gets. The draft is checked as the server checks it, on the club's today as of when the flow
- * appeared; the event goes with the count, the preview, the test mail and the confirmation only
- * when it passes. Every value keeps its identity while its inputs do not change, so the count asks
- * again only after a real change.
+ * appeared; the event goes with the preview, the test mail and the confirmation only when it
+ * passes. The count gets the event as typed once a field is filled, so a wrong event is named as
+ * such, not as a missing one. Every value keeps its identity while its inputs do not change, so the
+ * count asks again only after a real change.
  */
 import { useMemo, useState } from 'react';
 
@@ -18,6 +19,7 @@ import type { SendFlowPage } from '@/server/waves/send-flow-page';
 
 import type { EventDraft, EventFieldErrors } from './event-input';
 import {
+	countedEventOf,
 	EMPTY_EVENT_DRAFT,
 	eventFieldErrors,
 	eventOf,
@@ -46,6 +48,11 @@ interface FlowEvent {
 	readonly section: EventSectionState;
 	/** The event the wave gets: null for none and while it does not pass the checks. */
 	readonly event: WaveEvent | null;
+	/**
+	 * The event the count asks with: the checked one, or the one typed while it does not pass (the
+	 * server then names the event problem); null for none and for a used section left empty.
+	 */
+	readonly counted: WaveEvent | null;
 	/** Whether the event is used but does not pass the checks: the flow refuses to send it. */
 	readonly invalid: boolean;
 }
@@ -75,9 +82,10 @@ function useFlowEvent(page: FlowEventPage): FlowEvent {
 	);
 	return useMemo(() => {
 		const checked = eventOf(shown, today);
+		const counted = countedEventOf(shown, today);
 		return 'event' in checked
-			? { event: checked.event, invalid: false, section, source }
-			: { event: null, invalid: true, section, source };
+			? { counted, event: checked.event, invalid: false, section, source }
+			: { counted, event: null, invalid: true, section, source };
 	}, [section, shown, source, today]);
 }
 

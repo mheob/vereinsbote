@@ -1658,8 +1658,8 @@ export const de = {
 	'send.event.confirm': 'Termin: {title}, {when}, {location}',
 	'send.event.confirmIcs': 'Jede Mail hat den Kalendereintrag (.ics) im Anhang.',
 	'send.event.end': 'Ende',
-	'send.event.endError': 'Das Ende liegt nach dem Beginn.',
-	'send.event.endErrorAllDay': 'Das Ende liegt am Tag des Beginns oder danach.',
+	'send.event.endError': 'Das Ende muss nach dem Beginn liegen.',
+	'send.event.endErrorAllDay': 'Das Ende muss am Tag des Beginns oder danach liegen.',
 	'send.event.heading': 'Termin',
 	'send.event.help':
 		'Alle Mails dieser Welle nennen denselben Termin. Die Vorlage setzt Titel, Ort, Beginn und Ende über die Termin-Platzhalter ein.',
@@ -1671,13 +1671,13 @@ export const de = {
 	'send.event.required':
 		'Die Vorlage nutzt Termin-Platzhalter, daher braucht diese Welle einen Termin.',
 	'send.event.start': 'Beginn',
-	'send.event.startError': 'Der Beginn liegt höchstens zwei Jahre voraus.',
+	'send.event.startError': 'Der Beginn darf höchstens zwei Jahre voraus liegen.',
 	'send.event.timeHelp': 'Datum und Uhrzeit in Berlin.',
 	'send.event.title': 'Titel',
 	'send.event.titleError': 'Der Titel braucht 1 bis 200 Zeichen.',
 	'send.event.use': 'Termin angeben',
 	'send.eventInvalid':
-		'Der Termin ist unvollständig oder ungültig: Titel und Ort brauchen je 1 bis 200 Zeichen, das Ende liegt nach dem Beginn (ganztägig: am oder nach dem Beginn), der Beginn höchstens zwei Jahre voraus.',
+		'Der Termin ist unvollständig oder ungültig: Titel und Ort brauchen je 1 bis 200 Zeichen, das Ende muss nach dem Beginn liegen (ganztägig: am oder nach dem Tag des Beginns), der Beginn darf höchstens zwei Jahre voraus liegen.',
 	'send.excluded.exited': 'Ausgeschlossen, Austritt erreicht',
 	'send.excluded.invalidEmail': 'Ausgeschlossen, E-Mail-Adresse ungültig',
 	'send.excluded.noEmail': 'Ausgeschlossen, keine E-Mail-Adresse',

@@ -93,10 +93,38 @@ describe(useFlowEvent, () => {
 			invalid: false,
 		});
 
-		const { event } = result.current;
+		const { counted, event } = result.current;
 		rerender();
 
 		expect(result.current.event).toBe(event);
+		expect(result.current.counted).toBe(counted);
+		expect(counted).toStrictEqual(event);
+	});
+
+	it('counts a wrong event as typed while it gives the wave none', async () => {
+		const page = pageWith('Einladung zu {{event.title}}');
+		const { result } = renderHook(() => useFlowEvent(page));
+		await vi.waitFor(() => {
+			expect(result.current.section.required).toBe(true);
+		});
+
+		// The section is used but empty: nothing is counted, the template's event is missing.
+		expect(result.current).toMatchObject({ counted: null, event: null, invalid: true });
+
+		const { draft, onChange } = result.current.section;
+		onChange({
+			...draft,
+			end: START.add({ hours: -1 }),
+			location: 'Vereinsheim',
+			start: START,
+			title: 'Sommerfest',
+		});
+
+		expect(result.current).toMatchObject({
+			counted: { end: START.add({ hours: -1 }).toString().slice(0, 16), title: 'Sommerfest' },
+			event: null,
+			invalid: true,
+		});
 	});
 
 	it('shows the errors of the fields as the user types', async () => {

@@ -105,16 +105,20 @@ function problemMessage(problem: NonNullable<WaveSummary['problem']>): MessageKe
 }
 
 /**
- * Why a counted wave cannot be confirmed, if it cannot: an invalid event, a problem of the template
- * (a missing event among them) or the selection, or attachments too large for Graph.
+ * Why a wave cannot be confirmed, if it cannot, as one reason: the summary's problem (a wrong or a
+ * missing event, a problem of the template or the selection), else an event the flow itself knows
+ * to be wrong (not counted yet, or counted before it went wrong), else attachments too large for
+ * Graph.
  *
  * @param summary The summary, or null while it is not counted.
+ * @param eventInvalid Whether the section is used but its event does not pass the checks.
  * @returns The key of the reason, or null.
  */
-function blockOf(summary: Readonly<WaveSummary> | null): MessageKey | null {
-	if (summary === null) return null;
-	if (summary.problem !== null) return problemMessage(summary.problem);
-	return summary.graphTooLarge ? 'send.graphTooLarge' : null;
+function blockOf(summary: Readonly<WaveSummary> | null, eventInvalid: boolean): MessageKey | null {
+	const problem = summary?.problem ?? null;
+	if (problem !== null) return problemMessage(problem);
+	if (eventInvalid) return 'send.eventInvalid';
+	return summary?.graphTooLarge === true ? 'send.graphTooLarge' : null;
 }
 
 /**
