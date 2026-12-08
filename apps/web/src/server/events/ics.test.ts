@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vite-plus/test';
 
 import type { WaveEvent } from '@/server/events/event';
-import { ICS_CONTENT_TYPE, icsFileName, icsOf } from '@/server/events/ics';
+import { ICS_CONTENT_TYPE, icsAttachments, icsFileName, icsOf } from '@/server/events/ics';
 
 const timed: WaveEvent = {
 	allDay: false,
@@ -112,5 +112,24 @@ describe(icsFileName, () => {
 
 	it('has a content type', () => {
 		expect(ICS_CONTENT_TYPE).toBe('text/calendar; charset=utf-8; method=PUBLISH');
+	});
+});
+
+describe(icsAttachments, () => {
+	it('gives the calendar file of an event that wants one', () => {
+		const [file, ...rest] = icsAttachments(timed, meta);
+
+		expect(rest).toStrictEqual([]);
+		expect(file).toMatchObject({ contentType: ICS_CONTENT_TYPE, filename: 'Sommerfest.ics' });
+		expect(new TextDecoder().decode(file?.bytes)).toBe(icsOf(timed, meta));
+	});
+
+	it('gives the same bytes for the same event and meta', () => {
+		expect(icsAttachments(timed, meta)).toStrictEqual(icsAttachments(timed, meta));
+	});
+
+	it('gives none without an event or for an event without a file', () => {
+		expect(icsAttachments(null, meta)).toStrictEqual([]);
+		expect(icsAttachments({ ...timed, ics: false }, meta)).toStrictEqual([]);
 	});
 });

@@ -93,7 +93,7 @@ async function loadInvoiceFlowPage(
 	const occasion = await invoiceOccasion(db, actor, occasionId);
 	const access = await loadContactAccess(db, actor);
 	const editor = await loadTemplateEditorData(db, actor, occasion.templateId, appOrigin);
-	const { mail, problem } = await compileFor(db, actor, occasion, appOrigin);
+	const { mail, problem } = await compileFor(db, actor, { ...occasion, event: null }, appOrigin);
 	const sender = await loadSender(db, occasion.senderId);
 	if (sender === null) throw new SenderNotFoundError();
 	const files = await freeAttachmentsOf(db, occasion.id, actor.userId);

@@ -68,7 +68,7 @@ describe(starterTemplate, () => {
 		expect(starter).toMatchObject({
 			body: { kind: 'blocks', layout: { kind: 'standard' } },
 			defaultName: 'Einladung',
-			defaultSubject: 'Einladung zu [Veranstaltung]',
+			defaultSubject: 'Einladung zu {{event.title}}',
 			preheader: '',
 			salutationForm: 'du',
 		});
@@ -81,9 +81,14 @@ describe(starterTemplate, () => {
 		]);
 		expect(blocks[1]).toMatchObject({ ref: { fallback: null, key: 'salutation' }, suffix: ',' });
 		expect(collectPlaceholderRefs(blocks).map(({ key }) => key)).toStrictEqual([
+			'event.title',
 			'salutation',
+			'event.title',
+			'event.start',
+			'event.location',
 			'brand.name',
 		]);
+		expect(JSON.stringify(blocks)).not.toMatch(/\[[A-ZÄÖÜ][a-zäöüß]+\]/u);
 	});
 
 	it.each(['birthday', 'anniversary'] as const)(

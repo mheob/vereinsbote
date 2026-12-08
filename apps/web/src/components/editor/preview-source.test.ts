@@ -38,4 +38,13 @@ describe(sampleValues, () => {
 		expect(values.get('invoice.dueDate')).toBe('26. März 2027');
 		expect(values.get('invoice.note')).toBe('Vielen Dank für eure Unterstützung beim Sommerfest!');
 	});
+
+	it('has the values of a sample event', () => {
+		const values = sampleValues(DEFAULT_SALUTATIONS.du);
+
+		expect(values.get('event.title')).toBe('Sommerfest');
+		expect(values.get('event.location')).toBe('Vereinsheim, Am Sportplatz 1');
+		expect(values.get('event.start')).toBe('Samstag, 12. Juni 2027, 18:00 Uhr');
+		expect(values.get('event.end')).toBe('Samstag, 12. Juni 2027, 23:00 Uhr');
+	});
 });

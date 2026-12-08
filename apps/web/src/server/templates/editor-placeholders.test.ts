@@ -96,6 +96,23 @@ describe(editorPlaceholders, () => {
 		expect(groups.lastIndexOf('invoice')).toBeLessThan(groups.indexOf('brand'));
 	});
 
+	it('offers the values of the event after those of the invoice and before the brand', () => {
+		const eventKeys = ['event.title', 'event.location', 'event.start', 'event.end'];
+		const offered = editorPlaceholders(new Set([...BASE_KEYS, 'invoice.number', ...eventKeys]), []);
+		const groups = offered.map(({ group }) => group);
+
+		expect(offered.filter(({ group }) => group === 'event')).toStrictEqual(
+			eventKeys.map((key) => ({
+				group: 'event',
+				key,
+				labelKey: `mail.placeholder.${key}`,
+				name: null,
+			})),
+		);
+		expect(groups.indexOf('event')).toBeGreaterThan(groups.lastIndexOf('invoice'));
+		expect(groups.lastIndexOf('event')).toBeLessThan(groups.indexOf('brand'));
+	});
+
 	it('does not offer the unsubscribe link or the content of a layout', () => {
 		const offered = editorPlaceholders(new Set([...BASE_KEYS, 'unsubscribe.url', 'content']), []);
 
@@ -147,7 +164,7 @@ describe(placeholderLabel, () => {
 	});
 
 	it('shows an unknown key as it is', () => {
-		expect(placeholderLabel('event.location', offered, t)).toBe('event.location');
+		expect(placeholderLabel('club.motto', offered, t)).toBe('club.motto');
 	});
 });
 

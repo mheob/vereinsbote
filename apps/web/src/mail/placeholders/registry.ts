@@ -5,7 +5,9 @@
  * with the unsubscribe link (`compileMail` with `{ unsubscribe: true }`). `occasion.years` and
  * `occasion.date` are the values of an automatic occasion (a date rule); a manual occasion has
  * none. `invoice.*` are the values of an invoice or a credit note, filled from the flow's row of
- * each mail; only an invoice occasion has them. Which group a compiled mail uses tells
+ * each mail; only an invoice occasion has them. `event.*` are the values of the event of a manual
+ * wave, put into the wave's compiled mail like brand values; a wave without an event, and every
+ * occasion with a date rule or of invoices, refuses them. Which group a compiled mail uses tells
  * `usesGroupValues` in `@/mail/render/group-slots`. The personal note (`invoice.note`) is the one
  * slot that is never required and keeps its line breaks; a paragraph of the note alone is left out
  * when it is empty.
@@ -13,7 +15,14 @@
 import type { MessageKey } from '@/i18n/translate';
 import type { FieldKey } from '@/server/contacts/fields';
 
-type PlaceholderGroup = 'contact' | 'brand' | 'salutation' | 'layout' | 'occasion' | 'invoice';
+type PlaceholderGroup =
+	| 'contact'
+	| 'brand'
+	| 'salutation'
+	| 'layout'
+	| 'occasion'
+	| 'invoice'
+	| 'event';
 
 interface PlaceholderDefinition {
 	key: string;
@@ -112,6 +121,10 @@ const BUILTIN_PLACEHOLDERS: readonly PlaceholderDefinition[] = [
 	define('invoice.dueDate', 'invoice'),
 	define('invoice.amount', 'invoice'),
 	define('invoice.note', 'invoice'),
+	define('event.title', 'event'),
+	define('event.location', 'event'),
+	define('event.start', 'event'),
+	define('event.end', 'event'),
 	define('content', 'layout'),
 	define('unsubscribe.url', 'layout', { context: 'attribute' }),
 ];

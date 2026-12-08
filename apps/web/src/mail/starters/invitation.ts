@@ -1,8 +1,9 @@
 /*
- * The starter "Einladung" (Design 9): heading, salutation line, text with sample details in
- * square brackets to replace, spacer and a greeting with the club's name. No image and no button:
- * both need an input before they pass the save checks. The texts are German, like the club's
- * mails; they are content, not interface text.
+ * The starter "Einladung" (Design 9): heading, salutation line, text, spacer and a greeting with
+ * the club's name. The title, the start and the place come from the event of the wave
+ * (`{{event.title}}`, `{{event.start}}`, `{{event.location}}`, sub-plan 6b), so a wave of it needs
+ * an event. No image and no button: both need an input before they pass the save checks. The texts
+ * are German, like the club's mails; they are content, not interface text.
  */
 import type { Block } from '@/mail/blocks/block-schema';
 import type { InlineNode } from '@/mail/blocks/text-doc';
@@ -21,6 +22,10 @@ const bold = (value: string): InlineNode => ({
 	text: value,
 	type: 'text',
 });
+const placeholder = (key: string): InlineNode => ({
+	attrs: { fallback: null, key },
+	type: 'placeholder',
+});
 
 /**
  * The blocks of the invitation.
@@ -30,7 +35,7 @@ const bold = (value: string): InlineNode => ({
 function invitationBlocks(): Block[] {
 	return [
 		{
-			content: [text('Einladung zu [Veranstaltung]')],
+			content: [text('Einladung zu '), placeholder('event.title')],
 			id: 'invitation-heading',
 			level: 1,
 			type: 'heading',
@@ -46,24 +51,26 @@ function invitationBlocks(): Block[] {
 				content: [
 					{
 						content: [
-							text(
-								'wir laden dich herzlich zu [Veranstaltung] ein und freuen uns, wenn du dabei bist.',
-							),
+							text('wir laden dich herzlich zu '),
+							placeholder('event.title'),
+							text(' ein und freuen uns, wenn du dabei bist.'),
 						],
 						type: 'paragraph',
 					},
 					{
 						content: [
 							bold('Wann:'),
-							text(' [Datum], [Uhrzeit]'),
+							text(' '),
+							placeholder('event.start'),
 							{ type: 'hardBreak' },
 							bold('Wo:'),
-							text(' [Ort]'),
+							text(' '),
+							placeholder('event.location'),
 						],
 						type: 'paragraph',
 					},
 					{
-						content: [text('Bitte sag uns bis [Datum] Bescheid, ob du kommst.')],
+						content: [text('Bitte sag uns bald Bescheid, ob du kommst.')],
 						type: 'paragraph',
 					},
 				],
@@ -77,11 +84,7 @@ function invitationBlocks(): Block[] {
 			doc: {
 				content: [
 					{
-						content: [
-							text('Viele Grüße'),
-							{ type: 'hardBreak' },
-							{ attrs: { fallback: null, key: 'brand.name' }, type: 'placeholder' },
-						],
+						content: [text('Viele Grüße'), { type: 'hardBreak' }, placeholder('brand.name')],
 						type: 'paragraph',
 					},
 				],
@@ -102,7 +105,7 @@ function invitationStarter(): StarterTemplate {
 	return {
 		body: { blocks: invitationBlocks(), kind: 'blocks', layout: { kind: 'standard' } },
 		defaultName: 'Einladung',
-		defaultSubject: 'Einladung zu [Veranstaltung]',
+		defaultSubject: 'Einladung zu {{event.title}}',
 		preheader: '',
 		salutationForm: 'du',
 		salutationTexts: { ...DEFAULT_SALUTATIONS.du },

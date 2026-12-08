@@ -14,7 +14,12 @@ const EVERY_MEMBER = { contactIds: null, filters: {}, kind: 'member', query: '' 
 describe('the exit date in the summary', () => {
 	it('counts a reached exit as unavailable for a user who may not see exit dates', async () => {
 		const c = await setUpWaveClub();
-		const input = { attachmentIds: [], occasionId: c.occasionId, selection: EVERY_MEMBER };
+		const input = {
+			attachmentIds: [],
+			event: null,
+			occasionId: c.occasionId,
+			selection: EVERY_MEMBER,
+		};
 		await insertContact(c.db, { email: 'mitglied@example.org', kind: 'member', memberNumber: '1' });
 		await insertContact(c.db, {
 			email: 'ausgetreten@example.org',

@@ -1,7 +1,8 @@
 /*
  * The values the editor's preview fills in by default: those of a sample contact (the invented
  * member Anna Beispiel, who has every built-in value), a sample anniversary for the occasion
- * values and a sample invoice for the invoice values. The preview compiles the template with
+ * values, a sample invoice for the invoice values and a sample event for the event values (which a
+ * wave fills at its confirmation). The preview compiles the template with
  * `mailSourceOf` (`@/mail/templates/mail-source`), the same function the sending uses.
  */
 import { contactPlaceholderValues } from '@/mail/placeholders/contact-values';
@@ -14,6 +15,7 @@ import {
 	SAMPLE_OCCASION_DAY,
 	SAMPLE_OCCASION_YEARS,
 } from '@/server/date-rules/values';
+import { eventValues, SAMPLE_EVENT } from '@/server/events/event';
 import { invoiceValues, SAMPLE_INVOICE } from '@/server/invoices/values';
 
 /** The sample contact sees every built-in protected field. */
@@ -34,6 +36,7 @@ function sampleValues(
 		...contactPlaceholderValues(SAMPLE_CONTACTS[kind], SAMPLE_FIELDS, [], texts),
 		...occasionValues(SAMPLE_OCCASION_YEARS, SAMPLE_OCCASION_DAY),
 		...invoiceValues(SAMPLE_INVOICE),
+		...eventValues(SAMPLE_EVENT),
 	]);
 }
 

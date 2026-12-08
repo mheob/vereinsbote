@@ -142,4 +142,26 @@ function icsFileName(title: string): string {
 	return `${base === '' ? FALLBACK_NAME : base}${FILE_EXTENSION}`;
 }
 
-export { ICS_CONTENT_TYPE, icsFileName, icsOf };
+/**
+ * The calendar file a mail of a wave carries as its last attachment (Design 11.3), shaped as the
+ * transport's attachment.
+ *
+ * @param event The wave's event, or null for a wave without one.
+ * @param meta The wave's id and the host for the UID, and the time stamp of the file.
+ * @returns The file, or none without an event or for an event without a file.
+ */
+function icsAttachments(
+	event: Readonly<WaveEvent> | null,
+	meta: Readonly<{ waveId: string; host: string; stamp: Date }>,
+): { filename: string; contentType: typeof ICS_CONTENT_TYPE; bytes: Uint8Array }[] {
+	if (event === null || !event.ics) return [];
+	return [
+		{
+			bytes: encoder.encode(icsOf(event, meta)),
+			contentType: ICS_CONTENT_TYPE,
+			filename: icsFileName(event.title),
+		},
+	];
+}
+
+export { ICS_CONTENT_TYPE, icsAttachments, icsFileName, icsOf };

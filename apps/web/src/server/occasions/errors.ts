@@ -12,11 +12,13 @@
  * type: `trigger`), the rule or its time is invalid (`rule`), the area does not see the members'
  * date field (`field`), or the occasion is not personal (`kind`). A template that does not fit
  * the trigger is refused by what it uses: occasion values, which only a date rule gives
- * (`occasionValues`), invoice values, which only an invoice occasion gives (`invoiceValues`), or
- * the unsubscribe link in an occasion without one (`unsubscribe`).
+ * (`occasionValues`), invoice values, which only an invoice occasion gives (`invoiceValues`), event
+ * values, which only a wave of a manual occasion gives (`eventValues`), or the unsubscribe link in
+ * an occasion without one (`unsubscribe`).
  */
 type OccasionProblem =
 	| 'archived'
+	| 'eventValues'
 	| 'field'
 	| 'invoiceValues'
 	| 'kind'

@@ -4,7 +4,9 @@
  * per mail with its contacts, the attachments and the activity log. A problem of the template or
  * the selection refuses the wave before any entry exists. A second confirmation of the same flow
  * (`requestId`, derived by the server per flow, ruling R19) gets the wave of the first, marked as
- * existing, with the start the first confirmation gave it.
+ * existing, with the start the first confirmation gave it. A wave may have an event (sub-plan 6b,
+ * Design 11): checked at the confirmation, its values compiled into the wave like brand values and
+ * the event stored with it for the `.ics` of each mail.
  */
 import { and, count, eq, inArray, isNull, lte } from 'drizzle-orm';
 
@@ -43,19 +45,25 @@ import type { PlannedMail } from './merge';
 import { planMails } from './merge';
 import type { ExclusionReason, RecipientSelection, ShownExclusion } from './recipients';
 import { resolveRecipients } from './recipients';
+import type { ProbeFile, WaveEvent } from './wave-event';
+import { checkedEvent, probeFiles } from './wave-event';
 
 interface WaveSummaryInput {
 	occasionId: string;
 	selection: RecipientSelection;
 	attachmentIds: readonly string[];
+	/** The event of the wave as typed, checked with `checkEvent`; null for none. */
+	event: WaveEvent | null;
 }
 
 /**
  * What a template or a selection lacks: no wave can be made with it. `compile`: the template does
  * not compile; `missingBrand`: a brand value it needs is not set; `occasionValues`: it uses
  * occasion values, which a manual occasion does not have (Design 7); `invoiceValues`: it uses
- * invoice values, which only an invoice occasion has; `unsubscribe`: it places the unsubscribe
- * link for an occasion that sends none; `noRecipients`: the selection leaves nobody.
+ * invoice values, which only an invoice occasion has; `eventMissing`: it uses event values and the
+ * wave has no event; `eventValues` does not occur here (a manual wave fills them); `unsubscribe`:
+ * it places the unsubscribe link for an occasion that sends none; `noRecipients`: the selection
+ * leaves nobody.
  */
 type WaveProblem = TemplateProblem | 'noRecipients';
 
@@ -74,8 +82,8 @@ interface WaveSummary {
 	readonly problem: WaveProblem | null;
 }
 
-/** Why a confirmation made no wave. */
-type WaveRefusal = WaveProblem | 'graphTooLarge' | 'scheduleOutOfRange';
+/** Why a confirmation made no wave; `event`: the event does not pass `checkEvent`. */
+type WaveRefusal = WaveProblem | 'graphTooLarge' | 'scheduleOutOfRange' | 'event';
 
 interface WaveConfirmation extends WaveSummaryInput {
 	/** The key of the flow, which the page of the flow got from the server (ruling R19). */
@@ -119,6 +127,8 @@ interface WaveAttachment {
 /** Everything a summary and a confirmation read before a wave is made. */
 interface WavePlan {
 	readonly occasion: OccasionRecord;
+	/** The checked event the template was compiled with, or null. */
+	readonly event: WaveEvent | null;
 	readonly template: CompiledTemplate;
 	readonly mails: readonly PlannedMail[];
 	readonly excluded: Readonly<Record<ExclusionReason, number>>;
@@ -183,7 +193,8 @@ async function sendableOccasion(
  *
  * @param db The database.
  * @param actor Who sends; reads the template.
- * @param occasion The occasion: its template, trigger and unsubscribe link.
+ * @param occasion The occasion: its template, trigger and unsubscribe link, and the checked event
+ *   of the wave (null for none).
  * @param appOrigin The origin of the app (`APP_URL`).
  * @returns The compiled template, or why it cannot go out.
  */
@@ -191,11 +202,14 @@ async function sendableOccasion(
 async function compileFor(
 	db: Db,
 	actor: Principal,
-	occasion: Readonly<Pick<OccasionRecord, 'templateId' | 'trigger' | 'unsubscribe'>>,
+	occasion: Readonly<
+		Pick<OccasionRecord, 'templateId' | 'trigger' | 'unsubscribe'> & { event: WaveEvent | null }
+	>,
 	appOrigin: string,
 ): Promise<CompiledTemplate> {
 	const template = await getTemplate(db, actor, occasion.templateId);
-	return compileTemplate(db, template, occasion, appOrigin);
+	const { event, trigger, unsubscribe } = occasion;
+	return compileTemplate(db, template, { event, trigger, unsubscribe }, appOrigin);
 }
 
 /**
@@ -278,7 +292,7 @@ async function senderOf(db: Db, senderId: string): Promise<WaveSender> {
  *
  * @param db The database.
  * @param actor Who sends.
- * @param input The occasion, the selection and the attachments.
+ * @param input The occasion, the selection and the attachments; its event checked already.
  * @param appOrigin The origin of the app.
  * @param now The instant.
  * @returns The plan.
@@ -296,11 +310,13 @@ async function planWave(
 	now: Date,
 ): Promise<WavePlan> {
 	const occasion = await sendableOccasion(db, actor, input.occasionId);
-	const template = await compileFor(db, actor, occasion, appOrigin);
+	const { event } = input;
+	const template = await compileFor(db, actor, { ...occasion, event }, appOrigin);
 	const recipients = await resolveRecipients(db, actor, occasion, input.selection, now);
 	const mails = planMails(occasion.kind, recipients.mailable);
 	return {
 		attachments: await freeAttachments(db, occasion.id, input.attachmentIds, false),
+		event,
 		excluded: recipients.excluded,
 		mails,
 		occasion,
@@ -349,7 +365,8 @@ function filledWithStandIns(
 
 /**
  * Whether a mail with all its attachments exceeds a Graph request (Design 6.4). The probe carries
- * the attachments as zero bytes of their sizes: the request's size depends on the size only.
+ * the attachments as zero bytes of their sizes: the request's size depends on the size only. The
+ * `.ics` of a wave's event is one of the files, with the length of the real one.
  *
  * @param sender The sender; only a Graph sender has the limit.
  * @param mail The compiled mail, or null when it does not compile: the probe then carries its
@@ -363,7 +380,7 @@ function filledWithStandIns(
 function mailTooLargeForGraph(
 	sender: Readonly<WaveSender>,
 	mail: CompiledMail | null,
-	files: readonly Readonly<Pick<WaveAttachment, 'name' | 'size' | 'type'>>[],
+	files: readonly ProbeFile[],
 	link: string | null,
 	now: Date,
 ): boolean {
@@ -390,7 +407,8 @@ function mailTooLargeForGraph(
 }
 
 /**
- * Whether a mail of the wave with all its attachments exceeds a Graph request (Design 6.4).
+ * Whether a mail of the wave with all its attachments, the `.ics` of its event last, exceeds a
+ * Graph request (Design 6.4, 11.3).
  *
  * @param plan The plan.
  * @param appOrigin The origin of the app.
@@ -399,7 +417,8 @@ function mailTooLargeForGraph(
  */
 function graphTooLarge(plan: WavePlan, appOrigin: string, now: Date): boolean {
 	const link = standInLink(plan, appOrigin);
-	return mailTooLargeForGraph(plan.sender, plan.template.mail, plan.attachments, link, now);
+	const files = probeFiles(plan.attachments, plan.event, { appOrigin, now });
+	return mailTooLargeForGraph(plan.sender, plan.template.mail, files, link, now);
 }
 
 /**
@@ -447,11 +466,13 @@ async function estimateFor(db: Db, plan: WavePlan, now: Date): Promise<number> {
 }
 
 /**
- * Summarizes the wave a confirmation would make (Design 10.5).
+ * Summarizes the wave a confirmation would make (Design 10.5). An event that does not pass
+ * `checkEvent` counts as none: a template that needs one then names `eventMissing`, and the
+ * confirmation refuses the event itself (`event`).
  *
  * @param db The database.
  * @param actor Who sends; needs `send` in the occasion's area.
- * @param input The occasion, the selection and the attachments.
+ * @param input The occasion, the selection, the attachments and the event.
  * @param appOrigin The origin of the app (`APP_URL`).
  * @param now The instant.
  * @returns The summary, with the problem that would refuse the wave.
@@ -469,7 +490,9 @@ async function summarizeWave(
 	appOrigin: string,
 	now: Date,
 ): Promise<WaveSummary> {
-	const plan = await planWave(db, actor, input, appOrigin, now);
+	const checked = checkedEvent(input.event, now);
+	const event = checked === 'invalid' ? null : checked;
+	const plan = await planWave(db, actor, { ...input, event }, appOrigin, now);
 	return {
 		attachmentsBytes: plan.attachments.reduce((sum, { size }) => sum + size, 0),
 		estimatedDays: await estimateFor(db, plan, now),
@@ -664,6 +687,7 @@ async function insertWaveRow(
 			areaId: occasion.areaId,
 			compiled: template.mail,
 			createdByUserId: actor.userId,
+			event: plan.event,
 			kind: occasion.kind,
 			notBefore: input.notBefore,
 			occasionId: occasion.id,
@@ -792,14 +816,15 @@ async function earlierWave(
 
 /**
  * Confirms a wave (Design 10.5, 11.1): compiles the template, plans the mails and makes the wave
- * with its entries in one transaction. A problem of the template or the selection, attachments
- * too large for Graph or a start out of range refuse it before any entry exists. A confirmation
- * of a flow that made its wave already gets that wave (`existing`, with its own start), also when
- * the occasion was archived since.
+ * with its entries in one transaction. A start out of range, an event that does not pass
+ * `checkEvent`, a problem of the template or the selection, or attachments too large for Graph
+ * refuse it before any entry exists. A confirmation of a flow that made its wave already gets that
+ * wave (`existing`, with its own start), also when the occasion was archived since.
  *
  * @param db The database.
  * @param actor Who sends; needs `send` in the occasion's area.
- * @param input The occasion, the selection, the attachments, the flow's key and the start.
+ * @param input The occasion, the selection, the attachments, the event, the flow's key and the
+ *   start.
  * @param appOrigin The origin of the app (`APP_URL`).
  * @param now The instant.
  * @returns The wave, its number of mails and its start, or why it was refused.
@@ -821,7 +846,9 @@ async function confirmWave(
 	const made = await earlierWave(db, actor, input);
 	if (made !== null) return made;
 	if (!inSchedule(input.notBefore, now)) return { refused: 'scheduleOutOfRange' };
-	const plan = await planOrMade(db, actor, input, appOrigin, now);
+	const event = checkedEvent(input.event, now);
+	if (event === 'invalid') return { refused: 'event' };
+	const plan = await planOrMade(db, actor, { ...input, event }, appOrigin, now);
 	if ('waveId' in plan) return plan;
 	if (plan.problem !== null) return { refused: plan.problem };
 	if (graphTooLarge(plan, appOrigin, now)) return { refused: 'graphTooLarge' };

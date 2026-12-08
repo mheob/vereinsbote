@@ -16,6 +16,7 @@ import { sql } from 'drizzle-orm/sql';
 import type { SalutationTexts } from '@/mail/placeholders/salutation';
 import type { CompiledMail } from '@/mail/render/compile';
 import { CONTACT_KINDS } from '@/server/contacts/fields';
+import type { WaveEvent } from '@/server/events/event';
 import type { OccasionKind } from '@/server/occasions/limits';
 
 import { areas } from './areas';
@@ -39,7 +40,9 @@ import { outboxEntries, senders } from './sending';
  * same flow finds the wave instead of making another. `template_id` and `template_version` only
  * record what was compiled; the template may be gone later. `not_before` is null for a wave sent
  * at once. The tick makes the waves of an occasion with a date rule (sub-plan 5) without a user,
- * with a random `request_id` and the day they are for (`occasion_day`).
+ * with a random `request_id` and the day they are for (`occasion_day`). `event` is the event a
+ * manual wave was confirmed with (sub-plan 6b, checked and trimmed): its values are in `compiled`
+ * already, and the preparer makes the `.ics` of each mail from it; null for a wave without one.
  */
 export const waves = pgTable(
 	'waves',
@@ -52,6 +55,7 @@ export const waves = pgTable(
 		createdByUserId: text('created_by_user_id').references(() => user.id, {
 			onDelete: 'set null',
 		}),
+		event: jsonb('event').$type<WaveEvent>(),
 		id: uuid('id').primaryKey().defaultRandom(),
 		/** A copy of the occasion's kind when the wave was made; typed, not `enum`, see the imports. */
 		kind: text('kind').$type<OccasionKind>().notNull(),

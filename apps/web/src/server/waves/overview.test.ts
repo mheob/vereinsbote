@@ -125,6 +125,7 @@ async function confirmPlannedWave(c: WaveClub): Promise<string> {
 		c.sender,
 		{
 			attachmentIds: [],
+			event: null,
 			notBefore: LATER,
 			occasionId: c.occasionId,
 			requestId: randomUUID(),

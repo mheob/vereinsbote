@@ -75,7 +75,15 @@ describe(estimateMessage, () => {
 
 describe(problemMessage, () => {
 	it('has a text for every problem of a wave', () => {
-		for (const problem of ['compile', 'missingBrand', 'noRecipients', 'unsubscribe'] as const) {
+		const problems = [
+			'compile',
+			'eventMissing',
+			'eventValues',
+			'missingBrand',
+			'noRecipients',
+			'unsubscribe',
+		] as const;
+		for (const problem of problems) {
 			const key = problemMessage(problem);
 
 			expect(de[key].length).toBeGreaterThan(0);
@@ -89,6 +97,11 @@ describe(confirmRefusalMessage, () => {
 		expect(confirmRefusalMessage('graphTooLarge')).toBe('send.graphTooLarge');
 		expect(confirmRefusalMessage('scheduleOutOfRange')).toBe('send.scheduleOutOfRange');
 		expect(confirmRefusalMessage('unsubscribe')).toBe('send.problem.unsubscribe');
+	});
+
+	it('names an invalid event apart from a missing one', () => {
+		expect(confirmRefusalMessage('event')).toBe('send.eventInvalid');
+		expect(confirmRefusalMessage('eventMissing')).toBe('send.problem.eventMissing');
 	});
 });
 
@@ -189,6 +202,11 @@ describe(testMailMessage, () => {
 				'send.testMail.graphTooLarge',
 			],
 			[{ failure: 'refused', keys: [], ok: false, reason: 'compile' }, 'send.testMail.compile'],
+			[{ failure: 'refused', keys: [], ok: false, reason: 'event' }, 'send.testMail.event'],
+			[
+				{ failure: 'refused', keys: [], ok: false, reason: 'eventMissing' },
+				'send.testMail.eventMissing',
+			],
 			[{ failure: 'contactGone', ok: false }, 'send.previewContactGone'],
 			[{ failure: 'notSent', ok: false }, 'send.testMail.notSent'],
 			[{ failure: 'uncertain', ok: false }, 'send.testMail.uncertain'],

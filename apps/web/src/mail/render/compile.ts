@@ -9,6 +9,10 @@
  * `{{unsubscribe.url}}`, else in a line before `</body>` (and so at the end of the plain text).
  * Without the link the placeholder is refused, so no dead link goes out.
  *
+ * Fixed values (`CompileOptions.fixed`, the event of a wave) go in like brand values: their markers
+ * are stripped, they are written as text (escaped in HTML, on one line in the subject) and never
+ * read again, and they leave no slot. Without them their placeholders are slots like any other.
+ *
  * A paragraph that holds nothing but the personal note (`{{invoice.note}}`, an optional slot, with
  * or without a fallback) becomes a section: its markers stand around the rendered row of its block
  * (a text block of that paragraph alone, a placeholder line of the note without a suffix) or around
@@ -99,6 +103,11 @@ type CompileFailure = 'syntax' | 'blocks' | 'brand' | 'content' | 'media' | 'uns
 interface CompileOptions {
 	/** Whether the mail has the unsubscribe link (the occasion's setting). */
 	readonly unsubscribe: boolean;
+	/**
+	 * Values every mail of a wave shares (the event), by placeholder key: put in like brand values,
+	 * so their placeholders become no slots.
+	 */
+	readonly fixed?: ReadonlyMap<string, string>;
 }
 
 type CompileResult =
@@ -324,16 +333,22 @@ function slotKey(ref: Readonly<PlaceholderRef>): string {
 }
 
 /**
- * The slots of every placeholder that is not a brand value, in the order they appear.
+ * The slots of every placeholder that is neither a brand value nor a fixed value, in the order
+ * they appear.
  *
  * @param refs The placeholders.
+ * @param fixed The fixed values.
  * @returns The slot table.
  */
-function slotTable(refs: readonly Readonly<PlaceholderRef>[]): SlotTable {
+function slotTable(
+	refs: readonly Readonly<PlaceholderRef>[],
+	fixed: ReadonlyMap<string, string>,
+): SlotTable {
 	const slots: PlaceholderRef[] = [];
 	const indexes = new Map<string, number>();
 	for (const ref of refs) {
-		if (!ref.key.startsWith(BRAND_PREFIX) && !indexes.has(slotKey(ref))) {
+		const filledIn = ref.key.startsWith(BRAND_PREFIX) || fixed.has(ref.key);
+		if (!filledIn && !indexes.has(slotKey(ref))) {
 			indexes.set(slotKey(ref), slots.length);
 			slots.push({ fallback: ref.fallback, key: ref.key });
 		}
@@ -360,21 +375,36 @@ function missingBrandKeys(
 }
 
 /**
- * The text of a placeholder while rendering: a brand value (or its fallback) directly, any other
- * placeholder as the marker of its slot.
+ * The text of a placeholder while rendering: a fixed value or a brand value (or its fallback)
+ * directly, any other placeholder as the marker of its slot.
  *
  * @param table The slot table.
- * @param brandValues The values of the brand.
+ * @param values The values put in directly.
+ * @param values.fixed The fixed values, without markers.
+ * @param values.brand The values of the brand.
  * @returns The resolver.
  */
 function resolverFor(
 	table: SlotTable,
-	brandValues: ReadonlyMap<string, string>,
+	values: Readonly<{ fixed: ReadonlyMap<string, string>; brand: ReadonlyMap<string, string> }>,
 ): ResolvePlaceholder {
-	return (ref) =>
-		ref.key.startsWith(BRAND_PREFIX)
-			? (brandValues.get(ref.key) ?? ref.fallback ?? '')
+	return (ref) => {
+		const fixed = values.fixed.get(ref.key);
+		if (fixed !== undefined) return fixed;
+		return ref.key.startsWith(BRAND_PREFIX)
+			? (values.brand.get(ref.key) ?? ref.fallback ?? '')
 			: slotMarker(table.indexes.get(slotKey(ref)) ?? 0);
+	};
+}
+
+/**
+ * The fixed values without the marker characters, so no value can forge a marker.
+ *
+ * @param fixed The fixed values, or none.
+ * @returns The stripped values.
+ */
+function strippedValues(fixed: ReadonlyMap<string, string> | undefined): Map<string, string> {
+	return new Map([...(fixed ?? [])].map(([key, value]) => [key, stripMarkers(value)]));
 }
 
 /**
@@ -565,6 +595,8 @@ interface MailInput {
 	readonly prepared: Prepared;
 	readonly refs: readonly Readonly<PlaceholderRef>[];
 	readonly brandValues: ReadonlyMap<string, string>;
+	/** The fixed values, without markers. */
+	readonly fixed: ReadonlyMap<string, string>;
 	readonly media: ReadonlyMap<string, MediaInfo>;
 	readonly origin: string;
 	readonly locale: Locale;
@@ -580,8 +612,9 @@ interface MailInput {
  */
 async function renderMail(input: MailInput): Promise<CompiledMail> {
 	const { locale, media, origin, prepared } = input;
-	const table = slotTable(input.unsubscribe ? [...input.refs, UNSUBSCRIBE_REF] : input.refs);
-	const resolve = resolverFor(table, input.brandValues);
+	const { fixed } = input;
+	const table = slotTable(input.unsubscribe ? [...input.refs, UNSUBSCRIBE_REF] : input.refs, fixed);
+	const resolve = resolverFor(table, { brand: input.brandValues, fixed });
 	const subject = cleanHeaderText(joinSegments(prepared.subject, resolve));
 	const preheader = cleanHeaderText(joinSegments(prepared.preheader, resolve));
 	const unsubscribe = input.unsubscribe ? resolve(UNSUBSCRIBE_REF) : null;
@@ -616,7 +649,8 @@ const WITHOUT_UNSUBSCRIBE: CompileOptions = { unsubscribe: false };
  * @param brand The brand.
  * @param appOrigin The origin of the app (`APP_URL`), for absolute image URLs.
  * @param locale The language of the layout's fixed texts.
- * @param options Whether the mail has the unsubscribe link; without by default.
+ * @param options Whether the mail has the unsubscribe link (without by default) and the fixed
+ *   values.
  * @returns The compiled mail, the missing required brand values, or why the source is invalid.
  */
 // oxlint-disable-next-line max-params -- the plan's interface fixes these parameters
@@ -637,6 +671,7 @@ async function compileMail(
 	if (missingBrand.length > 0) return { missingBrand, ok: false };
 	const mail = await renderMail({
 		brandValues,
+		fixed: strippedValues(options.fixed),
 		locale,
 		media: source.media,
 		origin,

@@ -26,6 +26,7 @@ const names = (keys: readonly string[]): string => keys.join(' + ');
 
 const PROBLEMS: readonly TemplateProblem[] = [
 	'compile',
+	'eventValues',
 	'invoiceValues',
 	'missingBrand',
 	'occasionValues',

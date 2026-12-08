@@ -241,7 +241,9 @@ const summarizeWave = createServerFn({ method: 'POST' })
 			import('@/server/waves/failures'),
 		]);
 		const { context, principal } = await requireRequestPrincipal();
-		return summarizeWaveResult(context.db, principal, data, context.env.appUrl.origin, new Date());
+		// The flow takes an event with Task 13 of sub-plan 6b; until then a wave has none.
+		const input = { ...data, event: null };
+		return summarizeWaveResult(context.db, principal, input, context.env.appUrl.origin, new Date());
 	});
 
 /**
@@ -290,7 +292,8 @@ const confirmWave = createServerFn({ method: 'POST' })
 		const result = await confirmWaveResult(
 			context.db,
 			principal,
-			data,
+			// The flow takes an event with Task 13 of sub-plan 6b; until then a wave has none.
+			{ ...data, event: null },
 			context.env.appUrl.origin,
 			new Date(),
 		);

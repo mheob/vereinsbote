@@ -1,7 +1,8 @@
 /*
  * What the wave preparer and the test mail read besides the wave itself, in one module so that
- * they stay small: the files of a wave and (Design 8.5, 8.7) the values, the partner and the own
- * files of an invoice entry, and the checks of the invoice values and files of a test mail.
+ * they stay small: the files of a wave (with the `.ics` of its event, sub-plan 6b) and (Design 8.5,
+ * 8.7) the values, the partner and the own files of an invoice entry, and the checks of the
+ * invoice values and files of a test mail.
  */
 import { and, asc, eq, isNull } from 'drizzle-orm';
 
@@ -21,6 +22,8 @@ import type { MailAttachment } from '@/server/sending/transport';
 import type { ObjectStorage } from '@/server/storage/storage';
 import { StorageNotConfiguredError } from '@/server/storage/storage';
 
+import type { WaveEvent } from './wave-event';
+import { waveEventFiles } from './wave-event';
 import type { WaveAttachment } from './waves';
 
 /**
@@ -61,20 +64,22 @@ async function readFiles(
 }
 
 /**
- * The files of a wave (not those of one entry), in the order they were uploaded.
+ * The files every mail of a wave carries: its stored files (not those of one entry) in the order
+ * they were uploaded, then the `.ics` of its event (Design 11.3).
  *
  * @param db The database.
- * @param waveId The wave.
- * @param storage The object storage, or null when none is set up.
+ * @param wave The wave: its id, its event and when it was made.
+ * @param ctx The object storage (null when none is set up) and the host of `APP_URL`.
  * @returns The files; null when one of them is gone from the storage.
  * @throws {StorageNotConfiguredError} When the wave has files but no storage is set up.
  */
 async function loadFiles(
 	db: Db,
-	waveId: string,
-	storage: ObjectStorage | null,
+	wave: Readonly<{ id: string; event: WaveEvent | null; createdAt: Date }>,
+	ctx: Readonly<{ storage: ObjectStorage | null; host: string }>,
 ): Promise<readonly MailAttachment[] | null> {
-	return readFiles(db, { waveId }, storage);
+	const stored = await readFiles(db, { waveId: wave.id }, ctx.storage);
+	return stored === null ? null : [...stored, ...waveEventFiles(wave, ctx.host)];
 }
 
 /**

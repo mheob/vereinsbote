@@ -3,6 +3,8 @@ import { describe, expect, it } from 'vite-plus/test';
 import { emptyTemplate, starterTemplate } from '@/mail/starters/starters';
 import { setUpClub, userWith } from '@/server/contacts/testing';
 import { createTestDb } from '@/server/db/test-db';
+import type { WaveEvent } from '@/server/events/event';
+import { SAMPLE_EVENT } from '@/server/events/event';
 import type { OccasionTrigger } from '@/server/occasions/limits';
 import type { TemplateRecord } from '@/server/templates/templates';
 import { loadTemplate } from '@/server/templates/templates';
@@ -17,9 +19,14 @@ import { compileTemplate } from './compile-template';
  *
  * @param subject The subject of the template.
  * @param trigger The trigger of the occasion.
+ * @param event The event of the wave; none by default.
  * @returns The compiled template.
  */
-async function compiledFor(subject: string, trigger: OccasionTrigger): Promise<CompiledTemplate> {
+async function compiledFor(
+	subject: string,
+	trigger: OccasionTrigger,
+	event: WaveEvent | null = null,
+): Promise<CompiledTemplate> {
 	const db = await createTestDb();
 	const { membersAreaId } = await setUpClub(db);
 	const editor = await userWith(db, { [membersAreaId]: 'edit' });
@@ -30,7 +37,7 @@ async function compiledFor(subject: string, trigger: OccasionTrigger): Promise<C
 		emptyTemplate({ name: 'Vorlage', subject }),
 	);
 	const template: TemplateRecord = await loadTemplate(db, id);
-	return compileTemplate(db, template, { trigger, unsubscribe: false }, APP_ORIGIN);
+	return compileTemplate(db, template, { event, trigger, unsubscribe: false }, APP_ORIGIN);
 }
 
 describe(compileTemplate, () => {
@@ -71,7 +78,7 @@ describe(compileTemplate, () => {
 		const compiled = await compileTemplate(
 			db,
 			template,
-			{ trigger: 'invoice', unsubscribe: false },
+			{ event: null, trigger: 'invoice', unsubscribe: false },
 			APP_ORIGIN,
 		);
 
@@ -87,6 +94,41 @@ describe(compileTemplate, () => {
 			problem: null,
 		});
 	});
+
+	it('refuses the event values for a manual wave without an event', async () => {
+		await expect(compiledFor('Am {{event.start}}', 'manual')).resolves.toMatchObject({
+			mail: null,
+			problem: 'eventMissing',
+		});
+	});
+
+	it('puts the event of a manual wave into the compiled mail', async () => {
+		const compiled = await compiledFor(
+			'{{event.title}} am {{event.start}}',
+			'manual',
+			SAMPLE_EVENT,
+		);
+
+		expect(compiled.problem).toBeNull();
+		expect(compiled.mail).toMatchObject({
+			slots: [],
+			subject: [{ kind: 'text', value: 'Sommerfest am Samstag, 12. Juni 2027, 18:00 Uhr' }],
+		});
+	});
+
+	it.each(['dateRule', 'invoice'] as const)(
+		'refuses the event values for a %s occasion, with or without an event',
+		async (trigger) => {
+			await expect(compiledFor('{{event.title}}', trigger)).resolves.toMatchObject({
+				mail: null,
+				problem: 'eventValues',
+			});
+			await expect(compiledFor('{{event.title}}', trigger, SAMPLE_EVENT)).resolves.toMatchObject({
+				mail: null,
+				problem: 'eventValues',
+			});
+		},
+	);
 
 	it.each(['manual', 'dateRule', 'invoice'] as const)(
 		'compiles a template without group values for a %s occasion',

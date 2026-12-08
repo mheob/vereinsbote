@@ -36,6 +36,8 @@ const REASONS: readonly ShownExclusion[] = [
 
 const PROBLEMS: Readonly<Record<WaveProblem, MessageKey>> = {
 	compile: 'send.problem.compile',
+	eventMissing: 'send.problem.eventMissing',
+	eventValues: 'send.problem.eventValues',
 	invoiceValues: 'send.problem.invoiceValues',
 	missingBrand: 'send.problem.missingBrand',
 	noRecipients: 'send.problem.noRecipients',
@@ -101,8 +103,8 @@ function problemMessage(problem: WaveProblem): MessageKey {
 }
 
 /**
- * Why a counted wave cannot be confirmed, if it cannot: a problem of the template or the
- * selection, or attachments too large for Graph.
+ * Why a counted wave cannot be confirmed, if it cannot: a problem of the template (a missing event
+ * among them) or the selection, or attachments too large for Graph.
  *
  * @param summary The summary, or null while it is not counted.
  * @returns The key of the reason, or null.
@@ -120,6 +122,7 @@ function blockOf(summary: Readonly<WaveSummary> | null): MessageKey | null {
  * @returns Its key.
  */
 function confirmRefusalMessage(reason: WaveRefusal): MessageKey {
+	if (reason === 'event') return 'send.eventInvalid';
 	if (reason === 'graphTooLarge') return 'send.graphTooLarge';
 	if (reason === 'scheduleOutOfRange') return 'send.scheduleOutOfRange';
 	return problemMessage(reason);

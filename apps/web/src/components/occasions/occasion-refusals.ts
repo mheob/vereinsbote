@@ -9,6 +9,7 @@ import type { OccasionFailure } from '@/server/occasions/failures';
 /** The message of each refusal that belongs to no field (the name and the date field have one). */
 const PROBLEM_MESSAGE: Readonly<Record<Exclude<OccasionProblem, 'field' | 'name'>, MessageKey>> = {
 	archived: 'occasions.archivedInvalid',
+	eventValues: 'occasions.eventValuesInvalid',
 	invoiceValues: 'occasions.invoiceValuesInvalid',
 	kind: 'occasions.kindInvalid',
 	occasionValues: 'occasions.occasionValuesInvalid',

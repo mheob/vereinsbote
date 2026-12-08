@@ -1,9 +1,11 @@
 /*
  * Whether a compiled mail has a slot for the values of a placeholder group that only some occasions
- * fill: the occasion values (`occasion.*`, a date rule) and the invoice values (`invoice.*`, an
- * invoice occasion). It lives apart from the placeholder registry because `compile.ts` imports the
- * registry: a function on `CompiledMail` there would be an import cycle. An occasion that does not
- * fill a group refuses a mail that uses it (`compileTemplate`).
+ * fill: the occasion values (`occasion.*`, a date rule), the invoice values (`invoice.*`, an
+ * invoice occasion) and the event values (`event.*`, a manual wave with an event; with the event
+ * they are no slots, so a slot of the group means a missing event). It lives apart from the
+ * placeholder registry because `compile.ts` imports the registry: a function on `CompiledMail`
+ * there would be an import cycle. An occasion that does not fill a group refuses a mail that uses
+ * it (`compileTemplate`).
  */
 import type { PlaceholderGroup } from '@/mail/placeholders/registry';
 import { BUILTIN_PLACEHOLDERS } from '@/mail/placeholders/registry';
@@ -11,7 +13,7 @@ import { BUILTIN_PLACEHOLDERS } from '@/mail/placeholders/registry';
 import type { CompiledMail } from './compile';
 
 /** The groups whose values only some occasions have. */
-type OccasionBoundGroup = Extract<PlaceholderGroup, 'occasion' | 'invoice'>;
+type OccasionBoundGroup = Extract<PlaceholderGroup, 'occasion' | 'invoice' | 'event'>;
 
 /**
  * The keys of a group.
@@ -26,6 +28,7 @@ function keysOf(group: OccasionBoundGroup): ReadonlySet<string> {
 }
 
 const GROUP_KEYS: Readonly<Record<OccasionBoundGroup, ReadonlySet<string>>> = {
+	event: keysOf('event'),
 	invoice: keysOf('invoice'),
 	occasion: keysOf('occasion'),
 };
