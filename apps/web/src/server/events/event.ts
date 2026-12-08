@@ -5,6 +5,7 @@
  */
 import { parseDate, parseDateTime } from '@internationalized/date';
 
+import { clubInstant } from '@/server/date-rules/clock';
 import { longGermanDate } from '@/server/date-rules/values';
 
 /** The longest title or location, in characters. */
@@ -83,6 +84,22 @@ function isValid(text: string, allDay: boolean): boolean {
 }
 
 /**
+ * Whether the end is too early: an all-day end may be the start's day, a timed end must be later
+ * than the start as an instant (so not inside a skipped hour of the clocks' change).
+ *
+ * @param input The event with valid dates.
+ * @returns True when the end is not allowed.
+ */
+function endsTooEarly(input: Readonly<WaveEvent>): boolean {
+	if (input.allDay) {
+		return input.end < input.start;
+	}
+	const start = splitMoment(input.start);
+	const end = splitMoment(input.end);
+	return clubInstant(end.day, end.time).getTime() <= clubInstant(start.day, start.time).getTime();
+}
+
+/**
  * Finds the first problem of the dates; both texts have the same shape, so the text order is the
  * time order.
  *
@@ -94,7 +111,7 @@ function dateProblem(input: Readonly<WaveEvent>, today: string): EventProblem | 
 	if (!isValid(input.start, input.allDay)) {
 		return 'start';
 	}
-	if (!isValid(input.end, input.allDay) || input.end < input.start) {
+	if (!isValid(input.end, input.allDay) || endsTooEarly(input)) {
 		return 'end';
 	}
 	const latest = parseDate(today).add({ years: MAX_EVENT_YEARS_AHEAD }).toString();
@@ -115,7 +132,7 @@ function checkEvent(input: Readonly<WaveEvent>, today: string): EventCheck {
 	if (title === '' || title.length > MAX_EVENT_TEXT_LENGTH) {
 		return { ok: false, problem: 'title' };
 	}
-	if (location.length > MAX_EVENT_TEXT_LENGTH) {
+	if (location === '' || location.length > MAX_EVENT_TEXT_LENGTH) {
 		return { ok: false, problem: 'location' };
 	}
 	const problem = dateProblem(input, today);

@@ -68,6 +68,30 @@ describe(checkEvent, () => {
 		expect(checkEvent({ ...timed, title: 'a'.repeat(200) }, TODAY).ok).toBe(true);
 	});
 
+	it('refuses an empty location', () => {
+		expect(checkEvent({ ...timed, location: '' }, TODAY)).toStrictEqual({
+			ok: false,
+			problem: 'location',
+		});
+		expect(checkEvent({ ...timed, location: '   ' }, TODAY)).toStrictEqual({
+			ok: false,
+			problem: 'location',
+		});
+	});
+
+	it('refuses a timed end equal to the start', () => {
+		expect(checkEvent({ ...timed, end: timed.start }, TODAY)).toStrictEqual({
+			ok: false,
+			problem: 'end',
+		});
+	});
+
+	it('refuses an end that is before the start as an instant', () => {
+		const gap = { ...timed, end: '2027-03-28T03:00', start: '2027-03-28T02:30' };
+
+		expect(checkEvent(gap, TODAY)).toStrictEqual({ ok: false, problem: 'end' });
+	});
+
 	it('refuses a too long location', () => {
 		expect(checkEvent({ ...timed, location: 'a'.repeat(201) }, TODAY)).toStrictEqual({
 			ok: false,

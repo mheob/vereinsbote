@@ -116,7 +116,7 @@ function icsOf(
 		`DTSTAMP:${utcStamp(meta.stamp)}`,
 		...timeLines(event),
 		`SUMMARY:${escapeText(event.title)}`,
-		...(event.location === '' ? [] : [`LOCATION:${escapeText(event.location)}`]),
+		`LOCATION:${escapeText(event.location)}`,
 		'END:VEVENT',
 		'END:VCALENDAR',
 	];
