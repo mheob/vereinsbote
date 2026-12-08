@@ -135,12 +135,27 @@ describe('the event of a wave', () => {
 		});
 	});
 
-	it('counts an invalid event as none', async () => {
+	it('names an invalid event as the refusal the confirmation gives, not as a missing one', async () => {
 		const c = await invitationClub();
 		const input = confirmationOf(c, { ...SAMPLE_EVENT, title: ' ' });
 
 		await expect(summarizeWave(c.db, c.sender, input, APP_ORIGIN, NOW)).resolves.toMatchObject({
-			problem: 'eventMissing',
+			mails: 1,
+			problem: 'event',
+		});
+		await expect(confirmWave(c.db, c.sender, input, APP_ORIGIN, NOW)).resolves.toStrictEqual({
+			refused: 'event',
+		});
+	});
+
+	it('names an invalid event also where the template needs none', async () => {
+		const c = await setUpWaveClub();
+		await insertContact(c.db, { email: 'mitglied@example.org', kind: 'member', memberNumber: '1' });
+		const input = confirmationOf(c, { ...SAMPLE_EVENT, end: '2027-06-12T17:00' });
+
+		await expect(summarizeWave(c.db, c.sender, input, APP_ORIGIN, NOW)).resolves.toMatchObject({
+			mails: 1,
+			problem: 'event',
 		});
 	});
 

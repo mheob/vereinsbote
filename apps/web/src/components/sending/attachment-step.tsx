@@ -1,3 +1,5 @@
+/* oxlint-disable typescript/prefer-readonly-parameter-types -- the event's dates of @internationalized/date are immutable values whose class the rule cannot see into */
+
 import { useServerFn } from '@tanstack/react-start';
 import type { ReactNode } from 'react';
 import { useCallback, useId, useRef, useState, useTransition } from 'react';
@@ -16,6 +18,8 @@ import { useLocale, useT } from '@/i18n/use-t';
 import type { AttachmentRecord, FreeAttachment } from '@/server/attachments/attachments';
 import { ATTACHMENT_TYPES } from '@/server/attachments/limits';
 
+import { EventSection } from './event-section';
+import type { EventSectionState } from './flow-event';
 import { attachmentFailureMessage } from './send-messages';
 import type { SummaryState } from './summary-state';
 
@@ -96,16 +100,19 @@ function AttachmentItem({
 }
 
 /**
- * The second step of the send flow (Design 10.2): the files every mail of the wave carries. Each
- * file is uploaded when chosen and checked by its content on the server; a refusal shows at the
- * button. The occasion's files are listed with a tick each: the user's own uploads are ticked, a
- * file someone else uploaded is not until the user ticks it. With a Graph sender the step says how
- * little fits and warns as soon as the files are too large for a Graph request (Design 6.4).
+ * The second step of the send flow (Design 10.2, 11.1): the files every mail of the wave carries
+ * and the event of the wave. Each file is uploaded when chosen and checked by its content on the
+ * server; a refusal shows at the button. The occasion's files are listed with a tick each: the
+ * user's own uploads are ticked, a file someone else uploaded is not until the user ticks it. With
+ * a Graph sender the step says how little fits and warns as soon as the files (with the calendar
+ * file) are too large for a Graph request (Design 6.4).
  *
  * @param props The props.
  * @param props.announce Announces in the page's live region.
  * @param props.attachments The files of the occasion's next wave.
  * @param props.chosen The ids of the files the mail carries.
+ * @param props.event The event of the wave: its draft, the errors of its fields, whether the
+ *   template needs it, and the handler of a change.
  * @param props.graph Whether the sender sends through Microsoft Graph.
  * @param props.occasionId The occasion.
  * @param props.onAdded Called with a stored file.
@@ -118,6 +125,7 @@ export function AttachmentStep({
 	announce,
 	attachments,
 	chosen,
+	event,
 	graph,
 	occasionId,
 	onAdded,
@@ -128,6 +136,7 @@ export function AttachmentStep({
 	announce: Announce;
 	attachments: readonly Readonly<FreeAttachment>[];
 	chosen: ReadonlySet<string>;
+	event: EventSectionState;
 	graph: boolean;
 	occasionId: string;
 	onAdded: (attachment: Readonly<AttachmentRecord>) => void;
@@ -242,6 +251,7 @@ export function AttachmentStep({
 					</ul>
 				)}
 			</section>
+			<EventSection announce={announce} state={event} />
 			<div aria-live="polite">
 				{tooLarge ? (
 					<p className="max-w-2xl font-semibold text-red-700">{t('send.graphTooLarge')}</p>

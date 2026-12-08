@@ -114,6 +114,12 @@ export function WaveView({ initial }: Readonly<{ initial: WavePage }>): ReactNod
 				</dd>
 				<dt className="font-semibold">{t('overview.areaTerm')}</dt>
 				<dd>{wave.areaName}</dd>
+				{wave.eventTitle === null ? null : (
+					<>
+						<dt className="font-semibold">{t('overview.eventTerm')}</dt>
+						<dd>{wave.eventTitle}</dd>
+					</>
+				)}
 				<dt className="font-semibold">{t('overview.startTerm')}</dt>
 				<dd>{formatClubDateTime(wave.notBefore, locale)}</dd>
 				<dt className="font-semibold">{t('overview.stateTerm')}</dt>

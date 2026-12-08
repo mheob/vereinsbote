@@ -1,6 +1,6 @@
 /*
- * The sending overview (Design 16): per area its waves with their state and the number of entries
- * in each status, per wave its entries with the recipient's base fields, status, code and an
+ * The sending overview (Design 16): per area its waves with their state, the title of their event
+ * and the number of entries in each status, per wave its entries with the recipient's base fields, status, code and an
  * invoice's number, and the bounce marks of the area; and the number of marks the navigation
  * shows. Nothing else of a mail's content leaves here, never an invoice's amount. Reading needs
  * `read` in the area; the admin role alone gives nothing. A code that tells about a protected field
@@ -42,6 +42,8 @@ type WaveState = 'done' | 'planned' | 'running' | 'stopped';
 interface WaveRow {
 	readonly id: string;
 	readonly occasionName: string;
+	/** The title of the wave's event; null for a wave without one. */
+	readonly eventTitle: string | null;
 	/** When the wave starts: its planned time, or when it was confirmed for one sent at once. */
 	readonly notBefore: Date;
 	readonly state: WaveState;
@@ -249,6 +251,7 @@ function waveRowOf(
 	wave: Readonly<{
 		id: string;
 		occasionName: string;
+		eventTitle: string | null;
 		notBefore: Date | null;
 		createdAt: Date;
 		stoppedAt: Date | null;
@@ -261,6 +264,7 @@ function waveRowOf(
 	const stopped = wave.stoppedAt !== null;
 	return {
 		counts,
+		eventTitle: wave.eventTitle,
 		id: wave.id,
 		notBefore,
 		occasionName: wave.occasionName,
@@ -271,6 +275,8 @@ function waveRowOf(
 /** The columns of a wave the overview reads. */
 const WAVE_COLUMNS = {
 	createdAt: waves.createdAt,
+	// Only the title of the event: its other values stay out of the overview.
+	eventTitle: sql<string | null>`${waves.event}->>'title'`,
 	id: waves.id,
 	notBefore: waves.notBefore,
 	occasionName: occasions.name,

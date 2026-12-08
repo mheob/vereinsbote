@@ -9,7 +9,7 @@ import type { SendTestMailResult, WaveFailure } from '@/server/waves/failures';
 import type { ShownExclusion } from '@/server/waves/recipients';
 import type { TestMailRefusal } from '@/server/waves/test-mail-content';
 import { TEST_MAILS_PER_HOUR } from '@/server/waves/test-mail-limit';
-import type { WaveProblem, WaveRefusal, WaveSummary } from '@/server/waves/waves';
+import type { WaveRefusal, WaveSummary } from '@/server/waves/waves';
 
 /** A text with its parameters. */
 type Message = Readonly<{ key: MessageKey; params: MessageParams }>;
@@ -34,8 +34,10 @@ const REASONS: readonly ShownExclusion[] = [
 	'optedOutArea',
 ];
 
-const PROBLEMS: Readonly<Record<WaveProblem, MessageKey>> = {
+/** The problems of a summary: those of the plan, and an event that does not pass `checkEvent`. */
+const PROBLEMS: Readonly<Record<NonNullable<WaveSummary['problem']>, MessageKey>> = {
 	compile: 'send.problem.compile',
+	event: 'send.eventInvalid',
 	eventMissing: 'send.problem.eventMissing',
 	eventValues: 'send.problem.eventValues',
 	invoiceValues: 'send.problem.invoiceValues',
@@ -98,13 +100,13 @@ function estimateMessage(days: number): Message {
  * @param problem The problem.
  * @returns Its key.
  */
-function problemMessage(problem: WaveProblem): MessageKey {
+function problemMessage(problem: NonNullable<WaveSummary['problem']>): MessageKey {
 	return PROBLEMS[problem];
 }
 
 /**
- * Why a counted wave cannot be confirmed, if it cannot: a problem of the template (a missing event
- * among them) or the selection, or attachments too large for Graph.
+ * Why a counted wave cannot be confirmed, if it cannot: an invalid event, a problem of the template
+ * (a missing event among them) or the selection, or attachments too large for Graph.
  *
  * @param summary The summary, or null while it is not counted.
  * @returns The key of the reason, or null.
@@ -122,7 +124,6 @@ function blockOf(summary: Readonly<WaveSummary> | null): MessageKey | null {
  * @returns Its key.
  */
 function confirmRefusalMessage(reason: WaveRefusal): MessageKey {
-	if (reason === 'event') return 'send.eventInvalid';
 	if (reason === 'graphTooLarge') return 'send.graphTooLarge';
 	if (reason === 'scheduleOutOfRange') return 'send.scheduleOutOfRange';
 	return problemMessage(reason);

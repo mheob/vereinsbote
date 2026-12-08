@@ -20,7 +20,7 @@ const listedMessage = z.object({
 	To: z.array(mailAddress).nullable(),
 });
 const listing = z.object({ messages: z.array(listedMessage) });
-const attachment = z.object({ ContentType: z.string(), FileName: z.string() });
+const attachment = z.object({ ContentType: z.string(), FileName: z.string(), PartID: z.string() });
 const linkList = z.array(z.string()).nullable();
 const messageDetail = z.object({
 	Attachments: z.array(attachment),
@@ -175,6 +175,22 @@ async function messageDetails(id: string): Promise<MessageDetails> {
 }
 
 /**
+ * The content of an attachment of a message as text, e.g. of a calendar file.
+ *
+ * @param id The message's ID.
+ * @param name The attachment's file name.
+ * @returns The text.
+ * @throws {Error} When the message has no attachment of that name.
+ */
+async function attachmentText(id: string, name: string): Promise<string> {
+	const { Attachments } = messageDetail.parse(await mailpitJson(`/message/${id}`));
+	const part = Attachments.find(({ FileName }) => FileName === name);
+	if (part === undefined) throw new Error(`The message has no attachment ${name}.`);
+	const response = await mailpit(`/message/${id}/part/${part.PartID}`);
+	return response.text();
+}
+
+/**
  * The HTML of a message.
  *
  * @param id The message's ID.
@@ -195,6 +211,7 @@ async function supportedShare(id: string): Promise<number> {
 }
 
 export {
+	attachmentText,
 	deleteAllMessages,
 	latestLink,
 	listMessages,

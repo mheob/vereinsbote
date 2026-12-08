@@ -1,9 +1,10 @@
 /* oxlint-disable typescript/no-unsafe-type-assertion, eslint/max-statements, eslint/no-empty-function -- a test stand-in: React's hooks keep typed state in untyped slots */
 /*
  * A minimal stand-in for React's hooks, for the unit tests of a hook (there is no DOM in the unit
- * tests). A test mocks `react` with `useState`, `useEffect` and `useCallback` from here and runs the
- * hook with `renderHook`. State is kept per call position; an effect runs after a render when its
- * dependencies changed, and its cleanup runs before it runs again and on `unmount`.
+ * tests). A test mocks `react` with `useState`, `useEffect`, `useCallback` and `useMemo` from here
+ * and runs the hook with `renderHook`. State and memoized values are kept per call position; a
+ * memoized value is computed again when its dependencies changed; an effect runs after a render
+ * when its dependencies changed, and its cleanup runs before it runs again and on `unmount`.
  */
 
 import type {
@@ -13,6 +14,7 @@ import type {
 	SetStateAction,
 	useCallback as ReactUseCallback,
 	useEffect as ReactUseEffect,
+	useMemo as ReactUseMemo,
 	useState as ReactUseState,
 } from 'react';
 
@@ -70,6 +72,25 @@ const useState = (<T>(initial: T | (() => T)): [T, Dispatch<SetStateAction<T>>] 
  * @returns The same function.
  */
 const useCallback = ((fn: unknown) => fn) as typeof ReactUseCallback;
+
+/**
+ * `useMemo` of the harness: the value of the last render while the dependencies are the same.
+ *
+ * @param factory Computes the value.
+ * @param deps The dependencies.
+ * @returns The value.
+ */
+const useMemo = (<T>(factory: () => T, deps: DependencyList): T => {
+	const harness = running();
+	const index = harness.position++;
+	const kept = harness.cells[index] as { deps: DependencyList; value: T } | undefined;
+	if (kept !== undefined && deps.every((dependency, at) => Object.is(dependency, kept.deps[at]))) {
+		return kept.value;
+	}
+	const value = factory();
+	harness.cells[index] = { deps, value };
+	return value;
+}) as typeof ReactUseMemo;
 
 /**
  * `useEffect` of the harness.
@@ -141,4 +162,4 @@ function renderHook<R>(hook: () => R): {
 	};
 }
 
-export { renderHook, useCallback, useEffect, useState };
+export { renderHook, useCallback, useEffect, useMemo, useState };

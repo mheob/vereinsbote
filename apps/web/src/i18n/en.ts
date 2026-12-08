@@ -1480,6 +1480,8 @@ export const en: Record<keyof typeof de, string> = {
 	'overview.entriesIntro':
 		'Who gets the mails and what became of them, without their content. Entries that need a look come first.',
 	'overview.entryGone': 'This entry no longer exists.',
+	'overview.eventColumn': 'Event',
+	'overview.eventTerm': 'Event',
 	'overview.invoiceNumberColumn': 'Document number',
 	'overview.merged': 'and {count} more contacts at this address',
 	'overview.mergedOne': 'and 1 more contact at this address',
@@ -1614,6 +1616,27 @@ export const en: Record<keyof typeof de, string> = {
 	'send.estimate.today': 'about 1 day (today)',
 	'send.estimate.unforeseeable':
 		'not foreseeable: after the reserve for personal mails the daily limit leaves nothing.',
+	'send.event.allDay': 'All day',
+	'send.event.confirm': 'Event: {title}, {when}, {location}',
+	'send.event.confirmIcs': 'Every mail carries the calendar entry (.ics).',
+	'send.event.end': 'End',
+	'send.event.endError': 'The end lies after the start.',
+	'send.event.endErrorAllDay': 'The end lies on the day of the start or later.',
+	'send.event.heading': 'Event',
+	'send.event.help':
+		'Every mail of this wave names the same event. The template puts in its title, location, start and end through the event placeholders.',
+	'send.event.ics': 'Attach a calendar entry (.ics)',
+	'send.event.icsHelp':
+		'Every mail gets the event as a calendar file that calendar apps can take over.',
+	'send.event.location': 'Location',
+	'send.event.locationError': 'The location needs 1 to 200 characters.',
+	'send.event.required': 'The template uses event placeholders, so this wave needs an event.',
+	'send.event.start': 'Start',
+	'send.event.startError': 'The start lies at most two years ahead.',
+	'send.event.timeHelp': 'Date and time in Berlin.',
+	'send.event.title': 'Title',
+	'send.event.titleError': 'The title needs 1 to 200 characters.',
+	'send.event.use': 'Enter an event',
 	'send.eventInvalid':
 		'The event is incomplete or invalid: title and location need 1 to 200 characters each, the end lies after the start (all day: on or after the start), the start at most two years ahead.',
 	'send.excluded.exited': 'Excluded, exit date reached',
@@ -1641,6 +1664,8 @@ export const en: Record<keyof typeof de, string> = {
 	'send.pickNone': 'No contacts found.',
 	'send.pickOption': '{name} ({kind})',
 	'send.previewContactGone': 'The contact no longer exists.',
+	'send.previewEventMissing':
+		'The template uses event placeholders. Enter a complete event in the step “Attachments”, then the preview shows the mail.',
 	'send.previewExcluded':
 		'This contact gets no mail of this selection ({reason}). The preview shows its values anyway.',
 	'send.previewFrame': 'Preview of the mail',

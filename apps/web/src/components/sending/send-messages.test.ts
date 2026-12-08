@@ -77,6 +77,7 @@ describe(problemMessage, () => {
 	it('has a text for every problem of a wave', () => {
 		const problems = [
 			'compile',
+			'event',
 			'eventMissing',
 			'eventValues',
 			'missingBrand',
@@ -132,6 +133,7 @@ describe(blockOf, () => {
 		expect(blockOf(null)).toBeNull();
 		expect(blockOf(SUMMARY)).toBeNull();
 		expect(blockOf({ ...SUMMARY, problem: 'noRecipients' })).toBe('send.problem.noRecipients');
+		expect(blockOf({ ...SUMMARY, problem: 'event' })).toBe('send.eventInvalid');
 		expect(blockOf({ ...SUMMARY, graphTooLarge: true })).toBe('send.graphTooLarge');
 	});
 });

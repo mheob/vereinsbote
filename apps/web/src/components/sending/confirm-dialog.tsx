@@ -8,13 +8,15 @@ import { primaryButtonClass, secondaryButtonClass } from '@/components/styles';
 import { SubmitButton } from '@/components/submit-button';
 import { useHydrated } from '@/components/use-hydrated';
 import { confirmWave } from '@/functions/waves';
-import { useT } from '@/i18n/use-t';
+import { useLocale, useT } from '@/i18n/use-t';
+import type { WaveEvent } from '@/server/events/event';
 import type { ConfirmWaveResult, WaveFailure } from '@/server/waves/failures';
 import type { RecipientSelection } from '@/server/waves/recipients';
 import type { WaveRefusal } from '@/server/waves/waves';
 
 import type { ConfirmAnswer, ConfirmedWave } from './confirm-call';
 import { useConfirmCall } from './confirm-call';
+import { eventWhen } from './event-input';
 import { StartFields } from './schedule-field';
 import { selectionRequest } from './selection';
 import { blockOf, confirmRefusalMessage } from './send-messages';
@@ -24,6 +26,8 @@ import { WaveSummaryView } from './wave-summary';
 /** What the confirmation sends besides the start. */
 interface ConfirmInput {
 	readonly attachmentIds: readonly string[];
+	/** The checked event of the wave; null for none. */
+	readonly event: WaveEvent | null;
 	readonly occasionId: string;
 	readonly requestId: string;
 	readonly selection: RecipientSelection;
@@ -48,15 +52,35 @@ function answerOf(result: ConfirmWaveResult): ConfirmAnswer<WaveRefusal, WaveFai
 }
 
 /**
- * The form inside the dialog: the numbers, „Sofort“ or „Geplant“ with a date and time on the club's
- * clock (Europe/Berlin), and the confirmation. It mounts each time the dialog opens, so the
- * proposed start and its bounds are those of that moment. A call that failed (the answer was lost)
- * is said inside the dialog, which stays open: the modal hides the page from screen readers, and a
- * retry sends the flow's key again, so it gets the same wave.
+ * The event of the wave as the dialog names it: title, when and where, and the calendar file.
+ *
+ * @param props The props.
+ * @param props.event The checked event.
+ * @returns The paragraphs.
+ */
+function EventNote({ event }: Readonly<{ event: Readonly<WaveEvent> }>): ReactNode {
+	const t = useT();
+	const locale = useLocale();
+	const { location, title } = event;
+	return (
+		<div className="flex flex-col gap-1">
+			<p>{t('send.event.confirm', { location, title, when: eventWhen(event, locale) })}</p>
+			{event.ics ? <p>{t('send.event.confirmIcs')}</p> : null}
+		</div>
+	);
+}
+
+/**
+ * The form inside the dialog: the numbers, the event, „Sofort“ or „Geplant“ with a date and time on
+ * the club's clock (Europe/Berlin), and the confirmation. It mounts each time the dialog opens, so
+ * the proposed start and its bounds are those of that moment. A call that failed (the answer was
+ * lost) is said inside the dialog, which stays open: the modal hides the page from screen readers,
+ * and a retry sends the flow's key again, so it gets the same wave.
  *
  * @param props The props.
  * @param props.attachments How many files the mail carries.
- * @param props.input The occasion, the selection, the files and the flow's key.
+ * @param props.eventInvalid Whether the event is used but does not pass the checks: it blocks.
+ * @param props.input The occasion, the selection, the files, the event and the flow's key.
  * @param props.onConfirmed Called with the wave the confirmation made.
  * @param props.onFailure Called with a failure of the flow; the dialog closes then.
  * @param props.summary The numbers of the wave.
@@ -64,12 +88,14 @@ function answerOf(result: ConfirmWaveResult): ConfirmAnswer<WaveRefusal, WaveFai
  */
 function ConfirmForm({
 	attachments,
+	eventInvalid,
 	input,
 	onConfirmed,
 	onFailure,
 	summary,
 }: Readonly<{
 	attachments: number;
+	eventInvalid: boolean;
 	input: ConfirmInput;
 	onConfirmed: (wave: ConfirmedWave) => void;
 	onFailure: (failure: WaveFailure['failure']) => void;
@@ -98,12 +124,15 @@ function ConfirmForm({
 			scheduleRefusal: SCHEDULE_REFUSAL,
 		},
 	);
-	const blocked = blockOf(summary.status === 'ready' ? summary.summary : null);
+	const blocked = eventInvalid
+		? 'send.eventInvalid'
+		: blockOf(summary.status === 'ready' ? summary.summary : null);
 	const atRefused = refusal === SCHEDULE_REFUSAL;
 	return (
 		<PostForm className="flex flex-col gap-4" onSubmit={submit}>
 			<p>{t('send.confirmIntro')}</p>
 			<WaveSummaryView attachments={attachments} live={false} state={summary} withAttachments />
+			{input.event === null ? null : <EventNote event={input.event} />}
 			<StartFields at={at} isInvalid={atRefused} onAt={changeAt} onWhen={changeWhen} when={when} />
 			{refusal === null || atRefused ? null : (
 				<p className="font-semibold text-red-700" role="alert">
@@ -136,14 +165,16 @@ function ConfirmForm({
 }
 
 /**
- * The button „Versand bestätigen …“ and its dialog (Design 10.5): all numbers of the wave, „Sofort“
- * or „Geplant“, and the confirmation, which makes the wave. The flow's key goes with it, so a
- * double click, a retry after a lost answer or a second tab gets the same wave. Opening the dialog
- * counts the wave anew. React Aria's modal keeps the focus inside and returns it to the button.
+ * The button „Versand bestätigen …“ and its dialog (Design 10.5, 11.1): all numbers of the wave,
+ * its event, „Sofort“ or „Geplant“, and the confirmation, which makes the wave. The flow's key goes
+ * with it, so a double click, a retry after a lost answer or a second tab gets the same wave.
+ * Opening the dialog counts the wave anew. React Aria's modal keeps the focus inside and returns it
+ * to the button.
  *
  * @param props The props.
  * @param props.attachments How many files the mail carries.
- * @param props.input The occasion, the selection, the files and the flow's key.
+ * @param props.eventInvalid Whether the event is used but does not pass the checks: it blocks.
+ * @param props.input The occasion, the selection, the files, the event and the flow's key.
  * @param props.name The name of the occasion.
  * @param props.onConfirmed Called with the wave the confirmation made.
  * @param props.onFailure Called with a failure of the flow.
@@ -153,6 +184,7 @@ function ConfirmForm({
  */
 export function ConfirmDialog({
 	attachments,
+	eventInvalid,
 	input,
 	name,
 	onConfirmed,
@@ -161,6 +193,7 @@ export function ConfirmDialog({
 	summary,
 }: Readonly<{
 	attachments: number;
+	eventInvalid: boolean;
 	input: ConfirmInput;
 	name: string;
 	onConfirmed: (wave: ConfirmedWave) => void;
@@ -199,6 +232,7 @@ export function ConfirmDialog({
 						</Heading>
 						<ConfirmForm
 							attachments={attachments}
+							eventInvalid={eventInvalid}
 							input={input}
 							onConfirmed={onConfirmed}
 							onFailure={fail}

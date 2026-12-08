@@ -1,7 +1,7 @@
 /*
  * The count of the wave the send flow would make (Design 10.1, 10.5): asked again after each
- * change of the selection (after a pause in typing) or of the files, and when the flow asks for a
- * recount. An answer counts only for its own request.
+ * change of the selection or the event (after a pause in typing) or of the files, and when the
+ * flow asks for a recount. An answer counts only for its own request.
  */
 import { useServerFn } from '@tanstack/react-start';
 import { useEffect, useState } from 'react';
@@ -18,7 +18,7 @@ import { summaryStateOf } from './summary-state';
  * Counts the wave of a request.
  *
  * @param occasionId The occasion.
- * @param request The selection, the files and the recount.
+ * @param request The selection, the files, the event and the recount.
  * @param onFailure Called with a failure of the flow (the occasion gone or archived, a file gone).
  * @returns The numbers.
  */
@@ -34,6 +34,7 @@ function useWaveCount(
 		async function run(): Promise<void> {
 			const data = {
 				attachmentIds: [...request.attachmentIds],
+				event: request.event,
 				occasionId,
 				selection: selectionRequest(request.selection),
 			};

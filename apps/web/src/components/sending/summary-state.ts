@@ -3,6 +3,7 @@
  * failed. Pure, so the rule that an answer counts only for its own request is tested without
  * React.
  */
+import type { WaveEvent } from '@/server/events/event';
 import type { RecipientSelection } from '@/server/waves/recipients';
 import type { WaveSummary } from '@/server/waves/waves';
 
@@ -15,6 +16,8 @@ type SummaryState =
 /** What a count asks: a new object for every change, and for every recount. */
 interface CountRequest {
 	readonly attachmentIds: readonly string[];
+	/** The checked event of the wave; null for none and while it is invalid. */
+	readonly event: WaveEvent | null;
 	readonly selection: RecipientSelection;
 	readonly recount: number;
 }

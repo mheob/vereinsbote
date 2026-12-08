@@ -79,7 +79,11 @@ interface WaveSummary {
 	readonly estimatedDays: number;
 	/** The sender is a Graph sender and a mail with all attachments exceeds its request (Design 6.4). */
 	readonly graphTooLarge: boolean;
-	readonly problem: WaveProblem | null;
+	/**
+	 * Why no wave can be made, in the order the confirmation checks: `event` when the event does not
+	 * pass `checkEvent` (the counts then hold without it), else the problem of the plan.
+	 */
+	readonly problem: WaveProblem | 'event' | null;
 }
 
 /** Why a confirmation made no wave; `event`: the event does not pass `checkEvent`. */
@@ -491,8 +495,14 @@ async function summarizeWave(
 	now: Date,
 ): Promise<WaveSummary> {
 	const checked = checkedEvent(input.event, now);
-	const event = checked === 'invalid' ? null : checked;
-	const plan = await planWave(db, actor, { ...input, event }, appOrigin, now);
+	const invalid = checked === 'invalid';
+	const plan = await planWave(
+		db,
+		actor,
+		{ ...input, event: invalid ? null : checked },
+		appOrigin,
+		now,
+	);
 	return {
 		attachmentsBytes: plan.attachments.reduce((sum, { size }) => sum + size, 0),
 		estimatedDays: await estimateFor(db, plan, now),
@@ -500,7 +510,7 @@ async function summarizeWave(
 		graphTooLarge: graphTooLarge(plan, appOrigin, now),
 		mails: plan.mails.length,
 		merged: plan.mails.filter(({ contacts }) => contacts.length > 1).length,
-		problem: plan.problem,
+		problem: invalid ? 'event' : plan.problem,
 	};
 }
 

@@ -5,6 +5,7 @@ import { expectNoA11yViolations } from './helpers/a11y';
 import { newAdminContext, saveUserSession } from './helpers/admin-session';
 import type { ListedMessage } from './helpers/mailpit';
 import {
+	attachmentText,
 	deleteAllMessages,
 	latestLink,
 	listMessages,
@@ -28,8 +29,10 @@ import { runTick } from './helpers/tick';
  * (`e2e/fakes/providers.ts`, which hands accepted mail to Mailpit), a sender, the system sender,
  * and what the app tells about a disturbed connection or a secret about to expire. Then occasions
  * and manual sending, as Eva sees them, who edits „Veranstaltungen“ since the project `templates`
- * and may send there from the first occasion test on: a circular with an attachment, the
- * unsubscribe page and the one-click unsubscribe, the daily limit, a bounce and a stopped wave. Runs
+ * and may send there from the first occasion test on: a circular with an attachment and an event
+ * (its template, from the starter „Einladung“, names the event), the unsubscribe page and the
+ * one-click unsubscribe, the daily limit, a bounce, a stopped wave, and last an invitation whose
+ * event goes along as a calendar file (.ics), refused while the event is missing or invalid. Runs
  * after the project `templates`; the club, its areas and the admin's session come from
  * `fundament`. The tests build on each other and share the pages of the admin and of Eva. Once the
  * system sender is set, the login links and invitations of the later tests go through the fake
@@ -378,6 +381,13 @@ const FAMILY_ADDRESS = 'familie.vogel@example.org';
 const SINGLE_ADDRESS = 'ines.brenner@example.org';
 const PREVIEW_FRAME = 'iframe[title="Vorschau der Mail"]';
 const PDF_NAME = 'programm.pdf';
+/** A personal occasion of the template „Sommerfest“; its name does not name the event. */
+const AUTUMN_INVITATION = 'Herbsteinladung';
+const AUTUMN_GUEST: readonly [string, string] = ['Jonas Jung', 'jonas.jung@example.org'];
+const EVENT_MISSING =
+	'Die Vorlage nutzt Termin-Platzhalter (Titel, Ort, Beginn, Ende). Gib den Termin dieser Welle an.';
+const END_BEFORE_START = 'Das Ende liegt nach dem Beginn.';
+const ICS_LABEL = 'Kalendereintrag (.ics) anhängen';
 const MERGED_LABEL = 'Adressen, die mehrere Kontakte teilen (eine Mail für alle)';
 const NOT_FOUND = 'Seite nicht gefunden';
 const OCCASION_PAGE = /\/occasions\/(?<id>[\w-]{36})$/u;
@@ -656,6 +666,36 @@ async function pickMembers(
 	await expect(chosen).toHaveText(picks.map(([name]) => `${name} (Mitglied)`));
 }
 
+/** An event as the section „Termin“ takes it: dates as `DDMMYYYYHHmm`. */
+type TypedEvent = Readonly<{ title: string; location: string; start: string; end: string }>;
+
+/** The event of the waves of „Sommerfest“: an evening some days ahead. */
+const SUMMER_PARTY: TypedEvent = {
+	end: `${dateAhead(DAYS_AHEAD)}2300`,
+	location: 'Vereinsheim',
+	start: `${dateAhead(DAYS_AHEAD)}1800`,
+	title: 'Sommerfest',
+};
+
+/**
+ * Fills the section „Termin“ of the attachment step, which a template with event placeholders
+ * shows with „Termin angeben“ ticked.
+ *
+ * @param page Eva's page, on the attachment step.
+ * @param event The event.
+ * @returns The section.
+ */
+// oxlint-disable-next-line typescript/prefer-readonly-parameter-types -- see choose
+async function fillEvent(page: Page, event: TypedEvent): Promise<Locator> {
+	const section = page.getByRole('region', { exact: true, name: 'Termin' });
+	await expect(section.getByRole('checkbox', { name: 'Termin angeben' })).toBeChecked();
+	await section.getByRole('textbox', { exact: true, name: 'Titel' }).fill(event.title);
+	await section.getByRole('textbox', { exact: true, name: 'Ort' }).fill(event.location);
+	await typeDate(section.getByRole('group', { exact: true, name: 'Beginn' }), event.start);
+	await typeDate(section.getByRole('group', { exact: true, name: 'Ende' }), event.end);
+	return section;
+}
+
 /**
  * Opens the confirmation of the send flow from its last step.
  *
@@ -865,6 +905,8 @@ test('a circular goes out once per address with the attachment and unsubscribe h
 	await expect(
 		eva.getByRole('region', { name: 'Anhänge' }).getByText(new RegExp(`^${PDF_NAME} \\(`, 'u')),
 	).toBeVisible();
+	// The template names the event: the wave needs one.
+	await fillEvent(eva, SUMMER_PARTY);
 	await expectNoA11yViolations(eva);
 
 	await nextStep(eva, 'Schritt 3 von 3: Vorschau und Testmail');
@@ -886,9 +928,7 @@ test('a circular goes out once per address with the attachment and unsubscribe h
 	// The test mail went out within the request, to Eva only.
 	const evasMails = await messagesTo(EVA_ADDRESS);
 	const testMails = evasMails.filter(({ subject }) => subject.startsWith('[Test]'));
-	expect(testMails.map(({ subject }) => subject)).toStrictEqual([
-		'[Test] Einladung zu [Veranstaltung]',
-	]);
+	expect(testMails.map(({ subject }) => subject)).toStrictEqual(['[Test] Einladung zu Sommerfest']);
 	const testDetails = await messageDetails(testMails[0]?.id ?? '');
 	expect(testDetails.attachments).toStrictEqual([
 		{ contentType: 'application/pdf', name: PDF_NAME },
@@ -899,6 +939,7 @@ test('a circular goes out once per address with the attachment and unsubscribe h
 	const dialog = await openConfirmation(eva, CIRCULAR);
 	await expect(countOf(dialog, 'Mails')).toHaveText('2');
 	await expect(countOf(dialog, MERGED_LABEL)).toHaveText('1');
+	await expect(dialog.getByText(/^Termin: Sommerfest, .+, Vereinsheim$/u)).toBeVisible();
 	await expect(countOf(dialog, 'Anhänge')).toHaveText(/^Dateien: 1, zusammen /u);
 	await expect(countOf(dialog, 'Voraussichtliche Dauer')).toHaveText('etwa 1 Tag (heute)');
 	await expectNoA11yViolations(eva);
@@ -1027,7 +1068,13 @@ test('one-click unsubscribe works without cookies', async ({ request }) => {
 	await expect(countOf(summary, 'Ausgeschlossen, von diesem Anlass abgemeldet')).toHaveText('2');
 	await expect(countOf(summary, 'Ausgeschlossen, vom Bereich abgemeldet')).toHaveText('1');
 	await expect(countOf(summary, 'Mails')).toHaveText('0');
+	// Without the event the template's problem comes first; with it, the empty selection.
+	await expect(summary.getByText(EVENT_MISSING)).toBeVisible();
+	await nextStep(eva, 'Schritt 2 von 3: Anhänge');
+	await fillEvent(eva, SUMMER_PARTY);
+	await eva.getByRole('button', { exact: true, name: 'Zurück' }).click();
 	await expect(summary.getByText('Diese Auswahl ergibt keine Mail.')).toBeVisible();
+	await expect(summary.getByText(EVENT_MISSING)).toHaveCount(0);
 });
 
 /**
@@ -1278,6 +1325,7 @@ test('a wave can be stopped', async () => {
 		String(TABLE_TENNIS_ADDRESSES.length),
 	);
 	await nextStep(eva, 'Schritt 2 von 3: Anhänge');
+	await fillEvent(eva, SUMMER_PARTY);
 	await nextStep(eva, 'Schritt 3 von 3: Vorschau und Testmail');
 	// A second tab, opened before the confirmation, belongs to the same flow (ruling R19).
 	const secondTab = await eva.context().newPage();
@@ -1318,6 +1366,7 @@ test('a wave can be stopped', async () => {
 	// The second tab confirms „Sofort“ with another selection: it gets the planned wave, no second
 	// one, and announces the wave's real start.
 	await nextStep(secondTab, 'Schritt 2 von 3: Anhänge');
+	await fillEvent(secondTab, SUMMER_PARTY);
 	await nextStep(secondTab, 'Schritt 3 von 3: Vorschau und Testmail');
 	const secondDialog = await openConfirmation(secondTab, CIRCULAR);
 	await secondDialog.getByRole('button', { name: 'Jetzt versenden' }).click();
@@ -1375,5 +1424,136 @@ test('a template used by an occasion cannot be deleted', async () => {
 			.getByRole('grid', { name: 'Vorlagen' })
 			.getByRole('link', { exact: true, name: INVITATION_TEMPLATE }),
 	).toBeVisible();
+	await expectNoA11yViolations(eva);
+});
+
+/**
+ * A day some days from now in the club's zone, in words, as the event's placeholders write it.
+ *
+ * @param days How many days ahead.
+ * @returns E.g. „Samstag, 12. Juni 2027“.
+ */
+function longDateAhead(days: number): string {
+	return new Intl.DateTimeFormat('de-DE', { dateStyle: 'full', timeZone: 'Europe/Berlin' }).format(
+		new Date(Date.now() + days * DAY_MS),
+	);
+}
+
+// oxlint-disable-next-line max-statements -- one flow through the send flow, step by step
+test('an invitation names its event and carries it as a calendar file', async () => {
+	test.setTimeout(FLOW_TIMEOUT_MS);
+	const eva = signedInEva();
+	const [guest, guestAddress] = AUTUMN_GUEST;
+	const occasionId = await createOccasion(eva, {
+		kind: 'Persönlich',
+		name: AUTUMN_INVITATION,
+		sender: SENDER_LABEL,
+		template: INVITATION_TEMPLATE,
+	});
+	await openSendFlow(eva, occasionId);
+	await pickMembers(eva, [AUTUMN_GUEST]);
+	// The template names the event: without one the flow says so and does not confirm.
+	const summary = eva.getByRole('region', { name: 'Diese Welle' });
+	await expect(countOf(summary, 'Mails')).toHaveText('1');
+	await expect(summary.getByText(EVENT_MISSING)).toBeVisible();
+	await nextStep(eva, 'Schritt 2 von 3: Anhänge');
+	const section = eva.getByRole('region', { exact: true, name: 'Termin' });
+	const use = section.getByRole('checkbox', { name: 'Termin angeben' });
+	await expect(use).toBeChecked();
+	await expect(use).toHaveAttribute('aria-readonly', 'true');
+	await expectNoA11yViolations(eva);
+	await nextStep(eva, 'Schritt 3 von 3: Vorschau und Testmail');
+	await expect(
+		eva.getByText(
+			'Die Vorlage nutzt Termin-Platzhalter. Gib im Schritt „Anhänge“ einen vollständigen Termin an, dann zeigt die Vorschau die Mail.',
+		),
+	).toBeVisible();
+	const blocked = await openConfirmation(eva, AUTUMN_INVITATION);
+	await expect(blocked.getByText(/^Der Termin ist unvollständig oder ungültig: /u)).toBeVisible();
+	await expect(blocked.getByRole('button', { name: 'Jetzt versenden' })).toHaveCount(0);
+	await expectNoA11yViolations(eva);
+	await blocked.getByRole('button', { name: 'Abbrechen' }).click();
+	await expect(blocked).toHaveCount(0);
+	await eva.getByRole('button', { exact: true, name: 'Zurück' }).click();
+	await expect(
+		eva.getByRole('heading', { level: 2, name: 'Schritt 2 von 3: Anhänge' }),
+	).toBeFocused();
+
+	// An end before the start shows its error at the field.
+	const day = dateAhead(DAYS_AHEAD);
+	await fillEvent(eva, {
+		end: `${day}1700`,
+		location: 'Vereinsheim',
+		start: `${day}1800`,
+		title: 'Herbstfest',
+	});
+	await expect(section.getByText(END_BEFORE_START)).toBeVisible();
+	await expectNoA11yViolations(eva);
+	await typeDate(section.getByRole('group', { exact: true, name: 'Ende' }), `${day}2300`);
+	await expect(section.getByText(END_BEFORE_START)).toHaveCount(0);
+	await section.getByText(ICS_LABEL, { exact: true }).click();
+	await expect(section.getByRole('checkbox', { name: ICS_LABEL })).toBeChecked();
+	// The calendar of a date picker.
+	await section
+		.getByRole('group', { exact: true, name: 'Beginn' })
+		.getByRole('button', { name: 'Kalender' })
+		.click();
+	await expect(eva.getByRole('dialog').getByRole('grid')).toBeVisible();
+	await expectNoA11yViolations(eva);
+	await eva.keyboard.press('Escape');
+	await expect(eva.getByRole('dialog')).toHaveCount(0);
+
+	// The preview and the test mail carry the event and its calendar file.
+	await nextStep(eva, 'Schritt 3 von 3: Vorschau und Testmail');
+	await eva.getByRole('combobox', { name: 'Kontakt für die Vorschau' }).fill('Jonas');
+	await eva.getByRole('option', { name: `${guest} (Mitglied)` }).click();
+	await expect(
+		eva.frameLocator(PREVIEW_FRAME).getByText('Einladung zu Herbstfest', { exact: true }),
+	).toBeVisible();
+	await expectNoA11yViolations(eva, [PREVIEW_FRAME]);
+	await eva.getByRole('button', { name: 'Testmail an mich senden' }).click();
+	await expect(eva.getByText(`Die Testmail ist unterwegs an ${EVA_ADDRESS}.`)).toBeVisible();
+	const evasMails = await messagesTo(EVA_ADDRESS);
+	const testMail = evasMails.find(({ subject }) => subject === '[Test] Einladung zu Herbstfest');
+	const testDetails = await messageDetails(testMail?.id ?? '');
+	expect(testDetails.attachments).toStrictEqual([
+		{ contentType: expect.stringMatching(/^text\/calendar\b/u), name: 'Herbstfest.ics' },
+	]);
+
+	const dialog = await openConfirmation(eva, AUTUMN_INVITATION);
+	await expect(countOf(dialog, 'Mails')).toHaveText('1');
+	await expect(dialog.getByText(/^Termin: Herbstfest, .+, Vereinsheim$/u)).toBeVisible();
+	await expect(
+		dialog.getByText('Jede Mail hat den Kalendereintrag (.ics) im Anhang.'),
+	).toBeVisible();
+	await expectNoA11yViolations(eva);
+	await dialog.getByRole('button', { name: 'Jetzt versenden' }).click();
+	await expect(eva.getByRole('heading', { level: 1, name: AUTUMN_INVITATION })).toBeFocused();
+	await expect(
+		eva.getByText('Die Welle ist angelegt (Mails: 1); die ersten gehen gleich raus.'),
+	).toBeVisible();
+
+	// The mail names the event and its start in words; its calendar file is published.
+	await expect.poll(async () => countMailsTo(guestAddress), { timeout: MAIL_TIMEOUT_MS }).toBe(1);
+	const [mail] = await messagesTo(guestAddress);
+	expect(mail?.subject).toBe('Einladung zu Herbstfest');
+	const details = await messageDetails(mail?.id ?? '');
+	const text = details.text.replaceAll(/\s+/gu, ' ');
+	expect(text).toContain('wir laden dich herzlich zu Herbstfest ein');
+	expect(text).toContain(`Wann: ${longDateAhead(DAYS_AHEAD)}, 18:00 Uhr`);
+	expect(text).toContain('Wo: Vereinsheim');
+	expect(details.attachments).toStrictEqual([
+		{ contentType: expect.stringMatching(/^text\/calendar\b/u), name: 'Herbstfest.ics' },
+	]);
+	const ics = await attachmentText(mail?.id ?? '', 'Herbstfest.ics');
+	expect(ics).toContain('METHOD:PUBLISH');
+	expect(ics).toContain('SUMMARY:Herbstfest');
+	expect(ics).toContain('LOCATION:Vereinsheim');
+
+	// The overview names the wave's event.
+	const waves = await openEventsOverview(eva);
+	await expect(
+		waves.getByRole('row', { name: new RegExp(`^${AUTUMN_INVITATION},`, 'u') }),
+	).toContainText('Herbstfest');
 	await expectNoA11yViolations(eva);
 });

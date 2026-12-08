@@ -5,9 +5,15 @@ import { contactPlaceholderValues } from '@/mail/placeholders/contact-values';
 import { DEFAULT_SALUTATIONS } from '@/mail/placeholders/salutation';
 import type { MailSource } from '@/mail/render/compile';
 import { SAMPLE_BLOCKS, SAMPLE_CONTACTS } from '@/mail/sample';
+import { eventValues, SAMPLE_EVENT } from '@/server/events/event';
 
 import type { PreviewState } from './use-compiled-preview';
-import { computePreview, PREVIEW_DELAY_MS, schedulePreview } from './use-compiled-preview';
+import {
+	compiledMailOf,
+	computePreview,
+	PREVIEW_DELAY_MS,
+	schedulePreview,
+} from './use-compiled-preview';
 
 const ORIGIN = 'https://verein.example';
 const BRAND = { ...DEFAULT_BRAND, name: 'TSV Beispiel' };
@@ -107,6 +113,49 @@ describe(computePreview, () => {
 			'kind',
 			'ready',
 		);
+	});
+
+	it('puts the fixed values of a wave in, as the confirmation does', async () => {
+		const invitation = source({ subject: 'Einladung zu {{event.title}}' });
+		const state = await computePreview(
+			invitation,
+			BRAND,
+			ORIGIN,
+			anna,
+			'without',
+			eventValues(SAMPLE_EVENT),
+		);
+
+		expect(state).toHaveProperty('kind', 'ready');
+		expect(state).toHaveProperty('mail.subject', 'Einladung zu Sommerfest');
+	});
+
+	it('lacks the event values without the fixed values', async () => {
+		const invitation = source({ subject: 'Einladung zu {{event.title}}' });
+
+		await expect(computePreview(invitation, BRAND, ORIGIN, anna, 'without')).resolves.toStrictEqual(
+			{ brand: false, keys: ['event.title'], kind: 'missing' },
+		);
+	});
+});
+
+describe(compiledMailOf, () => {
+	it('compiles a source without values, its placeholders as slots', async () => {
+		const mail = await compiledMailOf(
+			source({ subject: 'Einladung zu {{event.title}}' }),
+			BRAND,
+			ORIGIN,
+			'with',
+		);
+
+		expect(mail?.slots.map(({ key }) => key)).toContain('event.title');
+		expect(mail?.slots.map(({ key }) => key)).toContain('unsubscribe.url');
+	});
+
+	it('gives nothing for a source that does not compile', async () => {
+		await expect(
+			compiledMailOf(source({ subject: '{{broken' }), BRAND, ORIGIN, 'without'),
+		).resolves.toBeNull();
 	});
 });
 

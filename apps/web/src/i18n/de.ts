@@ -1517,6 +1517,8 @@ export const de = {
 	'overview.entriesIntro':
 		'Wer die Mails bekommt und was aus ihnen wurde, ohne ihren Inhalt. Einträge, die einen Blick brauchen, stehen oben.',
 	'overview.entryGone': 'Diesen Eintrag gibt es nicht mehr.',
+	'overview.eventColumn': 'Termin',
+	'overview.eventTerm': 'Termin',
 	'overview.invoiceNumberColumn': 'Belegnummer',
 	'overview.merged': 'und {count} weitere Kontakte an dieser Adresse',
 	'overview.mergedOne': 'und 1 weiterer Kontakt an dieser Adresse',
@@ -1652,6 +1654,28 @@ export const de = {
 	'send.estimate.today': 'etwa 1 Tag (heute)',
 	'send.estimate.unforeseeable':
 		'nicht absehbar: Nach der Reserve für persönliche Mails lässt das Tageslimit nichts übrig.',
+	'send.event.allDay': 'Ganztägig',
+	'send.event.confirm': 'Termin: {title}, {when}, {location}',
+	'send.event.confirmIcs': 'Jede Mail hat den Kalendereintrag (.ics) im Anhang.',
+	'send.event.end': 'Ende',
+	'send.event.endError': 'Das Ende liegt nach dem Beginn.',
+	'send.event.endErrorAllDay': 'Das Ende liegt am Tag des Beginns oder danach.',
+	'send.event.heading': 'Termin',
+	'send.event.help':
+		'Alle Mails dieser Welle nennen denselben Termin. Die Vorlage setzt Titel, Ort, Beginn und Ende über die Termin-Platzhalter ein.',
+	'send.event.ics': 'Kalendereintrag (.ics) anhängen',
+	'send.event.icsHelp':
+		'Jede Mail bekommt den Termin als Kalenderdatei, die Kalender-Apps übernehmen können.',
+	'send.event.location': 'Ort',
+	'send.event.locationError': 'Der Ort braucht 1 bis 200 Zeichen.',
+	'send.event.required':
+		'Die Vorlage nutzt Termin-Platzhalter, daher braucht diese Welle einen Termin.',
+	'send.event.start': 'Beginn',
+	'send.event.startError': 'Der Beginn liegt höchstens zwei Jahre voraus.',
+	'send.event.timeHelp': 'Datum und Uhrzeit in Berlin.',
+	'send.event.title': 'Titel',
+	'send.event.titleError': 'Der Titel braucht 1 bis 200 Zeichen.',
+	'send.event.use': 'Termin angeben',
 	'send.eventInvalid':
 		'Der Termin ist unvollständig oder ungültig: Titel und Ort brauchen je 1 bis 200 Zeichen, das Ende liegt nach dem Beginn (ganztägig: am oder nach dem Beginn), der Beginn höchstens zwei Jahre voraus.',
 	'send.excluded.exited': 'Ausgeschlossen, Austritt erreicht',
@@ -1679,6 +1703,8 @@ export const de = {
 	'send.pickNone': 'Keine Kontakte gefunden.',
 	'send.pickOption': '{name} ({kind})',
 	'send.previewContactGone': 'Den Kontakt gibt es nicht mehr.',
+	'send.previewEventMissing':
+		'Die Vorlage nutzt Termin-Platzhalter. Gib im Schritt „Anhänge“ einen vollständigen Termin an, dann zeigt die Vorschau die Mail.',
 	'send.previewExcluded':
 		'Dieser Kontakt bekommt bei dieser Auswahl keine Mail ({reason}). Die Vorschau zeigt trotzdem seine Werte.',
 	'send.previewFrame': 'Vorschau der Mail',

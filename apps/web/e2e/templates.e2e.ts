@@ -133,7 +133,7 @@ test('an editor creates a template from the invitation starter', async ({ browse
 	await eva.getByText('Einladung', { exact: true }).click();
 	await expect(eva.getByRole('radio', { name: 'Einladung' })).toBeChecked();
 	await expect(eva.getByLabel('Name', { exact: true })).toHaveValue('Einladung');
-	await expect(eva.getByLabel('Betreff')).toHaveValue('Einladung zu [Veranstaltung]');
+	await expect(eva.getByLabel('Betreff')).toHaveValue('Einladung zu {{event.title}}');
 	await eva.getByLabel('Name', { exact: true }).fill('Sommerfest');
 	await create.click();
 
@@ -145,7 +145,7 @@ test('an editor creates a template from the invitation starter', async ({ browse
 	// The editor opens with the starter's blocks.
 	await expect(eva.getByRole('grid', { name: 'Bausteine' }).getByRole('row')).toHaveCount(5);
 	await expect(
-		eva.getByRole('row', { name: 'Überschrift: Einladung zu [Veranstaltung]' }),
+		eva.getByRole('row', { name: 'Überschrift: Einladung zu Termin: Titel' }),
 	).toBeVisible();
 	await expectNoA11yViolations(eva, [PREVIEW_FRAME]);
 
