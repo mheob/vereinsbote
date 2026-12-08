@@ -56,6 +56,12 @@ describe(checkEvent, () => {
 		expect(result).toStrictEqual({ event: { ...timed, location: 'Hof', title: 'Fest' }, ok: true });
 	});
 
+	it('returns the six event fields only, never a key the input carries besides', () => {
+		const input = { ...timed, extra: 'x' };
+
+		expect(checkEvent(input, TODAY)).toStrictEqual({ event: timed, ok: true });
+	});
+
 	it('refuses an empty or too long title', () => {
 		expect(checkEvent({ ...timed, title: '  ' }, TODAY)).toStrictEqual({
 			ok: false,

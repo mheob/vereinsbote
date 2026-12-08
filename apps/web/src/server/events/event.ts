@@ -124,7 +124,8 @@ function dateProblem(input: Readonly<WaveEvent>, today: string): EventProblem | 
  *
  * @param input The event as typed.
  * @param today The club's today, `YYYY-MM-DD`.
- * @returns The trimmed event, or the first problem.
+ * @returns The trimmed event with the six fields of `WaveEvent` only (any other key of the input
+ *   is left out), or the first problem.
  */
 function checkEvent(input: Readonly<WaveEvent>, today: string): EventCheck {
 	const title = input.title.trim();
@@ -136,8 +137,10 @@ function checkEvent(input: Readonly<WaveEvent>, today: string): EventCheck {
 		return { ok: false, problem: 'location' };
 	}
 	const problem = dateProblem(input, today);
+	// Exactly the six fields, never the input spread: the wave stores what this returns.
+	const { allDay, end, ics, start } = input;
 	return problem === null
-		? { event: { ...input, location, title }, ok: true }
+		? { event: { allDay, end, ics, location, start, title }, ok: true }
 		: { ok: false, problem };
 }
 
