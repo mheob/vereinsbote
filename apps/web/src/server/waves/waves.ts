@@ -692,24 +692,42 @@ async function linkAttachments(tx: Db, plan: WavePlan, waveId: string): Promise<
 		);
 }
 
+/** The wave row of a confirmed flow, as `insertFlowWave` writes it. */
+interface FlowWaveRow {
+	/** The occasion as the plan read it; the wave takes its kind and its unsubscribe link. */
+	readonly occasion: OccasionRecord;
+	/** The template compiled at the confirmation. */
+	readonly template: CompiledTemplate;
+	readonly senderId: string;
+	/** The checked event of the wave; null for none. */
+	readonly event: WaveEvent | null;
+	/** The key of the flow. */
+	readonly requestId: string;
+	/** When the mails may go; null: at once. */
+	readonly notBefore: Date | null;
+}
+
 /**
- * Inserts the wave row, unless a confirmation of the same flow made it first: the unique request
- * id makes this one wait for that one to end.
+ * Holds the occasion (`holdOccasion`) and inserts the wave row of a confirmed flow, unless a
+ * confirmation of the same flow made it first: the unique request id makes this one wait for that
+ * one to end. The start of the transaction of `confirmWave` and of `confirmInvoices`.
  *
  * @param tx The transaction.
  * @param actor Who confirms.
- * @param plan The plan; its template compiled.
- * @param input The confirmation.
+ * @param row The occasion, the compiled template, the sender, the event, the flow's key and the
+ *   start.
  * @returns The id of the new wave, or null when the flow's wave exists.
+ * @throws {OccasionNotFoundError} When the occasion is gone.
+ * @throws {OccasionInvalidError} When it was archived meanwhile (`archived`).
+ * @throws {OccasionChangedError} When somebody changed it since the plan read it.
  */
-// oxlint-disable-next-line max-params -- the transaction, the actor, the plan and the input
-async function insertWaveRow(
+async function insertFlowWave(
 	tx: Db,
 	actor: Principal,
-	plan: WavePlan,
-	input: Readonly<WaveConfirmation>,
+	row: Readonly<FlowWaveRow>,
 ): Promise<string | null> {
-	const { occasion, template } = plan;
+	const { occasion, template } = row;
+	await holdOccasion(tx, occasion);
 	if (template.mail === null) throw new Error('A wave needs a compiled template.');
 	const [wave] = await tx
 		.insert(waves)
@@ -717,13 +735,13 @@ async function insertWaveRow(
 			areaId: occasion.areaId,
 			compiled: template.mail,
 			createdByUserId: actor.userId,
-			event: plan.event,
+			event: row.event,
 			kind: occasion.kind,
-			notBefore: input.notBefore,
+			notBefore: row.notBefore,
 			occasionId: occasion.id,
-			requestId: input.requestId,
+			requestId: row.requestId,
 			salutationTexts: template.salutationTexts,
-			senderId: plan.sender.id,
+			senderId: row.senderId,
 			templateId: template.templateId,
 			templateVersion: template.templateVersion,
 			unsubscribe: occasion.unsubscribe,
@@ -731,6 +749,30 @@ async function insertWaveRow(
 		.onConflictDoNothing({ target: waves.requestId })
 		.returning({ id: waves.id });
 	return wave?.id ?? null;
+}
+
+/**
+ * Logs a wave a flow made (`wave.created`, with its occasion and its number of mails only) and
+ * gives it as the confirmation's answer.
+ *
+ * @param tx The transaction.
+ * @param actor Who confirmed.
+ * @param wave The wave, its occasion, its number of mails and its start.
+ * @returns The wave, not marked as existing.
+ */
+async function loggedFlowWave(
+	tx: Db,
+	actor: Principal,
+	wave: Readonly<{ waveId: string; occasionId: string; mails: number; notBefore: Date | null }>,
+): Promise<FlowWave> {
+	const { mails, notBefore, occasionId, waveId } = wave;
+	await writeAudit(tx, {
+		action: 'wave.created',
+		actorUserId: actor.userId,
+		details: { mails, occasionId },
+		target: `wave:${waveId}`,
+	});
+	return { existing: false, mails, notBefore, waveId };
 }
 
 /**
@@ -767,25 +809,31 @@ async function createWave(
 	input: Readonly<WaveConfirmation>,
 	now: Date,
 ): Promise<FlowWave> {
-	await holdOccasion(tx, plan.occasion);
-	const waveId = await insertWaveRow(tx, actor, plan, input);
-	if (waveId === null) return madeWave(tx, input.requestId, plan.occasion.id);
+	const { occasion } = plan;
+	const waveId = await insertFlowWave(tx, actor, {
+		event: plan.event,
+		notBefore: input.notBefore,
+		occasion,
+		requestId: input.requestId,
+		senderId: plan.sender.id,
+		template: plan.template,
+	});
+	if (waveId === null) return madeWave(tx, input.requestId, occasion.id);
 	await linkAttachments(tx, plan, waveId);
 	await insertWaveEntries(tx, {
 		mails: plan.mails,
 		notBefore: input.notBefore ?? now,
-		priority: priorityOf(plan.occasion.kind),
+		priority: priorityOf(occasion.kind),
 		senderId: plan.sender.id,
 		waveId,
 	});
-	const mails = plan.mails.length;
-	await writeAudit(tx, {
-		action: 'wave.created',
-		actorUserId: actor.userId,
-		details: { mails, occasionId: plan.occasion.id },
-		target: `wave:${waveId}`,
+	const { notBefore } = input;
+	return loggedFlowWave(tx, actor, {
+		mails: plan.mails.length,
+		notBefore,
+		occasionId: occasion.id,
+		waveId,
 	});
-	return { existing: false, mails, notBefore: input.notBefore, waveId };
 }
 
 /**
@@ -820,8 +868,29 @@ async function planOrMade(
 }
 
 /**
- * The wave an earlier confirmation of the flow made. A retry gets it also after the occasion was
+ * The wave an earlier confirmation of a flow made. A retry gets it also after the occasion was
  * archived; without such a wave an archived occasion refuses the confirmation.
+ *
+ * @param db The database.
+ * @param occasion The occasion as read for the confirmation.
+ * @param requestId The key of the flow.
+ * @returns The wave, or null when the flow made none yet.
+ * @throws {OccasionInvalidError} When the occasion is archived and the flow made no wave
+ *   (`archived`).
+ */
+async function earlierFlowWave(
+	db: Db,
+	occasion: Readonly<Pick<OccasionRecord, 'archivedAt' | 'id'>>,
+	requestId: string,
+): Promise<FlowWave | null> {
+	const made = await waveOfRequest(db, requestId, occasion.id);
+	if (made === null && occasion.archivedAt !== null) throw new OccasionInvalidError('archived');
+	return made;
+}
+
+/**
+ * The wave an earlier confirmation of the flow made, for an occasion the user may send for by
+ * hand (`earlierFlowWave`).
  *
  * @param db The database.
  * @param actor Who confirms; needs `send` in the occasion's area.
@@ -839,9 +908,7 @@ async function earlierWave(
 ): Promise<FlowWave | null> {
 	const occasion = await getOccasion(db, actor, input.occasionId);
 	assertSendsByHand(actor, occasion);
-	const made = await waveOfRequest(db, input.requestId, occasion.id);
-	if (made === null && occasion.archivedAt !== null) throw new OccasionInvalidError('archived');
-	return made;
+	return earlierFlowWave(db, occasion, input.requestId);
 }
 
 /**
@@ -890,10 +957,13 @@ export type { CompiledTemplate } from './compile-template';
 export {
 	compileFor,
 	confirmWave,
+	earlierFlowWave,
 	freeAttachments,
-	holdOccasion,
 	inSchedule,
+	insertFlowWave,
 	insertWaveEntries,
+	loggedFlowWave,
+	madeWave,
 	mailTooLargeForGraph,
 	sendableOccasion,
 	senderOf,
@@ -903,6 +973,7 @@ export {
 export type {
 	ConfirmedWave,
 	FlowWave,
+	FlowWaveRow,
 	WaveAttachment,
 	WaveConfirmation,
 	WaveEntriesInput,

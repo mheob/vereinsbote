@@ -14,17 +14,10 @@ import { and, eq, inArray, isNotNull, isNull } from 'drizzle-orm';
 
 import { OPTIONAL_SLOT_KEYS } from '@/mail/placeholders/registry';
 import type { CompiledMail } from '@/mail/render/compile';
-import { writeAudit } from '@/server/audit/audit';
 import { compareCodePoints } from '@/server/compare-code-points';
 import type { Db } from '@/server/db/client';
-import {
-	attachments,
-	invoiceEntries,
-	outboxEntries,
-	waveContacts,
-	waves,
-} from '@/server/db/schema';
-import { OccasionInvalidError, OccasionNotFoundError } from '@/server/occasions/errors';
+import { attachments, invoiceEntries, outboxEntries, waveContacts } from '@/server/db/schema';
+import { OccasionNotFoundError } from '@/server/occasions/errors';
 import type { OccasionRecord } from '@/server/occasions/occasions';
 import { getOccasion } from '@/server/occasions/occasions';
 import type { Principal } from '@/server/permissions/principal';
@@ -35,10 +28,13 @@ import type { PlannedMail } from '@/server/waves/merge';
 import type { FlowWave, WaveAttachment, WaveSender } from '@/server/waves/waves';
 import {
 	compileFor,
+	earlierFlowWave,
 	freeAttachments,
-	holdOccasion,
 	inSchedule,
+	insertFlowWave,
 	insertWaveEntries,
+	loggedFlowWave,
+	madeWave,
 	mailTooLargeForGraph,
 	senderOf,
 	waveOfRequest,
@@ -397,25 +393,6 @@ async function existingOrStale(
 	return same ? made : { refused: { reason: 'changed', waveId: made.waveId } };
 }
 
-/**
- * The answer when a confirmation of the same flow made the wave while this one waited.
- *
- * @param tx The transaction.
- * @param input The confirmation.
- * @param occasionId The occasion.
- * @returns The wave or `stale`.
- * @throws {Error} When the key belongs to the wave of another occasion: a forged confirmation.
- */
-async function earlierOfFlow(
-	tx: Db,
-	input: Readonly<InvoiceConfirmation>,
-	occasionId: string,
-): Promise<ConfirmedInvoices> {
-	const made = await waveOfRequest(tx, input.requestId, occasionId);
-	if (made === null) throw new Error('The request id belongs to the wave of another occasion.');
-	return existingOrStale(tx, made, input);
-}
-
 /** What the transaction needs after the checks. */
 interface InvoicePlan {
 	readonly occasion: OccasionRecord;
@@ -423,44 +400,6 @@ interface InvoicePlan {
 	readonly template: Awaited<ReturnType<typeof compileFor>>;
 	readonly sender: WaveSender;
 	readonly recipients: ReadonlyMap<string, InvoiceRecipient>;
-}
-
-/**
- * Inserts the wave row; null when a confirmation of the same flow made it first.
- *
- * @param tx The transaction.
- * @param actor Who confirms.
- * @param plan The plan.
- * @param input The confirmation.
- * @returns The id of the new wave, or null.
- */
-// oxlint-disable-next-line max-params -- the transaction, the actor, the plan and the input
-async function insertWave(
-	tx: Db,
-	actor: Principal,
-	plan: InvoicePlan,
-	input: Readonly<InvoiceConfirmation>,
-): Promise<string | null> {
-	const { occasion, sender, template } = plan;
-	const [wave] = await tx
-		.insert(waves)
-		.values({
-			areaId: occasion.areaId,
-			compiled: plan.mail,
-			createdByUserId: actor.userId,
-			kind: 'personal',
-			notBefore: input.notBefore,
-			occasionId: occasion.id,
-			requestId: input.requestId,
-			salutationTexts: template.salutationTexts,
-			senderId: sender.id,
-			templateId: template.templateId,
-			templateVersion: template.templateVersion,
-			unsubscribe: false,
-		})
-		.onConflictDoNothing({ target: waves.requestId })
-		.returning({ id: waves.id });
-	return wave?.id ?? null;
 }
 
 /**
@@ -590,19 +529,22 @@ async function createInvoiceWave(
 	now: Date,
 ): Promise<ConfirmedInvoices> {
 	const { occasion } = plan;
-	await holdOccasion(tx, occasion);
-	const waveId = await insertWave(tx, actor, plan, input);
-	if (waveId === null) return earlierOfFlow(tx, input, occasion.id);
+	const { notBefore, requestId } = input;
+	// No event: only a manual wave has one. Kind and link come from the occasion, which is personal
+	// and sends no unsubscribe link (`occasions_date_rule_check`).
+	const waveId = await insertFlowWave(tx, actor, {
+		event: null,
+		notBefore,
+		occasion,
+		requestId,
+		senderId: plan.sender.id,
+		template: plan.template,
+	});
+	if (waveId === null)
+		return existingOrStale(tx, await madeWave(tx, requestId, occasion.id), input);
 	await lockFiles(tx, occasion.id, input);
 	const mails = await insertInvoices(tx, plan, input, waveId, now);
-	const details = { mails, occasionId: occasion.id };
-	await writeAudit(tx, {
-		action: 'wave.created',
-		actorUserId: actor.userId,
-		details,
-		target: `wave:${waveId}`,
-	});
-	return { existing: false, mails, notBefore: input.notBefore, waveId };
+	return loggedFlowWave(tx, actor, { mails, notBefore, occasionId: occasion.id, waveId });
 }
 
 /**
@@ -622,6 +564,7 @@ async function occasionOfRun(
 	occasionId: string,
 ): Promise<OccasionRecord> {
 	const occasion = await getOccasion(db, actor, occasionId);
+	// Unlike a manual flow (`assertSendsByHand`): another trigger is not found, as for the flow's page.
 	if (occasion.trigger !== 'invoice') throw new OccasionNotFoundError();
 	assertArea(actor, occasion.areaId, 'send');
 	return occasion;
@@ -759,9 +702,8 @@ async function confirmInvoices(
 	now: Date,
 ): Promise<ConfirmedInvoices> {
 	const occasion = await occasionOfRun(db, actor, input.occasionId);
-	const made = await waveOfRequest(db, input.requestId, occasion.id);
+	const made = await earlierFlowWave(db, occasion, input.requestId);
 	if (made !== null) return existingOrStale(db, made, input);
-	if (occasion.archivedAt !== null) throw new OccasionInvalidError('archived');
 	const plan = await planInvoices(db, actor, input, appOrigin, now);
 	if ('reason' in plan) return refusedOrMade(db, input, occasion.id, plan);
 	try {
