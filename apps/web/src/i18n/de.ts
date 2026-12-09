@@ -900,7 +900,9 @@ export const de = {
 	'invoices.discardAll': 'Alles verwerfen',
 	'invoices.discardAllCancel': 'Abbrechen',
 	'invoices.discardAllText':
-		'Alle Dateien dieses Durchgangs werden entfernt (Dateien: {count}). Die Rechnungen und ihre Angaben gehen verloren; das lässt sich nicht rückgängig machen.',
+		'Alle {count} Dateien dieses Durchgangs werden entfernt. Die Rechnungen und ihre Angaben gehen verloren; das lässt sich nicht rückgängig machen.',
+	'invoices.discardAllTextOne':
+		'Die Datei dieses Durchgangs wird entfernt. Die Rechnung und ihre Angaben gehen verloren; das lässt sich nicht rückgängig machen.',
 	'invoices.discardAllTitle': 'Alles verwerfen?',
 	'invoices.discarded': 'Die Dateien dieses Durchgangs sind entfernt.',
 	'invoices.dropHelp.creditNote':

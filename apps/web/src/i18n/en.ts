@@ -881,7 +881,9 @@ export const en: Record<keyof typeof de, string> = {
 	'invoices.discardAll': 'Discard all',
 	'invoices.discardAllCancel': 'Cancel',
 	'invoices.discardAllText':
-		'All files of this run are removed (files: {count}). The invoices and their values are lost; this cannot be undone.',
+		'All {count} files of this run are removed. The invoices and their values are lost; this cannot be undone.',
+	'invoices.discardAllTextOne':
+		'The file of this run is removed. The invoice and its values are lost; this cannot be undone.',
 	'invoices.discardAllTitle': 'Discard all?',
 	'invoices.discarded': 'The files of this run are removed.',
 	'invoices.dropHelp.creditNote':

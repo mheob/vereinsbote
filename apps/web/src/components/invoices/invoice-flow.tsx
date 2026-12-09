@@ -220,7 +220,9 @@ export function InvoiceFlow({
 	const discardAsk = useMemo(
 		() => ({
 			cancel: t('invoices.discardAllCancel'),
-			text: t('invoices.discardAllText', { count: files.length }),
+			text: t(files.length === 1 ? 'invoices.discardAllTextOne' : 'invoices.discardAllText', {
+				count: files.length,
+			}),
 			title: t('invoices.discardAllTitle'),
 		}),
 		[files.length, t],
