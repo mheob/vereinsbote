@@ -815,6 +815,18 @@ test('a credit note is refused among invoices and taken without a minus among cr
 	).toBeVisible();
 });
 
+/**
+ * Sets Eva's level in „Finanzen“ on the admin's users page.
+ *
+ * @param level The option's name, e.g. „Lesen“.
+ */
+async function setEvaFinance(level: string): Promise<void> {
+	await admin.goto('/admin/users');
+	await admin.getByLabel(`${FINANCE} für Eva`).click();
+	await admin.getByRole('option', { name: level }).click();
+	await expect(admin.getByRole('status')).toHaveText(`${FINANCE} für Eva: ${level}`);
+}
+
 // oxlint-disable-next-line max-statements -- one flow, step by step, as Eva sees it
 test('a user who sends but may not manage partners gets a notice instead of „Partner anlegen“', async ({
 	browser,
@@ -832,30 +844,26 @@ test('a user who sends but may not manage partners gets a notice instead of „P
 		template: INVOICE_TEMPLATE,
 		trigger: 'Rechnungen',
 	});
-	// ... but „Finanzen“, the area of the partners, only lets her read.
-	await admin.goto('/admin/users');
-	await admin.getByLabel(`${FINANCE} für Eva`).click();
-	await admin.getByRole('option', { name: 'Lesen' }).click();
-	await expect(admin.getByRole('status')).toHaveText(`${FINANCE} für Eva: Lesen`);
-
-	await openFlow(eva, { documents: INVOICES, id, name });
-	const xml = ciiInvoiceXml({ buyerId: BAKERY.nr, buyerName: BAKERY.name });
-	await chooseFiles(eva, [pdfFile('rechnung-77.pdf', buildZugferdPdf(xml, { compress: true }))]);
-	const invoice = card(eva, 'Rechnung 1');
-	await expect(invoice.getByText('Dateien: rechnung-77.pdf', { exact: true })).toBeVisible();
-	await expect(
-		invoice.getByText(
-			'Partner anlegen oder ändern dürfen nur Benutzer mit „Bearbeiten“ im Bereich der Partner.',
-		),
-	).toBeVisible();
-	await expect(invoice.getByRole('button', { name: 'Partner anlegen' })).toHaveCount(0);
-	// She still picks the partner the file suggests.
-	await expect(invoice.getByRole('button', { name: `${BAKERY.name} bestätigen` })).toBeVisible();
-	await expectNoA11yViolations(eva, [PREVIEW_FRAME]);
-
-	// Eva edits „Finanzen“ again, as the other projects expect.
-	await admin.getByLabel(`${FINANCE} für Eva`).click();
-	await admin.getByRole('option', { name: 'Bearbeiten' }).click();
-	await expect(admin.getByRole('status')).toHaveText(`${FINANCE} für Eva: Bearbeiten`);
-	await context.close();
+	// ... but „Finanzen“, the area of the partners, only lets her read. Whatever happens, she edits
+	// it again at the end, as the other tests expect.
+	try {
+		await setEvaFinance('Lesen');
+		await openFlow(eva, { documents: INVOICES, id, name });
+		const xml = ciiInvoiceXml({ buyerId: BAKERY.nr, buyerName: BAKERY.name });
+		await chooseFiles(eva, [pdfFile('rechnung-77.pdf', buildZugferdPdf(xml, { compress: true }))]);
+		const invoice = card(eva, 'Rechnung 1');
+		await expect(invoice.getByText('Dateien: rechnung-77.pdf', { exact: true })).toBeVisible();
+		await expect(
+			invoice.getByText(
+				'Partner anlegen oder ändern dürfen nur Benutzer mit „Bearbeiten“ im Bereich der Partner.',
+			),
+		).toBeVisible();
+		await expect(invoice.getByRole('button', { name: 'Partner anlegen' })).toHaveCount(0);
+		// She still picks the partner the file suggests.
+		await expect(invoice.getByRole('button', { name: `${BAKERY.name} bestätigen` })).toBeVisible();
+		await expectNoA11yViolations(eva, [PREVIEW_FRAME]);
+	} finally {
+		await setEvaFinance('Bearbeiten');
+		await context.close();
+	}
 });
