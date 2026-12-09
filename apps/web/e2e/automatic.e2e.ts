@@ -617,15 +617,11 @@ test('an editor opts a member out of the occasion and removes it again', async (
 	// first scroll the page, which closes them. The occasion is picked by keyboard, as a user can.
 	const box = eva.getByRole('combobox', { name: 'Widerspruch für einen Anlass hinzufügen' });
 	await box.fill(OCCASION);
-	// The box lists every occasion without filtering by the text. A key pressed before the list is
-	// open or while another option has the focus would pick that one, so the keys go on until the
-	// focus stands on the wanted option, and only then comes Enter.
-	const wanted = eva.getByRole('option', { exact: true, name: option });
-	await expect(wanted).toBeVisible();
-	await expect(async () => {
-		await box.press('ArrowDown');
-		await expect(wanted).toHaveAttribute('data-focused', 'true', { timeout: 500 });
-	}).toPass();
+	// The box filters by the typed text. Keys pressed while the list still holds other options
+	// could pick the wrong one, so it is the one option before the keys.
+	await expect(eva.getByRole('listbox').getByRole('option')).toHaveCount(1);
+	await expect(eva.getByRole('option', { exact: true, name: option })).toBeVisible();
+	await box.press('ArrowDown');
 	await box.press('Enter');
 	await expect(eva.getByRole('status')).toHaveText(`Widerspruch für ${OCCASION} gespeichert.`);
 	const optOuts = eva

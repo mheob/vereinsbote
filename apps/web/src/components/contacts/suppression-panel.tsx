@@ -22,6 +22,7 @@ import {
 	ListBox,
 	ListBoxItem,
 	Popover,
+	useFilter,
 } from 'react-aria-components';
 
 import type { Announce } from '@/components/announcements';
@@ -336,13 +337,26 @@ function OccasionOptOutAdd({
 	const save = useServerFn(submitOccasionOptOut);
 	const [error, setError] = useState<string | null>(null);
 	const [input, setInput] = useState('');
-	const items = useMemo(() => {
+	const { contains } = useFilter({ sensitivity: 'base' });
+	const choices = useMemo(() => {
 		const taken = new Set(contact.occasionOptOuts.map(({ occasionId }) => occasionId));
 		return contact.occasionChoices.filter(({ id }) => !taken.has(id));
 	}, [contact.occasionChoices, contact.occasionOptOuts]);
+	// The box gets its items from here, so React Aria does not filter them: the typed text does, on
+	// the text each option shows.
+	const items = useMemo(
+		() =>
+			choices.filter((choice) =>
+				contains(
+					t('contact.occasionOptOutOption', { area: choice.areaName, occasion: choice.name }),
+					input,
+				),
+			),
+		[choices, contains, input, t],
+	);
 	const onPick = useCallback(
 		(key: Key | null) => {
-			const choice = items.find(({ id }) => id === key);
+			const choice = choices.find(({ id }) => id === key);
 			if (choice === undefined) return;
 			setInput('');
 			setError(null);
@@ -363,7 +377,7 @@ function OccasionOptOutAdd({
 				announce(message, 'alert');
 			});
 		},
-		[announce, contact.id, items, router, save, t],
+		[announce, choices, contact.id, router, save, t],
 	);
 	return (
 		<ComboBox
