@@ -14,12 +14,11 @@ import {
 	isAmount,
 	MAX_BUYER_EMAIL_LENGTH,
 	MAX_BUYER_ID_LENGTH,
-	MAX_INVOICE_NUMBER_LENGTH,
 	MAX_INVOICES_PER_RUN,
 } from '@/server/invoices/limits';
 import type { InvoiceBlock } from '@/server/invoices/recipient';
 import type { PartnerChoice, PartnerSuggestion } from '@/server/invoices/suggest';
-import { INVOICE_KEYS, invalidValueKeys } from '@/server/invoices/values';
+import { INVOICE_KEYS, invalidValueKeys, isInvoiceNumber } from '@/server/invoices/values';
 
 import type { ReadInvoice } from './read/invoice-xml';
 import type { DroppedFile, PairedFiles } from './read/pairing';
@@ -587,11 +586,11 @@ function partnerCount(drafts: readonly InvoiceDraft[]): number {
  * The numbers of the run, to ask which went out before.
  *
  * @param drafts The invoices.
- * @returns The trimmed numbers, each once, without empty ones and those too long to be one.
+ * @returns The trimmed numbers, each once, without those no invoice can have (`isInvoiceNumber`).
  */
 function numbersOf(drafts: readonly InvoiceDraft[]): string[] {
-	return [...new Set(drafts.map(({ values }) => values.number.trim()))].filter(
-		(number) => number !== '' && number.length <= MAX_INVOICE_NUMBER_LENGTH,
+	return [...new Set(drafts.map(({ values }) => values.number.trim()))].filter((number) =>
+		isInvoiceNumber(number),
 	);
 }
 

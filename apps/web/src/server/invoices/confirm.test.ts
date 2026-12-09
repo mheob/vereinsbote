@@ -1,6 +1,6 @@
 import { randomUUID } from 'node:crypto';
 
-import { count, eq } from 'drizzle-orm';
+import { count, eq, inArray } from 'drizzle-orm';
 import { describe, expect, it } from 'vite-plus/test';
 
 import { storeAttachment } from '@/server/attachments/attachments';
@@ -10,6 +10,7 @@ import type { Db } from '@/server/db/client';
 import {
 	attachments,
 	auditLog,
+	contacts as contactRows,
 	contactSuppressions,
 	invoiceEntries,
 	occasions,
@@ -71,6 +72,60 @@ async function invoiceFor(c: InvoiceClub, number: string): Promise<InvoiceItem> 
 	const file = await uploadInvoicePdf(c.db, c.sender, c.occasionId, { name: `${number}.pdf` });
 	return { attachmentIds: [file], contactId, values: { ...VALUES, number } };
 }
+
+/**
+ * The invoices with other values for one of them.
+ *
+ * @param items The invoices.
+ * @param index Which one changes.
+ * @param changes The values that differ.
+ * @returns The changed invoices.
+ */
+function withValues(
+	items: readonly InvoiceItem[],
+	index: number,
+	changes: Partial<InvoiceItem['values']>,
+): InvoiceItem[] {
+	return items.map((item, position) =>
+		position === index ? { ...item, values: { ...item.values, ...changes } } : item,
+	);
+}
+
+/**
+ * The first two invoices with their partners or their files swapped.
+ *
+ * @param items The invoices.
+ * @param field What is swapped.
+ * @returns The two invoices.
+ */
+function swapped(
+	items: readonly InvoiceItem[],
+	field: 'attachmentIds' | 'contactId',
+): InvoiceItem[] {
+	const [a, b] = items;
+	if (a === undefined || b === undefined) throw new Error('Two invoices expected.');
+	return field === 'contactId'
+		? [
+				{ ...a, contactId: b.contactId },
+				{ ...b, contactId: a.contactId },
+			]
+		: [
+				{ ...a, attachmentIds: b.attachmentIds },
+				{ ...b, attachmentIds: a.attachmentIds },
+			];
+}
+
+// What a second confirmation of the same files changes.
+const CHANGES: readonly (readonly [string, (items: readonly InvoiceItem[]) => InvoiceItem[]])[] = [
+	['another amount', (items) => withValues(items, 0, { amount: '99.00' })],
+	['another note', (items) => withValues(items, 1, { note: 'Anders' })],
+	['another number', (items) => withValues(items, 0, { number: 'RE-9' })],
+	['another date', (items) => withValues(items, 0, { date: '2026-12-01' })],
+	['no due date', (items) => withValues(items, 0, { dueDate: null })],
+	['another currency', (items) => withValues(items, 1, { currency: 'USD' })],
+	['the partners swapped', (items) => swapped(items, 'contactId')],
+	['the files swapped', (items) => swapped(items, 'attachmentIds')],
+];
 
 /**
  * A confirmation of invoices.
@@ -263,6 +318,42 @@ describe(confirmInvoices, () => {
 		await expect(countsOf(c.db)).resolves.toStrictEqual(before);
 	});
 
+	it.each(CHANGES)(
+		'answers a second confirmation of the same files with %s as changed, naming the wave',
+		async (_name, change) => {
+			const { c, input, items, waveId } = await confirmedRun();
+			const retry = { ...input, invoices: change(items) };
+
+			await expect(refusal(c, retry)).resolves.toStrictEqual({ reason: 'changed', waveId });
+		},
+	);
+
+	it.each(['1234.5', '001234.5'])(
+		'takes the amount %s as the same as the one stored with two decimals',
+		async (amount) => {
+			const c = await setUpInvoiceClub(await createTestDb());
+			const item = await invoiceFor(c, '1');
+			const input = confirmationOf(c, [{ ...item, values: { ...item.values, amount } }]);
+			const first = await confirmInvoices(c.db, c.sender, input, APP_ORIGIN, NOW);
+
+			await expect(confirmInvoices(c.db, c.sender, input, APP_ORIGIN, NOW)).resolves.toStrictEqual({
+				...first,
+				existing: true,
+			});
+		},
+	);
+
+	it('gives the same wave when the partners were deleted after the first confirmation', async () => {
+		const { answer, c, input, items } = await confirmedRun();
+		const partners = items.map(({ contactId }) => contactId);
+		await c.db.delete(contactRows).where(inArray(contactRows.id, partners));
+
+		await expect(confirmInvoices(c.db, c.sender, input, APP_ORIGIN, NOW)).resolves.toStrictEqual({
+			...answer,
+			existing: true,
+		});
+	});
+
 	it('answers a flow of other files with stale and keeps those files free', async () => {
 		const c = await setUpInvoiceClub(await createTestDb());
 		const requestId = randomUUID();
@@ -354,6 +445,8 @@ describe(confirmInvoices, () => {
 		['a note of 1001 characters', { note: 'x'.repeat(1001) }, 'invoice.note'],
 		['a number of 101 characters', { number: 'N'.repeat(101) }, 'invoice.number'],
 		['an empty number', { number: '' }, 'invoice.number'],
+		['a number with a NUL', { number: 'RE-\u00001' }, 'invoice.number'],
+		['a note with a bell', { note: 'Danke\u0007' }, 'invoice.note'],
 		['a date that does not exist', { date: '2026-02-30' }, 'invoice.date'],
 		['a due date in the wrong form', { dueDate: '14.12.2026' }, 'invoice.dueDate'],
 	])('refuses %s', async (_name, change, key) => {

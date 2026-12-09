@@ -900,7 +900,10 @@ export const en: Record<keyof typeof de, string> = {
 	'invoices.note': 'Personal note (optional)',
 	'invoices.noteHelp':
 		'Appears in the mail where the template has “Personal note”; at most 1,000 characters.',
-	'invoices.numberInvalid': 'Enter a document number of at most 100 characters.',
+	'invoices.noteInvalid':
+		'Enter a note of at most 1,000 characters and no control characters. A break pasted from Word or a PDF may be an invisible control character: type it again.',
+	'invoices.numberInvalid':
+		'Enter a document number of at most 100 characters and no control characters.',
 	'invoices.numbersCheckFailed':
 		'Could not check whether invoice numbers went out before. The check runs again when you change a number or open the confirmation.',
 	'invoices.oldFiles':
@@ -936,6 +939,9 @@ export const en: Record<keyof typeof de, string> = {
 	'invoices.recipient.invalidEmail': 'The partner’s invoice address is marked “Invalid e-mail”.',
 	'invoices.recipient.noEmail': 'The partner has neither an e-mail address nor an invoice e-mail.',
 	'invoices.recipient.suppressed': 'This partner is set to “No more mail”.',
+	'invoices.refusal.changed':
+		'This run was confirmed already, with other partners, values or files per invoice. The wave goes out as first confirmed. If that is wrong, stop the wave, reload the page and upload the files again.',
+	'invoices.refusal.changedLink': 'View the wave',
 	'invoices.refusal.count.creditNote': 'At most {max} credit notes per run.',
 	'invoices.refusal.count.invoice': 'At most {max} invoices per run.',
 	'invoices.refusal.files.creditNote':

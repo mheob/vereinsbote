@@ -247,6 +247,7 @@ function partnerCount(count: number): Message {
 
 /** The refusals of a confirmation whose text needs nothing but the refusal. */
 const PLAIN_REFUSALS = {
+	changed: 'invoices.refusal.changed',
 	graphTooLarge: 'send.graphTooLarge',
 	schedule: 'send.scheduleOutOfRange',
 	stale: 'invoices.refusal.stale',
@@ -285,6 +286,7 @@ function refusalMessage(
 		case 'duplicateNumber': {
 			return plain(`invoices.block.duplicateNumber.${documentType}`);
 		}
+		case 'changed':
 		case 'graphTooLarge':
 		case 'schedule':
 		case 'stale': {
