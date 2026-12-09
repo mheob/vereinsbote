@@ -919,7 +919,10 @@ export const de = {
 	'invoices.note': 'Persönlicher Satz (optional)',
 	'invoices.noteHelp':
 		'Steht in der Mail an der Stelle „Persönlicher Satz“ der Vorlage; höchstens 1000 Zeichen.',
-	'invoices.numberInvalid': 'Trage eine Belegnummer mit höchstens 100 Zeichen ein.',
+	'invoices.noteInvalid':
+		'Trage einen Satz mit höchstens 1000 Zeichen und ohne Steuerzeichen ein. Ein Umbruch aus Word oder einer PDF kann ein unsichtbares Steuerzeichen sein: Tippe ihn dann neu.',
+	'invoices.numberInvalid':
+		'Trage eine Belegnummer mit höchstens 100 Zeichen und ohne Steuerzeichen ein.',
 	'invoices.numbersCheckFailed':
 		'Ob Belegnummern schon hinausgingen, ließ sich nicht prüfen. Die Prüfung läuft wieder, wenn du eine Nummer änderst oder die Bestätigung öffnest.',
 	'invoices.oldFiles':
@@ -958,6 +961,9 @@ export const de = {
 	'invoices.recipient.noEmail':
 		'Der Partner hat weder eine E-Mail-Adresse noch eine Rechnungs-E-Mail.',
 	'invoices.recipient.suppressed': 'Für diesen Partner ist ‚Keine Mails mehr‘ gesetzt.',
+	'invoices.refusal.changed':
+		'Dieser Durchgang wurde schon bestätigt, mit anderen Partnern, Werten oder Dateien je Rechnung. Die Welle geht mit den Angaben der ersten Bestätigung hinaus. Stimmen sie nicht, stoppe die Welle, lade die Seite neu und lade die Dateien noch einmal hoch.',
+	'invoices.refusal.changedLink': 'Welle ansehen',
 	'invoices.refusal.count.creditNote': 'Höchstens {max} Gutschriften pro Durchgang.',
 	'invoices.refusal.count.invoice': 'Höchstens {max} Rechnungen pro Durchgang.',
 	'invoices.refusal.files.creditNote':
@@ -1656,6 +1662,7 @@ export const de = {
 		'nicht absehbar: Nach der Reserve für persönliche Mails lässt das Tageslimit nichts übrig.',
 	'send.event.allDay': 'Ganztägig',
 	'send.event.confirm': 'Termin: {title}, {when}, {location}',
+	'send.event.confirmBeforeStart': 'Der Termin beginnt vor dem Versand dieser Welle.',
 	'send.event.confirmIcs': 'Jede Mail hat den Kalendereintrag (.ics) im Anhang.',
 	'send.event.end': 'Ende',
 	'send.event.endError': 'Das Ende muss nach dem Beginn liegen.',
@@ -1668,6 +1675,8 @@ export const de = {
 		'Jede Mail bekommt den Termin als Kalenderdatei, die Kalender-Apps übernehmen können.',
 	'send.event.location': 'Ort',
 	'send.event.locationError': 'Der Ort braucht 1 bis 200 Zeichen und keine Steuerzeichen.',
+	'send.event.past':
+		'Der Termin hat schon begonnen. Prüfe das Datum, wenn du nicht nachträglich schreiben willst.',
 	'send.event.required':
 		'Die Vorlage nutzt Termin-Platzhalter, daher braucht diese Welle einen Termin.',
 	'send.event.start': 'Beginn',

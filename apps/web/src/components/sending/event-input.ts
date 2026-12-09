@@ -18,7 +18,11 @@ import {
 	MAX_EVENT_TEXT_LENGTH,
 	MAX_EVENT_YEARS_AHEAD,
 	splitMoment,
+	startsBefore,
 } from '@/server/events/event';
+
+import type { When } from './schedule';
+import { scheduledInstant } from './schedule';
 
 /** A day, or a day with a time. */
 type EventMoment = CalendarDate | CalendarDateTime;
@@ -257,7 +261,29 @@ function eventWhen(event: Readonly<WaveEvent>, locale: Locale): string {
 	return format.formatRange(wallClockInstant(event.start), wallClockInstant(event.end));
 }
 
+/**
+ * Whether the event begins before the wave goes out (the confirmation dialog warns, and sends it
+ * all the same): „Geplant“ at the planned start on the club's clock, „Sofort“, or a planned start
+ * not yet valid, when the dialog opened.
+ *
+ * @param event The checked event.
+ * @param when „Sofort“ or „Geplant“.
+ * @param at The planned start; null while it is not valid.
+ * @param opened When the dialog opened.
+ * @returns True when the event begins before the wave's start.
+ */
+// oxlint-disable-next-line max-params, typescript/prefer-readonly-parameter-types -- the dialog's four values; a date of @internationalized/date is an immutable value whose class the rule cannot see into
+function beginsBeforeWave(
+	event: Readonly<WaveEvent>,
+	when: When,
+	at: CalendarDateTime | null,
+	opened: Date,
+): boolean {
+	return startsBefore(event, when === 'later' && at !== null ? scheduledInstant(at) : opened);
+}
+
 export {
+	beginsBeforeWave,
 	countedEventOf,
 	EMPTY_EVENT_DRAFT,
 	eventFieldErrors,

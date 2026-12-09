@@ -6,15 +6,16 @@
 import type { InvoiceValuesInput } from '@/server/invoices/limits';
 import { INVOICE_KEYS, invalidValueKeys } from '@/server/invoices/values';
 
-/** Whether the field of the number, the date and the due date shows its error. */
+/** Whether the field of the number, the dates and the note shows its error. */
 interface ValueFieldErrors {
 	readonly number: boolean;
 	readonly date: boolean;
 	readonly dueDate: boolean;
+	readonly note: boolean;
 }
 
 /**
- * The errors of the number and date fields.
+ * The errors of the number, date and note fields.
  *
  * @param values The values of the invoice.
  * @returns Which fields show their error.
@@ -24,6 +25,7 @@ function valueFieldErrors(values: Readonly<InvoiceValuesInput>): ValueFieldError
 	return {
 		date: invalid.has(INVOICE_KEYS.date),
 		dueDate: invalid.has(INVOICE_KEYS.dueDate),
+		note: invalid.has(INVOICE_KEYS.note),
 		number: values.number !== '' && invalid.has(INVOICE_KEYS.number),
 	};
 }

@@ -16,7 +16,7 @@ const VALUES: InvoiceValuesInput = {
 	number: 'RE-2027-0001',
 };
 
-const NONE = { date: false, dueDate: false, number: false };
+const NONE = { date: false, dueDate: false, note: false, number: false };
 
 describe(valueFieldErrors, () => {
 	it('shows no error for valid values', () => {
@@ -29,12 +29,20 @@ describe(valueFieldErrors, () => {
 		);
 	});
 
-	it.each(['   ', 'R'.repeat(MAX_INVOICE_NUMBER_LENGTH + 1)])(
+	it.each(['   ', 'R'.repeat(MAX_INVOICE_NUMBER_LENGTH + 1), 'RE-\u00001'])(
 		'shows the error of the number %j at its field',
 		(number) => {
 			expect(valueFieldErrors({ ...VALUES, number })).toStrictEqual({ ...NONE, number: true });
 		},
 	);
+
+	it('shows the error of a note with a control character at its field', () => {
+		expect(valueFieldErrors({ ...VALUES, note: 'Danke\u000Bbis bald' })).toStrictEqual({
+			...NONE,
+			note: true,
+		});
+		expect(valueFieldErrors({ ...VALUES, note: 'Danke\nbis bald' })).toStrictEqual(NONE);
+	});
 
 	it('shows the error of a date the file gave that is no day at its field', () => {
 		expect(valueFieldErrors({ ...VALUES, date: '2027-02-30' })).toStrictEqual({
@@ -47,11 +55,22 @@ describe(valueFieldErrors, () => {
 		});
 	});
 
+	it('has a text for the error of the note in both languages', () => {
+		expect(de['invoices.noteInvalid']).toBe(
+			'Trage einen Satz mit höchstens 1000 Zeichen und ohne Steuerzeichen ein. Ein Umbruch aus Word oder einer PDF kann ein unsichtbares Steuerzeichen sein: Tippe ihn dann neu.',
+		);
+		expect(en['invoices.noteInvalid']).toBe(
+			'Enter a note of at most 1,000 characters and no control characters. A break pasted from Word or a PDF may be an invisible control character: type it again.',
+		);
+	});
+
 	it('has a text for each error in both languages', () => {
 		expect(de['invoices.numberInvalid']).toBe(
-			'Trage eine Belegnummer mit höchstens 100 Zeichen ein.',
+			'Trage eine Belegnummer mit höchstens 100 Zeichen und ohne Steuerzeichen ein.',
 		);
-		expect(en['invoices.numberInvalid']).toBe('Enter a document number of at most 100 characters.');
+		expect(en['invoices.numberInvalid']).toBe(
+			'Enter a document number of at most 100 characters and no control characters.',
+		);
 		expect(de['invoices.dateInvalid']).toBe(
 			'Diesen Tag aus der Datei gibt es nicht. Trage das Datum von Hand ein.',
 		);

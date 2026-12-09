@@ -432,6 +432,12 @@ describe(withSent, () => {
 
 		expect(numbersOf(drafts)).toStrictEqual(['RE-1']);
 	});
+
+	it('asks for no number with a control character, which no invoice can have', () => {
+		const drafts = [readyDraft('a', 'RE-1'), readyDraft('b', 'RE-\u00002')];
+
+		expect(numbersOf(drafts)).toStrictEqual(['RE-1']);
+	});
 });
 
 describe(withUncheckedNumbers, () => {

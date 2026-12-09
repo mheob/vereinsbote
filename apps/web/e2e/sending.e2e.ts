@@ -62,6 +62,8 @@ const CONNECTION_NAME = 'Vereins-Graph';
 const SENDER_ADDRESS = 'verein@verein.test';
 const ONE_MINUTE_MS = 60_000;
 const DAYS_AHEAD = 10;
+/** A year back: a start typed with last year's number. */
+const A_YEAR_BACK = -365;
 const DAY_MS = 86_400_000;
 const ANSWER_WAIT_MS = 3000;
 const INVITE_TIMEOUT_MS = 120_000;
@@ -387,6 +389,10 @@ const AUTUMN_GUEST: readonly [string, string] = ['Jonas Jung', 'jonas.jung@examp
 const EVENT_MISSING =
 	'Die Vorlage nutzt Termin-Platzhalter (Titel, Ort, Beginn, Ende). Gib den Termin dieser Welle an.';
 const END_BEFORE_START = 'Das Ende muss nach dem Beginn liegen.';
+const EVENT_PAST =
+	'Der Termin hat schon begonnen. Prüfe das Datum, wenn du nicht nachträglich schreiben willst.';
+/** What the dialog says about an event that begins before the wave goes out. */
+const EVENT_BEFORE_WAVE = 'Der Termin beginnt vor dem Versand dieser Welle.';
 /** What the summary and the dialog say about an event that was typed but does not pass. */
 const EVENT_INVALID = /^Der Termin ist unvollständig oder ungültig: /u;
 const ICS_LABEL = 'Kalendereintrag (.ics) anhängen';
@@ -1514,6 +1520,29 @@ test('an invitation names its event and carries it as a calendar file', async ()
 	).toBeFocused();
 	await typeDate(section.getByRole('group', { exact: true, name: 'Ende' }), `${day}2300`);
 	await expect(section.getByText(END_BEFORE_START)).toHaveCount(0);
+
+	// A start that has passed (a typo in the year) is sent, with a warning at the start and at the
+	// dialog's button.
+	const start = section.getByRole('group', { exact: true, name: 'Beginn' });
+	await typeDate(start, `${dateAhead(A_YEAR_BACK)}1800`);
+	await expect(section.getByText(EVENT_PAST)).toBeVisible();
+	await expect(start).toHaveAccessibleDescription(/Der Termin hat schon begonnen\./u);
+	await expectNoA11yViolations(eva);
+	await nextStep(eva, 'Schritt 3 von 3: Vorschau und Testmail');
+	const past = await openConfirmation(eva, AUTUMN_INVITATION);
+	const confirmNow = past.getByRole('button', { name: 'Jetzt versenden' });
+	await expect(past.getByText(EVENT_BEFORE_WAVE)).toBeVisible();
+	await expect(confirmNow).toBeEnabled();
+	await expect(confirmNow).toHaveAccessibleDescription(EVENT_BEFORE_WAVE);
+	await past.getByRole('button', { name: 'Abbrechen' }).click();
+	await expect(past).toHaveCount(0);
+	await eva.getByRole('button', { exact: true, name: 'Zurück' }).click();
+	await expect(
+		eva.getByRole('heading', { level: 2, name: 'Schritt 2 von 3: Anhänge' }),
+	).toBeFocused();
+	await typeDate(start, `${day}1800`);
+	await expect(section.getByText(EVENT_PAST)).toHaveCount(0);
+
 	await section.getByText(ICS_LABEL, { exact: true }).click();
 	await expect(section.getByRole('checkbox', { name: ICS_LABEL })).toBeChecked();
 	// The calendar of a date picker.

@@ -5,8 +5,10 @@
  * nothing unless every check passed. A second confirmation of the same flow (`requestId`, ruling
  * R19) gets the wave of the first only when its entries carry exactly the requested files (ruling
  * R9: the earlier wave is looked up first, as `earlierWave` does, since a retry's files carry the
- * first wave already); otherwise it is `stale`. The activity log gets `wave.created` with the
- * count of mails only: no number, amount or address.
+ * first wave already); otherwise it is `stale`. With the same files but another partner or other
+ * values (a retry after a lost answer whose values were edited, or a second tab) it is `changed`
+ * with the wave, which goes out with the values of the first confirmation (decision of #32). The
+ * activity log gets `wave.created` with the count of mails only: no number, amount or address.
  */
 import { and, eq, inArray, isNotNull } from 'drizzle-orm';
 
@@ -15,7 +17,13 @@ import type { CompiledMail } from '@/mail/render/compile';
 import { writeAudit } from '@/server/audit/audit';
 import { compareCodePoints } from '@/server/compare-code-points';
 import type { Db } from '@/server/db/client';
-import { attachments, invoiceEntries, waves } from '@/server/db/schema';
+import {
+	attachments,
+	invoiceEntries,
+	outboxEntries,
+	waveContacts,
+	waves,
+} from '@/server/db/schema';
 import { OccasionInvalidError, OccasionNotFoundError } from '@/server/occasions/errors';
 import type { OccasionRecord } from '@/server/occasions/occasions';
 import { getOccasion } from '@/server/occasions/occasions';
@@ -72,6 +80,7 @@ type InvoiceRefusal =
 	| { readonly reason: 'values'; readonly index: number; readonly keys: readonly string[] }
 	| { readonly reason: 'duplicateNumber'; readonly indexes: readonly number[] }
 	| { readonly reason: 'graphTooLarge'; readonly index: number }
+	| { readonly reason: 'changed'; readonly waveId: string }
 	| { readonly reason: 'schedule' | 'stale' | 'count' };
 
 type ConfirmedInvoices = FlowWave | { readonly refused: InvoiceRefusal };
@@ -284,24 +293,84 @@ function checkNumbers(invoices: readonly InvoiceItem[]): Check {
 }
 
 /**
- * Whether the entries of a wave carry exactly these files.
+ * An amount with two decimals and without leading zeros, as the `numeric` column gives it back.
  *
- * @param db The database or transaction.
- * @param waveId The wave.
- * @param ids The requested files.
- * @returns True when the sets are equal.
+ * @param amount The amount (`isAmount`), or null.
+ * @returns E.g. `1234.50` for `1234.5`; null for null.
  */
-async function carriesExactly(db: Db, waveId: string, ids: ReadonlySet<string>): Promise<boolean> {
-	const rows = await db
-		.select({ id: attachments.id })
-		.from(attachments)
-		.where(and(eq(attachments.waveId, waveId), isNotNull(attachments.entryId)));
-	return rows.length === ids.size && rows.every(({ id }) => ids.has(id));
+function storedAmount(amount: string | null): string | null {
+	if (amount === null) return null;
+	const [whole = '', fraction = ''] = amount.split('.');
+	return `${whole.replace(/^0+(?=\d)/u, '')}.${fraction.padEnd(2, '0')}`;
 }
 
 /**
- * The answer for a flow that made its wave already: the wave when it carries the requested files,
- * else `stale`.
+ * One invoice as a later confirmation of its flow compares it: the partner, the files and the
+ * values, in one text.
+ *
+ * @param contactId The partner.
+ * @param files The files.
+ * @param values The values.
+ * @returns The text; equal for equal invoices.
+ */
+function invoiceKey(
+	contactId: string | null,
+	files: readonly string[],
+	values: Readonly<InvoiceValuesInput>,
+): string {
+	const { currency, date, dueDate, note, number } = values;
+	const amount = storedAmount(values.amount);
+	const sorted = files.toSorted(compareCodePoints);
+	return JSON.stringify([contactId, sorted, number, date, dueDate, amount, currency, note]);
+}
+
+/**
+ * The invoices a wave carries, each as `invoiceKey` writes it, and all their files.
+ *
+ * @param db The database or transaction.
+ * @param waveId The wave.
+ * @returns The keys of the invoices and the ids of the files.
+ */
+async function madeInvoices(
+	db: Db,
+	waveId: string,
+): Promise<{ readonly keys: string[]; readonly files: ReadonlySet<string> }> {
+	const files = await db
+		.select({ entryId: attachments.entryId, id: attachments.id })
+		.from(attachments)
+		.where(and(eq(attachments.waveId, waveId), isNotNull(attachments.entryId)));
+	const rows = await db
+		.select({
+			amount: invoiceEntries.amount,
+			contactId: waveContacts.contactId,
+			currency: invoiceEntries.currency,
+			date: invoiceEntries.invoiceDate,
+			dueDate: invoiceEntries.dueDate,
+			entryId: invoiceEntries.entryId,
+			note: invoiceEntries.note,
+			number: invoiceEntries.number,
+		})
+		.from(invoiceEntries)
+		.innerJoin(outboxEntries, eq(outboxEntries.id, invoiceEntries.entryId))
+		.leftJoin(
+			waveContacts,
+			and(eq(waveContacts.entryId, invoiceEntries.entryId), eq(waveContacts.position, 0)),
+		)
+		.where(eq(outboxEntries.waveId, waveId));
+	const keys = rows.map(({ contactId, entryId, ...values }) =>
+		invoiceKey(
+			contactId,
+			files.filter((file) => file.entryId === entryId).map(({ id }) => id),
+			values,
+		),
+	);
+	return { files: new Set(files.map(({ id }) => id)), keys };
+}
+
+/**
+ * The answer for a flow that made its wave already: the wave when it carries the requested
+ * invoices; `stale` when it carries other files, `changed` when it carries the same files with
+ * another partner or other values.
  *
  * @param db The database or transaction.
  * @param made The flow's wave.
@@ -313,8 +382,19 @@ async function existingOrStale(
 	made: FlowWave,
 	input: Readonly<InvoiceConfirmation>,
 ): Promise<ConfirmedInvoices> {
+	const { files, keys } = await madeInvoices(db, made.waveId);
 	const ids = new Set(input.invoices.flatMap(({ attachmentIds }) => attachmentIds));
-	return (await carriesExactly(db, made.waveId, ids)) ? made : { refused: { reason: 'stale' } };
+	if (ids.size !== files.size || [...ids].some((id) => !files.has(id))) {
+		return { refused: { reason: 'stale' } };
+	}
+	const requested = input.invoices.map(({ attachmentIds, contactId, values }) =>
+		invoiceKey(contactId, attachmentIds, values),
+	);
+	const same =
+		requested.length === keys.length &&
+		requested.toSorted(compareCodePoints).join('\n') ===
+			keys.toSorted(compareCodePoints).join('\n');
+	return same ? made : { refused: { reason: 'changed', waveId: made.waveId } };
 }
 
 /**

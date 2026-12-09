@@ -22,7 +22,9 @@ async function sentInvoiceNumbers(
 	occasionId: string,
 	numbers: readonly string[],
 ): Promise<Map<string, Date>> {
-	if (numbers.length === 0) return new Map();
+	// PostgreSQL text holds no NUL: no entry has such a number, and a query with one fails.
+	const asked = numbers.filter((number) => !number.includes('\u0000'));
+	if (asked.length === 0) return new Map();
 	const rows = await db
 		.select({ at: max(waves.createdAt), number: invoiceEntries.number })
 		.from(invoiceEntries)
@@ -32,7 +34,7 @@ async function sentInvoiceNumbers(
 			and(
 				eq(invoiceEntries.occasionId, occasionId),
 				eq(waves.occasionId, occasionId),
-				inArray(invoiceEntries.number, [...numbers]),
+				inArray(invoiceEntries.number, asked),
 				notInArray(outboxEntries.status, ['cancelled', 'skipped']),
 			),
 		)

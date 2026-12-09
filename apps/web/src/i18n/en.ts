@@ -900,7 +900,10 @@ export const en: Record<keyof typeof de, string> = {
 	'invoices.note': 'Personal note (optional)',
 	'invoices.noteHelp':
 		'Appears in the mail where the template has “Personal note”; at most 1,000 characters.',
-	'invoices.numberInvalid': 'Enter a document number of at most 100 characters.',
+	'invoices.noteInvalid':
+		'Enter a note of at most 1,000 characters and no control characters. A break pasted from Word or a PDF may be an invisible control character: type it again.',
+	'invoices.numberInvalid':
+		'Enter a document number of at most 100 characters and no control characters.',
 	'invoices.numbersCheckFailed':
 		'Could not check whether invoice numbers went out before. The check runs again when you change a number or open the confirmation.',
 	'invoices.oldFiles':
@@ -936,6 +939,9 @@ export const en: Record<keyof typeof de, string> = {
 	'invoices.recipient.invalidEmail': 'The partner’s invoice address is marked “Invalid e-mail”.',
 	'invoices.recipient.noEmail': 'The partner has neither an e-mail address nor an invoice e-mail.',
 	'invoices.recipient.suppressed': 'This partner is set to “No more mail”.',
+	'invoices.refusal.changed':
+		'This run was confirmed already, with other partners, values or files per invoice. The wave goes out as first confirmed. If that is wrong, stop the wave, reload the page and upload the files again.',
+	'invoices.refusal.changedLink': 'View the wave',
 	'invoices.refusal.count.creditNote': 'At most {max} credit notes per run.',
 	'invoices.refusal.count.invoice': 'At most {max} invoices per run.',
 	'invoices.refusal.files.creditNote':
@@ -1618,6 +1624,7 @@ export const en: Record<keyof typeof de, string> = {
 		'not foreseeable: after the reserve for personal mails the daily limit leaves nothing.',
 	'send.event.allDay': 'All day',
 	'send.event.confirm': 'Event: {title}, {when}, {location}',
+	'send.event.confirmBeforeStart': 'The event begins before this wave goes out.',
 	'send.event.confirmIcs': 'Every mail carries the calendar entry (.ics).',
 	'send.event.end': 'End',
 	'send.event.endError': 'The end must be after the start.',
@@ -1630,6 +1637,8 @@ export const en: Record<keyof typeof de, string> = {
 		'Every mail gets the event as a calendar file that calendar apps can take over.',
 	'send.event.location': 'Location',
 	'send.event.locationError': 'The location needs 1 to 200 characters and no control characters.',
+	'send.event.past':
+		'The event has already begun. Check the date unless you mean to write afterwards.',
 	'send.event.required': 'The template uses event placeholders, so this wave needs an event.',
 	'send.event.start': 'Start',
 	'send.event.startError': 'The start can be at most two years ahead.',

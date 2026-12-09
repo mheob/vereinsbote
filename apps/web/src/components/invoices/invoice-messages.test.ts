@@ -46,6 +46,7 @@ const REFUSALS: readonly InvoiceRefusal[] = [
 	{ index: 0, reason: 'graphTooLarge' },
 	{ reason: 'schedule' },
 	{ reason: 'stale' },
+	{ reason: 'changed', waveId: 'w' },
 	{ reason: 'count' },
 ];
 
@@ -112,6 +113,17 @@ describe(refusalMessage, () => {
 
 		expect(translate('de', stale.key, stale.params)).toBe(
 			'Inzwischen wurde ein anderer Durchgang bestätigt. Bitte lade die Seite neu.',
+		);
+	});
+
+	it('says that a wave with the values of the first confirmation goes out', () => {
+		const changed = refusalMessage({ reason: 'changed', waveId: 'w' }, 'invoice', names);
+
+		expect(translate('de', changed.key, changed.params)).toBe(
+			'Dieser Durchgang wurde schon bestätigt, mit anderen Partnern, Werten oder Dateien je Rechnung. Die Welle geht mit den Angaben der ersten Bestätigung hinaus. Stimmen sie nicht, stoppe die Welle, lade die Seite neu und lade die Dateien noch einmal hoch.',
+		);
+		expect(translate('en', changed.key, changed.params)).toBe(
+			'This run was confirmed already, with other partners, values or files per invoice. The wave goes out as first confirmed. If that is wrong, stop the wave, reload the page and upload the files again.',
 		);
 	});
 });

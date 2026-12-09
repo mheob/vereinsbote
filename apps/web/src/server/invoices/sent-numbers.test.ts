@@ -92,4 +92,20 @@ describe(sentInvoiceNumbers, () => {
 		);
 		await expect(sentInvoiceNumbers(c.db, c.occasionId, [])).resolves.toStrictEqual(new Map());
 	});
+
+	it('passes over a number with a NUL, which no entry can hold', async () => {
+		const c = await setUpInvoiceClub(await createTestDb());
+		const at = new Date('2026-11-20T10:00:00.000Z');
+		await entryWith(
+			c.db,
+			c.occasionId,
+			await insertWave(c.db, c.occasionId, { createdAt: at }),
+			'RE-1',
+			'sent',
+		);
+
+		await expect(
+			sentInvoiceNumbers(c.db, c.occasionId, ['RE-\u00001', 'RE-1']),
+		).resolves.toStrictEqual(new Map([['RE-1', at]]));
+	});
 });
