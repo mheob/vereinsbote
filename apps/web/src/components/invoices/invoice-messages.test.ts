@@ -120,10 +120,10 @@ describe(refusalMessage, () => {
 		const changed = refusalMessage({ reason: 'changed', waveId: 'w' }, 'invoice', names);
 
 		expect(translate('de', changed.key, changed.params)).toBe(
-			'Dieser Durchgang wurde schon mit anderen Werten oder Partnern bestätigt. Die Welle geht mit den Werten der ersten Bestätigung hinaus. Stoppe sie, wenn diese nicht stimmen, und lade die Seite dann neu.',
+			'Dieser Durchgang wurde schon bestätigt, mit anderen Partnern, Werten oder Dateien je Rechnung. Die Welle geht mit den Angaben der ersten Bestätigung hinaus. Stimmen sie nicht, stoppe die Welle, lade die Seite neu und lade die Dateien noch einmal hoch.',
 		);
 		expect(translate('en', changed.key, changed.params)).toBe(
-			'This run was confirmed already, with other values or partners. The wave goes out with the values of the first confirmation. Stop it if they are wrong, then reload the page.',
+			'This run was confirmed already, with other partners, values or files per invoice. The wave goes out as first confirmed. If that is wrong, stop the wave, reload the page and upload the files again.',
 		);
 	});
 });

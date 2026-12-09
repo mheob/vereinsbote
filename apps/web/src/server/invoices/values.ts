@@ -41,6 +41,21 @@ const ISO_DATE = /^\d{4}-\d{2}-\d{2}$/u;
 const CONTROL_CHARACTER = /\p{Cc}/u;
 const NOTE_CONTROL_CHARACTER = /(?![\t\n\r])\p{Cc}/u;
 
+/**
+ * Whether an invoice number is one an invoice can have: not blank, at most
+ * `MAX_INVOICE_NUMBER_LENGTH` characters and without a control character.
+ *
+ * @param number The number as typed or read.
+ * @returns Whether it is valid.
+ */
+function isInvoiceNumber(number: string): boolean {
+	return (
+		number.trim() !== '' &&
+		number.length <= MAX_INVOICE_NUMBER_LENGTH &&
+		!CONTROL_CHARACTER.test(number)
+	);
+}
+
 /** Keeps the number and its currency on one line. */
 const NO_BREAK_SPACE = '\u00A0';
 const AMOUNT_FORMAT = new Intl.NumberFormat('de-DE', {
@@ -114,12 +129,7 @@ function invalidValueKeys({
 	number,
 }: Readonly<InvoiceValuesInput>): string[] {
 	const tests: readonly (readonly [string, boolean])[] = [
-		[
-			INVOICE_KEYS.number,
-			number.trim() === '' ||
-				number.length > MAX_INVOICE_NUMBER_LENGTH ||
-				CONTROL_CHARACTER.test(number),
-		],
+		[INVOICE_KEYS.number, !isInvoiceNumber(number)],
 		[INVOICE_KEYS.date, date !== null && !isIsoDate(date)],
 		[INVOICE_KEYS.dueDate, dueDate !== null && !isIsoDate(dueDate)],
 		[INVOICE_KEYS.amount, amount !== null && !isAmount(amount)],
@@ -132,4 +142,11 @@ function invalidValueKeys({
 	return tests.filter(([, bad]) => bad).map(([key]) => key);
 }
 
-export { formatInvoiceAmount, INVOICE_KEYS, invalidValueKeys, invoiceValues, SAMPLE_INVOICE };
+export {
+	formatInvoiceAmount,
+	INVOICE_KEYS,
+	invalidValueKeys,
+	invoiceValues,
+	isInvoiceNumber,
+	SAMPLE_INVOICE,
+};

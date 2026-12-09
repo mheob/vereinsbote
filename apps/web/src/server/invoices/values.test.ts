@@ -129,6 +129,8 @@ describe(invalidValueKeys, () => {
 		['a NUL', '\u0000'],
 		['a bell', '\u0007'],
 		['a DEL', '\u007F'],
+		['a C1 next line', '\u0085'],
+		['a vertical tab', '\u000B'],
 	])('refuses a note with %s', (_name, character) => {
 		expect(invalidValueKeys({ ...SAMPLE_INVOICE, note: `Danke${character}!` })).toStrictEqual([
 			INVOICE_KEYS.note,

@@ -1,6 +1,6 @@
 import { randomUUID } from 'node:crypto';
 
-import { count, eq } from 'drizzle-orm';
+import { count, eq, inArray } from 'drizzle-orm';
 import { describe, expect, it } from 'vite-plus/test';
 
 import { storeAttachment } from '@/server/attachments/attachments';
@@ -10,6 +10,7 @@ import type { Db } from '@/server/db/client';
 import {
 	attachments,
 	auditLog,
+	contacts as contactRows,
 	contactSuppressions,
 	invoiceEntries,
 	occasions,
@@ -119,7 +120,9 @@ const CHANGES: readonly (readonly [string, (items: readonly InvoiceItem[]) => In
 	['another amount', (items) => withValues(items, 0, { amount: '99.00' })],
 	['another note', (items) => withValues(items, 1, { note: 'Anders' })],
 	['another number', (items) => withValues(items, 0, { number: 'RE-9' })],
+	['another date', (items) => withValues(items, 0, { date: '2026-12-01' })],
 	['no due date', (items) => withValues(items, 0, { dueDate: null })],
+	['another currency', (items) => withValues(items, 1, { currency: 'USD' })],
 	['the partners swapped', (items) => swapped(items, 'contactId')],
 	['the files swapped', (items) => swapped(items, 'attachmentIds')],
 ];
@@ -325,14 +328,28 @@ describe(confirmInvoices, () => {
 		},
 	);
 
-	it('takes an amount with one decimal as the same as the stored one with two', async () => {
-		const c = await setUpInvoiceClub(await createTestDb());
-		const item = await invoiceFor(c, '1');
-		const input = confirmationOf(c, [{ ...item, values: { ...item.values, amount: '1234.5' } }]);
-		const first = await confirmInvoices(c.db, c.sender, input, APP_ORIGIN, NOW);
+	it.each(['1234.5', '001234.5'])(
+		'takes the amount %s as the same as the one stored with two decimals',
+		async (amount) => {
+			const c = await setUpInvoiceClub(await createTestDb());
+			const item = await invoiceFor(c, '1');
+			const input = confirmationOf(c, [{ ...item, values: { ...item.values, amount } }]);
+			const first = await confirmInvoices(c.db, c.sender, input, APP_ORIGIN, NOW);
+
+			await expect(confirmInvoices(c.db, c.sender, input, APP_ORIGIN, NOW)).resolves.toStrictEqual({
+				...first,
+				existing: true,
+			});
+		},
+	);
+
+	it('gives the same wave when the partners were deleted after the first confirmation', async () => {
+		const { answer, c, input, items } = await confirmedRun();
+		const partners = items.map(({ contactId }) => contactId);
+		await c.db.delete(contactRows).where(inArray(contactRows.id, partners));
 
 		await expect(confirmInvoices(c.db, c.sender, input, APP_ORIGIN, NOW)).resolves.toStrictEqual({
-			...first,
+			...answer,
 			existing: true,
 		});
 	});

@@ -290,16 +290,17 @@ async function deleteFreeAttachment(
 }
 
 /**
- * Removes an attachment that has no wave yet (`deleteFreeAttachment`). The free files of a manual
- * occasion are shared by everybody who sends in its area; those of an invoice occasion are the
- * uploader's own (ruling of #31): a colleague's counts as not there, as the flow never shows it.
+ * Removes an attachment that has no wave yet (`deleteFreeAttachment`). The free files of an occasion
+ * are shared by everybody who sends in its area, but those of an invoice occasion (ruling of #31)
+ * and those whose occasion is gone are the uploader's own: a colleague's counts as not there, as no
+ * page shows it.
  *
  * @param db The database.
  * @param storage The object storage.
  * @param actor Who removes; needs `send` in the attachment's area.
  * @param id The attachment.
- * @throws {AttachmentNotFoundError} When no attachment has the id, or it is a colleague's file of an
- *   invoice occasion.
+ * @throws {AttachmentNotFoundError} When no attachment has the id, or it is a colleague's file
+ *   that is not shared.
  * @throws {ForbiddenError} Without `send` in the area.
  * @throws {AttachmentLockedError} When the attachment hangs at a wave.
  */
@@ -322,7 +323,8 @@ async function removeAttachment(
 		.where(eq(attachments.id, id));
 	if (row === undefined) throw new AttachmentNotFoundError();
 	assertArea(actor, row.areaId, 'send');
-	if (row.trigger === 'invoice' && row.createdByUserId !== actor.userId) {
+	const own = row.trigger === null || row.trigger === 'invoice';
+	if (own && row.createdByUserId !== actor.userId) {
 		throw new AttachmentNotFoundError();
 	}
 	if (row.waveId !== null) throw new AttachmentLockedError();

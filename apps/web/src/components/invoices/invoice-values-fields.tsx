@@ -321,8 +321,10 @@ export function InvoiceValuesFields({
 			</div>
 			<TextField
 				className={`${fieldClass} max-w-2xl`}
+				isInvalid={errors.note}
 				maxLength={MAX_INVOICE_NOTE_LENGTH}
 				onChange={changeNote}
+				validationBehavior="aria"
 				value={values.note}
 			>
 				<Label className="font-semibold">{t('invoices.note')}</Label>
@@ -330,6 +332,7 @@ export function InvoiceValuesFields({
 				<Text className={helpClass} slot="description">
 					{t('invoices.noteHelp')}
 				</Text>
+				<FieldError className={errorClass}>{t('invoices.noteInvalid')}</FieldError>
 			</TextField>
 		</fieldset>
 	);

@@ -16,7 +16,7 @@ const VALUES: InvoiceValuesInput = {
 	number: 'RE-2027-0001',
 };
 
-const NONE = { date: false, dueDate: false, number: false };
+const NONE = { date: false, dueDate: false, note: false, number: false };
 
 describe(valueFieldErrors, () => {
 	it('shows no error for valid values', () => {
@@ -36,6 +36,14 @@ describe(valueFieldErrors, () => {
 		},
 	);
 
+	it('shows the error of a note with a control character at its field', () => {
+		expect(valueFieldErrors({ ...VALUES, note: 'Danke\u000Bbis bald' })).toStrictEqual({
+			...NONE,
+			note: true,
+		});
+		expect(valueFieldErrors({ ...VALUES, note: 'Danke\nbis bald' })).toStrictEqual(NONE);
+	});
+
 	it('shows the error of a date the file gave that is no day at its field', () => {
 		expect(valueFieldErrors({ ...VALUES, date: '2027-02-30' })).toStrictEqual({
 			...NONE,
@@ -45,6 +53,15 @@ describe(valueFieldErrors, () => {
 			...NONE,
 			dueDate: true,
 		});
+	});
+
+	it('has a text for the error of the note in both languages', () => {
+		expect(de['invoices.noteInvalid']).toBe(
+			'Trage einen Satz mit höchstens 1000 Zeichen und ohne Steuerzeichen ein. Ein Umbruch aus Word oder einer PDF kann ein unsichtbares Steuerzeichen sein: Tippe ihn dann neu.',
+		);
+		expect(en['invoices.noteInvalid']).toBe(
+			'Enter a note of at most 1,000 characters and no control characters. A break pasted from Word or a PDF may be an invisible control character: type it again.',
+		);
 	});
 
 	it('has a text for each error in both languages', () => {

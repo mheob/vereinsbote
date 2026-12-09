@@ -919,6 +919,8 @@ export const de = {
 	'invoices.note': 'Persönlicher Satz (optional)',
 	'invoices.noteHelp':
 		'Steht in der Mail an der Stelle „Persönlicher Satz“ der Vorlage; höchstens 1000 Zeichen.',
+	'invoices.noteInvalid':
+		'Trage einen Satz mit höchstens 1000 Zeichen und ohne Steuerzeichen ein. Ein Umbruch aus Word oder einer PDF kann ein unsichtbares Steuerzeichen sein: Tippe ihn dann neu.',
 	'invoices.numberInvalid':
 		'Trage eine Belegnummer mit höchstens 100 Zeichen und ohne Steuerzeichen ein.',
 	'invoices.numbersCheckFailed':
@@ -960,7 +962,7 @@ export const de = {
 		'Der Partner hat weder eine E-Mail-Adresse noch eine Rechnungs-E-Mail.',
 	'invoices.recipient.suppressed': 'Für diesen Partner ist ‚Keine Mails mehr‘ gesetzt.',
 	'invoices.refusal.changed':
-		'Dieser Durchgang wurde schon mit anderen Werten oder Partnern bestätigt. Die Welle geht mit den Werten der ersten Bestätigung hinaus. Stoppe sie, wenn diese nicht stimmen, und lade die Seite dann neu.',
+		'Dieser Durchgang wurde schon bestätigt, mit anderen Partnern, Werten oder Dateien je Rechnung. Die Welle geht mit den Angaben der ersten Bestätigung hinaus. Stimmen sie nicht, stoppe die Welle, lade die Seite neu und lade die Dateien noch einmal hoch.',
 	'invoices.refusal.changedLink': 'Welle ansehen',
 	'invoices.refusal.count.creditNote': 'Höchstens {max} Gutschriften pro Durchgang.',
 	'invoices.refusal.count.invoice': 'Höchstens {max} Rechnungen pro Durchgang.',

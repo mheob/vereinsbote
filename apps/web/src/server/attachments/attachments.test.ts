@@ -399,6 +399,24 @@ describe(removeAttachment, () => {
 		await expect(db.select().from(attachments)).resolves.toStrictEqual([]);
 	});
 
+	it("refuses a colleague's free file once its occasion is gone, but not its uploader's", async () => {
+		const { db, membersAreaId, occasionId, sender, storage } = await setUpAttachments();
+		const colleague = await userWith(db, { [membersAreaId]: 'send' });
+		const { id } = await storeAttachment(db, storage, sender, occasionId, {
+			bytes: pdfBytes(),
+			name: 'a.pdf',
+		});
+		await db.delete(occasions).where(eq(occasions.id, occasionId));
+
+		await expect(removeAttachment(db, storage, colleague, id)).rejects.toBeInstanceOf(
+			AttachmentNotFoundError,
+		);
+
+		await removeAttachment(db, storage, sender, id);
+
+		await expect(db.select().from(attachments)).resolves.toStrictEqual([]);
+	});
+
 	it('keeps the row when the object cannot be deleted, so the removal can be repeated', async () => {
 		const { db, occasionId, sender, storage } = await setUpAttachments();
 		const { id } = await storeAttachment(db, storage, sender, occasionId, {
