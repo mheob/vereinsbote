@@ -10,7 +10,7 @@
  */
 import { and, count, eq, inArray, isNull, lte } from 'drizzle-orm';
 
-import { UNSUBSCRIBE_URL_KEY } from '@/mail/placeholders/registry';
+import { INVOICE_NOTE_KEY, UNSUBSCRIBE_URL_KEY } from '@/mail/placeholders/registry';
 import type { CompiledMail } from '@/mail/render/compile';
 import { fillMail } from '@/mail/render/fill';
 import { writeAudit } from '@/server/audit/audit';
@@ -24,6 +24,7 @@ import {
 	waveContacts,
 	waves,
 } from '@/server/db/schema';
+import { MAX_INVOICE_NOTE_LENGTH } from '@/server/invoices/limits';
 import {
 	OccasionChangedError,
 	OccasionInvalidError,
@@ -143,8 +144,12 @@ interface WavePlan {
 	readonly problem: WaveProblem | null;
 }
 
-/** The length of every value in the probe mail: a generous bound for names and texts. */
+/** The length of every value in the probe mail but the note: a generous bound for names and texts. */
 const STAND_IN_VALUE_LENGTH = 100;
+/** The values that may be longer than that bound, with their longest length. */
+const STAND_IN_LENGTHS: ReadonlyMap<string, number> = new Map([
+	[INVOICE_NOTE_KEY, MAX_INVOICE_NOTE_LENGTH],
+]);
 /** The length of the random part of a Message-ID (`newMessageId`). */
 const MESSAGE_ID_LENGTH = 22;
 /** Rows per insert: well below the 65,535 parameters of a PostgreSQL statement. */
@@ -348,8 +353,21 @@ function standInLink(plan: WavePlan, appOrigin: string): string | null {
 }
 
 /**
- * The compiled mail filled with stand-ins: every value `STAND_IN_VALUE_LENGTH` characters long,
- * the unsubscribe link the probe's header carries too.
+ * The stand-in of a value in the probe mail.
+ *
+ * @param key The placeholder key.
+ * @param link The stand-in unsubscribe link, or null.
+ * @returns The link for the unsubscribe link, else `STAND_IN_VALUE_LENGTH` characters, or the
+ *   longest length of a value that may be longer (the note of an invoice).
+ */
+function standInOf(key: string, link: string | null): string {
+	if (key === UNSUBSCRIBE_URL_KEY) return link ?? '';
+	return 'x'.repeat(STAND_IN_LENGTHS.get(key) ?? STAND_IN_VALUE_LENGTH);
+}
+
+/**
+ * The compiled mail filled with stand-ins (`standInOf`), the unsubscribe link the probe's header
+ * carries too.
  *
  * @param mail The compiled mail.
  * @param link The stand-in unsubscribe link, or null.
@@ -359,10 +377,7 @@ function filledWithStandIns(
 	mail: CompiledMail,
 	link: string | null,
 ): Readonly<{ subject: string; html: string; text: string }> {
-	const value = 'x'.repeat(STAND_IN_VALUE_LENGTH);
-	const values = new Map(
-		mail.slots.map(({ key }) => [key, key === UNSUBSCRIBE_URL_KEY ? (link ?? '') : value]),
-	);
+	const values = new Map(mail.slots.map(({ key }) => [key, standInOf(key, link)]));
 	const filled = fillMail(mail, values);
 	return filled.ok ? filled.mail : NO_CONTENT;
 }
