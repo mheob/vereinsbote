@@ -93,6 +93,7 @@ function EventTextField({
  * @param props.label The label.
  * @param props.onChange Called with the new moment, or null while it is incomplete.
  * @param props.value The moment, or null.
+ * @param props.warning A warning that describes the field, or '' for none.
  * @returns The field.
  */
 function EventDateField({
@@ -102,6 +103,7 @@ function EventDateField({
 	label,
 	onChange,
 	value,
+	warning,
 }: Readonly<{
 	allDay: boolean;
 	error: string;
@@ -109,6 +111,7 @@ function EventDateField({
 	label: string;
 	onChange: (value: EventMoment | null) => void;
 	value: EventMoment | null;
+	warning: string;
 }>): ReactNode {
 	const t = useT();
 	const change = useCallback(
@@ -137,9 +140,13 @@ function EventDateField({
 					<CalendarIcon />
 				</Button>
 			</Group>
-			{allDay ? null : (
+			{/* One description: React Aria links the field to it, help and warning alike. */}
+			{allDay && warning === '' ? null : (
 				<Text className={helpClass} slot="description">
-					{t('send.event.timeHelp')}
+					{allDay ? null : t('send.event.timeHelp')}
+					{warning === '' ? null : (
+						<span className="block font-semibold text-amber-900">{warning}</span>
+					)}
 				</Text>
 			)}
 			<FieldError className={errorClass}>{error}</FieldError>
@@ -176,16 +183,19 @@ function EventDateField({
  * @param props.draft The draft.
  * @param props.errors Which fields show an error.
  * @param props.onChange Called with the changed draft.
+ * @param props.startWarning The warning at the start, or '' for none.
  * @returns The fields.
  */
 function EventFields({
 	draft,
 	errors,
 	onChange,
+	startWarning,
 }: Readonly<{
 	draft: Readonly<EventDraft>;
 	errors: EventFieldErrors;
 	onChange: (draft: Readonly<EventDraft>) => void;
+	startWarning: string;
 }>): ReactNode {
 	const t = useT();
 	const changeTitle = useCallback(
@@ -252,6 +262,7 @@ function EventFields({
 				label={t('send.event.start')}
 				onChange={changeStart}
 				value={draft.start}
+				warning={startWarning}
 			/>
 			<EventDateField
 				allDay={draft.allDay}
@@ -260,6 +271,7 @@ function EventFields({
 				label={t('send.event.end')}
 				onChange={changeEnd}
 				value={draft.end}
+				warning=""
 			/>
 			<LabelledCheckbox
 				description={t('send.event.icsHelp')}
@@ -276,7 +288,8 @@ function EventFields({
  * all-day, start and end, and „Kalendereintrag (.ics) anhängen“. When the template uses an event
  * placeholder the event is required: the box is ticked and cannot be cleared. A field shows its
  * error while the user types, and a new error is announced; what the event still lacks the flow
- * says where it counts and confirms.
+ * says where it counts and confirms. An event that has begun already is sent, with a warning at
+ * its start, announced once (a typo in the year, or a thank-you mail after it).
  *
  * @param props The props.
  * @param props.announce Announces in the page's live region.
@@ -289,7 +302,7 @@ export function EventSection({
 	state,
 }: Readonly<{ announce: Announce; state: EventSectionState }>): ReactNode {
 	const t = useT();
-	const { draft, errors, onChange, required } = state;
+	const { draft, errors, onChange, past, required } = state;
 	const changeUsed = useCallback(
 		(used: boolean) => {
 			onChange({ ...draft, used });
@@ -307,6 +320,10 @@ export function EventSection({
 	useEffect(() => {
 		if (errorText !== '') announce(errorText, 'status');
 	}, [announce, errorText]);
+	const pastText = draft.used && past ? t('send.event.past') : '';
+	useEffect(() => {
+		if (pastText !== '') announce(pastText, 'status');
+	}, [announce, pastText]);
 	return (
 		<section aria-labelledby="send-event" className="flex flex-col gap-4">
 			<h3 className="font-semibold" id="send-event">
@@ -320,7 +337,9 @@ export function EventSection({
 				label={t('send.event.use')}
 				onChange={changeUsed}
 			/>
-			{draft.used ? <EventFields draft={draft} errors={errors} onChange={onChange} /> : null}
+			{draft.used ? (
+				<EventFields draft={draft} errors={errors} onChange={onChange} startWarning={pastText} />
+			) : null}
 		</section>
 	);
 }

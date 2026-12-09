@@ -18,18 +18,26 @@ const buttonClass =
  *
  * @param props The button's props.
  * @param props.children The label.
+ * @param props.describedBy The id of a text that describes the button, e.g. a warning to read
+ *   before pressing it.
  * @param props.isPending The pending state of a form submitted through `onSubmit` instead of a
  *   form action, which `useFormStatus` does not see.
  * @returns The button.
  */
 export function SubmitButton({
 	children,
+	describedBy,
 	isPending,
-}: Readonly<{ children: ReactNode; isPending?: boolean }>): ReactNode {
+}: Readonly<{ children: ReactNode; describedBy?: string; isPending?: boolean }>): ReactNode {
 	const { pending } = useFormStatus();
 	const hydrated = useHydrated();
 	return (
-		<Button className={buttonClass} isPending={!hydrated || (isPending ?? pending)} type="submit">
+		<Button
+			aria-describedby={describedBy}
+			className={buttonClass}
+			isPending={!hydrated || (isPending ?? pending)}
+			type="submit"
+		>
 			{children}
 		</Button>
 	);

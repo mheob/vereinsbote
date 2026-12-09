@@ -15,6 +15,7 @@ import type { MailSource } from '@/mail/render/compile';
 import { mailSourceOf } from '@/mail/templates/mail-source';
 import { todayInClubZone } from '@/server/contacts/calendar';
 import type { WaveEvent } from '@/server/events/event';
+import { startsBefore } from '@/server/events/event';
 import type { SendFlowPage } from '@/server/waves/send-flow-page';
 
 import type { EventDraft, EventFieldErrors } from './event-input';
@@ -37,6 +38,8 @@ interface EventSectionState {
 	readonly draft: Readonly<EventDraft>;
 	readonly errors: EventFieldErrors;
 	readonly onChange: (draft: Readonly<EventDraft>) => void;
+	/** Whether the checked event starts in the past: the section warns, the flow still sends it. */
+	readonly past: boolean;
 	/** Whether the template needs an event. */
 	readonly required: boolean;
 }
@@ -76,17 +79,20 @@ function useFlowEvent(page: FlowEventPage): FlowEvent {
 	const mail = useCompiledMail(source, brand, appOrigin, occasion.unsubscribe ? 'with' : 'without');
 	const required = eventRequired(mail);
 	const shown = useMemo(() => withRequirement(draft, required), [draft, required]);
-	const section = useMemo(
-		() => ({ draft: shown, errors: eventFieldErrors(shown, today), onChange: setDraft, required }),
-		[required, shown, today],
-	);
+	const checked = useMemo(() => eventOf(shown, today), [shown, today]);
+	const section = useMemo(() => {
+		const event = 'event' in checked ? checked.event : null;
+		// Judged when the draft changes: the draft is empty in the server render.
+		const past = event !== null && startsBefore(event, new Date());
+		const errors = eventFieldErrors(shown, today);
+		return { draft: shown, errors, onChange: setDraft, past, required };
+	}, [checked, required, shown, today]);
 	return useMemo(() => {
-		const checked = eventOf(shown, today);
 		const counted = countedEventOf(shown, today);
 		return 'event' in checked
 			? { counted, event: checked.event, invalid: false, section, source }
 			: { counted, event: null, invalid: true, section, source };
-	}, [section, shown, source, today]);
+	}, [checked, section, shown, source, today]);
 }
 
 export { useFlowEvent };
