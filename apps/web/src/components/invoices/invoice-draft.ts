@@ -600,18 +600,24 @@ function numbersOf(drafts: readonly InvoiceDraft[]): string[] {
 }
 
 /**
- * Marks the invoices whose number went out before, after a check of the run's numbers.
+ * Marks the invoices whose number went out before, after a check of the run's numbers. Only an
+ * invoice whose number the check asked about (or that has no number a check asks about) takes the
+ * answer; a number typed since stays as it is.
  *
  * @param drafts The invoices.
  * @param sent When each number went out, by number.
- * @returns The invoices, the same objects where nothing changed; none is unchecked any more.
+ * @param asked The numbers the answered check asked about.
+ * @returns The invoices, the same objects where nothing changed.
  */
 function withSent(
 	drafts: readonly InvoiceDraft[],
 	sent: ReadonlyMap<string, string>,
+	asked: ReadonlySet<string>,
 ): InvoiceDraft[] {
 	return drafts.map((draft) => {
-		const sentAt = sent.get(draft.values.number.trim()) ?? null;
+		const number = draft.values.number.trim();
+		if (isInvoiceNumber(number) && !asked.has(number)) return draft;
+		const sentAt = sent.get(number) ?? null;
 		return sentAt === draft.sentAt && !draft.numberUnchecked
 			? draft
 			: { ...draft, numberUnchecked: false, sentAt };

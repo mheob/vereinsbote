@@ -128,7 +128,12 @@ export function InvoiceFlow({
 		occasionId,
 		onFailure,
 	});
-	const retryNumbers = useSentNumbers(run.drafts, { announce, change, occasionId, onFailure });
+	const { checking: numbersChecking, retry: retryNumbers } = useSentNumbers(run.drafts, {
+		announce,
+		change,
+		occasionId,
+		onFailure,
+	});
 	// The files removed here: the page still lists them as free until it loads anew.
 	const [removedIds, setRemovedIds] = useState<readonly string[]>([]);
 	const [focus, setFocus] = useState<FocusMove>({ key: null, request: 0 });
@@ -289,6 +294,7 @@ export function InvoiceFlow({
 					<InvoicePreview announce={announce} drafts={drafts} onFailure={onFailure} page={page} />
 					<div className="flex flex-wrap items-start gap-3">
 						<ConfirmInvoicesDialog
+							checking={numbersChecking}
 							documentType={documentType}
 							drafts={drafts}
 							input={input}

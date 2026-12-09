@@ -875,7 +875,10 @@ export const de = {
 		'Noch nicht bereit: Jede Gutschrift braucht einen bestätigten Partner und ihre Werte. Was fehlt, steht bei der Gutschrift.',
 	'invoices.confirmBlocked.invoice':
 		'Noch nicht bereit: Jede Rechnung braucht einen bestätigten Partner und ihre Werte. Was fehlt, steht bei der Rechnung.',
+	'invoices.confirmChecking': 'Die Belegnummern werden noch geprüft. Gleich geht es weiter.',
 	'invoices.confirmItem': '{heading}: {name}, Nr. {number}, an {address}',
+	'invoices.confirmNumbersFailed':
+		'Ob Belegnummern schon hinausgingen, ließ sich nicht prüfen. Du kannst trotzdem bestätigen.',
 	'invoices.confirmOpen.creditNote': 'Gutschriften bestätigen …',
 	'invoices.confirmOpen.invoice': 'Rechnungen bestätigen …',
 	'invoices.confirmPartner': 'Bestätigen',

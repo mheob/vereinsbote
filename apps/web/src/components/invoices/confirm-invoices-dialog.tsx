@@ -141,12 +141,33 @@ function ConfirmItem({
 }
 
 /**
+ * What the dialog says about the check of the numbers.
+ *
+ * @param checking Whether the numbers are being checked.
+ * @param drafts The invoices of the run.
+ * @returns The key of the text; null when the check answered.
+ */
+function numbersCheckText(
+	checking: boolean,
+	drafts: readonly InvoiceDraft[],
+): 'invoices.confirmChecking' | 'invoices.confirmNumbersFailed' | null {
+	if (checking) return 'invoices.confirmChecking';
+	return drafts.some((draft) => draft.numberUnchecked) ? 'invoices.confirmNumbersFailed' : null;
+}
+
+/**
  * The form inside the dialog: the list, „Sofort“ or „Geplant“ and the confirmation. It mounts each
  * time the dialog opens, so the proposed start and its bounds are those of that moment. A refusal
  * is said inside the dialog, which stays open; one about an invoice names it. A call that failed
  * is said as well: a retry sends the flow's key again and gets the same wave.
  *
+ * While the numbers are being checked (Design 8.4) the dialog says so and the confirmation waits, so
+ * a number sent before is never confirmed unwarned; once the check failed the dialog says that and
+ * the confirmation is possible again, since a sent number is a warning that stops nothing. The
+ * dialog's own live region says both: the page's is hidden while the dialog is open.
+ *
  * @param props The props.
+ * @param props.checking Whether the numbers of the run are being checked.
  * @param props.documentType The occasion's document type.
  * @param props.drafts The invoices of the run.
  * @param props.input The invoices as confirmed, the occasion and the flow's key.
@@ -157,6 +178,7 @@ function ConfirmItem({
  * @returns The form.
  */
 function ConfirmForm({
+	checking,
 	documentType,
 	drafts,
 	input,
@@ -165,6 +187,7 @@ function ConfirmForm({
 	onFailure,
 	warnings,
 }: Readonly<{
+	checking: boolean;
 	documentType: DocumentType;
 	drafts: readonly InvoiceDraft[];
 	input: ConfirmInvoicesInput;
@@ -202,10 +225,19 @@ function ConfirmForm({
 	const atRefused = refusal?.reason === 'schedule';
 	const refused =
 		refusal === null || atRefused ? null : refusalMessage(refusal, documentType, names);
+	const checkId = useId();
+	const checkText = numbersCheckText(checking, drafts);
+	const submitUnlessChecking = useCallback(
+		(event: Readonly<{ preventDefault: () => void }>) => {
+			if (checking) event.preventDefault();
+			else submit(event);
+		},
+		[checking, submit],
+	);
 	const index = refusal === null ? null : refusalIndex(refusal);
 	const refusedHeading = index === null ? null : cardHeading(documentType, index);
 	return (
-		<PostForm className="flex flex-col gap-4" onSubmit={submit}>
+		<PostForm className="flex flex-col gap-4" onSubmit={submitUnlessChecking}>
 			<ul className="flex flex-col gap-3">
 				{drafts.map((draft, position) => (
 					<ConfirmItem
@@ -219,6 +251,13 @@ function ConfirmForm({
 				))}
 			</ul>
 			<StartFields at={at} isInvalid={atRefused} onAt={changeAt} onWhen={changeWhen} when={when} />
+			{/*
+			 * Always there, so the note that comes or goes is announced. The button points at the span: a
+			 * description does not read the content of an `output`.
+			 */}
+			<output aria-live="polite" className="block text-sm font-semibold text-amber-900">
+				<span id={checkId}>{checkText === null ? null : t(checkText)}</span>
+			</output>
 			{refused === null ? null : (
 				<p className="font-semibold text-red-700" role="alert">
 					{refusedHeading === null
@@ -239,7 +278,10 @@ function ConfirmForm({
 				<Button className={secondaryButtonClass} isDisabled={isPending} slot="close">
 					{t('send.cancel')}
 				</Button>
-				<SubmitButton isPending={isPending}>
+				<SubmitButton
+					describedBy={checkText === null ? undefined : checkId}
+					isPending={isPending || checking}
+				>
 					{t(when === 'later' ? 'send.confirmLater' : 'send.confirmNow')}
 				</SubmitButton>
 			</div>
@@ -254,6 +296,7 @@ function ConfirmForm({
  * after a lost answer gets the same wave. While an invoice is blocked the dialog says so instead.
  *
  * @param props The props.
+ * @param props.checking Whether the numbers of the run are being checked.
  * @param props.documentType The occasion's document type.
  * @param props.drafts The invoices of the run.
  * @param props.input The invoices as confirmed, or null while one is blocked; the occasion and key.
@@ -266,6 +309,7 @@ function ConfirmForm({
  * @returns The button with its dialog.
  */
 export function ConfirmInvoicesDialog({
+	checking,
 	documentType,
 	drafts,
 	input,
@@ -276,6 +320,7 @@ export function ConfirmInvoicesDialog({
 	partners,
 	warnings,
 }: Readonly<{
+	checking: boolean;
 	documentType: DocumentType;
 	drafts: readonly InvoiceDraft[];
 	input: ConfirmInvoicesInput | null;
@@ -335,6 +380,7 @@ export function ConfirmInvoicesDialog({
 							</>
 						) : (
 							<ConfirmForm
+								checking={checking}
 								documentType={documentType}
 								drafts={drafts}
 								input={input}

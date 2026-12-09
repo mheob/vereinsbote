@@ -209,30 +209,72 @@ function withDrafts(run: InvoiceRun, drafts: readonly InvoiceDraft[]): InvoiceRu
 }
 
 /**
- * Asks which numbers a wave of the occasion sent before and marks the invoices with them (Design
- * 8.4). A failed call is said, and the invoices of those numbers say that the check failed until
- * one succeeds. Never rejects.
+ * Takes the answer of a check of the numbers into the run.
  *
  * @param deps The run and the occasion.
- * @param numbers The numbers of the run; none: every mark goes.
- * @param isCurrent Whether the answer still counts (the numbers did not change meanwhile).
+ * @param numbers The numbers the check asked about.
+ * @param result What the call gave; null when no number was asked.
  */
-async function checkNumbers(
+function takeNumbersAnswer(
 	deps: NumbersDeps,
 	numbers: readonly string[],
-	isCurrent: () => boolean,
-): Promise<void> {
-	const data = { numbers: [...numbers], occasionId: deps.occasionId };
-	const result = numbers.length === 0 ? null : await settle(deps.check({ data }));
-	if (!isCurrent() || result === undefined) return;
+	result: Exclude<Awaited<ReturnType<NumbersDeps['check']>>, undefined> | typeof FAILED | null,
+): void {
 	if (result === FAILED) {
 		deps.announce(deps.failed, 'alert');
 		const unchecked = new Set(numbers);
 		deps.change((run) => withDrafts(run, withUncheckedNumbers(run.drafts, unchecked)));
 	} else if (result === null || result.ok) {
 		const sent = new Map((result?.sent ?? []).map(({ at, number }) => [number, at]));
-		deps.change((run) => withDrafts(run, withSent(run.drafts, sent)));
+		const asked = new Set(numbers);
+		deps.change((run) => withDrafts(run, withSent(run.drafts, sent, asked)));
 	} else deps.onFailure(result.failure);
+}
+
+/**
+ * Asks which numbers a wave of the occasion sent before and marks the invoices with them (Design
+ * 8.4). A failed call is said, and the invoices of those numbers say that the check failed until
+ * one succeeds. Never rejects.
+ *
+ * @param deps The run and the occasion.
+ * @param numbers The numbers of the run; none: every mark goes.
+ * @param isCurrent Whether the answer still counts (the check was not asked for again meanwhile).
+ * @returns Whether the check was answered, also with a failure; false for an answer that no longer
+ *   counts and after a redirect.
+ */
+async function checkNumbers(
+	deps: NumbersDeps,
+	numbers: readonly string[],
+	isCurrent: () => boolean,
+): Promise<boolean> {
+	const data = { numbers: [...numbers], occasionId: deps.occasionId };
+	const result = numbers.length === 0 ? null : await settle(deps.check({ data }));
+	if (!isCurrent() || result === undefined) return false;
+	takeNumbersAnswer(deps, numbers, result);
+	return true;
+}
+
+/** What `useSentNumbers` gives the flow. */
+interface SentNumbers {
+	/** Whether the numbers of the run are still being checked (a pause in typing or a check). */
+	readonly checking: boolean;
+	/** Checks again while an invoice's number is unchecked. */
+	readonly retry: () => void;
+}
+
+/**
+ * Counts the checks asked for again; each one runs the check anew.
+ *
+ * @param drafts The invoices of the run.
+ * @returns The count and a function that asks again while an invoice's number is unchecked.
+ */
+function useRetries(drafts: readonly InvoiceDraft[]): [number, () => void] {
+	const [attempt, setAttempt] = useState(0);
+	const unchecked = drafts.some((draft) => draft.numberUnchecked);
+	const retry = useCallback(() => {
+		if (unchecked) setAttempt((previous) => previous + 1);
+	}, [unchecked]);
+	return [attempt, retry];
 }
 
 /**
@@ -244,17 +286,19 @@ async function checkNumbers(
  * @param options.change Changes the run.
  * @param options.occasionId The occasion.
  * @param options.onFailure Called with a failure of the flow.
- * @returns A function that checks again while an invoice's number is unchecked.
+ * @returns Whether the numbers are being checked, and a function that checks again while an
+ *   invoice's number is unchecked.
  */
 function useSentNumbers(
 	drafts: readonly InvoiceDraft[],
 	options: Readonly<Omit<NumbersDeps, 'check' | 'failed'>>,
-): () => void {
+): SentNumbers {
 	const t = useT();
 	const check = useServerFn(checkInvoiceNumbers);
 	const { announce, change, occasionId, onFailure } = options;
-	// Counts the checks asked for again; each one runs the check anew.
-	const [attempt, setAttempt] = useState(0);
+	const [attempt, retry] = useRetries(drafts);
+	// The numbers and the attempt of the check that answered last.
+	const [answered, setAnswered] = useState<string | null>(null);
 	const numbers = useMemo(() => numbersOf(drafts).join(NUMBER_SEPARATOR), [drafts]);
 	const asked = useDebouncedValue(numbers, NUMBERS_DELAY_MS);
 	const deps = useMemo(
@@ -271,17 +315,17 @@ function useSentNumbers(
 	useEffect(() => {
 		let current = true;
 		const list = asked === '' ? [] : asked.split(NUMBER_SEPARATOR);
-		// oxlint-disable-next-line no-void -- `checkNumbers` never rejects: `settle` catches a failed call
-		void checkNumbers(deps, list, () => current);
+		const run = async (): Promise<void> => {
+			if (await checkNumbers(deps, list, () => current)) setAnswered(`${attempt}:${asked}`);
+		};
+		// oxlint-disable-next-line no-void -- `run` never rejects: `checkNumbers` settles a failed call
+		void run();
 		return () => {
 			current = false;
 		};
 	}, [asked, attempt, deps]);
-	const unchecked = drafts.some((draft) => draft.numberUnchecked);
-	return useCallback(() => {
-		if (unchecked) setAttempt((previous) => previous + 1);
-	}, [unchecked]);
+	return { checking: answered !== `${attempt}:${numbers}`, retry };
 }
 
 export { checkNumbers, readDraft, suggestFor, takeReading, useFileReadings, useSentNumbers };
-export type { ChangeRun, NumbersDeps, ReadingDeps };
+export type { ChangeRun, NumbersDeps, ReadingDeps, SentNumbers };

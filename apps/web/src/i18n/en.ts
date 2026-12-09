@@ -856,7 +856,10 @@ export const en: Record<keyof typeof de, string> = {
 		'Not ready yet: every credit note needs a confirmed partner and its values. What is missing is shown at the credit note.',
 	'invoices.confirmBlocked.invoice':
 		'Not ready yet: every invoice needs a confirmed partner and its values. What is missing is shown at the invoice.',
+	'invoices.confirmChecking': 'The document numbers are still being checked. This takes a moment.',
 	'invoices.confirmItem': '{heading}: {name}, no. {number}, to {address}',
+	'invoices.confirmNumbersFailed':
+		'Could not check whether document numbers went out before. You can still confirm.',
 	'invoices.confirmOpen.creditNote': 'Confirm credit notes …',
 	'invoices.confirmOpen.invoice': 'Confirm invoices …',
 	'invoices.confirmPartner': 'Confirm',

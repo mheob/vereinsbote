@@ -443,9 +443,26 @@ describe(withSent, () => {
 		expect(numbersOf(drafts)).toStrictEqual(['RE-1', 'RE-2']);
 
 		const at = '2027-02-01T08:00:00.000Z';
-		const marked = withSent(drafts, new Map([['RE-2', at]]));
+		const marked = withSent(drafts, new Map([['RE-2', at]]), new Set(['RE-1', 'RE-2']));
 
 		expect(marked.map(({ sentAt }) => sentAt)).toStrictEqual([null, at]);
+	});
+
+	it('leaves a number the answered check did not ask about as it is', () => {
+		const at = '2027-02-01T08:00:00.000Z';
+		const drafts = withUncheckedNumbers(
+			[readyDraft('a', 'RE-1'), readyDraft('b', 'RE-2'), readyDraft('c', 'bad\u00003')],
+			new Set(['RE-1', 'RE-2']),
+		);
+		const answered = withSent(drafts, new Map([['RE-1', at]]), new Set(['RE-1']));
+
+		expect(answered.map(({ numberUnchecked }) => numberUnchecked)).toStrictEqual([
+			false,
+			true,
+			false,
+		]);
+		expect(answered.map(({ sentAt }) => sentAt)).toStrictEqual([at, null, null]);
+		expect(answered[1]).toBe(drafts[1]);
 	});
 
 	it('asks for no number longer than the server takes', () => {
@@ -470,7 +487,7 @@ describe(withUncheckedNumbers, () => {
 		expect(marked[0]).toBe(drafts[0]);
 		expect(marked.map((draft) => warningsOf(draft))).toStrictEqual([[], [{ kind: 'unchecked' }]]);
 
-		const checked = withSent(marked, new Map());
+		const checked = withSent(marked, new Map(), new Set(['RE-1', 'RE-2']));
 
 		expect(checked.map(({ numberUnchecked }) => numberUnchecked)).toStrictEqual([false, false]);
 		expect(checked[0]).toBe(drafts[0]);
