@@ -1,21 +1,21 @@
 name: CI
 
 on:
+  # A branch with a pull request is checked by the pull_request run alone; a push run beside it
+  # would check the same commit twice. Only main needs push runs: its commits have no pull request
+  # and the SonarQube Cloud scan of main hangs on them.
   push:
-    # The release workflow's changesets/action first points a temporary branch at the main commit
-    # and then writes the version commit onto it. A run there would be cancelled seconds later and
-    # its cancelled checks would show on the main commit. The release branch itself is still checked.
-    branches: ["**", "!changesets-ghcommit-temp/**"]
+    branches: [main]
   pull_request:
 
 # Read-only token for every job; no job needs more.
 permissions:
   contents: read
 
-# A newer push supersedes a running check of the same branch or pull request; on main every
-# commit keeps its own run.
+# A newer push supersedes a running check of the same pull request; on main every commit keeps
+# its own run.
 concurrency:
-  group: ${{ github.workflow }}-${{ github.event_name }}-${{ github.ref }}
+  group: ${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
 
 env:
