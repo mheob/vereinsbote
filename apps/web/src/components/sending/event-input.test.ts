@@ -8,6 +8,7 @@ import { checkEvent, MAX_EVENT_TEXT_LENGTH } from '@/server/events/event';
 
 import type { EventDraft } from './event-input';
 import {
+	beginsBeforeWave,
 	countedEventOf,
 	EMPTY_EVENT_DRAFT,
 	eventFieldErrors,
@@ -326,6 +327,48 @@ describe(eventWhen, () => {
 		expect(eventWhen(event, 'de')).toBe('Samstag, 12. Juni 2027');
 		expect(eventWhen({ ...event, end: '2027-06-13' }, 'de')).toBe(
 			'Samstag, 12. – Sonntag, 13. Juni 2027',
+		);
+	});
+});
+
+describe(beginsBeforeWave, () => {
+	const event = {
+		allDay: false,
+		end: '2027-06-12T23:00',
+		ics: false,
+		location: 'Vereinsheim',
+		start: '2027-06-12T18:00',
+		title: 'Sommerfest',
+	};
+	// 17:00 in Berlin, before the start.
+	const opened = new Date('2027-06-12T15:00:00Z');
+
+	it('judges „Sofort“ by when the dialog opened', () => {
+		expect(beginsBeforeWave(event, 'now', null, opened)).toBe(false);
+		expect(beginsBeforeWave(event, 'now', null, new Date('2027-06-12T17:00:00Z'))).toBe(true);
+	});
+
+	it('judges „Geplant“ by the planned start on the club clock', () => {
+		expect(
+			beginsBeforeWave(event, 'later', new CalendarDateTime(2027, 6, 12, 17, 59), opened),
+		).toBe(false);
+		expect(beginsBeforeWave(event, 'later', new CalendarDateTime(2027, 6, 12, 18, 1), opened)).toBe(
+			true,
+		);
+	});
+
+	it('judges „Geplant“ without a valid start by when the dialog opened', () => {
+		expect(beginsBeforeWave(event, 'later', null, opened)).toBe(false);
+	});
+
+	it('judges an all-day event by the club day of the planned start', () => {
+		const allDay = { ...event, allDay: true, end: '2027-06-12', start: '2027-06-12' };
+
+		expect(
+			beginsBeforeWave(allDay, 'later', new CalendarDateTime(2027, 6, 12, 23, 59), opened),
+		).toBe(false);
+		expect(beginsBeforeWave(allDay, 'later', new CalendarDateTime(2027, 6, 13, 0, 0), opened)).toBe(
+			true,
 		);
 	});
 });

@@ -1662,6 +1662,7 @@ export const de = {
 		'nicht absehbar: Nach der Reserve für persönliche Mails lässt das Tageslimit nichts übrig.',
 	'send.event.allDay': 'Ganztägig',
 	'send.event.confirm': 'Termin: {title}, {when}, {location}',
+	'send.event.confirmBeforeStart': 'Der Termin beginnt vor dem Versand dieser Welle.',
 	'send.event.confirmIcs': 'Jede Mail hat den Kalendereintrag (.ics) im Anhang.',
 	'send.event.end': 'Ende',
 	'send.event.endError': 'Das Ende muss nach dem Beginn liegen.',
@@ -1674,6 +1675,8 @@ export const de = {
 		'Jede Mail bekommt den Termin als Kalenderdatei, die Kalender-Apps übernehmen können.',
 	'send.event.location': 'Ort',
 	'send.event.locationError': 'Der Ort braucht 1 bis 200 Zeichen und keine Steuerzeichen.',
+	'send.event.past':
+		'Der Termin hat schon begonnen. Prüfe das Datum, wenn du nicht nachträglich schreiben willst.',
 	'send.event.required':
 		'Die Vorlage nutzt Termin-Platzhalter, daher braucht diese Welle einen Termin.',
 	'send.event.start': 'Beginn',
