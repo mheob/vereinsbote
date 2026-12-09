@@ -613,25 +613,30 @@ interface WaveEntriesInput {
 	/** When the mails may go. */
 	readonly notBefore: Date;
 	readonly mails: readonly PlannedMail[];
-	/** The ids of the entries, one per mail in its order; random ones by default. */
+	/** The ids of the entries, one per mail in its order; random ones when not given. */
 	readonly entryIds?: readonly string[];
 }
 
 /**
  * Inserts the entries of a wave, one per mail, and the contacts of each, in chunks: the shared
- * insert of a confirmed wave and of the tick's automatic waves (sub-plan 5).
+ * insert of a confirmed wave, of an invoice wave and of the tick's automatic waves (sub-plan 5).
  *
  * @param tx The transaction.
- * @param input The wave, its sender, the priority, when the mails may go and the mails.
+ * @param input The wave, its sender, the priority, when the mails may go, the mails and the ids of
+ *   their entries.
  * @returns The entry of each contact, by contact key.
+ * @throws {Error} When ids are given, but not one per mail: a caller's mistake, before any insert.
  */
 async function insertWaveEntries(
 	tx: Db,
 	input: Readonly<WaveEntriesInput>,
 ): Promise<Map<string, string>> {
-	const { notBefore, priority, senderId, waveId } = input;
-	const entries = input.mails.map((mail, position) => ({
-		id: input.entryIds?.[position] ?? crypto.randomUUID(),
+	const { entryIds, mails, notBefore, priority, senderId, waveId } = input;
+	if (entryIds !== undefined && entryIds.length !== mails.length) {
+		throw new Error('The entry ids do not match the mails.');
+	}
+	const entries = mails.map((mail, position) => ({
+		id: entryIds?.[position] ?? crypto.randomUUID(),
 		mail,
 	}));
 	await insertChunked(entries, async (chunk) =>

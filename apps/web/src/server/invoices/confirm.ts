@@ -538,10 +538,11 @@ async function insertInvoices(
 	waveId: string,
 	now: Date,
 ): Promise<number> {
-	const entryIds = input.invoices.map(() => crypto.randomUUID());
+	const invoices = input.invoices.map((invoice) => ({ ...invoice, entryId: crypto.randomUUID() }));
 	const mails = plannedMails(plan, input);
+	// One entry id per invoice and mail, in their order; `insertWaveEntries` throws on any other count.
 	await insertWaveEntries(tx, {
-		entryIds,
+		entryIds: invoices.map(({ entryId }) => entryId),
 		mails,
 		notBefore: input.notBefore ?? now,
 		priority: 'personal',
@@ -549,22 +550,22 @@ async function insertInvoices(
 		waveId,
 	});
 	await tx.insert(invoiceEntries).values(
-		input.invoices.map(({ values }, index) => ({
+		invoices.map(({ entryId, values }) => ({
 			amount: values.amount,
 			currency: values.currency,
 			dueDate: values.dueDate,
-			entryId: entryIds[index] ?? '',
+			entryId,
 			invoiceDate: values.date,
 			note: values.note,
 			number: values.number,
 			occasionId: plan.occasion.id,
 		})),
 	);
-	for (const [index, { attachmentIds }] of input.invoices.entries()) {
+	for (const { attachmentIds, entryId } of invoices) {
 		// oxlint-disable-next-line no-await-in-loop -- one statement at a time on the transaction
 		await tx
 			.update(attachments)
-			.set({ entryId: entryIds[index] ?? '', waveId })
+			.set({ entryId, waveId })
 			.where(inArray(attachments.id, [...attachmentIds]));
 	}
 	return mails.length;

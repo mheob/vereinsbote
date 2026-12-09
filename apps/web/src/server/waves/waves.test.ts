@@ -11,6 +11,7 @@ import { insertContact } from '@/server/contacts/testing';
 import {
 	attachments,
 	auditLog,
+	contacts as contactRows,
 	outboxEntries,
 	sendQuotaDays,
 	senders,
@@ -30,7 +31,7 @@ import type { RecipientSelection } from './recipients';
 import type { WaveClub } from './testing';
 import { insertWave, setUpWaveClub } from './testing';
 import type { ConfirmedWave, WaveSummaryInput } from './waves';
-import { confirmWave, summarizeWave } from './waves';
+import { confirmWave, insertWaveEntries, summarizeWave } from './waves';
 
 /** 10:00 in Berlin. */
 const NOW = new Date('2026-11-26T09:00:00.000Z');
@@ -659,5 +660,29 @@ describe('the duration of a wave', () => {
 		await expect(summarizeWave(c.db, c.sender, inputOf(c), APP_ORIGIN, NOW)).resolves.toMatchObject(
 			{ estimatedDays: 1, mails: 2 },
 		);
+	});
+});
+
+describe(insertWaveEntries, () => {
+	it.each([
+		['fewer', 1],
+		['more', 3],
+	])('refuses %s entry ids than mails and inserts nothing', async (_name, ids) => {
+		const c = await setUpWaveClub({ kind: 'personal' });
+		await member(c.db, '1');
+		await member(c.db, '2');
+		const rows = await c.db.select().from(contactRows);
+		const waveId = await insertWave(c.db, c.occasionId);
+		const insert = insertWaveEntries(c.db, {
+			entryIds: Array.from({ length: ids }, () => randomUUID()),
+			mails: rows.map((contact) => ({ address: 'mitglied@example.org', contacts: [contact] })),
+			notBefore: NOW,
+			priority: 'personal',
+			senderId: c.senderId,
+			waveId,
+		});
+
+		await expect(insert).rejects.toThrow('The entry ids do not match the mails.');
+		await expect(countsOf(c.db)).resolves.toStrictEqual({ entries: 0, waves: 1 });
 	});
 });
