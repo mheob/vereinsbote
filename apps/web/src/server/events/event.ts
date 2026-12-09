@@ -5,6 +5,7 @@
  */
 import { parseDate, parseDateTime } from '@internationalized/date';
 
+import { todayInClubZone } from '@/server/contacts/calendar';
 import { clubInstant } from '@/server/date-rules/clock';
 import { longGermanDate } from '@/server/date-rules/values';
 
@@ -151,6 +152,22 @@ function checkEvent(input: Readonly<WaveEvent>, today: string): EventCheck {
 }
 
 /**
+ * Whether an event starts before an instant: a timed one at its start on the club's clock, an
+ * all-day one on its first day in the club's calendar (the day itself is not before). The send flow
+ * warns about such an event (a typo in the year, or a thank-you mail after it) but sends it.
+ *
+ * @param event The checked event.
+ * @param instant The instant, e.g. now or the wave's planned start.
+ * @returns True when the event starts before it.
+ */
+function startsBefore(event: Readonly<WaveEvent>, instant: Date): boolean {
+	const { day, time } = splitMoment(event.start);
+	return event.allDay
+		? day < todayInClubZone(instant)
+		: clubInstant(day, time).getTime() < instant.getTime();
+}
+
+/**
  * A date or date-time in words.
  *
  * @param text The date or date-time of the event.
@@ -187,5 +204,6 @@ export {
 	MAX_EVENT_YEARS_AHEAD,
 	SAMPLE_EVENT,
 	splitMoment,
+	startsBefore,
 };
 export type { EventProblem, WaveEvent };

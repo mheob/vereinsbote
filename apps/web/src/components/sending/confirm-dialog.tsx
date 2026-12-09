@@ -16,7 +16,7 @@ import type { WaveRefusal } from '@/server/waves/waves';
 
 import type { ConfirmAnswer, ConfirmedWave } from './confirm-call';
 import { useConfirmCall } from './confirm-call';
-import { eventWhen } from './event-input';
+import { beginsBeforeWave, eventWhen } from './event-input';
 import { StartFields } from './schedule-field';
 import { selectionRequest } from './selection';
 import { blockOf, confirmRefusalMessage } from './send-messages';
@@ -52,13 +52,18 @@ function answerOf(result: ConfirmWaveResult): ConfirmAnswer<WaveRefusal, WaveFai
 }
 
 /**
- * The event of the wave as the dialog names it: title, when and where, and the calendar file.
+ * The event of the wave as the dialog names it: title, when and where, the calendar file, and a
+ * warning when it begins before the wave goes out (it is sent all the same).
  *
  * @param props The props.
+ * @param props.beforeStart Whether the event begins before the wave's start.
  * @param props.event The checked event.
  * @returns The paragraphs.
  */
-function EventNote({ event }: Readonly<{ event: Readonly<WaveEvent> }>): ReactNode {
+function EventNote({
+	beforeStart,
+	event,
+}: Readonly<{ beforeStart: boolean; event: Readonly<WaveEvent> }>): ReactNode {
 	const t = useT();
 	const locale = useLocale();
 	const { location, title } = event;
@@ -66,6 +71,9 @@ function EventNote({ event }: Readonly<{ event: Readonly<WaveEvent> }>): ReactNo
 		<div className="flex flex-col gap-1">
 			<p>{t('send.event.confirm', { location, title, when: eventWhen(event, locale) })}</p>
 			{event.ics ? <p>{t('send.event.confirmIcs')}</p> : null}
+			{beforeStart ? (
+				<p className="text-sm font-semibold text-amber-900">{t('send.event.confirmBeforeStart')}</p>
+			) : null}
 		</div>
 	);
 }
@@ -124,6 +132,8 @@ function ConfirmForm({
 			scheduleRefusal: SCHEDULE_REFUSAL,
 		},
 	);
+	// oxlint-disable-next-line react/hook-use-state -- kept from the first render, never set: „Sofort“ means when the dialog opened
+	const [openedAt] = useState(() => new Date());
 	const blocked = blockOf(summary.status === 'ready' ? summary.summary : null, eventInvalid);
 	const atRefused = refusal === SCHEDULE_REFUSAL;
 	return (
@@ -137,7 +147,12 @@ function ConfirmForm({
 				withAttachments
 				withProblems={false}
 			/>
-			{input.event === null ? null : <EventNote event={input.event} />}
+			{input.event === null ? null : (
+				<EventNote
+					beforeStart={beginsBeforeWave(input.event, when, at, openedAt)}
+					event={input.event}
+				/>
+			)}
 			<StartFields at={at} isInvalid={atRefused} onAt={changeAt} onWhen={changeWhen} when={when} />
 			{refusal === null || atRefused ? null : (
 				<p className="font-semibold text-red-700" role="alert">

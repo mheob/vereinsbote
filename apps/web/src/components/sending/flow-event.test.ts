@@ -101,6 +101,29 @@ describe(useFlowEvent, () => {
 		expect(counted).toStrictEqual(event);
 	});
 
+	it('marks a checked event that starts in the past, and one ahead not', async () => {
+		const page = pageWith('Einladung zu {{event.title}}');
+		const { result } = renderHook(() => useFlowEvent(page));
+		await vi.waitFor(() => {
+			expect(result.current.section.required).toBe(true);
+		});
+
+		expect(result.current.section.past).toBe(false);
+
+		const { draft, onChange } = result.current.section;
+		const yesterday = toCalendarDateTime(today('Europe/Berlin').add({ days: -1 })).set({
+			hour: 18,
+		});
+		const filled = { ...draft, location: 'Vereinsheim', title: 'Sommerfest' };
+		onChange({ ...filled, end: yesterday.add({ hours: 5 }), start: yesterday });
+
+		expect(result.current).toMatchObject({ invalid: false, section: { past: true } });
+
+		onChange({ ...filled, end: START.add({ hours: 5 }), start: START });
+
+		expect(result.current.section.past).toBe(false);
+	});
+
 	it('counts a wrong event as typed while it gives the wave none', async () => {
 		const page = pageWith('Einladung zu {{event.title}}');
 		const { result } = renderHook(() => useFlowEvent(page));

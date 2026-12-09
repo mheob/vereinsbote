@@ -5,6 +5,7 @@ import {
 	EVENT_KEYS,
 	eventValues,
 	SAMPLE_EVENT,
+	startsBefore,
 	type WaveEvent,
 } from '@/server/events/event';
 
@@ -188,5 +189,26 @@ describe(checkEvent, () => {
 			ok: false,
 			problem: 'end',
 		});
+	});
+});
+
+describe(startsBefore, () => {
+	it('compares a timed start as an instant on the club clock', () => {
+		// 18:00 in Berlin in summer is 16:00 UTC.
+		expect(startsBefore(timed, new Date('2027-06-12T15:59:00Z'))).toBe(false);
+		expect(startsBefore(timed, new Date('2027-06-12T16:00:00Z'))).toBe(false);
+		expect(startsBefore(timed, new Date('2027-06-12T16:01:00Z'))).toBe(true);
+	});
+
+	it('compares an all-day start as the club day, so the day itself is not before', () => {
+		// 23:30 and 00:30 in Berlin.
+		expect(startsBefore(allDay, new Date('2027-06-12T21:30:00Z'))).toBe(false);
+		expect(startsBefore(allDay, new Date('2027-06-12T22:30:00Z'))).toBe(true);
+	});
+
+	it('takes a year typed wrong as long past', () => {
+		const typo = { ...timed, end: '2026-06-12T23:00', start: '2026-06-12T18:00' };
+
+		expect(startsBefore(typo, new Date('2027-05-01T08:00:00Z'))).toBe(true);
 	});
 });

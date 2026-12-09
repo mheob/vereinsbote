@@ -1618,6 +1618,7 @@ export const en: Record<keyof typeof de, string> = {
 		'not foreseeable: after the reserve for personal mails the daily limit leaves nothing.',
 	'send.event.allDay': 'All day',
 	'send.event.confirm': 'Event: {title}, {when}, {location}',
+	'send.event.confirmBeforeStart': 'The event begins before this wave goes out.',
 	'send.event.confirmIcs': 'Every mail carries the calendar entry (.ics).',
 	'send.event.end': 'End',
 	'send.event.endError': 'The end must be after the start.',
@@ -1630,6 +1631,8 @@ export const en: Record<keyof typeof de, string> = {
 		'Every mail gets the event as a calendar file that calendar apps can take over.',
 	'send.event.location': 'Location',
 	'send.event.locationError': 'The location needs 1 to 200 characters and no control characters.',
+	'send.event.past':
+		'The event has already begun. Check the date unless you mean to write afterwards.',
 	'send.event.required': 'The template uses event placeholders, so this wave needs an event.',
 	'send.event.start': 'Start',
 	'send.event.startError': 'The start can be at most two years ahead.',

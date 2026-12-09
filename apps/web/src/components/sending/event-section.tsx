@@ -276,7 +276,8 @@ function EventFields({
  * all-day, start and end, and „Kalendereintrag (.ics) anhängen“. When the template uses an event
  * placeholder the event is required: the box is ticked and cannot be cleared. A field shows its
  * error while the user types, and a new error is announced; what the event still lacks the flow
- * says where it counts and confirms.
+ * says where it counts and confirms. An event that has begun already is sent, with a warning (a
+ * typo in the year, or a thank-you mail after it).
  *
  * @param props The props.
  * @param props.announce Announces in the page's live region.
@@ -289,7 +290,7 @@ export function EventSection({
 	state,
 }: Readonly<{ announce: Announce; state: EventSectionState }>): ReactNode {
 	const t = useT();
-	const { draft, errors, onChange, required } = state;
+	const { draft, errors, onChange, past, required } = state;
 	const changeUsed = useCallback(
 		(used: boolean) => {
 			onChange({ ...draft, used });
@@ -307,6 +308,10 @@ export function EventSection({
 	useEffect(() => {
 		if (errorText !== '') announce(errorText, 'status');
 	}, [announce, errorText]);
+	const pastText = draft.used && past ? t('send.event.past') : '';
+	useEffect(() => {
+		if (pastText !== '') announce(pastText, 'status');
+	}, [announce, pastText]);
 	return (
 		<section aria-labelledby="send-event" className="flex flex-col gap-4">
 			<h3 className="font-semibold" id="send-event">
@@ -321,6 +326,7 @@ export function EventSection({
 				onChange={changeUsed}
 			/>
 			{draft.used ? <EventFields draft={draft} errors={errors} onChange={onChange} /> : null}
+			{pastText === '' ? null : <p className="text-sm font-semibold text-amber-900">{pastText}</p>}
 		</section>
 	);
 }
