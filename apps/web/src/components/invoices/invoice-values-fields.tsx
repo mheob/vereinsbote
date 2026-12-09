@@ -29,7 +29,7 @@ import {
 } from '@/server/invoices/limits';
 import { INVOICE_KEYS } from '@/server/invoices/values';
 
-import { formatAmountInput, parseAmountInput } from './invoice-draft';
+import { formatAmountInput, parseAmountInput } from './amount-input';
 import { valueFieldErrors } from './value-field-errors';
 
 const fieldClass = 'flex flex-col gap-1';

@@ -2,7 +2,6 @@ import { notFound } from '@tanstack/react-router';
 import { createServerFn } from '@tanstack/react-start';
 import { z } from 'zod';
 
-import type { AppContext } from '@/platform/context';
 import type { RemoveAttachmentResult, UploadAttachmentResult } from '@/server/attachments/failures';
 import { MAX_ATTACHMENT_BYTES, MAX_ATTACHMENTS } from '@/server/attachments/limits';
 import {
@@ -265,36 +264,6 @@ const summarizeWave = createServerFn({ method: 'POST' })
 	});
 
 /**
- * Starts the first mails of a wave sent at once in the background (Design 8.7): a short run of the
- * outbox on a database of its own, with the subrequests of this invocation. The invoice flow's
- * confirmation calls it too; only from inside a handler.
- *
- * @param context The app context of the request.
- */
-async function kickAfterConfirmation(
-	context: Readonly<Pick<AppContext, 'env' | 'platform' | 'storage'>>,
-): Promise<void> {
-	const [{ openOwnDb }, { invocationBudget }, { kickOutbox, kickRun }, { kickSteps }] =
-		await Promise.all([
-			import('@/platform/context'),
-			import('@/platform/subrequests'),
-			import('@/server/sending/outbox-step'),
-			import('@/server/tick/steps'),
-		]);
-	const { env, platform, storage } = context;
-	kickOutbox(
-		platform,
-		kickRun({
-			env,
-			openDb: async () => openOwnDb(env),
-			steps: kickSteps,
-			storage,
-			subrequests: invocationBudget(platform.name),
-		}),
-	);
-}
-
-/**
  * Confirms a wave. A second confirmation of the same flow gets the same wave, marked as existing,
  * with the start the first one gave it. A wave sent at once starts its first mails right after the
  * response.
@@ -302,10 +271,12 @@ async function kickAfterConfirmation(
 const confirmWave = createServerFn({ method: 'POST' })
 	.validator(confirmRequest)
 	.handler(async ({ data }): Promise<ConfirmWaveResult> => {
-		const [{ requireRequestPrincipal }, { confirmWaveResult }] = await Promise.all([
-			import('@/platform/request-principal'),
-			import('@/server/waves/failures'),
-		]);
+		const [{ requireRequestPrincipal }, { kickAfterConfirmation }, { confirmWaveResult }] =
+			await Promise.all([
+				import('@/platform/request-principal'),
+				import('@/server/sending/kick'),
+				import('@/server/waves/failures'),
+			]);
 		const { context, principal } = await requireRequestPrincipal();
 		const result = await confirmWaveResult(
 			context.db,
@@ -314,7 +285,7 @@ const confirmWave = createServerFn({ method: 'POST' })
 			context.env.appUrl.origin,
 			new Date(),
 		);
-		if (result.ok && result.notBefore === null) await kickAfterConfirmation(context);
+		if (result.ok && result.notBefore === null) kickAfterConfirmation(context);
 		return result;
 	});
 
@@ -426,7 +397,6 @@ const loadWaveEntries = createServerFn({ method: 'GET' })
 
 export {
 	confirmWave,
-	kickAfterConfirmation,
 	loadAreaOverview,
 	loadRecipientValues,
 	loadSendFlow,

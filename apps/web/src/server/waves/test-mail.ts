@@ -15,6 +15,7 @@ import { todayInClubZone } from '@/server/contacts/calendar';
 import { SecretDecryptError } from '@/server/crypto/secrets';
 import type { Db } from '@/server/db/client';
 import type { Env } from '@/server/env';
+import type { InvoiceValuesInput } from '@/server/invoices/limits';
 import { OccasionInvalidError } from '@/server/occasions/errors';
 import type { OccasionRecord } from '@/server/occasions/occasions';
 import { getOccasion } from '@/server/occasions/occasions';
@@ -29,8 +30,7 @@ import type { SendResult } from '@/server/sending/transport';
 import type { ObjectStorage } from '@/server/storage/storage';
 
 import { TestMailNotSentError } from './errors';
-import type { InvoiceValuesInput } from './invoice-support';
-import { invalidTestValues } from './invoice-support';
+import { invalidTestValues } from './invoice-test-values';
 import type { BuiltTestMail, ContentDeps, RefusedTestMail } from './test-mail-content';
 import { buildTestMail } from './test-mail-content';
 import { claimTestMail, giveBackTestMail, hasTestMailLeft, logTestMail } from './test-mail-rate';

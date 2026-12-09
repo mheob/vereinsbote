@@ -19,10 +19,11 @@ import type { InvoiceFlowFailure } from '@/server/invoices/failures';
 import type { DocumentType, InvoiceValuesInput } from '@/server/invoices/limits';
 import type { PartnerChoice } from '@/server/invoices/suggest';
 
+import { formatAmountInput } from './amount-input';
 import type { Removal } from './file-drop';
 import { RemoveFiles } from './file-drop';
 import type { DraftBlock, DraftWarning, DroppedFile, InvoiceDraft } from './invoice-draft';
-import { amountNotTaken, buyerOf, filesOf, formatAmountInput } from './invoice-draft';
+import { amountNotTaken, buyerOf, filesOf } from './invoice-draft';
 import type { Names } from './invoice-messages';
 import { blockMessage, cardHeading, readingMessage, warningMessage } from './invoice-messages';
 import { InvoiceValuesFields } from './invoice-values-fields';

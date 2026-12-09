@@ -18,8 +18,8 @@ import type { InvoiceBlock } from '@/server/invoices/recipient';
 import type { EditorPlaceholder } from '@/server/templates/editor-placeholders';
 import { placeholderLabel } from '@/server/templates/editor-placeholders';
 
+import { formatAmountInput } from './amount-input';
 import type { DraftBlock, DraftWarning, InvoiceDraft } from './invoice-draft';
-import { formatAmountInput } from './invoice-draft';
 
 /** Names placeholder keys by their labels, in one line. */
 type Names = (keys: readonly string[]) => string;

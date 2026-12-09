@@ -90,8 +90,8 @@ async function loadInvoiceFlowPage(
 	env: Readonly<Pick<Env, 'appSecret' | 'appUrl'>>,
 ): Promise<InvoiceFlowPage> {
 	const appOrigin = env.appUrl.origin;
-	const occasion = await invoiceOccasion(db, actor, occasionId);
 	const access = await loadContactAccess(db, actor);
+	const occasion = await invoiceOccasion(db, actor, occasionId, access);
 	const editor = await loadTemplateEditorData(db, actor, occasion.templateId, appOrigin);
 	const { mail, problem } = await compileFor(db, actor, { ...occasion, event: null }, appOrigin);
 	const sender = await loadSender(db, occasion.senderId);

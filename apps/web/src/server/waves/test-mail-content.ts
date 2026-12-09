@@ -15,7 +15,7 @@ import { AttachmentMissingError, readAttachments } from '@/server/attachments/at
 import { ContactNotFoundError } from '@/server/contacts/errors';
 import { memberOccasionValues } from '@/server/date-rules/preview';
 import type { Db } from '@/server/db/client';
-import { invoiceValues } from '@/server/invoices/values';
+import type { InvoiceValuesInput } from '@/server/invoices/limits';
 import type { OccasionRecord } from '@/server/occasions/occasions';
 import type { Principal } from '@/server/permissions/principal';
 import { SenderNotFoundError } from '@/server/sending/errors';
@@ -29,8 +29,7 @@ import { previewValues } from '@/server/templates/preview-values';
 import { findUserById } from '@/server/users/repo';
 
 import { WaveAttachmentsGoneError } from './errors';
-import type { InvoiceValuesInput } from './invoice-support';
-import { partnerOf, testFilesFit } from './invoice-support';
+import { invoiceOfContact, testFilesFit } from './invoice-test-values';
 import type { WaveEvent } from './wave-event';
 import { testMailEventFiles } from './wave-event';
 import type { WaveAttachment } from './waves';
@@ -152,25 +151,6 @@ async function filesOf(
 		if (error instanceof AttachmentMissingError) throw new WaveAttachmentsGoneError();
 		throw error;
 	}
-}
-
-/**
- * The values of the contact an invoice test mail is for: its preview values and the invoice's.
- *
- * @param db The database.
- * @param contactId The contact; a partner.
- * @param invoice The invoice values.
- * @returns The invoice values by placeholder key.
- * @throws {ContactNotFoundError} When the contact is gone or no partner.
- */
-async function invoiceOfContact(
-	db: Db,
-	contactId: string,
-	invoice: Readonly<InvoiceValuesInput> | undefined,
-): Promise<Map<string, string>> {
-	const partner = await partnerOf(db, contactId);
-	if (invoice === undefined || partner === undefined) throw new ContactNotFoundError();
-	return invoiceValues(invoice);
 }
 
 /** The problem of a compiled template, as `compileFor` gives it. */
