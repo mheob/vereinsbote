@@ -150,7 +150,10 @@ describe('the event of a wave in the preparer', () => {
 		await confirmTestWave(c, NOW, [], SAMPLE_EVENT);
 		const once = await mailFor(c, contactId);
 
-		await expect(mailFor(c, contactId)).resolves.toStrictEqual(once);
+		const later = new Date(NOW.getTime() + 3_600_000);
+
+		// The file depends on the wave's `created_at`, not on the time of the preparation.
+		await expect(mailFor(c, contactId, { now: later })).resolves.toStrictEqual(once);
 		expect(once.attachments).toHaveLength(1);
 	});
 

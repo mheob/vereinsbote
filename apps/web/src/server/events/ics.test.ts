@@ -94,6 +94,43 @@ describe(icsOf, () => {
 		expect(unfolded).not.toContain('�');
 	});
 
+	it('never splits a 4-octet character at the 75-octet boundary', () => {
+		// "SUMMARY:" has 8 octets, so 66 letters fill 74 and the emoji (4 octets) cannot fit.
+		const title = `${'a'.repeat(66)}😀${'b'.repeat(10)}`;
+		const text = icsOf({ ...timed, title }, meta);
+		const encoder = new TextEncoder();
+		const all = lines(text);
+		for (const line of all) {
+			expect(encoder.encode(line).length).toBeLessThanOrEqual(75);
+			expect(() => encodeURIComponent(line)).not.toThrow();
+		}
+
+		expect(all).toContain(`SUMMARY:${'a'.repeat(66)}`);
+		expect(all).toContain(` 😀${'b'.repeat(10)}`);
+		expect(text.replaceAll('\r\n ', '')).toContain(`SUMMARY:${title}`);
+	});
+
+	it('writes an event on 29 February 2028', () => {
+		const text = icsOf({ ...timed, allDay: true, end: '2028-02-29', start: '2028-02-29' }, meta);
+
+		expect(lines(text)).toContain('DTSTART;VALUE=DATE:20280229');
+		expect(lines(text)).toContain('DTEND;VALUE=DATE:20280301');
+	});
+
+	it('writes a timed event that ends on a later day', () => {
+		const text = icsOf({ ...timed, end: '2027-06-13T10:00' }, meta);
+
+		expect(lines(text)).toContain('DTSTART:20270612T160000Z');
+		expect(lines(text)).toContain('DTEND:20270613T080000Z');
+	});
+
+	it('takes the first of the repeated hour when the clocks go back', () => {
+		const text = icsOf({ ...timed, end: '2027-10-31T03:30', start: '2027-10-31T02:30' }, meta);
+
+		expect(lines(text)).toContain('DTSTART:20271031T003000Z');
+		expect(lines(text)).toContain('DTEND:20271031T023000Z');
+	});
+
 	it('is byte-identical for the same input', () => {
 		expect(icsOf(timed, meta)).toBe(icsOf({ ...timed }, { ...meta, stamp: new Date(meta.stamp) }));
 	});
@@ -108,6 +145,12 @@ describe(icsFileName, () => {
 		expect(icsFileName(' / ')).toBe('termin.ics');
 		expect(icsFileName('a'.repeat(300)).length).toBeLessThanOrEqual(100);
 		expect(icsFileName('a'.repeat(300)).endsWith('.ics')).toBe(true);
+	});
+
+	it('leaves no leading dot, so no hidden file', () => {
+		expect(icsFileName('.')).toBe('termin.ics');
+		expect(icsFileName('...')).toBe('termin.ics');
+		expect(icsFileName('...und Action!')).toBe('und Action!.ics');
 	});
 
 	it('has a content type', () => {

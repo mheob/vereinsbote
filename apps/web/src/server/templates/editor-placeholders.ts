@@ -1,8 +1,9 @@
 /*
  * The placeholders the editor offers in its menu (Design 13): the allowed ones of the template's
- * area, grouped into contact, salutation, occasion, document (invoice), event and club (brand), with the
- * key of their translated name or, for a custom field, its own name. Brand values that only make
- * sense in attributes (colours, fonts, logo addresses) and the layout's `content` are not offered.
+ * area, grouped into contact, salutation, occasion, document (invoice), event and club (brand),
+ * with the key of their translated name or, for a custom field, its own name. Brand values that
+ * only make sense in attributes (colours, fonts, logo addresses) and the layout's `content` are
+ * not offered.
  * No database: the server function passes the allowed keys and the custom fields, and the browser
  * names the placeholders with the same module.
  */

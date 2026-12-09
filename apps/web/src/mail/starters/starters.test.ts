@@ -68,7 +68,7 @@ describe(starterTemplate, () => {
 		expect(starter).toMatchObject({
 			body: { kind: 'blocks', layout: { kind: 'standard' } },
 			defaultName: 'Einladung',
-			defaultSubject: 'Einladung zu {{event.title}}',
+			defaultSubject: 'Einladung: {{event.title}}',
 			preheader: '',
 			salutationForm: 'du',
 		});

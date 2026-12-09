@@ -307,7 +307,10 @@ describe(eventWhen, () => {
 		};
 
 		expect(eventWhen(event, 'de')).toBe('Samstag, 12. Juni 2027, 18:00–23:00 Uhr');
-		expect(eventWhen(event, 'en')).toBe('Saturday, June 12, 2027, 6:00 – 11:00 PM');
+		// ICU puts a thin or narrow no-break space around the dash and before PM, depending on its version.
+		expect(eventWhen(event, 'en').replaceAll(/[\u2009\u202F]/gu, ' ')).toBe(
+			'Saturday, June 12, 2027, 6:00 – 11:00 PM',
+		);
 	});
 
 	it('names an all-day event by its days, one day once', () => {

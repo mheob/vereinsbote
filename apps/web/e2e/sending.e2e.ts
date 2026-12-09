@@ -930,7 +930,7 @@ test('a circular goes out once per address with the attachment and unsubscribe h
 	// The test mail went out within the request, to Eva only.
 	const evasMails = await messagesTo(EVA_ADDRESS);
 	const testMails = evasMails.filter(({ subject }) => subject.startsWith('[Test]'));
-	expect(testMails.map(({ subject }) => subject)).toStrictEqual(['[Test] Einladung zu Sommerfest']);
+	expect(testMails.map(({ subject }) => subject)).toStrictEqual(['[Test] Einladung: Sommerfest']);
 	const testDetails = await messageDetails(testMails[0]?.id ?? '');
 	expect(testDetails.attachments).toStrictEqual([
 		{ contentType: 'application/pdf', name: PDF_NAME },
@@ -1531,13 +1531,13 @@ test('an invitation names its event and carries it as a calendar file', async ()
 	await eva.getByRole('combobox', { name: 'Kontakt für die Vorschau' }).fill('Jonas');
 	await eva.getByRole('option', { name: `${guest} (Mitglied)` }).click();
 	await expect(
-		eva.frameLocator(PREVIEW_FRAME).getByText('Einladung zu Herbstfest', { exact: true }),
+		eva.frameLocator(PREVIEW_FRAME).getByText('Einladung: Herbstfest', { exact: true }),
 	).toBeVisible();
 	await expectNoA11yViolations(eva, [PREVIEW_FRAME]);
 	await eva.getByRole('button', { name: 'Testmail an mich senden' }).click();
 	await expect(eva.getByText(`Die Testmail ist unterwegs an ${EVA_ADDRESS}.`)).toBeVisible();
 	const evasMails = await messagesTo(EVA_ADDRESS);
-	const testMail = evasMails.find(({ subject }) => subject === '[Test] Einladung zu Herbstfest');
+	const testMail = evasMails.find(({ subject }) => subject === '[Test] Einladung: Herbstfest');
 	const testDetails = await messageDetails(testMail?.id ?? '');
 	expect(testDetails.attachments).toStrictEqual([
 		{ contentType: expect.stringMatching(/^text\/calendar\b/u), name: 'Herbstfest.ics' },
@@ -1559,10 +1559,10 @@ test('an invitation names its event and carries it as a calendar file', async ()
 	// The mail names the event and its start in words; its calendar file is published.
 	await expect.poll(async () => countMailsTo(guestAddress), { timeout: MAIL_TIMEOUT_MS }).toBe(1);
 	const [mail] = await messagesTo(guestAddress);
-	expect(mail?.subject).toBe('Einladung zu Herbstfest');
+	expect(mail?.subject).toBe('Einladung: Herbstfest');
 	const details = await messageDetails(mail?.id ?? '');
 	const text = details.text.replaceAll(/\s+/gu, ' ');
-	expect(text).toContain('wir laden dich herzlich zu Herbstfest ein');
+	expect(text).toContain('wir laden dich herzlich zu unserer Veranstaltung „Herbstfest“ ein');
 	expect(text).toContain(`Wann: ${longDateAhead(DAYS_AHEAD)}, 18:00 Uhr`);
 	expect(text).toContain('Wo: Vereinsheim');
 	expect(details.attachments).toStrictEqual([

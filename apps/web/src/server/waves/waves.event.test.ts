@@ -161,6 +161,7 @@ describe('the event of a wave', () => {
 
 	it.each([
 		['an empty title', { ...SAMPLE_EVENT, title: '   ' }],
+		['a NUL character in the title', { ...SAMPLE_EVENT, title: 'Sommer\u0000fest' }],
 		['an end before the start', { ...SAMPLE_EVENT, end: '2027-06-12T17:00' }],
 		[
 			'a start too far ahead',
@@ -172,6 +173,9 @@ describe('the event of a wave', () => {
 		await expect(
 			confirmWave(c.db, c.sender, confirmationOf(c, event), APP_ORIGIN, NOW),
 		).resolves.toStrictEqual({ refused: 'event' });
+		await expect(
+			summarizeWave(c.db, c.sender, confirmationOf(c, event), APP_ORIGIN, NOW),
+		).resolves.toMatchObject({ problem: 'event' });
 		await expect(countsOf(c)).resolves.toStrictEqual({ entries: 0, waves: 0 });
 	});
 });

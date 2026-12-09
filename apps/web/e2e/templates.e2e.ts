@@ -133,7 +133,7 @@ test('an editor creates a template from the invitation starter', async ({ browse
 	await eva.getByText('Einladung', { exact: true }).click();
 	await expect(eva.getByRole('radio', { name: 'Einladung' })).toBeChecked();
 	await expect(eva.getByLabel('Name', { exact: true })).toHaveValue('Einladung');
-	await expect(eva.getByLabel('Betreff')).toHaveValue('Einladung zu {{event.title}}');
+	await expect(eva.getByLabel('Betreff')).toHaveValue('Einladung: {{event.title}}');
 	await eva.getByLabel('Name', { exact: true }).fill('Sommerfest');
 	await create.click();
 
@@ -145,7 +145,7 @@ test('an editor creates a template from the invitation starter', async ({ browse
 	// The editor opens with the starter's blocks.
 	await expect(eva.getByRole('grid', { name: 'Bausteine' }).getByRole('row')).toHaveCount(5);
 	await expect(
-		eva.getByRole('row', { name: 'Überschrift: Einladung zu Termin: Titel' }),
+		eva.getByRole('row', { name: 'Überschrift: Einladung: Termin: Titel' }),
 	).toBeVisible();
 	await expectNoA11yViolations(eva, [PREVIEW_FRAME]);
 
@@ -445,7 +445,7 @@ test('an editor builds a template with the keyboard only', async () => {
 	// The preview shows the new order. React Aria settles the focus a moment after a drop, so a
 	// user acts after that; the preview (which follows the change after its delay) tells when.
 	await expect(eva.frameLocator(PREVIEW_FRAME).locator('body')).toHaveText(
-		/Hallo Anna[\s\S]*Einladung zu/u,
+		/Hallo Anna[\s\S]*Einladung:/u,
 	);
 
 	// An image without an alt text is refused, with the focus at the field.

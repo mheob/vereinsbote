@@ -1629,13 +1629,13 @@ export const en: Record<keyof typeof de, string> = {
 	'send.event.icsHelp':
 		'Every mail gets the event as a calendar file that calendar apps can take over.',
 	'send.event.location': 'Location',
-	'send.event.locationError': 'The location needs 1 to 200 characters.',
+	'send.event.locationError': 'The location needs 1 to 200 characters and no control characters.',
 	'send.event.required': 'The template uses event placeholders, so this wave needs an event.',
 	'send.event.start': 'Start',
 	'send.event.startError': 'The start can be at most two years ahead.',
 	'send.event.timeHelp': 'Date and time in Berlin.',
 	'send.event.title': 'Title',
-	'send.event.titleError': 'The title needs 1 to 200 characters.',
+	'send.event.titleError': 'The title needs 1 to 200 characters and no control characters.',
 	'send.event.use': 'Enter an event',
 	'send.eventInvalid':
 		'The event is incomplete or invalid: title and location need 1 to 200 characters each, the end must be after the start (all day: on or after the day of the start), and the start can be at most two years ahead.',

@@ -49,6 +49,7 @@ const SAMPLE_EVENT: WaveEvent = {
 	title: 'Sommerfest',
 };
 
+const CONTROL_CHARACTER = /\p{Cc}/u;
 const DAY_FORMAT = /^\d{4}-\d{2}-\d{2}$/u;
 const DATE_TIME_FORMAT = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/u;
 
@@ -119,8 +120,9 @@ function dateProblem(input: Readonly<WaveEvent>, today: string): EventProblem | 
 }
 
 /**
- * Checks an event: trims the texts, checks lengths and formats, that the end is not before the
- * start and that the start lies at most two years after today.
+ * Checks an event: trims the texts, checks lengths (1 to 200 characters, no control character, the
+ * location is required) and formats, that the end is after the start (an all-day end: on or after
+ * the start's day) and that the start lies at most two years after today.
  *
  * @param input The event as typed.
  * @param today The club's today, `YYYY-MM-DD`.
@@ -130,10 +132,14 @@ function dateProblem(input: Readonly<WaveEvent>, today: string): EventProblem | 
 function checkEvent(input: Readonly<WaveEvent>, today: string): EventCheck {
 	const title = input.title.trim();
 	const location = input.location.trim();
-	if (title === '' || title.length > MAX_EVENT_TEXT_LENGTH) {
+	if (title === '' || title.length > MAX_EVENT_TEXT_LENGTH || CONTROL_CHARACTER.test(title)) {
 		return { ok: false, problem: 'title' };
 	}
-	if (location === '' || location.length > MAX_EVENT_TEXT_LENGTH) {
+	if (
+		location === '' ||
+		location.length > MAX_EVENT_TEXT_LENGTH ||
+		CONTROL_CHARACTER.test(location)
+	) {
 		return { ok: false, problem: 'location' };
 	}
 	const problem = dateProblem(input, today);

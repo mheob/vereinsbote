@@ -1,8 +1,8 @@
 /*
  * The sending overview (Design 16): per area its waves with their state, the title of their event
- * and the number of entries in each status, per wave its entries with the recipient's base fields, status, code and an
- * invoice's number, and the bounce marks of the area; and the number of marks the navigation
- * shows. Nothing else of a mail's content leaves here, never an invoice's amount. Reading needs
+ * and the number of entries in each status, per wave its entries with the recipient's base fields,
+ * status, code and an invoice's number, and the bounce marks of the area; and the number of marks
+ * the navigation shows. Nothing else of a mail's content leaves here, never an invoice's amount. Reading needs
  * `read` in the area; the admin role alone gives nothing. A code that tells about a protected field
  * (a reached exit date) reaches only users who see that field (ruling R10).
  */

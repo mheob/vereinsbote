@@ -1667,14 +1667,14 @@ export const de = {
 	'send.event.icsHelp':
 		'Jede Mail bekommt den Termin als Kalenderdatei, die Kalender-Apps übernehmen können.',
 	'send.event.location': 'Ort',
-	'send.event.locationError': 'Der Ort braucht 1 bis 200 Zeichen.',
+	'send.event.locationError': 'Der Ort braucht 1 bis 200 Zeichen und keine Steuerzeichen.',
 	'send.event.required':
 		'Die Vorlage nutzt Termin-Platzhalter, daher braucht diese Welle einen Termin.',
 	'send.event.start': 'Beginn',
 	'send.event.startError': 'Der Beginn darf höchstens zwei Jahre voraus liegen.',
 	'send.event.timeHelp': 'Datum und Uhrzeit in Berlin.',
 	'send.event.title': 'Titel',
-	'send.event.titleError': 'Der Titel braucht 1 bis 200 Zeichen.',
+	'send.event.titleError': 'Der Titel braucht 1 bis 200 Zeichen und keine Steuerzeichen.',
 	'send.event.use': 'Termin angeben',
 	'send.eventInvalid':
 		'Der Termin ist unvollständig oder ungültig: Titel und Ort brauchen je 1 bis 200 Zeichen, das Ende muss nach dem Beginn liegen (ganztägig: am oder nach dem Tag des Beginns), der Beginn darf höchstens zwei Jahre voraus liegen.',

@@ -7,6 +7,7 @@ import { insertContact, userWith } from '@/server/contacts/testing';
 import type { Db } from '@/server/db/client';
 import { auditLog, occasions, testMailClaims, user } from '@/server/db/schema';
 import { createTestDb } from '@/server/db/test-db';
+import { SAMPLE_EVENT } from '@/server/events/event';
 import type { InvoiceClub } from '@/server/invoices/testing';
 import {
 	insertInvoicePartner,
@@ -210,6 +211,17 @@ describe('the test mail of an invoice occasion', () => {
 			),
 		).rejects.toThrow(OccasionInvalidError);
 		expect(sends(fake.calls)).toHaveLength(0);
+	});
+
+	it('takes no event for an invoice occasion', async () => {
+		const c = await invoiceTestClub();
+		const fake = fakeProviders();
+
+		await expect(invoiceTestMail(c, fake.fetch, { event: SAMPLE_EVENT })).rejects.toMatchObject({
+			problem: 'trigger',
+		});
+		expect(sends(fake.calls)).toHaveLength(0);
+		await expect(recordsOf(c.db, c.sender.userId)).resolves.toStrictEqual({ claims: 0, logged: 0 });
 	});
 
 	it('takes partners only', async () => {

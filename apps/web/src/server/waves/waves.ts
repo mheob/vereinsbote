@@ -471,8 +471,8 @@ async function estimateFor(db: Db, plan: WavePlan, now: Date): Promise<number> {
 
 /**
  * Summarizes the wave a confirmation would make (Design 10.5). An event that does not pass
- * `checkEvent` counts as none: a template that needs one then names `eventMissing`, and the
- * confirmation refuses the event itself (`event`).
+ * `checkEvent` is the summary's problem `event`, as the confirmation refuses it; `eventMissing`
+ * is for a template that needs an event the flow has not got.
  *
  * @param db The database.
  * @param actor Who sends; needs `send` in the occasion's area.

@@ -134,7 +134,7 @@ function icsFileName(title: string): string {
 	const cleaned = title
 		.replaceAll(/[\\/:*?"<>|\p{Cc}]/gu, ' ')
 		.replaceAll(/\s+/gu, ' ')
-		.trim();
+		.replace(/^[\s.]+/u, '');
 	const base = cleaned
 		.slice(0, MAX_FILE_NAME_LENGTH - FILE_EXTENSION.length)
 		.replace(/[\uD800-\uDBFF]$/u, '')

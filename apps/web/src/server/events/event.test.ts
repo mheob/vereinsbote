@@ -74,6 +74,21 @@ describe(checkEvent, () => {
 		expect(checkEvent({ ...timed, title: 'a'.repeat(200) }, TODAY).ok).toBe(true);
 	});
 
+	it('refuses control characters in the title and the location', () => {
+		expect(checkEvent({ ...timed, title: 'Fest\u0000' }, TODAY)).toStrictEqual({
+			ok: false,
+			problem: 'title',
+		});
+		expect(checkEvent({ ...timed, title: 'Fest\tFeier' }, TODAY)).toStrictEqual({
+			ok: false,
+			problem: 'title',
+		});
+		expect(checkEvent({ ...timed, location: 'Hof\u0007' }, TODAY)).toStrictEqual({
+			ok: false,
+			problem: 'location',
+		});
+	});
+
 	it('refuses an empty location', () => {
 		expect(checkEvent({ ...timed, location: '' }, TODAY)).toStrictEqual({
 			ok: false,
@@ -126,6 +141,38 @@ describe(checkEvent, () => {
 			problem: 'range',
 		});
 		expect(checkEvent({ ...allDay, end: '2029-05-01', start: '2029-05-01' }, TODAY).ok).toBe(true);
+	});
+
+	it('accepts a start on 29 February 2028', () => {
+		expect(checkEvent({ ...allDay, end: '2028-02-29', start: '2028-02-29' }, TODAY).ok).toBe(true);
+	});
+
+	it('measures the range from a 29 February as today', () => {
+		const leapDay = '2028-02-29';
+
+		expect(checkEvent({ ...allDay, end: '2030-02-28', start: '2030-02-28' }, leapDay).ok).toBe(
+			true,
+		);
+		expect(
+			checkEvent({ ...allDay, end: '2030-03-01', start: '2030-03-01' }, leapDay),
+		).toStrictEqual({
+			ok: false,
+			problem: 'range',
+		});
+	});
+
+	it('compares a timed end as an instant inside the repeated hour of the autumn change', () => {
+		const repeated = { ...timed, end: '2027-10-31T03:30', start: '2027-10-31T02:30' };
+
+		expect(checkEvent(repeated, TODAY).ok).toBe(true);
+		expect(checkEvent({ ...repeated, end: '2027-10-31T02:15' }, TODAY)).toStrictEqual({
+			ok: false,
+			problem: 'end',
+		});
+	});
+
+	it('accepts a timed event that ends on a later day', () => {
+		expect(checkEvent({ ...timed, end: '2027-06-14T10:00' }, TODAY).ok).toBe(true);
 	});
 
 	it('refuses malformed or impossible dates', () => {

@@ -8,9 +8,8 @@
  * (`invoiceValues`). Only a manual wave has an event (sub-plan 6b, Design 11.2): its values go into
  * the compiled mail like brand values; a manual wave without an event refuses a template that uses
  * them (`eventMissing`), an occasion with a date rule or of invoices always does (`eventValues`).
- * It lives apart from
- * `waves.ts` because `occasions.ts` checks a manual occasion's template with it, and `waves.ts`
- * imports `occasions.ts`.
+ * It lives apart from `waves.ts` because `occasions.ts` checks a manual occasion's template with
+ * it, and `waves.ts` imports `occasions.ts`.
  */
 import type { SalutationTexts } from '@/mail/placeholders/salutation';
 import type { CompiledMail, CompileFailure } from '@/mail/render/compile';

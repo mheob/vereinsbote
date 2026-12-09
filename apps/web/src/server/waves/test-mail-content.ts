@@ -173,13 +173,16 @@ async function invoiceOfContact(
 	return invoiceValues(invoice);
 }
 
+/** The problem of a compiled template, as `compileFor` gives it. */
+type CompiledProblem = Awaited<ReturnType<typeof compileFor>>['problem'];
+
 /**
  * The refusal of a test mail whose template cannot go out.
  *
  * @param problem The problem of the compiled template.
  * @returns `eventMissing` when the template needs an event the flow did not give, else `compile`.
  */
-function templateRefusal(problem: string | null): RefusedTestMail {
+function templateRefusal(problem: CompiledProblem): RefusedTestMail {
 	return { refused: problem === 'eventMissing' ? 'eventMissing' : 'compile' };
 }
 

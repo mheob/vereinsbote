@@ -342,7 +342,7 @@ describe('the rendered mails', () => {
 
 		expect({ problems: problems(mail), subject: mail.subject }).toStrictEqual({
 			problems: [],
-			subject: 'Einladung zu Sommerfest',
+			subject: 'Einladung: Sommerfest',
 		});
 		expect(
 			missingIn(mail.text, [

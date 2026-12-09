@@ -35,7 +35,7 @@ const placeholder = (key: string): InlineNode => ({
 function invitationBlocks(): Block[] {
 	return [
 		{
-			content: [text('Einladung zu '), placeholder('event.title')],
+			content: [text('Einladung: '), placeholder('event.title')],
 			id: 'invitation-heading',
 			level: 1,
 			type: 'heading',
@@ -51,9 +51,9 @@ function invitationBlocks(): Block[] {
 				content: [
 					{
 						content: [
-							text('wir laden dich herzlich zu '),
+							text('wir laden dich herzlich zu unserer Veranstaltung „'),
 							placeholder('event.title'),
-							text(' ein und freuen uns, wenn du dabei bist.'),
+							text('“ ein und freuen uns, wenn du dabei bist.'),
 						],
 						type: 'paragraph',
 					},
@@ -105,7 +105,7 @@ function invitationStarter(): StarterTemplate {
 	return {
 		body: { blocks: invitationBlocks(), kind: 'blocks', layout: { kind: 'standard' } },
 		defaultName: 'Einladung',
-		defaultSubject: 'Einladung zu {{event.title}}',
+		defaultSubject: 'Einladung: {{event.title}}',
 		preheader: '',
 		salutationForm: 'du',
 		salutationTexts: { ...DEFAULT_SALUTATIONS.du },

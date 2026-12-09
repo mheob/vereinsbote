@@ -8,7 +8,7 @@ describe(startDefaults, () => {
 		expect(startDefaults('html')).toStrictEqual({ name: '', subject: '' });
 		expect(startDefaults('invitation')).toStrictEqual({
 			name: 'Einladung',
-			subject: 'Einladung zu {{event.title}}',
+			subject: 'Einladung: {{event.title}}',
 		});
 	});
 });
@@ -26,14 +26,14 @@ describe(namesAfterStartChange, () => {
 	it('fills empty fields with the defaults of the new start', () => {
 		expect(namesAfterStartChange({ name: '', subject: '' }, 'empty', 'invitation')).toStrictEqual({
 			name: 'Einladung',
-			subject: 'Einladung zu {{event.title}}',
+			subject: 'Einladung: {{event.title}}',
 		});
 	});
 
 	it('takes the defaults back when the start returns to empty untouched', () => {
 		expect(
 			namesAfterStartChange(
-				{ name: 'Einladung', subject: 'Einladung zu {{event.title}}' },
+				{ name: 'Einladung', subject: 'Einladung: {{event.title}}' },
 				'invitation',
 				'empty',
 			),
@@ -43,7 +43,7 @@ describe(namesAfterStartChange, () => {
 	it('keeps what the user typed', () => {
 		expect(
 			namesAfterStartChange({ name: 'Sommerfest', subject: '' }, 'empty', 'invitation'),
-		).toStrictEqual({ name: 'Sommerfest', subject: 'Einladung zu {{event.title}}' });
+		).toStrictEqual({ name: 'Sommerfest', subject: 'Einladung: {{event.title}}' });
 		expect(
 			namesAfterStartChange({ name: 'Sommerfest', subject: 'Hallo' }, 'invitation', 'empty'),
 		).toStrictEqual({ name: 'Sommerfest', subject: 'Hallo' });
