@@ -10,7 +10,7 @@
  * with the wave, which goes out with the values of the first confirmation (decision of #32). The
  * activity log gets `wave.created` with the count of mails only: no number, amount or address.
  */
-import { and, eq, inArray, isNotNull } from 'drizzle-orm';
+import { and, eq, inArray, isNotNull, isNull } from 'drizzle-orm';
 
 import { OPTIONAL_SLOT_KEYS } from '@/mail/placeholders/registry';
 import type { CompiledMail } from '@/mail/render/compile';
@@ -470,7 +470,8 @@ async function insertWave(
  * @param tx The transaction.
  * @param occasionId The occasion.
  * @param input The confirmation.
- * @throws {FilesGoneAbortError} With the position of the first invoice that lost a file.
+ * @throws {FilesGoneAbortError} With the position of the first invoice that lost a file: deleted,
+ *   or taken by another wave.
  */
 async function lockFiles(
 	tx: Db,
@@ -482,15 +483,22 @@ async function lockFiles(
 		await freeAttachments(tx, occasionId, all, true);
 	} catch (error) {
 		if (!(error instanceof WaveAttachmentsGoneError)) throw error;
+		// The free files stay locked; a file that is gone or held by a wave never becomes free again.
 		const rows = await tx
 			.select({ id: attachments.id })
 			.from(attachments)
-			.where(inArray(attachments.id, all));
-		const present = new Set(rows.map(({ id }) => id));
-		const index = input.invoices.findIndex(({ attachmentIds }) =>
-			attachmentIds.some((id) => !present.has(id)),
-		);
-		throw new FilesGoneAbortError(Math.max(index, 0));
+			.where(
+				and(
+					inArray(attachments.id, all),
+					eq(attachments.occasionId, occasionId),
+					isNull(attachments.waveId),
+				),
+			);
+		const free = new Set(rows.map(({ id }) => id));
+		for (const [index, { attachmentIds }] of input.invoices.entries()) {
+			if (attachmentIds.some((id) => !free.has(id))) throw new FilesGoneAbortError(index);
+		}
+		throw error;
 	}
 }
 
