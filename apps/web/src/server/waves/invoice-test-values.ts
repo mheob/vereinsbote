@@ -1,6 +1,8 @@
 /*
  * The invoice side of a test mail (Design 8.6): the values of the invoice, the partner it goes to
- * and the check of its files.
+ * and the check of its files. It is its own module because it needs the invoice modules
+ * (`invoices/confirm`, `invoices/values`), which the other test mail code does not know; the
+ * generic test mail in `test-mail.ts` and `test-mail-content.ts` stays free of them.
  */
 import { ContactNotFoundError } from '@/server/contacts/errors';
 import type { Db } from '@/server/db/client';

@@ -288,6 +288,7 @@ export function RemoveFiles({
 	const remove = useServerFn(removeAttachment);
 	const [isPending, startPending] = useTransition();
 	const [isAsking, setIsAsking] = useState(false);
+	const textId = useId();
 	const ask = useCallback(() => {
 		setIsAsking(true);
 	}, []);
@@ -326,11 +327,15 @@ export function RemoveFiles({
 				isDismissable={false}
 			>
 				<Modal className="w-full max-w-md rounded-md bg-white p-6 shadow-lg">
-					<Dialog className="flex flex-col gap-4 outline-none" role="alertdialog">
+					<Dialog
+						aria-describedby={textId}
+						className="flex flex-col gap-4 outline-none"
+						role="alertdialog"
+					>
 						<Heading className="text-xl font-bold" slot="title">
 							{confirmation.title}
 						</Heading>
-						<p>{confirmation.text}</p>
+						<p id={textId}>{confirmation.text}</p>
 						<div className="flex flex-wrap justify-end gap-3">
 							<Button className={secondaryButtonClass} slot="close">
 								{confirmation.cancel}

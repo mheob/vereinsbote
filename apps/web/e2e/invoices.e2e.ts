@@ -304,6 +304,30 @@ async function openConfirmation(
 }
 
 /**
+ * Empties a date field. React Aria reports an empty value only once every segment is empty, so
+ * each segment gets as many presses of Backspace as its longest content has characters.
+ *
+ * @param page The page of the flow.
+ * @param field The date field's group.
+ */
+async function clearDate(
+	// oxlint-disable-next-line typescript/prefer-readonly-parameter-types -- see choose
+	page: Page,
+	// oxlint-disable-next-line typescript/prefer-readonly-parameter-types -- see choose
+	field: Locator,
+): Promise<void> {
+	const segments = field.getByRole('spinbutton');
+	for (let index = 0; index < 3; index += 1) {
+		// oxlint-disable-next-line no-await-in-loop -- one key at a time
+		await segments.nth(index).click();
+		for (let press = 0; press < 4; press += 1) {
+			// oxlint-disable-next-line no-await-in-loop -- one key at a time
+			await page.keyboard.press('Backspace');
+		}
+	}
+}
+
+/**
  * Confirms the run at once and expects the occasion's page to announce the wave once.
  *
  * @param page The page of the flow.
@@ -799,13 +823,25 @@ test('a credit note is refused among invoices and taken without a minus among cr
 	await confirmSuggestion(taken, JONAS.name);
 	await expect(summary(admin, 'Gutschriften: 1, bereit: 1, Hinweise: 0.')).toBeVisible();
 	await expectNoA11yViolations(admin, [PREVIEW_FRAME]);
+	// A due date read from the file and then cleared is a changed value the dialog names as empty
+	// (the starter „Gutschrift“ does not need it), without trying to format it.
+	await clearDate(admin, taken.getByRole('group', { name: 'Fälligkeit' }));
+	await expect(summary(admin, 'Gutschriften: 1, bereit: 1, Hinweise: 1.')).toBeVisible();
+	const emptied = await openConfirmation(admin, '1 Gutschrift an 1 Partner', CREDIT_NOTES);
+	await expect(emptied.getByText('Fälligkeit: (leer) (in der Datei: 26.03.2027)')).toBeVisible();
+	await emptied.getByRole('button', { name: 'Abbrechen' }).click();
+	await expect(emptied).toHaveCount(0);
 	// „Alles verwerfen“ asks first; „Abbrechen“ keeps the files, the confirmation removes them and
 	// the focus goes to the file chooser.
 	await admin.getByRole('button', { name: 'Alles verwerfen' }).click();
 	const asking = admin.getByRole('alertdialog', { name: 'Alles verwerfen?' });
+	await expect(asking).toHaveAccessibleDescription(
+		'Die Datei dieses Durchgangs wird entfernt. Der Beleg und seine Werte gehen verloren; das lässt sich nicht rückgängig machen.',
+	);
+	await expectNoA11yViolations(admin);
 	await asking.getByRole('button', { name: 'Abbrechen' }).click();
 	await expect(asking).toHaveCount(0);
-	await expect(summary(admin, 'Gutschriften: 1, bereit: 1, Hinweise: 0.')).toBeVisible();
+	await expect(summary(admin, 'Gutschriften: 1, bereit: 1, Hinweise: 1.')).toBeVisible();
 	await admin.getByRole('button', { name: 'Alles verwerfen' }).click();
 	await asking.getByRole('button', { name: 'Alles verwerfen' }).click();
 	await expect(admin.getByRole('button', { name: CHOOSE_FILES })).toBeFocused();

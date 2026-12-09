@@ -354,6 +354,10 @@ function OccasionOptOutAdd({
 			),
 		[choices, contains, input, t],
 	);
+	const renderEmpty = useCallback(
+		() => <span className="block px-3 py-1.5">{t('contact.occasionOptOutNone')}</span>,
+		[t],
+	);
 	const onPick = useCallback(
 		(key: Key | null) => {
 			const choice = choices.find(({ id }) => id === key);
@@ -395,7 +399,7 @@ function OccasionOptOutAdd({
 			<Input className={inputClass} ref={inputRef} />
 			<FieldError className="text-sm text-red-700">{error}</FieldError>
 			<Popover className={popoverClass}>
-				<ListBox className="max-h-60 overflow-auto outline-none">
+				<ListBox className="max-h-60 overflow-auto outline-none" renderEmptyState={renderEmpty}>
 					{(item: ContactDetail['occasionChoices'][number]) => {
 						const text = t('contact.occasionOptOutOption', {
 							area: item.areaName,

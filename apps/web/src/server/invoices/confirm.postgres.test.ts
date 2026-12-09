@@ -48,16 +48,17 @@ interface Round {
 }
 
 /**
- * Deletes a free file after a random pause, so that over the rounds the deletion reaches the
- * confirmation at different points: before its checks, between them and the transaction, or at
- * the lock inside it. Either outcome of the race is valid; the rounds assert only consistency.
+ * Deletes a free file after a random pause. The pause is blind: it does not wait for any step of
+ * the confirmation, it only makes the deletion land at different points over the rounds (before
+ * the checks, between them and the transaction, or at the lock inside it). Either outcome of the
+ * race is valid; the rounds assert only consistency.
  *
  * @param db The database.
  * @param storage The storage.
  * @param id The file.
  * @returns What `deleteFreeAttachment` answered.
  */
-async function deletedAfterChecks(
+async function deletedAfterPause(
 	db: Db,
 	storage: ObjectStorage,
 	id: string,
@@ -94,7 +95,7 @@ async function raceRound(race: Readonly<Round>): Promise<string> {
 	};
 	const [confirmed, deleted] = await Promise.all([
 		confirmInvoices(other, c.sender, input, APP_ORIGIN, new Date()),
-		deletedAfterChecks(one, memory, file.id),
+		deletedAfterPause(one, memory, file.id),
 	]);
 	const [row] = await one.select().from(attachments).where(eq(attachments.id, file.id));
 	const object = await memory.get(`attachments/${file.id}`);

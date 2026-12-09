@@ -10,7 +10,7 @@
  * with the wave, which goes out with the values of the first confirmation (decision of #32). The
  * activity log gets `wave.created` with the count of mails only: no number, amount or address.
  */
-import { and, eq, inArray, isNotNull, isNull } from 'drizzle-orm';
+import { and, eq, inArray, isNotNull } from 'drizzle-orm';
 
 import { OPTIONAL_SLOT_KEYS } from '@/mail/placeholders/registry';
 import type { CompiledMail } from '@/mail/render/compile';
@@ -30,6 +30,7 @@ import {
 	compileFor,
 	earlierFlowWave,
 	freeAttachments,
+	freeFilesOf,
 	inSchedule,
 	insertFlowWave,
 	insertWaveEntries,
@@ -426,13 +427,7 @@ async function lockFiles(
 		const rows = await tx
 			.select({ id: attachments.id })
 			.from(attachments)
-			.where(
-				and(
-					inArray(attachments.id, all),
-					eq(attachments.occasionId, occasionId),
-					isNull(attachments.waveId),
-				),
-			);
+			.where(freeFilesOf(occasionId, all));
 		const free = new Set(rows.map(({ id }) => id));
 		for (const [index, { attachmentIds }] of input.invoices.entries()) {
 			if (attachmentIds.some((id) => !free.has(id))) throw new FilesGoneAbortError(index);

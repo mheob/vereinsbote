@@ -8,6 +8,7 @@
  * Design 11): checked at the confirmation, its values compiled into the wave like brand values and
  * the event stored with it for the `.ics` of each mail.
  */
+import type { SQL } from 'drizzle-orm';
 import { and, count, eq, inArray, isNull, lte } from 'drizzle-orm';
 
 import { INVOICE_NOTE_KEY, UNSUBSCRIBE_URL_KEY } from '@/mail/placeholders/registry';
@@ -222,6 +223,22 @@ async function compileFor(
 }
 
 /**
+ * The condition for the free files of an occasion among the given ones: of that occasion and held
+ * by no wave. `freeAttachments` and the invoice confirmation's check of lost files share it.
+ *
+ * @param occasionId The occasion.
+ * @param ids The attachments to look at.
+ * @returns The condition.
+ */
+function freeFilesOf(occasionId: string, ids: readonly string[]): SQL | undefined {
+	return and(
+		inArray(attachments.id, [...ids]),
+		eq(attachments.occasionId, occasionId),
+		isNull(attachments.waveId),
+	);
+}
+
+/**
  * The files of the flow: each must be an attachment of the occasion that no wave holds.
  *
  * @param db The database or transaction.
@@ -249,13 +266,7 @@ async function freeAttachments(
 			type: attachments.type,
 		})
 		.from(attachments)
-		.where(
-			and(
-				inArray(attachments.id, unique),
-				eq(attachments.occasionId, occasionId),
-				isNull(attachments.waveId),
-			),
-		)
+		.where(freeFilesOf(occasionId, unique))
 		.orderBy(attachments.id);
 	const rows = lock ? await query.for('update') : await query;
 	const byId = new Map(rows.map((row) => [row.id, row]));
@@ -959,6 +970,7 @@ export {
 	confirmWave,
 	earlierFlowWave,
 	freeAttachments,
+	freeFilesOf,
 	inSchedule,
 	insertFlowWave,
 	insertWaveEntries,
@@ -973,7 +985,6 @@ export {
 export type {
 	ConfirmedWave,
 	FlowWave,
-	FlowWaveRow,
 	WaveAttachment,
 	WaveConfirmation,
 	WaveEntriesInput,
