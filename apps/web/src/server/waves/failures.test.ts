@@ -54,7 +54,12 @@ describe(summarizeWaveResult, () => {
 	it('gives the summary, or the refusal as a result', async () => {
 		const c = await setUpWaveClub();
 		await insertContact(c.db, { email: 'anna@example.org', kind: 'member', memberNumber: '1' });
-		const input = { attachmentIds: [], occasionId: c.occasionId, selection: EVERY_MEMBER };
+		const input = {
+			attachmentIds: [],
+			event: null,
+			occasionId: c.occasionId,
+			selection: EVERY_MEMBER,
+		};
 
 		await expect(
 			summarizeWaveResult(c.db, c.sender, input, APP_ORIGIN, NOW),
@@ -88,6 +93,7 @@ describe(confirmWaveResult, () => {
 		});
 		const confirmation = {
 			attachmentIds: [],
+			event: null,
 			notBefore: null,
 			occasionId: c.occasionId,
 			requestId: randomUUID(),

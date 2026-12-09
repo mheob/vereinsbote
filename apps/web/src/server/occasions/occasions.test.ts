@@ -1244,3 +1244,40 @@ describe('occasions with the invoice trigger', () => {
 		).resolves.toHaveProperty('id');
 	});
 });
+
+describe('templates with event values', () => {
+	it('refuses them for an occasion with a date rule or an invoice occasion', async () => {
+		const c = await club();
+		const templateId = await templateWithSubject(c, 'Einladung zu {{event.title}}');
+		const rule = problemOf(
+			createOccasion(c.db, c.editor, c.membersAreaId, ruleInputFor(c, { templateId })),
+		);
+		const invoice = problemOf(
+			createOccasion(c.db, c.editor, c.membersAreaId, invoiceInputFor(c, { templateId })),
+		);
+
+		await expect(rule).resolves.toBe('eventValues');
+		await expect(invoice).resolves.toBe('eventValues');
+		await expect(occasionsOf(c.db)).resolves.toHaveLength(0);
+	});
+
+	it('refuses a later change of an occasion with a date rule to such a template', async () => {
+		const c = await club();
+		const { id } = await createOccasion(c.db, c.editor, c.membersAreaId, ruleInputFor(c));
+		const templateId = await templateWithSubject(c, 'Einladung zu {{event.title}}');
+		const refused = problemOf(
+			updateOccasion(c.db, c.editor, id, ruleInputFor(c, { templateId }), 1),
+		);
+
+		await expect(refused).resolves.toBe('eventValues');
+	});
+
+	it('saves them for a manual occasion, which gets the event with each wave', async () => {
+		const c = await club();
+		const templateId = await templateWithSubject(c, 'Einladung zu {{event.title}}');
+
+		await expect(
+			createOccasion(c.db, c.editor, c.membersAreaId, inputFor(c, { templateId })),
+		).resolves.toHaveProperty('id');
+	});
+});

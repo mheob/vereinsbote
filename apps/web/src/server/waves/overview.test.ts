@@ -42,6 +42,15 @@ const AFTER_START = new Date('2026-11-26T10:01:00.000Z');
 const REPORTED_AT = new Date('2026-11-26T09:30:00.000Z');
 const MINUTE_MS = 60_000;
 const HOUR_MS = 3_600_000;
+/** The event of a wave: an evening in June 2027. */
+const SUMMER_PARTY = {
+	allDay: false,
+	end: '2027-06-12T23:00',
+	ics: false,
+	location: 'Vereinsheim',
+	start: '2027-06-12T18:00',
+	title: 'Sommerfest',
+};
 
 /**
  * A minute after the real clock: a wave confirmed for at once in a test was made by the database's
@@ -125,6 +134,7 @@ async function confirmPlannedWave(c: WaveClub): Promise<string> {
 		c.sender,
 		{
 			attachmentIds: [],
+			event: null,
 			notBefore: LATER,
 			occasionId: c.occasionId,
 			requestId: randomUUID(),
@@ -285,6 +295,7 @@ describe(listWaves, () => {
 			items: [
 				{
 					counts: countsOf({ planned: 3 }),
+					eventTitle: null,
 					id: plannedWave,
 					notBefore: LATER,
 					occasionName: 'Einladungen',
@@ -292,6 +303,7 @@ describe(listWaves, () => {
 				},
 				{
 					counts: countsOf({ failed: 1, planned: 1, sent: 1 }),
+					eventTitle: null,
 					id: sentWave,
 					notBefore: expect.any(Date) as unknown,
 					occasionName: 'Einladungen',
@@ -369,6 +381,26 @@ describe(listWaves, () => {
 		});
 	});
 
+	it("names the title of a wave's event, and none for a wave without one", async () => {
+		const c = await setUpWaveClub();
+		await insertMembers(c.db, 1);
+		const withEvent = await confirmTestWave(c, NOW, [], SUMMER_PARTY);
+		const withoutEvent = await confirmTestWave(c, LATER);
+		const { items } = await listWaves(c.db, c.sender, c.membersAreaId, 1, NOW);
+		const titles = new Map(items.map(({ eventTitle, id }) => [id, eventTitle]));
+
+		expect(titles).toStrictEqual(
+			new Map([
+				[withEvent, 'Sommerfest'],
+				[withoutEvent, null],
+			]),
+		);
+		await expect(loadWave(c.db, c.sender, withEvent, NOW)).resolves.toHaveProperty(
+			'eventTitle',
+			'Sommerfest',
+		);
+	});
+
 	it('shows a wave sent at once as running before a run took an entry', async () => {
 		const c = await setUpWaveClub();
 		await insertMembers(c.db, 1);
@@ -397,6 +429,7 @@ describe(recentWaves, () => {
 		expect(listed.map(({ id }) => id)).toStrictEqual(ids.toReversed().slice(0, RECENT_WAVES));
 		expect(listed[0]).toStrictEqual({
 			counts: NO_ENTRIES,
+			eventTitle: null,
 			id: ids.at(-1),
 			notBefore: new Date(NOW.getTime() + RECENT_WAVES * MINUTE_MS),
 			occasionName: 'Einladungen',

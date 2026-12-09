@@ -7,7 +7,9 @@
  * request (Design 6.4); a user sends at most `TEST_MAILS_PER_HOUR` an hour (`test-mail-rate.ts`,
  * claims of their own, ruling R20). The activity log gets `wave.test_sent` only for a mail the
  * provider took or whose answer was unclear. The mail of a date rule carries no files and the
- * occasion values of the member's next anniversary.
+ * occasion values of the member's next anniversary. The mail of a manual flow may carry the event
+ * the flow typed (sub-plan 6b): checked like the confirmation checks it, its values in the mail and
+ * its `.ics` last among the files.
  */
 import { todayInClubZone } from '@/server/contacts/calendar';
 import { SecretDecryptError } from '@/server/crypto/secrets';
@@ -29,9 +31,11 @@ import type { ObjectStorage } from '@/server/storage/storage';
 import { TestMailNotSentError } from './errors';
 import type { InvoiceValuesInput } from './invoice-support';
 import { invalidTestValues } from './invoice-support';
-import type { BuiltTestMail, RefusedTestMail } from './test-mail-content';
+import type { BuiltTestMail, ContentDeps, RefusedTestMail } from './test-mail-content';
 import { buildTestMail } from './test-mail-content';
 import { claimTestMail, giveBackTestMail, hasTestMailLeft, logTestMail } from './test-mail-rate';
+import type { WaveEvent } from './wave-event';
+import { checkedEvent } from './wave-event';
 
 /** What the test mail needs besides the user and the input. */
 type TestMailDeps = Readonly<{
@@ -45,13 +49,14 @@ type TestMailDeps = Readonly<{
 /**
  * The occasion, the contact whose values fill the mail, and the files of the flow; none for an
  * occasion with a date rule. An invoice occasion needs the invoice's values (`invoice`) and takes
- * no other occasion's.
+ * no other occasion's. Only a manual occasion takes the event of its flow (`event`, ruling R22).
  */
 type TestMailInput = Readonly<{
 	occasionId: string;
 	contactId: string;
 	attachmentIds: readonly string[];
 	invoice?: InvoiceValuesInput;
+	event?: WaveEvent;
 }>;
 
 type TestMailResult = { ok: true } | RefusedTestMail;
@@ -233,7 +238,7 @@ async function claimFor(
  * @throws {ForbiddenError} Without `send` in the occasion's area.
  * @throws {OccasionInvalidError} When the occasion is archived (`archived`), or has a date rule and
  *   the input names files, or is an invoice occasion without invoice values or another one with
- *   them (`trigger`).
+ *   them, or is no manual occasion and the input names an event (`trigger`).
  */
 async function testableOccasion(
 	db: Db,
@@ -249,25 +254,45 @@ async function testableOccasion(
 	if ((occasion.trigger === 'invoice') !== (input.invoice !== undefined)) {
 		throw new OccasionInvalidError('trigger');
 	}
+	if (occasion.trigger !== 'manual' && input.event !== undefined) {
+		throw new OccasionInvalidError('trigger');
+	}
 	return occasion;
 }
 
 /**
- * The refusals that need no mail: invalid invoice values, then the user's hour used up.
+ * The checks that need no mail: an invalid event, invalid invoice values, then the user's hour
+ * used up. Only a manual occasion takes an event and only an invoice occasion invoice values
+ * (`testableOccasion`).
  *
  * @param deps The database and the clock.
  * @param userId Who tests.
- * @param input The occasion, the contact and the invoice values.
- * @returns The refusal, or null.
+ * @param input The occasion, the contact, the event and the invoice values.
+ * @returns The refusal, or the checked event (null for none).
  */
-async function earlyRefusal(
+async function earlyCheck(
 	deps: TestMailDeps,
 	userId: string,
 	input: TestMailInput,
-): Promise<RefusedTestMail | null> {
+): Promise<RefusedTestMail | { event: WaveEvent | null }> {
+	const now = deps.now();
+	const event = checkedEvent(input.event ?? null, now);
+	if (event === 'invalid') return { refused: 'event' };
 	const keys = invalidTestValues(input.invoice);
 	if (keys.length > 0) return { keys, refused: 'values' };
-	return (await hasTestMailLeft(deps.db, userId, deps.now())) ? null : { refused: 'rate' };
+	return (await hasTestMailLeft(deps.db, userId, now)) ? { event } : { refused: 'rate' };
+}
+
+/**
+ * What the content of a test mail needs, read at one instant.
+ *
+ * @param deps The database, the environment, the storage and the clock.
+ * @returns The database, the storage, the app's origin, the instant and the club's today.
+ */
+function contentDeps(deps: TestMailDeps): ContentDeps {
+	const now = deps.now();
+	const { db, env, storage } = deps;
+	return { appOrigin: env.appUrl.origin, db, now, storage, today: todayInClubZone(now) };
 }
 
 /**
@@ -281,7 +306,7 @@ async function earlyRefusal(
  * @throws {ForbiddenError} Without `send` in the occasion's area.
  * @throws {OccasionInvalidError} When the occasion is archived (`archived`), or has a date rule and
  *   the input names files, or is an invoice occasion without invoice values or another one with
- *   them (`trigger`).
+ *   them, or is no manual occasion and the input names an event (`trigger`).
  * @throws {ContactNotFoundError} When the contact is gone, or is no member for a date rule or no
  *   partner for an invoice.
  * @throws {WaveAttachmentsGoneError} When a file is no free attachment of the occasion any more.
@@ -293,19 +318,12 @@ async function sendTestMail(
 	input: TestMailInput,
 ): Promise<TestMailResult> {
 	const occasion = await testableOccasion(deps.db, actor, input);
-	const early = await earlyRefusal(deps, actor.userId, input);
-	if (early !== null) return early;
-	const built = await buildTestMail(
-		{
-			appOrigin: deps.env.appUrl.origin,
-			db: deps.db,
-			storage: deps.storage,
-			today: todayInClubZone(deps.now()),
-		},
-		actor,
-		occasion,
-		input,
-	);
+	const early = await earlyCheck(deps, actor.userId, input);
+	if ('refused' in early) return early;
+	const built = await buildTestMail(contentDeps(deps), actor, occasion, {
+		...input,
+		event: early.event,
+	});
 	if ('refused' in built) return built;
 	if (tooLargeForGraph(built, deps.now())) return { refused: 'graphTooLarge' };
 	const claimed = await claimFor(deps, actor, occasion.id);

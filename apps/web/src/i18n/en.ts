@@ -431,6 +431,7 @@ export const en: Record<keyof typeof de, string> = {
 	'editor.placeholderChoose': 'Please choose a placeholder.',
 	'editor.placeholderGroup.brand': 'Club',
 	'editor.placeholderGroup.contact': 'Contact',
+	'editor.placeholderGroup.event': 'Event',
 	'editor.placeholderGroup.invoice': 'Document',
 	'editor.placeholderGroup.occasion': 'Occasion',
 	'editor.placeholderGroup.salutation': 'Salutation',
@@ -1057,6 +1058,10 @@ export const en: Record<keyof typeof de, string> = {
 	'mail.placeholder.contact.street': 'Street',
 	'mail.placeholder.contact.tags': 'Tags',
 	'mail.placeholder.content': 'Template content',
+	'mail.placeholder.event.end': 'Event: end',
+	'mail.placeholder.event.location': 'Event: location',
+	'mail.placeholder.event.start': 'Event: start',
+	'mail.placeholder.event.title': 'Event: title',
 	'mail.placeholder.invoice.amount': 'Amount',
 	'mail.placeholder.invoice.date': 'Document date',
 	'mail.placeholder.invoice.dueDate': 'Due date',
@@ -1254,6 +1259,8 @@ export const en: Record<keyof typeof de, string> = {
 	'occasions.edit': 'Edit',
 	'occasions.editAria': 'Edit {name}',
 	'occasions.empty': 'There are no occasions yet.',
+	'occasions.eventValuesInvalid':
+		'The template uses event placeholders (title, location, start, end) that only a wave of a manual occasion fills. Choose another template or remove the placeholders.',
 	'occasions.fieldInvalid': 'This area does not see the chosen date field of the members.',
 	'occasions.gone': 'The occasion no longer exists.',
 	'occasions.groupAll': 'All members',
@@ -1473,6 +1480,8 @@ export const en: Record<keyof typeof de, string> = {
 	'overview.entriesIntro':
 		'Who gets the mails and what became of them, without their content. Entries that need a look come first.',
 	'overview.entryGone': 'This entry no longer exists.',
+	'overview.eventColumn': 'Event',
+	'overview.eventTerm': 'Event',
 	'overview.invoiceNumberColumn': 'Document number',
 	'overview.merged': 'and {count} more contacts at this address',
 	'overview.mergedOne': 'and 1 more contact at this address',
@@ -1607,6 +1616,29 @@ export const en: Record<keyof typeof de, string> = {
 	'send.estimate.today': 'about 1 day (today)',
 	'send.estimate.unforeseeable':
 		'not foreseeable: after the reserve for personal mails the daily limit leaves nothing.',
+	'send.event.allDay': 'All day',
+	'send.event.confirm': 'Event: {title}, {when}, {location}',
+	'send.event.confirmIcs': 'Every mail carries the calendar entry (.ics).',
+	'send.event.end': 'End',
+	'send.event.endError': 'The end must be after the start.',
+	'send.event.endErrorAllDay': 'The end must be on the day of the start or later.',
+	'send.event.heading': 'Event',
+	'send.event.help':
+		'Every mail of this wave names the same event. The template puts in its title, location, start and end through the event placeholders.',
+	'send.event.ics': 'Attach a calendar entry (.ics)',
+	'send.event.icsHelp':
+		'Every mail gets the event as a calendar file that calendar apps can take over.',
+	'send.event.location': 'Location',
+	'send.event.locationError': 'The location needs 1 to 200 characters and no control characters.',
+	'send.event.required': 'The template uses event placeholders, so this wave needs an event.',
+	'send.event.start': 'Start',
+	'send.event.startError': 'The start can be at most two years ahead.',
+	'send.event.timeHelp': 'Date and time in Berlin.',
+	'send.event.title': 'Title',
+	'send.event.titleError': 'The title needs 1 to 200 characters and no control characters.',
+	'send.event.use': 'Enter an event',
+	'send.eventInvalid':
+		'The event is incomplete or invalid: title and location need 1 to 200 characters each, the end must be after the start (all day: on or after the day of the start), and the start can be at most two years ahead.',
 	'send.excluded.exited': 'Excluded, exit date reached',
 	'send.excluded.invalidEmail': 'Excluded, e-mail address invalid',
 	'send.excluded.noEmail': 'Excluded, no e-mail address',
@@ -1632,6 +1664,8 @@ export const en: Record<keyof typeof de, string> = {
 	'send.pickNone': 'No contacts found.',
 	'send.pickOption': '{name} ({kind})',
 	'send.previewContactGone': 'The contact no longer exists.',
+	'send.previewEventMissing':
+		'The template uses event placeholders. Enter a complete event in the step “Attachments”, then the preview shows the mail.',
 	'send.previewExcluded':
 		'This contact gets no mail of this selection ({reason}). The preview shows its values anyway.',
 	'send.previewFrame': 'Preview of the mail',
@@ -1643,6 +1677,10 @@ export const en: Record<keyof typeof de, string> = {
 	'send.previewShowing': 'Preview for {name}.',
 	'send.previous': 'Back',
 	'send.problem.compile': 'The template cannot be built. Check it in the editor.',
+	'send.problem.eventMissing':
+		'The template uses event placeholders (title, location, start, end). Enter the event of this wave.',
+	'send.problem.eventValues':
+		'The template uses event placeholders (title, location, start, end) that only a wave of a manual occasion fills. Remove them from the template.',
 	'send.problem.invoiceValues':
 		'The template uses document placeholders (document number, amount and others) that only an occasion for invoices or credit notes fills. Remove them from the template.',
 	'send.problem.missingBrand':
@@ -1678,6 +1716,9 @@ export const en: Record<keyof typeof de, string> = {
 	'send.testMail': 'Send a test mail to me',
 	'send.testMail.compile':
 		'The template cannot be built for this occasion; the test mail was not sent.',
+	'send.testMail.event': 'The event is incomplete or invalid; the test mail was not sent.',
+	'send.testMail.eventMissing':
+		'The template uses event placeholders, but no event was given; the test mail was not sent.',
 	'send.testMail.graphTooLarge':
 		'With these attachments the test mail is too large for Microsoft 365 (4 MB per mail at most); it was not sent.',
 	'send.testMail.missing': 'The contact lacks required values: {list}. The test mail was not sent.',

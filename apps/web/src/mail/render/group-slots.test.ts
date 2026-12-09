@@ -47,10 +47,22 @@ describe(usesGroupValues, () => {
 		},
 	);
 
+	it.each(['title', 'location', 'start', 'end'])(
+		'is true for event.%s in the group event only',
+		async (name) => {
+			const mail = await compiledWith(`Termin {{event.${name}}}`);
+
+			expect(usesGroupValues(mail, 'event')).toBe(true);
+			expect(usesGroupValues(mail, 'invoice')).toBe(false);
+			expect(usesGroupValues(mail, 'occasion')).toBe(false);
+		},
+	);
+
 	it('is false without a slot of the group', async () => {
 		const mail = await compiledWith('Hallo {{contact.firstName}} von {{brand.name}}');
 
 		expect(usesGroupValues(mail, 'occasion')).toBe(false);
 		expect(usesGroupValues(mail, 'invoice')).toBe(false);
+		expect(usesGroupValues(mail, 'event')).toBe(false);
 	});
 });

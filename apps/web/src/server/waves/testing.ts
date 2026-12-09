@@ -13,6 +13,7 @@ import { setUpClub, userWith } from '@/server/contacts/testing';
 import type { Db } from '@/server/db/client';
 import { occasions, outboxEntries, waves } from '@/server/db/schema';
 import { createTestDb } from '@/server/db/test-db';
+import type { WaveEvent } from '@/server/events/event';
 import type { OccasionKind } from '@/server/occasions/limits';
 import { createOccasion } from '@/server/occasions/testing';
 import type { Principal } from '@/server/permissions/principal';
@@ -139,19 +140,23 @@ async function insertWave(
  * @param c The club.
  * @param now The instant of the confirmation.
  * @param attachmentIds The files of the flow.
+ * @param event The event of the wave; none by default.
  * @returns The id of the wave.
  * @throws {Error} When the confirmation made no wave.
  */
+// oxlint-disable-next-line max-params -- the club, the clock, the files and the event
 async function confirmTestWave(
 	c: WaveClub,
 	now: Date,
 	attachmentIds: readonly string[] = [],
+	event: WaveEvent | null = null,
 ): Promise<string> {
 	const confirmed = await confirmWave(
 		c.db,
 		c.sender,
 		{
 			attachmentIds,
+			event,
 			notBefore: null,
 			occasionId: c.occasionId,
 			requestId: randomUUID(),

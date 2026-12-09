@@ -5,6 +5,7 @@ import type { Block, ColumnBlock, PlaceholderLineBlock } from '@/mail/blocks/blo
 import type { InlineNode } from '@/mail/blocks/text-doc';
 import type { Brand } from '@/mail/brand/brand-schema';
 import { DEFAULT_BRAND } from '@/mail/brand/brand-schema';
+import { eventValues, SAMPLE_EVENT } from '@/server/events/event';
 
 import type { CompiledMail, CompileResult, MailSource } from './compile';
 import { compileMail } from './compile';
@@ -900,5 +901,120 @@ describe('the personal note', () => {
 		const mail = await compiled(source([BEFORE, AFTER]));
 
 		expect([...mail.html, ...mail.text].some((part) => part.kind === 'section')).toBe(false);
+	});
+});
+
+/**
+ * Compiles a source with fixed values and expects success.
+ *
+ * @param mail The source.
+ * @param fixed The fixed values.
+ * @returns The compiled mail.
+ */
+async function compiledFixed(
+	mail: Readonly<MailSource>,
+	fixed: ReadonlyMap<string, string>,
+): Promise<CompiledMail> {
+	const result = await compileMail(mail, DEFAULT_BRAND, ORIGIN, 'de', {
+		fixed,
+		unsubscribe: false,
+	});
+	if (!result.ok) throw new Error(`compile failed: ${JSON.stringify(result)}`);
+	return result.mail;
+}
+
+/**
+ * The event values of the sample event with another title.
+ *
+ * @param title The title.
+ * @returns The values.
+ */
+const valuesWithTitle = (title: string): Map<string, string> =>
+	eventValues({ ...SAMPLE_EVENT, title });
+
+describe('fixed values (the event of a wave)', () => {
+	const EVENT_TITLE = textBlock('event', [
+		text('Zum '),
+		placeholder('event.title'),
+		text(' am '),
+		placeholder('event.start'),
+	]);
+	const EVENT_SUBJECT = 'Einladung zu {{event.title}}';
+
+	it('puts the values in like brand values and leaves no slot for them', async () => {
+		const mail = await compiledFixed(
+			source([GREETING, EVENT_TITLE], { subject: EVENT_SUBJECT }),
+			eventValues(SAMPLE_EVENT),
+		);
+		const shown = fillOrThrow(mail, ANNA);
+
+		expect(mail.slots).toStrictEqual([{ fallback: null, key: 'contact.firstName' }]);
+		expect(mail.subject).toStrictEqual([{ kind: 'text', value: 'Einladung zu Sommerfest' }]);
+		expect(shown.html).toContain('Zum Sommerfest am Samstag, 12. Juni 2027, 18:00 Uhr');
+		expect(shown.text).toContain('Zum Sommerfest am Samstag, 12. Juni 2027, 18:00 Uhr');
+	});
+
+	it('keeps the event placeholders as slots without fixed values', async () => {
+		const mail = await compiled(source([EVENT_TITLE], { subject: EVENT_SUBJECT }));
+
+		expect(mail.slots).toStrictEqual([
+			{ fallback: null, key: 'event.title' },
+			{ fallback: null, key: 'event.start' },
+		]);
+	});
+
+	it('escapes a value in HTML and keeps it on one line in the subject', async () => {
+		const mail = await compiledFixed(
+			source([EVENT_TITLE], { subject: EVENT_SUBJECT }),
+			valuesWithTitle('<b>Fest</b>\r\nNeue Zeile'),
+		);
+		const shown = fillOrThrow(mail, ANNA);
+
+		expect(shown.html).toContain('Zum &lt;b&gt;Fest&lt;/b&gt;');
+		expect(shown.html).not.toContain('<b>Fest');
+		expect(shown.text).toContain('Zum <b>Fest</b>');
+		expect(shown.subject).toBe('Einladung zu <b>Fest</b> Neue Zeile');
+	});
+
+	it('escapes a value in the text of imported HTML', async () => {
+		const imported = { html: '<p>{{event.title}}</p>', kind: 'html' } as const;
+		const mail = await compiledFixed(
+			source([], { body: imported }),
+			valuesWithTitle('<b>Fest</b>'),
+		);
+
+		expect(fillOrThrow(mail, ANNA).html).toBe('<p>&lt;b&gt;Fest&lt;/b&gt;</p>');
+	});
+
+	it('drops forged markers from a value', async () => {
+		const mail = await compiledFixed(
+			source([EVENT_TITLE], { subject: EVENT_SUBJECT }),
+			valuesWithTitle(`Fest${FORGED}`),
+		);
+		const shown = fillOrThrow(mail, ANNA);
+
+		expect(slotCount([...mail.subject, ...mail.html, ...mail.text])).toBe(0);
+		expect(allOf(shown)).not.toMatch(MARKERS);
+		expect(shown.subject).toBe('Einladung zu Fest0');
+	});
+
+	it('never reads a value again', async () => {
+		const mail = await compiledFixed(
+			source([EVENT_TITLE], { subject: EVENT_SUBJECT }),
+			valuesWithTitle('{{contact.firstName}}'),
+		);
+
+		expect(mail.slots).toStrictEqual([]);
+		expect(fillOrThrow(mail, ANNA).subject).toBe('Einladung zu {{contact.firstName}}');
+	});
+
+	it('still reports missing brand values only', async () => {
+		const content = paragraph(placeholder('brand.website'), placeholder('event.title'));
+		const result = await compileMail(source([content]), DEFAULT_BRAND, ORIGIN, 'de', {
+			fixed: eventValues(SAMPLE_EVENT),
+			unsubscribe: false,
+		});
+
+		expect(result).toStrictEqual({ missingBrand: ['brand.website'], ok: false });
 	});
 });

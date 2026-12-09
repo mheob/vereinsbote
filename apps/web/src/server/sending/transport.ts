@@ -2,8 +2,13 @@
  * The seam between the outbox and a mail provider. Pure types and two helpers: it runs on Node,
  * on Vercel and on Workers.
  */
+import type { ICS_CONTENT_TYPE } from '@/server/events/ics';
 
-type AttachmentType = 'application/pdf' | 'image/jpeg' | 'image/png' | 'application/xml';
+/** The types of a stored file (`storeAttachment`). */
+type StoredAttachmentType = 'application/pdf' | 'image/jpeg' | 'image/png' | 'application/xml';
+
+/** The types of a mail's file: a stored one, or the `.ics` of a wave's event (sub-plan 6b). */
+type AttachmentType = StoredAttachmentType | typeof ICS_CONTENT_TYPE;
 
 interface MailAttachment {
 	readonly filename: string;
@@ -108,5 +113,6 @@ export type {
 	OutgoingMail,
 	SendFailureClass,
 	SendResult,
+	StoredAttachmentType,
 	Transport,
 };

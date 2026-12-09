@@ -4,6 +4,7 @@ import { beforeEach, describe, expect, it, vi } from 'vite-plus/test';
 
 import { renderHook } from '@/components/hook-harness';
 import { summarizeWave } from '@/functions/waves';
+import { SAMPLE_EVENT } from '@/server/events/event';
 import type { WaveFailure } from '@/server/waves/failures';
 import type { WaveSummary } from '@/server/waves/waves';
 
@@ -42,6 +43,7 @@ const SUMMARY: WaveSummary = {
 };
 const REQUEST = {
 	attachmentIds: ['flyer'],
+	event: SAMPLE_EVENT,
 	recount: 0,
 	selection: { contactIds: null, filters: {}, kind: 'member', query: 'muster' },
 } as const;
@@ -51,7 +53,7 @@ describe(useWaveCount, () => {
 		summarizeMock.mockReset();
 	});
 
-	it('counts the request and gives the summary', async () => {
+	it('counts the request with its event and gives the summary', async () => {
 		summarizeMock.mockResolvedValue({ ok: true, summary: SUMMARY });
 		const onFailure = vi.fn<(failure: WaveFailure['failure']) => void>();
 		const { result } = renderHook(() => useWaveCount('o', REQUEST, onFailure));
@@ -63,7 +65,12 @@ describe(useWaveCount, () => {
 		});
 
 		expect(summarizeMock).toHaveBeenCalledWith({
-			data: { attachmentIds: ['flyer'], occasionId: 'o', selection: REQUEST.selection },
+			data: {
+				attachmentIds: ['flyer'],
+				event: SAMPLE_EVENT,
+				occasionId: 'o',
+				selection: REQUEST.selection,
+			},
 		});
 	});
 

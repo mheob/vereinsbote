@@ -9,7 +9,7 @@ import type { SendTestMailResult, WaveFailure } from '@/server/waves/failures';
 import type { ShownExclusion } from '@/server/waves/recipients';
 import type { TestMailRefusal } from '@/server/waves/test-mail-content';
 import { TEST_MAILS_PER_HOUR } from '@/server/waves/test-mail-limit';
-import type { WaveProblem, WaveRefusal, WaveSummary } from '@/server/waves/waves';
+import type { WaveRefusal, WaveSummary } from '@/server/waves/waves';
 
 /** A text with its parameters. */
 type Message = Readonly<{ key: MessageKey; params: MessageParams }>;
@@ -34,8 +34,12 @@ const REASONS: readonly ShownExclusion[] = [
 	'optedOutArea',
 ];
 
-const PROBLEMS: Readonly<Record<WaveProblem, MessageKey>> = {
+/** The problems of a summary: those of the plan, and an event that does not pass `checkEvent`. */
+const PROBLEMS: Readonly<Record<NonNullable<WaveSummary['problem']>, MessageKey>> = {
 	compile: 'send.problem.compile',
+	event: 'send.eventInvalid',
+	eventMissing: 'send.problem.eventMissing',
+	eventValues: 'send.problem.eventValues',
 	invoiceValues: 'send.problem.invoiceValues',
 	missingBrand: 'send.problem.missingBrand',
 	noRecipients: 'send.problem.noRecipients',
@@ -96,21 +100,25 @@ function estimateMessage(days: number): Message {
  * @param problem The problem.
  * @returns Its key.
  */
-function problemMessage(problem: WaveProblem): MessageKey {
+function problemMessage(problem: NonNullable<WaveSummary['problem']>): MessageKey {
 	return PROBLEMS[problem];
 }
 
 /**
- * Why a counted wave cannot be confirmed, if it cannot: a problem of the template or the
- * selection, or attachments too large for Graph.
+ * Why a wave cannot be confirmed, if it cannot, as one reason: the summary's problem (a wrong or a
+ * missing event, a problem of the template or the selection), else an event the flow itself knows
+ * to be wrong (not counted yet, or counted before it went wrong), else attachments too large for
+ * Graph.
  *
  * @param summary The summary, or null while it is not counted.
+ * @param eventInvalid Whether the section is used but its event does not pass the checks.
  * @returns The key of the reason, or null.
  */
-function blockOf(summary: Readonly<WaveSummary> | null): MessageKey | null {
-	if (summary === null) return null;
-	if (summary.problem !== null) return problemMessage(summary.problem);
-	return summary.graphTooLarge ? 'send.graphTooLarge' : null;
+function blockOf(summary: Readonly<WaveSummary> | null, eventInvalid: boolean): MessageKey | null {
+	const problem = summary?.problem ?? null;
+	if (problem !== null) return problemMessage(problem);
+	if (eventInvalid) return 'send.eventInvalid';
+	return summary?.graphTooLarge === true ? 'send.graphTooLarge' : null;
 }
 
 /**

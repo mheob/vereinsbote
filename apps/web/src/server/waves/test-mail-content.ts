@@ -3,8 +3,9 @@
  * filled with the values of the contact the preview shows (`previewValues`, the user's view), for
  * an occasion with a date rule also with the occasion values of the member's next anniversary
  * (`memberOccasionValues`), and with the unsubscribe link of test mails, the files of the flow,
- * „[Test] “ before the subject, from the occasion's sender to the user's own address. Nothing here
- * sends.
+ * „[Test] “ before the subject, from the occasion's sender to the user's own address. The event of
+ * a manual flow fills the template like at the confirmation, and its `.ics` goes last among the
+ * files, with a UID and a time stamp of its own (no wave exists yet). Nothing here sends.
  */
 import { UNSUBSCRIBE_URL_KEY } from '@/mail/placeholders/registry';
 import type { FilledMail } from '@/mail/render/fill';
@@ -30,15 +31,26 @@ import { findUserById } from '@/server/users/repo';
 import { WaveAttachmentsGoneError } from './errors';
 import type { InvoiceValuesInput } from './invoice-support';
 import { partnerOf, testFilesFit } from './invoice-support';
+import type { WaveEvent } from './wave-event';
+import { testMailEventFiles } from './wave-event';
 import type { WaveAttachment } from './waves';
 import { compileFor, freeAttachments } from './waves';
 
 /**
  * Why a test mail was refused: the user's hour is used up, the mail is too large for Graph, the
- * template does not compile for the occasion, the contact lacks required values (`keys`), or the
- * invoice values of an invoice occasion are invalid (`keys`).
+ * template does not compile for the occasion, the contact lacks required values (`keys`), the
+ * invoice values of an invoice occasion are invalid (`keys`), the event of the flow does not pass
+ * `checkEvent` (`event`), or the template uses event values and the flow gave no event
+ * (`eventMissing`).
  */
-type TestMailRefusal = 'compile' | 'graphTooLarge' | 'missing' | 'rate' | 'values';
+type TestMailRefusal =
+	| 'compile'
+	| 'event'
+	| 'eventMissing'
+	| 'graphTooLarge'
+	| 'missing'
+	| 'rate'
+	| 'values';
 
 /** A refused test mail; `keys` names the missing values of `missing` or the invalid ones of `values`. */
 interface RefusedTestMail {
@@ -53,13 +65,15 @@ interface BuiltTestMail {
 }
 
 /**
- * What building a test mail reads: the database, the storage, the origin of the app and today in
- * the club's time zone (the next anniversary of a date rule counts from it).
+ * What building a test mail reads: the database, the storage, the origin of the app, the instant
+ * (the time stamp of the event's `.ics`) and today in the club's time zone (the next anniversary of
+ * a date rule counts from it).
  */
 type ContentDeps = Readonly<{
 	db: Db;
 	storage: ObjectStorage | null;
 	appOrigin: string;
+	now: Date;
 	today: string;
 }>;
 
@@ -159,17 +173,32 @@ async function invoiceOfContact(
 	return invoiceValues(invoice);
 }
 
+/** The problem of a compiled template, as `compileFor` gives it. */
+type CompiledProblem = Awaited<ReturnType<typeof compileFor>>['problem'];
+
+/**
+ * The refusal of a test mail whose template cannot go out.
+ *
+ * @param problem The problem of the compiled template.
+ * @returns `eventMissing` when the template needs an event the flow did not give, else `compile`.
+ */
+function templateRefusal(problem: CompiledProblem): RefusedTestMail {
+	return { refused: problem === 'eventMissing' ? 'eventMissing' : 'compile' };
+}
+
 /**
  * The template filled for the contact, with the occasion values of a date rule or the values of an
- * invoice and the test unsubscribe link in its slot.
+ * invoice and the test unsubscribe link in its slot; the event of a manual flow is compiled in.
  *
  * @param deps The database, the origin of the app and today.
  * @param actor Who tests; the values are those the user may see.
  * @param occasion The occasion.
- * @param fill The contact, the link (null for an occasion without the link) and the invoice.
+ * @param fill The contact, the link (null for an occasion without the link), the invoice and the
+ *   event.
  * @param fill.contactId The contact.
  * @param fill.link The link, or null.
  * @param fill.invoice The invoice values of an invoice occasion.
+ * @param fill.event The checked event of a manual flow, or null.
  * @returns Subject, HTML and text, or why there are none.
  * @throws {ContactNotFoundError} When the contact is gone, or is no member for a date rule.
  */
@@ -182,6 +211,7 @@ async function filledFor(
 		contactId: string;
 		link: string | null;
 		invoice: Readonly<InvoiceValuesInput> | undefined;
+		event: WaveEvent | null;
 	}>,
 ): Promise<{ content: FilledMail } | RefusedTestMail> {
 	const { appOrigin, db, today } = deps;
@@ -189,8 +219,8 @@ async function filledFor(
 		occasion.trigger === 'invoice'
 			? await invoiceOfContact(db, fill.contactId, fill.invoice)
 			: await memberOccasionValues(db, occasion, fill.contactId, today);
-	const template = await compileFor(db, actor, occasion, appOrigin);
-	if (template.mail === null) return { refused: 'compile' };
+	const template = await compileFor(db, actor, { ...occasion, event: fill.event }, appOrigin);
+	if (template.mail === null) return templateRefusal(template.problem);
 	const contact = await previewValues(
 		db,
 		actor,
@@ -242,13 +272,14 @@ function outgoingTestMail(
 /**
  * Builds the test mail of a flow or of an occasion with a date rule.
  *
- * @param deps The database, the storage, the origin of the app and today.
+ * @param deps The database, the storage, the origin of the app, the instant and today.
  * @param actor Who tests; the mail goes to their address.
  * @param occasion The occasion.
- * @param input The contact and the files.
+ * @param input The contact, the files, and the invoice or the event.
  * @param input.contactId The contact whose values fill the mail.
  * @param input.attachmentIds The files of the flow.
  * @param input.invoice The invoice values of an invoice occasion.
+ * @param input.event The checked event of a manual flow, or null.
  * @returns The mail with its sender, or why there is none.
  * @throws {ContactNotFoundError} When the contact is gone, or is no member for a date rule.
  * @throws {WaveAttachmentsGoneError} When a file of the flow is gone.
@@ -263,6 +294,7 @@ async function buildTestMail(
 		contactId: string;
 		attachmentIds: readonly string[];
 		invoice?: InvoiceValuesInput;
+		event: WaveEvent | null;
 	}>,
 ): Promise<BuiltTestMail | RefusedTestMail> {
 	const { appOrigin, db } = deps;
@@ -272,16 +304,20 @@ async function buildTestMail(
 			: null;
 	const filled = await filledFor(deps, actor, occasion, {
 		contactId: input.contactId,
+		event: input.event,
 		invoice: input.invoice,
 		link,
 	});
 	if ('refused' in filled) return filled;
 	const sender = await loadSender(db, occasion.senderId);
 	if (sender === null) throw new SenderNotFoundError();
-	const files = await filesOf(deps, actor, occasion, input.attachmentIds);
+	const files = [
+		...(await filesOf(deps, actor, occasion, input.attachmentIds)),
+		...testMailEventFiles(input.event, appOrigin, deps.now),
+	];
 	const to = await ownAddress(db, actor.userId);
 	return { mail: outgoingTestMail(sender, { files, filled: filled.content, link, to }), sender };
 }
 
 export { buildTestMail, ownAddress };
-export type { BuiltTestMail, RefusedTestMail, TestMailRefusal };
+export type { BuiltTestMail, ContentDeps, RefusedTestMail, TestMailRefusal };

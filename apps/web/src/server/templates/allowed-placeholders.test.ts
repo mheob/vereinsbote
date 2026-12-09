@@ -208,6 +208,17 @@ describe(templatePlaceholders, () => {
 		expect(having(global.known, keys)).toStrictEqual(keys);
 	});
 
+	it('allows the event values in every area and in no global layout', () => {
+		const template = templatePlaceholders({ member: new Set(), partner: new Set() }, []);
+		const global = allowedLayoutPlaceholders('global', []);
+		const keys = ['event.title', 'event.location', 'event.start', 'event.end'];
+
+		expect(having(template.keys, keys)).toStrictEqual(keys);
+		expect(having(allowedLayoutPlaceholders('template', template).keys, keys)).toStrictEqual(keys);
+		expect([...global.keys].filter((key) => key.startsWith('event.'))).toStrictEqual([]);
+		expect(having(global.known, keys)).toStrictEqual(keys);
+	});
+
 	it('allows the unsubscribe link in every template and every layout, content in layouts only', () => {
 		const template = templatePlaceholders({ member: new Set(), partner: new Set() }, []);
 		const own = allowedLayoutPlaceholders('template', template);

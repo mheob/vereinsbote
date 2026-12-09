@@ -3,7 +3,7 @@
  * What an attachment really is, and the name the recipients see. No server imports. The type
  * comes from the first bytes of the file, never from its name or from what the browser reports.
  */
-import type { AttachmentType } from '@/server/sending/transport';
+import type { StoredAttachmentType } from '@/server/sending/transport';
 
 const MAX_NAME_LENGTH = 200;
 const FALLBACK_NAME = 'Anhang';
@@ -12,7 +12,7 @@ const PDF = [37, 80, 68, 70, 45];
 const JPEG = [255, 216, 255];
 const PNG = [137, 80, 78, 71];
 
-const EXTENSIONS: Readonly<Record<AttachmentType, string>> = {
+const EXTENSIONS: Readonly<Record<StoredAttachmentType, string>> = {
 	'application/pdf': 'pdf',
 	'application/xml': 'xml',
 	'image/jpeg': 'jpg',
@@ -106,7 +106,7 @@ function isXml(bytes: Uint8Array): boolean {
 function sniffAttachmentType(
 	bytes: Uint8Array,
 	options: Readonly<{ xml: boolean }> = NO_XML,
-): AttachmentType | null {
+): StoredAttachmentType | null {
 	if (startsWith(bytes, PDF)) return 'application/pdf';
 	if (startsWith(bytes, JPEG)) return 'image/jpeg';
 	if (startsWith(bytes, PNG)) return 'image/png';
@@ -123,7 +123,7 @@ function sniffAttachmentType(
  * @param type The sniffed type.
  * @returns The name.
  */
-function safeFileName(name: string, type: AttachmentType): string {
+function safeFileName(name: string, type: StoredAttachmentType): string {
 	const base = name.split(/[/\\]/u).pop() ?? '';
 	const cleaned = base
 		// oxlint-disable-next-line no-control-regex -- removing the control characters is the point

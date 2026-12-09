@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vite-plus/test';
 
 import { de } from '@/i18n/de';
 import { en } from '@/i18n/en';
+import { EVENT_KEYS } from '@/server/events/event';
 
 import {
 	BUILTIN_PLACEHOLDERS,
@@ -126,6 +127,27 @@ describe('builtin placeholders', () => {
 		expect(new Set(invoice.map(({ base, context }) => `${String(base)} ${context}`))).toStrictEqual(
 			new Set(['true text']),
 		);
+	});
+
+	it('has the event values: base text placeholders of the group event', () => {
+		const event = BUILTIN_PLACEHOLDERS.filter(({ group }) => group === 'event');
+
+		expect(new Set(event.map(({ key }) => key))).toStrictEqual(new Set(Object.values(EVENT_KEYS)));
+		expect(event.map(({ key }) => key)).toStrictEqual([
+			'event.title',
+			'event.location',
+			'event.start',
+			'event.end',
+		]);
+		expect(new Set(event.map(({ base, context }) => `${String(base)} ${context}`))).toStrictEqual(
+			new Set(['true text']),
+		);
+		expect(event.map(({ labelKey }) => de[labelKey])).toStrictEqual([
+			'Termin: Titel',
+			'Termin: Ort',
+			'Termin: Beginn',
+			'Termin: Ende',
+		]);
 	});
 
 	it('makes the note the one optional and multi-line slot', () => {

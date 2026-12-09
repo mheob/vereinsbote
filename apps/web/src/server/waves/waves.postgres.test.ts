@@ -152,6 +152,7 @@ describe.skipIf(serverUrl === '')('waves on PostgreSQL (skipped without TEST_POS
 		});
 		const confirmation = {
 			attachmentIds: [flyer.id],
+			event: null,
 			notBefore: null,
 			occasionId: c.occasionId,
 			requestId: randomUUID(),
@@ -185,6 +186,7 @@ describe.skipIf(serverUrl === '')('waves on PostgreSQL (skipped without TEST_POS
 		const requestId = randomUUID();
 		const confirmation = {
 			attachmentIds: [],
+			event: null,
 			notBefore: null,
 			occasionId: c.occasionId,
 			requestId,
@@ -241,6 +243,7 @@ describe.skipIf(serverUrl === '')('waves on PostgreSQL (skipped without TEST_POS
 				c.sender,
 				{
 					attachmentIds: [flyer.id],
+					event: null,
 					notBefore: null,
 					occasionId: c.occasionId,
 					requestId: randomUUID(),

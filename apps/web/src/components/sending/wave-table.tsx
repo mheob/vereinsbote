@@ -43,8 +43,8 @@ function WaveLink({ wave }: Readonly<{ wave: WaveRow }>): ReactNode {
 
 /**
  * Waves as a table (of an area, or of an occasion on its page): the occasion as the link to the
- * wave's page, the start, the state and the number of entries per status. Without waves the table
- * says so.
+ * wave's page, the title of its event (a column only when a wave of the table has one), the start,
+ * the state and the number of entries per status. Without waves the table says so.
  *
  * @param props The props.
  * @param props.emptyText What the table says without waves.
@@ -60,6 +60,9 @@ export function WaveTable({
 	const t = useT();
 	const locale = useLocale();
 	const renderEmptyState = useCallback(() => <p className="px-3 py-6">{emptyText}</p>, [emptyText]);
+	const withEvents = waves.some(({ eventTitle }) => eventTitle !== null);
+	// What the rows read besides their wave: a change renders them anew.
+	const rowDependencies = useMemo(() => [withEvents], [withEvents]);
 	return (
 		<div className="overflow-x-auto">
 			<Table
@@ -70,12 +73,16 @@ export function WaveTable({
 					<Column className={headerCellClass} isRowHeader>
 						{t('overview.occasionColumn')}
 					</Column>
+					{withEvents ? (
+						<Column className={headerCellClass}>{t('overview.eventColumn')}</Column>
+					) : null}
 					<Column className={headerCellClass}>{t('overview.startColumn')}</Column>
 					<Column className={headerCellClass}>{t('overview.stateColumn')}</Column>
 					<Column className={headerCellClass}>{t('overview.countsColumn')}</Column>
 				</TableHeader>
 				<TableBody
 					className="data-empty:text-center"
+					dependencies={rowDependencies}
 					items={waves}
 					renderEmptyState={renderEmptyState}
 				>
@@ -84,6 +91,7 @@ export function WaveTable({
 							<Cell className={cellClass}>
 								<WaveLink wave={wave} />
 							</Cell>
+							{withEvents ? <Cell className={cellClass}>{wave.eventTitle}</Cell> : null}
 							<Cell className={cellClass}>{formatClubDateTime(wave.notBefore, locale)}</Cell>
 							<Cell className={cellClass}>{waveStateText(wave.state, t)}</Cell>
 							<Cell className={cellClass}>{countsText(wave.counts, t)}</Cell>

@@ -1327,6 +1327,113 @@ exports[`the rendered mails > render the spacer sample-spacer block alone > html
 
 exports[`the rendered mails > render the spacer sample-spacer block alone > text 1`] = `"Verein"`;
 
+exports[`the rendered mails > render the starter "Einladung" with the sample event > html 1`] = `
+"<!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Transitional//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-transitional.dtd">
+<html lang="de" dir="ltr">
+<head>
+<meta charSet="utf-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1"/>
+<meta name="x-apple-disable-message-reformatting"/>
+<title>Einladung: Sommerfest</title>
+<style>@media only screen and (max-width: 620px) { .vb-container { width: 100% !important; max-width: 100% !important; } .vb-column { display: block !important; width: 100% !important; max-width: 100% !important; box-sizing: border-box; } .vb-page { padding: 0 !important; } }</style>
+</head>
+<body style="background-color:#f3f4f6;margin:0;padding:0;width:100%">
+<div lang="de" dir="ltr">
+<table role="presentation" border="0" cellPadding="0" cellSpacing="0" width="100%" style="background-color:#f3f4f6;border-collapse:collapse;width:100%">
+<tbody>
+<tr>
+<td align="center" class="vb-page" style="padding:24px 0">
+<table role="presentation" align="center" border="0" cellPadding="0" cellSpacing="0" class="vb-container" width="600" style="background-color:#ffffff;border-collapse:collapse;max-width:600px;width:600px">
+<tbody>
+<tr>
+<td data-skip-in-text="true" height="4" style="background-color:#1d4ed8;font-size:4px;height:4px;line-height:4px;mso-line-height-rule:exactly"> </td>
+</tr>
+<tr>
+<td data-skip-in-text="true" height="32" style="font-size:32px;height:32px;line-height:32px;mso-line-height-rule:exactly"> </td>
+</tr>
+<tr>
+<td align="left" style="padding:0 20px 16px">
+<h1 style="font-size:28px;line-height:36px;color:#1f2937;font-family:Arial, Helvetica, sans-serif;font-weight:bold;margin:0;mso-line-height-rule:exactly">Einladung: Sommerfest</h1>
+</td>
+</tr>
+<tr>
+<td align="left" style="padding:0 20px 16px">
+<p style="color:#1f2937;font-family:Arial, Helvetica, sans-serif;font-size:16px;line-height:24px;margin:0;mso-line-height-rule:exactly">Liebe Anna,</p>
+</td>
+</tr>
+<tr>
+<td align="left" style="padding:0 20px 16px">
+<p style="color:#1f2937;font-family:Arial, Helvetica, sans-serif;font-size:16px;line-height:24px;margin:0 0 16px;mso-line-height-rule:exactly">wir laden dich herzlich zu unserer Veranstaltung „Sommerfest“ ein und freuen uns, wenn du dabei bist.</p>
+<p style="color:#1f2937;font-family:Arial, Helvetica, sans-serif;font-size:16px;line-height:24px;margin:0 0 16px;mso-line-height-rule:exactly">
+<strong>Wann:</strong> Samstag, 12. Juni 2027, 18:00 Uhr<br/>
+<strong>Wo:</strong> Vereinsheim, Am Sportplatz 1</p>
+<p style="color:#1f2937;font-family:Arial, Helvetica, sans-serif;font-size:16px;line-height:24px;margin:0;mso-line-height-rule:exactly">Bitte sag uns bald Bescheid, ob du kommst.</p>
+</td>
+</tr>
+<tr>
+<td data-skip-in-text="true" height="32" style="font-size:32px;height:32px;line-height:32px;mso-line-height-rule:exactly"> </td>
+</tr>
+<tr>
+<td align="left" style="padding:0 20px 16px">
+<p style="color:#1f2937;font-family:Arial, Helvetica, sans-serif;font-size:16px;line-height:24px;margin:0;mso-line-height-rule:exactly">Viele Grüße<br/>Verein</p>
+</td>
+</tr>
+<tr>
+<td data-skip-in-text="true" height="16" style="font-size:16px;height:16px;line-height:16px;mso-line-height-rule:exactly"> </td>
+</tr>
+</tbody>
+</table>
+<table role="presentation" align="center" border="0" cellPadding="0" cellSpacing="0" class="vb-container" width="600" style="border-collapse:collapse;max-width:600px;width:600px">
+<tbody>
+<tr>
+<td data-skip-in-text="true" height="24" style="font-size:24px;height:24px;line-height:24px;mso-line-height-rule:exactly"> </td>
+</tr>
+<tr>
+<td align="center" style="padding:0 20px 8px">
+<p style="color:#000000;font-family:Arial, Helvetica, sans-serif;font-size:13px;font-weight:bold;line-height:20px;margin:0;mso-line-height-rule:exactly">Verein</p>
+</td>
+</tr>
+<tr>
+<td align="center" style="padding:0 20px 8px">
+<p style="color:#000000;font-family:Arial, Helvetica, sans-serif;font-size:13px;font-weight:normal;line-height:20px;margin:0;mso-line-height-rule:exactly">
+<a href="https://verein.example/unsubscribe/token" style="color:#000000;text-decoration:underline">Abmelden</a>
+</p>
+</td>
+</tr>
+<tr>
+<td data-skip-in-text="true" height="24" style="font-size:24px;height:24px;line-height:24px;mso-line-height-rule:exactly"> </td>
+</tr>
+</tbody>
+</table>
+</td>
+</tr>
+</tbody>
+</table>
+</div>
+</body>
+</html>"
+`;
+
+exports[`the rendered mails > render the starter "Einladung" with the sample event > text 1`] = `
+"Einladung: Sommerfest
+
+Liebe Anna,
+
+wir laden dich herzlich zu unserer Veranstaltung „Sommerfest“ ein und freuen uns, wenn du dabei bist.
+
+Wann: Samstag, 12. Juni 2027, 18:00 Uhr
+Wo: Vereinsheim, Am Sportplatz 1
+
+Bitte sag uns bald Bescheid, ob du kommst.
+
+Viele Grüße
+Verein
+
+Verein
+
+Abmelden https://verein.example/unsubscribe/token"
+`;
+
 exports[`the rendered mails > render the starter "Gutschrift" > html 1`] = `
 "<!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Transitional//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-transitional.dtd">
 <html lang="de" dir="ltr">

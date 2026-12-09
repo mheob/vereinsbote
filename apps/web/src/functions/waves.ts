@@ -10,6 +10,7 @@ import {
 	MAX_LIST_PAGE,
 	MAX_SEARCH_LENGTH,
 } from '@/server/contacts/list-query';
+import { MAX_EVENT_TEXT_LENGTH } from '@/server/events/event';
 import type {
 	ConfirmWaveResult,
 	RecipientPreviewResult,
@@ -29,7 +30,7 @@ import type { SendFlowPage } from '@/server/waves/send-flow-page';
  * entry again. Server modules are imported inside the handlers, so they stay out of the client
  * bundle. Each handler authorizes itself from the session principal. The file goes as form data,
  * so the request body limit answers an oversized upload before the function runs. The selection
- * of the recipients and the search terms go by POST, never into a URL.
+ * of the recipients, the search terms and the event of a wave go by POST, never into a URL.
  */
 
 /** The sending overview: the areas the user reads and the overview of the first of them. */
@@ -50,6 +51,8 @@ const MAX_ID_LENGTH = 64;
 const MAX_SELECTED_CONTACTS = 20_000;
 /** The longest id the page looks at; ids are 36 characters. */
 const MAX_PAGE_ID_LENGTH = 100;
+/** `YYYY-MM-DDTHH:MM`: the longest start or end of an event. */
+const EVENT_MOMENT_LENGTH = 16;
 
 const removeRequest = z.object({ id: z.string().min(1).max(MAX_ID_LENGTH) });
 
@@ -60,8 +63,23 @@ const selectionRequest = z.object({
 	kind: z.enum(['member', 'partner', 'both']),
 	query: contactListQuerySchema.shape.query,
 });
+/**
+ * The event of the wave, as the flow checked it; null for none. Exactly its six fields: the
+ * server checks it again with `checkEvent` and refuses it as a result.
+ */
+const eventRequest = z
+	.strictObject({
+		allDay: z.boolean(),
+		end: z.string().max(EVENT_MOMENT_LENGTH),
+		ics: z.boolean(),
+		location: z.string().max(MAX_EVENT_TEXT_LENGTH),
+		start: z.string().max(EVENT_MOMENT_LENGTH),
+		title: z.string().max(MAX_EVENT_TEXT_LENGTH),
+	})
+	.nullable();
 const summaryRequest = z.object({
 	attachmentIds: z.array(z.string().min(1).max(MAX_ID_LENGTH)).max(MAX_ATTACHMENTS),
+	event: eventRequest,
 	occasionId: z.uuid(),
 	selection: selectionRequest,
 });
@@ -79,6 +97,7 @@ const previewRequest = z.object({
 const testMailRequest = z.object({
 	attachmentIds: summaryRequest.shape.attachmentIds,
 	contactId: z.uuid(),
+	event: eventRequest,
 	occasionId: z.uuid(),
 });
 const stopRequest = z.object({ waveId: z.uuid() });
@@ -178,7 +197,8 @@ const sendTestMail = createServerFn({ method: 'POST' })
 			now: () => new Date(),
 			storage: context.storage,
 		};
-		return sendTestMailResult(deps, principal, data);
+		const { event, ...input } = data;
+		return sendTestMailResult(deps, principal, event === null ? input : { ...input, event });
 	});
 
 interface UploadAttachmentRequest {

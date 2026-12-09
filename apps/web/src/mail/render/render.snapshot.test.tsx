@@ -12,6 +12,7 @@ import type { StarterId } from '@/mail/starters/starters';
 import { starterTemplate } from '@/mail/starters/starters';
 import { mailSourceOf } from '@/mail/templates/mail-source';
 import type { FieldKey } from '@/server/contacts/fields';
+import { eventValues, SAMPLE_EVENT } from '@/server/events/event';
 import { invoiceValues, SAMPLE_INVOICE } from '@/server/invoices/values';
 
 import type { MailSource } from './compile';
@@ -137,6 +138,36 @@ async function renderStarter(id: StarterId, note: string): Promise<FilledMail> {
 		),
 		...invoiceValues({ ...SAMPLE_INVOICE, note }),
 	]);
+	const result = fillMail(compiled.mail, values);
+	if (!result.ok) throw new Error(`fill failed: ${result.missing.join(', ')}`);
+	return result.mail;
+}
+
+/**
+ * Compiles the starter „Einladung“ as a manual wave with the sample event sends it (the event's
+ * values put in at compile time, with the unsubscribe link) and fills it for the female sample.
+ *
+ * @returns The filled mail.
+ */
+async function renderInvitation(): Promise<FilledMail> {
+	const { defaultName, defaultSubject, ...starter } = starterTemplate('invitation');
+	const source = mailSourceOf(
+		{ ...starter, name: defaultName, subject: defaultSubject },
+		[],
+		new Map(),
+	);
+	const compiled = await compileMail(source, DEFAULT_BRAND, ORIGIN, 'de', {
+		fixed: eventValues(SAMPLE_EVENT),
+		unsubscribe: true,
+	});
+	if (!compiled.ok) throw new Error(`compile failed: ${JSON.stringify(compiled)}`);
+	const values = contactPlaceholderValues(
+		SAMPLE_CONTACTS.female,
+		ALL_FIELDS,
+		[],
+		starter.salutationTexts,
+	);
+	values.set('unsubscribe.url', `${ORIGIN}/unsubscribe/token`);
 	const result = fillMail(compiled.mail, values);
 	if (!result.ok) throw new Error(`fill failed: ${result.missing.join(', ')}`);
 	return result.mail;
@@ -302,6 +333,24 @@ describe('the rendered mails', () => {
 		expect(problems(mail)).toStrictEqual([]);
 		expect(mail.subject).toBe('Gutschrift RE-2027-0042');
 		expect(mail.text).toContain(SAMPLE_INVOICE.note);
+		expect(lines(mail.html)).toMatchSnapshot('html');
+		expect(mail.text).toMatchSnapshot('text');
+	});
+
+	it('render the starter "Einladung" with the sample event', async () => {
+		const mail = await renderInvitation();
+
+		expect({ problems: problems(mail), subject: mail.subject }).toStrictEqual({
+			problems: [],
+			subject: 'Einladung: Sommerfest',
+		});
+		expect(
+			missingIn(mail.text, [
+				'Liebe Anna,',
+				'Samstag, 12. Juni 2027, 18:00 Uhr',
+				'Vereinsheim, Am Sportplatz 1',
+			]),
+		).toStrictEqual([]);
 		expect(lines(mail.html)).toMatchSnapshot('html');
 		expect(mail.text).toMatchSnapshot('text');
 	});

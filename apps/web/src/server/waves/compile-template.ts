@@ -5,9 +5,11 @@
  * occasion with a date rule has occasion values (Design 7): a manual occasion and an invoice
  * occasion refuse a template that uses them (`occasionValues`). Only an invoice occasion has invoice
  * values (sub-plan 6): a manual occasion and one with a date rule refuse a template that uses them
- * (`invoiceValues`). It lives apart from
- * `waves.ts` because `occasions.ts` checks a manual occasion's template with it, and `waves.ts`
- * imports `occasions.ts`.
+ * (`invoiceValues`). Only a manual wave has an event (sub-plan 6b, Design 11.2): its values go into
+ * the compiled mail like brand values; a manual wave without an event refuses a template that uses
+ * them (`eventMissing`), an occasion with a date rule or of invoices always does (`eventValues`).
+ * It lives apart from `waves.ts` because `occasions.ts` checks a manual occasion's template with
+ * it, and `waves.ts` imports `occasions.ts`.
  */
 import type { SalutationTexts } from '@/mail/placeholders/salutation';
 import type { CompiledMail, CompileFailure } from '@/mail/render/compile';
@@ -15,6 +17,8 @@ import { compileMail } from '@/mail/render/compile';
 import { usesGroupValues } from '@/mail/render/group-slots';
 import { getBrand } from '@/server/brand/brand';
 import type { Db } from '@/server/db/client';
+import type { WaveEvent } from '@/server/events/event';
+import { eventValues } from '@/server/events/event';
 import type { OccasionTrigger } from '@/server/occasions/limits';
 import { templateMailSource } from '@/server/templates/sending-values';
 import type { TemplateRecord } from '@/server/templates/templates';
@@ -25,6 +29,8 @@ type TemplateProblem =
 	| 'missingBrand'
 	| 'occasionValues'
 	| 'invoiceValues'
+	| 'eventValues'
+	| 'eventMissing'
 	| 'unsubscribe';
 
 /** The template of a wave, compiled at the confirmation. */
@@ -43,10 +49,12 @@ type CompileOutcome =
 	| Readonly<{ ok: false; missingBrand: readonly string[] }>
 	| Readonly<{ ok: false; invalid: CompileFailure }>;
 
-/** What of an occasion its compiled template depends on. */
+/** What of an occasion and its wave the compiled template depends on. */
 interface CompileSettings {
 	readonly trigger: OccasionTrigger;
 	readonly unsubscribe: boolean;
+	/** The event of a manual wave; null for none. Other triggers never put one in. */
+	readonly event: WaveEvent | null;
 }
 
 /**
@@ -63,6 +71,10 @@ function problemOf(compiled: CompileOutcome, trigger: OccasionTrigger): Template
 	}
 	if (trigger !== 'dateRule' && usesGroupValues(compiled.mail, 'occasion')) return 'occasionValues';
 	if (trigger !== 'invoice' && usesGroupValues(compiled.mail, 'invoice')) return 'invoiceValues';
+	// With its event a manual wave's mail has no event slot left: a slot means it has none.
+	if (usesGroupValues(compiled.mail, 'event')) {
+		return trigger === 'manual' ? 'eventMissing' : 'eventValues';
+	}
 	return null;
 }
 
@@ -72,7 +84,7 @@ function problemOf(compiled: CompileOutcome, trigger: OccasionTrigger): Template
  *
  * @param db The database.
  * @param template The template; read without a permission check by the caller's choice.
- * @param occasion Its trigger and whether its mails carry the unsubscribe link.
+ * @param occasion Its trigger, whether its mails carry the unsubscribe link and the wave's event.
  * @param appOrigin The origin of the app (`APP_URL`).
  * @returns The compiled template, or why it cannot go out.
  */
@@ -85,10 +97,12 @@ async function compileTemplate(
 ): Promise<CompiledTemplate> {
 	const source = await templateMailSource(db, template, appOrigin);
 	const { brand } = await getBrand(db);
+	const { event, trigger } = occasion;
 	const compiled = await compileMail(source, brand, appOrigin, 'de', {
+		fixed: trigger === 'manual' && event !== null ? eventValues(event) : undefined,
 		unsubscribe: occasion.unsubscribe,
 	});
-	const problem = problemOf(compiled, occasion.trigger);
+	const problem = problemOf(compiled, trigger);
 	return {
 		mail: compiled.ok && problem === null ? compiled.mail : null,
 		problem,

@@ -17,6 +17,11 @@
  * is filled with the invoice values of the entry's row, carries the entry's own files instead of
  * the wave's, and has no unsubscribe link.
  *
+ * A manual wave with an event (sub-plan 6b, Design 11.3) has its values in the compiled mail
+ * already; when the event asks for it, each mail carries the event's `.ics` as its last attachment,
+ * made from the stored event with the wave's id and the host of `APP_URL` as UID and the wave's
+ * creation as DTSTAMP, so every mail of the wave and every retry carries the same bytes.
+ *
  * Nothing here is random: the same entry and the same data give the same mail, so a retry repeats
  * the payload its idempotency key stands for (ruling R4). The wave, its sender, the values' context
  * and the wave's files are read once per run of the outbox and sender (`startRun`), not per mail:
@@ -62,6 +67,8 @@ type WaveRow = Pick<
 	typeof waves.$inferSelect,
 	| 'areaId'
 	| 'compiled'
+	| 'createdAt'
+	| 'event'
 	| 'id'
 	| 'kind'
 	| 'occasionDay'
@@ -75,7 +82,7 @@ interface WaveSetup {
 	readonly wave: Readonly<WaveRow & { trigger: (typeof occasions.$inferSelect)['trigger'] }>;
 	readonly sender: Readonly<SenderSummary>;
 	readonly values: Readonly<SendingValueContext>;
-	/** The files of the wave; null when one of them is gone from the storage. */
+	/** The files of the wave, the `.ics` of its event last; null when one is gone from the storage. */
 	readonly files: readonly MailAttachment[] | null;
 	/** The key of the unsubscribe tokens; null for a wave without the link. */
 	readonly unsubscribeKey: CryptoKey | null;
@@ -117,6 +124,8 @@ async function loadSetup(
 		.select({
 			areaId: waves.areaId,
 			compiled: waves.compiled,
+			createdAt: waves.createdAt,
+			event: waves.event,
 			id: waves.id,
 			kind: waves.kind,
 			occasionDay: waves.occasionDay,
@@ -132,7 +141,7 @@ async function loadSetup(
 	const sender = await loadSender(db, entry.senderId);
 	if (sender === null) throw new SenderNotFoundError();
 	const values = await sendingValueContext(db, wave.areaId);
-	const files = await loadFiles(db, wave.id, ctx.storage);
+	const files = await loadFiles(db, wave, { host: ctx.env.appUrl.host, storage: ctx.storage });
 	const unsubscribeKey = wave.unsubscribe ? await deriveUnsubscribeKey(ctx.env.appSecret) : null;
 	return {
 		files,

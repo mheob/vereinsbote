@@ -38,6 +38,7 @@ const GROUPS: readonly EditorPlaceholderGroup[] = [
 	'salutation',
 	'occasion',
 	'invoice',
+	'event',
 	'brand',
 ];
 /** The longest fallback the schema allows. */
@@ -46,6 +47,7 @@ const MAX_FALLBACK_LENGTH = 200;
 const GROUP_LABELS = {
 	brand: 'editor.placeholderGroup.brand',
 	contact: 'editor.placeholderGroup.contact',
+	event: 'editor.placeholderGroup.event',
 	invoice: 'editor.placeholderGroup.invoice',
 	occasion: 'editor.placeholderGroup.occasion',
 	salutation: 'editor.placeholderGroup.salutation',

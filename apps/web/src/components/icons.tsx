@@ -33,6 +33,25 @@ export function CheckIcon(): ReactNode {
 }
 
 /**
+ * The calendar of a date picker's button: decoration, the button names itself.
+ *
+ * @returns The icon.
+ */
+export function CalendarIcon(): ReactNode {
+	return (
+		<svg aria-hidden="true" className="size-4 shrink-0" fill="none" viewBox="0 0 16 16">
+			<rect height="11" rx="1.5" stroke="currentColor" strokeWidth="1.5" width="12" x="2" y="3" />
+			<path
+				d="M2 6.5h12M5 1.5v3M11 1.5v3"
+				stroke="currentColor"
+				strokeLinecap="round"
+				strokeWidth="1.5"
+			/>
+		</svg>
+	);
+}
+
+/**
  * The cross of a remove button: decoration, the button names itself.
  *
  * @returns The icon.

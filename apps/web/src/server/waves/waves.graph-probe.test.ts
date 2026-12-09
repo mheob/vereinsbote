@@ -1,6 +1,8 @@
 import { describe, expect, it, vi } from 'vite-plus/test';
 
 import { insertContact } from '@/server/contacts/testing';
+import { SAMPLE_EVENT } from '@/server/events/event';
+import { ICS_CONTENT_TYPE, icsOf } from '@/server/events/ics';
 import { graphRequestBytes } from '@/server/sending/mime';
 import { APP_ORIGIN } from '@/server/templates/testing';
 import { unsubscribePayload, unsubscribeTokenLength } from '@/server/unsubscribe/token';
@@ -29,6 +31,20 @@ function lastProbe(): { header: string; html: string; text: string } {
 	return { header: probe?.listUnsubscribe ?? '', html: probe?.html ?? '', text: probe?.text ?? '' };
 }
 
+/**
+ * The files of the mail the last Graph size probe measured.
+ *
+ * @returns Their names, types and sizes.
+ */
+function lastProbeFiles(): { filename: string; contentType: string; size: number }[] {
+	const [probe] = vi.mocked(graphRequestBytes).mock.lastCall ?? [];
+	return (probe?.attachments ?? []).map(({ bytes, contentType, filename }) => ({
+		contentType,
+		filename,
+		size: bytes.byteLength,
+	}));
+}
+
 describe('the graph size probe of a wave', () => {
 	it('measures the unsubscribe link of the longest token in the header and the mail', async () => {
 		const c = await setUpWaveClub();
@@ -37,7 +53,12 @@ describe('the graph size probe of a wave', () => {
 			await insertContact(c.db, { email: FAMILY, kind: 'member', memberNumber: number });
 		}
 		await insertContact(c.db, { email: 'solo@example.org', kind: 'member', memberNumber: '4' });
-		const input = { attachmentIds: [], occasionId: c.occasionId, selection: EVERY_MEMBER };
+		const input = {
+			attachmentIds: [],
+			event: null,
+			occasionId: c.occasionId,
+			selection: EVERY_MEMBER,
+		};
 		await summarizeWave(c.db, c.sender, input, APP_ORIGIN, NOW);
 		const household = unsubscribePayload(
 			{ areaId: c.membersAreaId, occasionId: c.occasionId },
@@ -49,5 +70,44 @@ describe('the graph size probe of a wave', () => {
 		expect(header).toBe(`${prefix}${'x'.repeat(unsubscribeTokenLength(household))}`);
 		expect(html).toContain(`href="${header}"`);
 		expect(text).toContain(header);
+	});
+
+	it('carries the .ics of the event last, as long as the real file', async () => {
+		const c = await setUpWaveClub();
+		await insertContact(c.db, { email: 'solo@example.org', kind: 'member', memberNumber: '4' });
+		const input = {
+			attachmentIds: [],
+			event: SAMPLE_EVENT,
+			occasionId: c.occasionId,
+			selection: EVERY_MEMBER,
+		};
+		await summarizeWave(c.db, c.sender, input, APP_ORIGIN, NOW);
+		const real = icsOf(SAMPLE_EVENT, {
+			host: new URL(APP_ORIGIN).host,
+			stamp: new Date('2027-01-01T00:00:00Z'),
+			waveId: crypto.randomUUID(),
+		});
+
+		expect(lastProbeFiles()).toStrictEqual([
+			{
+				contentType: ICS_CONTENT_TYPE,
+				filename: 'Sommerfest.ics',
+				size: new TextEncoder().encode(real).length,
+			},
+		]);
+	});
+
+	it('carries no .ics for an event without one', async () => {
+		const c = await setUpWaveClub();
+		await insertContact(c.db, { email: 'solo@example.org', kind: 'member', memberNumber: '4' });
+		const input = {
+			attachmentIds: [],
+			event: { ...SAMPLE_EVENT, ics: false },
+			occasionId: c.occasionId,
+			selection: EVERY_MEMBER,
+		};
+		await summarizeWave(c.db, c.sender, input, APP_ORIGIN, NOW);
+
+		expect(lastProbeFiles()).toStrictEqual([]);
 	});
 });

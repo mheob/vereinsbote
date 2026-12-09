@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vite-plus/test';
 
 import { DEFAULT_SALUTATIONS } from '@/mail/placeholders/salutation';
 
-import { sampleValues } from './preview-source';
+import { sampleValues, withSampleGroupValues } from './preview-source';
 
 describe(sampleValues, () => {
 	it('greets the sample member with the salutation of the template', () => {
@@ -37,5 +37,37 @@ describe(sampleValues, () => {
 		expect(values.get('invoice.amount')).toBe('1.234,56\u00A0€');
 		expect(values.get('invoice.dueDate')).toBe('26. März 2027');
 		expect(values.get('invoice.note')).toBe('Vielen Dank für eure Unterstützung beim Sommerfest!');
+	});
+
+	it('has the values of a sample event', () => {
+		const values = sampleValues(DEFAULT_SALUTATIONS.du);
+
+		expect(values.get('event.title')).toBe('Sommerfest');
+		expect(values.get('event.location')).toBe('Vereinsheim, Am Sportplatz 1');
+		expect(values.get('event.start')).toBe('Samstag, 12. Juni 2027, 18:00 Uhr');
+		expect(values.get('event.end')).toBe('Samstag, 12. Juni 2027, 23:00 Uhr');
+	});
+});
+
+describe(withSampleGroupValues, () => {
+	it('adds the sample occasion, invoice and event values to the values of a real contact', () => {
+		const values = withSampleGroupValues(
+			new Map([
+				['contact.firstName', 'Ben'],
+				['salutation', 'Lieber Ben'],
+			]),
+		);
+
+		expect(values.get('salutation')).toBe('Lieber Ben');
+		expect(values.get('occasion.years')).toBe('40');
+		expect(values.get('invoice.number')).toBe('RE-2027-0042');
+		expect(values.get('event.title')).toBe('Sommerfest');
+		expect(values.has('contact.birthDate')).toBe(false);
+	});
+
+	it('keeps a value of the contact over a sample', () => {
+		expect(withSampleGroupValues(new Map([['event.title', 'Herbstfest']])).get('event.title')).toBe(
+			'Herbstfest',
+		);
 	});
 });

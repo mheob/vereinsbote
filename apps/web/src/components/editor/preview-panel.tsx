@@ -36,7 +36,7 @@ import type { SampleContactKind } from '@/mail/sample';
 import type { PreviewContact } from '@/server/templates/preview-values';
 
 import { PreviewContactPicker } from './preview-contact-picker';
-import { sampleValues } from './preview-source';
+import { sampleValues, withSampleGroupValues } from './preview-source';
 import type { ContactValuesResult, ContactValuesState } from './preview-values-state';
 import { contactValuesState } from './preview-values-state';
 
@@ -219,7 +219,7 @@ export function PreviewPanel({
 	);
 	const values = useMemo(() => {
 		if (choice === 'sample') return sampleValues(salutationTexts, kind);
-		return realState.status === 'ready' ? realState.values : NO_VALUES;
+		return realState.status === 'ready' ? withSampleGroupValues(realState.values) : NO_VALUES;
 	}, [choice, kind, realState, salutationTexts]);
 	const state = useCompiledPreview(source, page.brand, page.appOrigin, values);
 	const changeChoice = useCallback((keys: ReadonlySet<Key>) => {

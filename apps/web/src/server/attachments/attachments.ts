@@ -9,7 +9,7 @@ import { OccasionInvalidError, OccasionNotFoundError } from '@/server/occasions/
 import { getOccasion } from '@/server/occasions/occasions';
 import type { Principal } from '@/server/permissions/principal';
 import { assertArea } from '@/server/permissions/principal';
-import type { AttachmentType, MailAttachment } from '@/server/sending/transport';
+import type { MailAttachment, StoredAttachmentType } from '@/server/sending/transport';
 import type { ObjectStorage } from '@/server/storage/storage';
 
 import {
@@ -27,7 +27,7 @@ interface AttachmentRecord {
 	/** Null while the file belongs to the occasion's open flow. */
 	waveId: string | null;
 	name: string;
-	type: AttachmentType;
+	type: StoredAttachmentType;
 	size: number;
 }
 
@@ -154,7 +154,7 @@ async function assertRoom(
  * @throws {AttachmentInvalidError} For a file over 4 MiB (`size`) or no PDF, JPEG or PNG, nor XML
  *   where accepted (`type`).
  */
-function checkedType(bytes: Uint8Array, xml: boolean): AttachmentType {
+function checkedType(bytes: Uint8Array, xml: boolean): StoredAttachmentType {
 	if (bytes.byteLength > MAX_ATTACHMENT_BYTES) throw new AttachmentInvalidError('size');
 	const type = sniffAttachmentType(bytes, { xml });
 	if (type === null) throw new AttachmentInvalidError('type');

@@ -402,10 +402,11 @@ function triggerOf(
 
 /**
  * Refuses a template that does not fit the trigger of the occasion: one that uses occasion values
- * without a date rule (Design 7), invoice values outside an invoice occasion, or the unsubscribe
- * link in an invoice occasion (the other triggers meet a missing link at the wave). A template
- * that is gone or of another area is left to `checkChoices`, which refuses it in the
- * transaction; a template that does not compile is no business of this check.
+ * without a date rule (Design 7), invoice values outside an invoice occasion, event values outside
+ * a manual occasion (a manual occasion takes them: each of its waves brings its event, Design 11),
+ * or the unsubscribe link in an invoice occasion (the other triggers meet a missing link at the
+ * wave). A template that is gone or of another area is left to `checkChoices`, which refuses it in
+ * the transaction; a template that does not compile is no business of this check.
  *
  * @param db The database.
  * @param areaId The area.
@@ -415,7 +416,7 @@ function triggerOf(
  * @param trigger The trigger the occasion will have.
  * @param appOrigin The origin of the app (`APP_URL`).
  * @throws {OccasionInvalidError} When the template does not fit (`occasionValues`,
- *   `invoiceValues`, `unsubscribe`).
+ *   `invoiceValues`, `eventValues`, `unsubscribe`).
  */
 // oxlint-disable-next-line max-params -- the database, the area, the choices, the trigger and the origin
 async function assertTemplateFits(
@@ -430,11 +431,12 @@ async function assertTemplateFits(
 	const compiled = await compileTemplate(
 		db,
 		template,
-		{ trigger, unsubscribe: input.unsubscribe },
+		// A manual wave brings its event (sub-plan 6b), so only the other triggers refuse its values.
+		{ event: null, trigger, unsubscribe: input.unsubscribe },
 		appOrigin,
 	);
 	const { problem } = compiled;
-	if (problem === 'occasionValues' || problem === 'invoiceValues') {
+	if (problem === 'occasionValues' || problem === 'invoiceValues' || problem === 'eventValues') {
 		throw new OccasionInvalidError(problem);
 	}
 	// The other triggers meet a link the occasion lacks when a wave is confirmed (sub-plan 4).

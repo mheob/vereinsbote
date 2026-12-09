@@ -615,7 +615,7 @@ async function planInvoices(
 	const { length } = input.invoices;
 	if (length === 0 || length > MAX_INVOICES_PER_RUN) return { reason: 'count' };
 	const occasion = await invoiceOccasion(db, actor, input.occasionId);
-	const template = await compileFor(db, actor, occasion, appOrigin);
+	const template = await compileFor(db, actor, { ...occasion, event: null }, appOrigin);
 	const { mail, problem } = template;
 	if (problem !== null || mail === null)
 		return { problem: problem ?? 'compile', reason: 'template' };

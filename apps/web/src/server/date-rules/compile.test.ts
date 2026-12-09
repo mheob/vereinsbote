@@ -72,6 +72,15 @@ describe(checkOccasion, () => {
 		});
 	});
 
+	it('names a template with event values, which only a manual wave fills, as not compiling', async () => {
+		const c = await setUpDateRuleClub();
+		await saveOccasionTemplate(c, greetingWith('event.title'));
+
+		await expect(checkOccasion(c.db, c.occasion, APP_ORIGIN)).resolves.toStrictEqual({
+			problem: 'compile',
+		});
+	});
+
 	it('names a sender that is no longer released to the area', async () => {
 		const c = await setUpDateRuleClub();
 		await c.db

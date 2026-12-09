@@ -45,14 +45,20 @@ const EVERY_MEMBER: RecipientSelection = {
 };
 
 /**
- * The summary input of the club's occasion: every member, no attachment.
+ * The summary input of the club's occasion: every member, no attachment, no event.
  *
  * @param c The club.
  * @param overrides Other values.
  * @returns The input.
  */
 function inputOf(c: WaveClub, overrides: Partial<WaveSummaryInput> = {}): WaveSummaryInput {
-	return { attachmentIds: [], occasionId: c.occasionId, selection: EVERY_MEMBER, ...overrides };
+	return {
+		attachmentIds: [],
+		event: null,
+		occasionId: c.occasionId,
+		selection: EVERY_MEMBER,
+		...overrides,
+	};
 }
 
 /**

@@ -13,6 +13,17 @@ ignore:
           files, and it is in none of the built server bundles. Update once a fixed version ships.
         expires: 2027-01-01T00:00:00.000Z
         created: 2026-12-01T00:00:00.000Z
+  SNYK-JS-DIFF-24169313:
+    - '*':
+        reason: >-
+          Every published diff version is affected (9.0.0 is the latest): applyPatches recurses
+          once per file section of a multi-file patch. The fix is merged upstream but not
+          released. diff is reached only through @tanstack/router-utils, whose build-time logger
+          calls diffWords on the project's own generated route files; the app never calls
+          applyPatches, and diff is in none of the built server or client bundles. Update once a
+          fixed version ships.
+        expires: 2027-01-09T00:00:00.000Z
+        created: 2026-12-09T00:00:00.000Z
   SNYK-JS-FFLATE-23401432:
     - '*':
         reason: >-

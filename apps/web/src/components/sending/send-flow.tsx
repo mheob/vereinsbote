@@ -9,13 +9,13 @@ import { useDebouncedValue } from '@/components/use-debounced-value';
 import { useHydrated } from '@/components/use-hydrated';
 import type { SendFlowPage } from '@/functions/waves';
 import { useT } from '@/i18n/use-t';
-import type { WaveFailure } from '@/server/waves/failures';
 import type { RecipientChoice } from '@/server/waves/recipient-search';
 
 import { AttachmentStep } from './attachment-step';
 import type { ConfirmedWave } from './confirm-dialog';
 import { ConfirmDialog } from './confirm-dialog';
 import { chosenIdsOf, useFlowAttachments } from './flow-attachments';
+import { useFlowEvent } from './flow-event';
 import { stepHeading, useSteps } from './flow-steps';
 import { PreviewStep } from './preview-step';
 import { RecipientStep } from './recipient-step';
@@ -28,11 +28,15 @@ import { useWaveCount } from './wave-count';
 const COUNT_DELAY_MS = 300;
 
 /**
- * The manual send flow of an occasion (Design 10): recipients, attachments, preview with the test
- * mail, and the confirmation in a dialog. The numbers of the wave are counted by the server as the
- * selection changes. Each step change moves the focus to the step's heading and announces it. The
- * flow's key comes from the server with the page (ruling R19) and is kept from the first load: a
- * second confirmation, also in another tab opened before the first, gets the same wave.
+ * The manual send flow of an occasion (Design 10, 11): recipients, attachments with the event of
+ * the wave, preview with the test mail, and the confirmation in a dialog. The numbers of the wave
+ * are counted by the server as the selection, the files and the event change. The event is
+ * required when the template uses an event placeholder; it is checked as the server checks it, on
+ * the club's today as of when the flow appeared, and goes with the count, the preview, the test
+ * mail and the confirmation only when it passes. Each step change moves the focus to the step's
+ * heading and announces it. The flow's key comes from the server with the page (ruling R19) and is
+ * kept from the first load: a second confirmation, also in another tab opened before the first,
+ * gets the same wave.
  *
  * @param props The props.
  * @param props.announce Announces in the page's live region.
@@ -65,14 +69,23 @@ export function SendFlow({
 	const { add, attachments, choose, chosen, remove } = useFlowAttachments(page.attachments);
 	const selection = useMemo(() => selectionOf(draft), [draft]);
 	const counted = useDebouncedValue(selection, COUNT_DELAY_MS);
+	const {
+		counted: typedEvent,
+		event,
+		invalid: eventInvalid,
+		section: eventSection,
+		source,
+	} = useFlowEvent(page);
+	// The count gets a wrong event as typed, so it names the event problem, not a missing event.
+	const countedEvent = useDebouncedValue(typedEvent, COUNT_DELAY_MS);
 	// The files the mail carries: at first the user's own uploads only.
 	const attachmentIds = useMemo(() => chosenIdsOf(attachments, chosen), [attachments, chosen]);
 	const request = useMemo(
-		() => ({ attachmentIds, recount, selection: counted }),
-		[attachmentIds, counted, recount],
+		() => ({ attachmentIds, event: countedEvent, recount, selection: counted }),
+		[attachmentIds, counted, countedEvent, recount],
 	);
 	const onFailure = useCallback(
-		(failure: WaveFailure['failure']) => {
+		(failure: Parameters<typeof waveFailureMessage>[0]) => {
 			announce(t(waveFailureMessage(failure)), 'alert');
 			// The files or the occasion changed: the page loads them anew.
 			if (failure === 'attachmentsGone' || failure === 'changed') {
@@ -83,8 +96,8 @@ export function SendFlow({
 	);
 	const summary = useWaveCount(occasionId, request, onFailure);
 	const confirmInput = useMemo(
-		() => ({ attachmentIds, occasionId, requestId, selection }),
-		[attachmentIds, occasionId, requestId, selection],
+		() => ({ attachmentIds, event, occasionId, requestId, selection }),
+		[attachmentIds, event, occasionId, requestId, selection],
 	);
 	const back = useCallback(() => {
 		move('back');
@@ -123,6 +136,7 @@ export function SendFlow({
 					announce={announce}
 					attachments={attachments}
 					chosen={chosen}
+					event={eventSection}
 					graph={page.sender.provider === 'graph'}
 					occasionId={occasionId}
 					onAdded={add}
@@ -135,11 +149,15 @@ export function SendFlow({
 				<PreviewStep
 					announce={announce}
 					attachmentIds={attachmentIds}
+					event={event}
+					eventInvalid={eventInvalid}
+					eventRequired={eventSection.required}
 					onFailure={onFailure}
 					onPick={pick}
 					page={page}
 					picked={picked}
 					selection={selection}
+					source={source}
 				/>
 			) : null}
 			<div className="flex flex-wrap gap-3">
@@ -151,6 +169,7 @@ export function SendFlow({
 				{step === 'preview' ? (
 					<ConfirmDialog
 						attachments={attachmentIds.length}
+						eventInvalid={eventInvalid}
 						input={confirmInput}
 						name={page.occasion.name}
 						onConfirmed={onConfirmed}

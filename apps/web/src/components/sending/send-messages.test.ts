@@ -75,7 +75,16 @@ describe(estimateMessage, () => {
 
 describe(problemMessage, () => {
 	it('has a text for every problem of a wave', () => {
-		for (const problem of ['compile', 'missingBrand', 'noRecipients', 'unsubscribe'] as const) {
+		const problems = [
+			'compile',
+			'event',
+			'eventMissing',
+			'eventValues',
+			'missingBrand',
+			'noRecipients',
+			'unsubscribe',
+		] as const;
+		for (const problem of problems) {
 			const key = problemMessage(problem);
 
 			expect(de[key].length).toBeGreaterThan(0);
@@ -89,6 +98,11 @@ describe(confirmRefusalMessage, () => {
 		expect(confirmRefusalMessage('graphTooLarge')).toBe('send.graphTooLarge');
 		expect(confirmRefusalMessage('scheduleOutOfRange')).toBe('send.scheduleOutOfRange');
 		expect(confirmRefusalMessage('unsubscribe')).toBe('send.problem.unsubscribe');
+	});
+
+	it('names an invalid event apart from a missing one', () => {
+		expect(confirmRefusalMessage('event')).toBe('send.eventInvalid');
+		expect(confirmRefusalMessage('eventMissing')).toBe('send.problem.eventMissing');
 	});
 });
 
@@ -116,10 +130,24 @@ describe(attachmentFailureMessage, () => {
 
 describe(blockOf, () => {
 	it('names a problem, attachments too large for graph, or nothing', () => {
-		expect(blockOf(null)).toBeNull();
-		expect(blockOf(SUMMARY)).toBeNull();
-		expect(blockOf({ ...SUMMARY, problem: 'noRecipients' })).toBe('send.problem.noRecipients');
-		expect(blockOf({ ...SUMMARY, graphTooLarge: true })).toBe('send.graphTooLarge');
+		expect(blockOf(null, false)).toBeNull();
+		expect(blockOf(SUMMARY, false)).toBeNull();
+		expect(blockOf({ ...SUMMARY, problem: 'noRecipients' }, false)).toBe(
+			'send.problem.noRecipients',
+		);
+		expect(blockOf({ ...SUMMARY, problem: 'event' }, true)).toBe('send.eventInvalid');
+		expect(blockOf({ ...SUMMARY, graphTooLarge: true }, false)).toBe('send.graphTooLarge');
+	});
+
+	it('names a wrong event once, and a missing one as missing', () => {
+		// Not counted yet, or counted before the event went wrong: the flow knows it itself.
+		expect(blockOf(null, true)).toBe('send.eventInvalid');
+		expect(blockOf(SUMMARY, true)).toBe('send.eventInvalid');
+		expect(blockOf({ ...SUMMARY, graphTooLarge: true }, true)).toBe('send.eventInvalid');
+		// A used section left empty: the template's event is missing, no second reason.
+		expect(blockOf({ ...SUMMARY, problem: 'eventMissing' }, true)).toBe(
+			'send.problem.eventMissing',
+		);
 	});
 });
 
@@ -189,6 +217,11 @@ describe(testMailMessage, () => {
 				'send.testMail.graphTooLarge',
 			],
 			[{ failure: 'refused', keys: [], ok: false, reason: 'compile' }, 'send.testMail.compile'],
+			[{ failure: 'refused', keys: [], ok: false, reason: 'event' }, 'send.testMail.event'],
+			[
+				{ failure: 'refused', keys: [], ok: false, reason: 'eventMissing' },
+				'send.testMail.eventMissing',
+			],
 			[{ failure: 'contactGone', ok: false }, 'send.previewContactGone'],
 			[{ failure: 'notSent', ok: false }, 'send.testMail.notSent'],
 			[{ failure: 'uncertain', ok: false }, 'send.testMail.uncertain'],

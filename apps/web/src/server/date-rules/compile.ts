@@ -44,8 +44,9 @@ async function isReleased(db: Db, senderId: string, areaId: string): Promise<boo
 
 /**
  * The compiled template, or why it cannot go out. A date rule never meets `occasionValues`; a
- * template that uses invoice values (`invoiceValues`), or places the unsubscribe link for an
- * occasion without it, cannot go out either and counts as `compile`.
+ * template that uses invoice values (`invoiceValues`) or event values (`eventValues`, which only a
+ * manual wave fills), or places the unsubscribe link for an occasion without it, cannot go out
+ * either and counts as `compile`.
  *
  * @param compiled What compiling gave.
  * @returns The ready template, or the problem.
@@ -80,7 +81,8 @@ async function checkOccasion(
 	if (rule === null) throw new TypeError('Only an occasion with a date rule has days to run.');
 	if (!(await areaSeesField(db, occasion.areaId, rule.field))) return { problem: 'field' };
 	const template = await loadTemplate(db, occasion.templateId);
-	const compiled = readyOrProblem(await compileTemplate(db, template, occasion, appOrigin));
+	const settings = { event: null, trigger: occasion.trigger, unsubscribe: occasion.unsubscribe };
+	const compiled = readyOrProblem(await compileTemplate(db, template, settings, appOrigin));
 	if ('problem' in compiled) return compiled;
 	if (!(await isReleased(db, occasion.senderId, occasion.areaId))) {
 		return { problem: 'senderNotReleased' };

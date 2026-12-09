@@ -20,6 +20,7 @@ const t = (key: MessageKey): string => `t:${key}`;
 
 const FORM_PROBLEMS: readonly (readonly [OccasionProblem, MessageKey])[] = [
 	['archived', 'occasions.archivedInvalid'],
+	['eventValues', 'occasions.eventValuesInvalid'],
 	['invoiceValues', 'occasions.invoiceValuesInvalid'],
 	['kind', 'occasions.kindInvalid'],
 	['occasionValues', 'occasions.occasionValuesInvalid'],
