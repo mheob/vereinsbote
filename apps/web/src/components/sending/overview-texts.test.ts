@@ -84,7 +84,8 @@ describe(entryCodeText, () => {
 		const sources = await Promise.all(CODE_SOURCES.map(async (path) => source(path)));
 		const written = sources.flatMap((text) => codesIn(text, CODE_LITERAL));
 		const preparer = await source('../../server/waves/preparer.ts');
-		const failures = codesIn(preparer, PREPARER_CODE);
+		const invoiceEntry = await source('../../server/waves/invoice-entry.ts');
+		const failures = [...codesIn(invoiceEntry, PREPARER_CODE), ...codesIn(preparer, PREPARER_CODE)];
 
 		// The scan still finds the codes it is meant to find.
 		expect(written).toStrictEqual(
@@ -95,7 +96,7 @@ describe(entryCodeText, () => {
 				'resend.domain',
 			]),
 		);
-		expect([...new Set(failures)]).toStrictEqual(['attachmentMissing', 'invoiceGone', 'waveGone']);
+		expect([...new Set(failures)]).toStrictEqual(['invoiceGone', 'attachmentMissing', 'waveGone']);
 		expect(preparer).toContain('`missing:${');
 
 		const codes = [

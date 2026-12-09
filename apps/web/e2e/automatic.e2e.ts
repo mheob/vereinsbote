@@ -617,6 +617,9 @@ test('an editor opts a member out of the occasion and removes it again', async (
 	// first scroll the page, which closes them. The occasion is picked by keyboard, as a user can.
 	const box = eva.getByRole('combobox', { name: 'Widerspruch für einen Anlass hinzufügen' });
 	await box.fill(OCCASION);
+	// The box filters by the typed text. Keys pressed while the list still holds other options
+	// could pick the wrong one, so it is the one option before the keys.
+	await expect(eva.getByRole('listbox').getByRole('option')).toHaveCount(1);
 	await expect(eva.getByRole('option', { exact: true, name: option })).toBeVisible();
 	await box.press('ArrowDown');
 	await box.press('Enter');

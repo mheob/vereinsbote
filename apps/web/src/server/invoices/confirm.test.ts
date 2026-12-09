@@ -25,6 +25,7 @@ import { ForbiddenError } from '@/server/permissions/principal';
 import { createMemoryStorage } from '@/server/storage/memory';
 import { getTemplate } from '@/server/templates/templates';
 import { APP_ORIGIN, saveTemplate } from '@/server/templates/testing';
+import { insertWave } from '@/server/waves/testing';
 
 import type { ConfirmedInvoices, InvoiceConfirmation, InvoiceItem } from './confirm';
 import { confirmInvoices } from './confirm';
@@ -68,7 +69,11 @@ async function setSubject(c: InvoiceClub, subject: string): Promise<void> {
  * @returns The item, with the partner's id.
  */
 async function invoiceFor(c: InvoiceClub, number: string): Promise<InvoiceItem> {
-	const contactId = await insertInvoicePartner(c.db, `K-${number}`);
+	const contactId = await insertInvoicePartner(
+		c.db,
+		`K-${number}`,
+		`rechnung-${number}@example.test`,
+	);
 	const file = await uploadInvoicePdf(c.db, c.sender, c.occasionId, { name: `${number}.pdf` });
 	return { attachmentIds: [file], contactId, values: { ...VALUES, number } };
 }
@@ -211,6 +216,50 @@ async function confirmedRun(): Promise<{
 }
 
 /**
+ * Gives files to another wave of the occasion.
+ *
+ * @param c The club.
+ * @param ids The files.
+ */
+async function takeFiles(c: InvoiceClub, ids: readonly string[]): Promise<void> {
+	const waveId = await insertWave(c.db, c.occasionId);
+	await c.db
+		.update(attachments)
+		.set({ waveId })
+		.where(inArray(attachments.id, [...ids]));
+}
+
+/**
+ * Deletes the rows of files.
+ *
+ * @param c The club.
+ * @param ids The files.
+ */
+async function deleteFiles(c: InvoiceClub, ids: readonly string[]): Promise<void> {
+	await c.db.delete(attachments).where(inArray(attachments.id, [...ids]));
+}
+
+/**
+ * The database, whose transactions start only after a file was taken from the flow: the race
+ * between the checks before the transaction and the lock inside it.
+ *
+ * @param c The club.
+ * @param take Takes the file: deletes it or gives it to another wave.
+ * @returns The database.
+ */
+function takingDb(c: InvoiceClub, take: () => Promise<unknown>): Db {
+	return new Proxy(c.db, {
+		get(target, property, receiver): unknown {
+			if (property !== 'transaction') return Reflect.get(target, property, receiver) as unknown;
+			return async (run: Parameters<Db['transaction']>[0]) => {
+				await take();
+				return target.transaction(run);
+			};
+		},
+	});
+}
+
+/**
  * Confirms and expects a refusal that wrote nothing.
  *
  * @param c The club.
@@ -263,8 +312,8 @@ describe(confirmInvoices, () => {
 			{ notBefore: NOW, priority: 'personal', status: 'planned' },
 		]);
 		expect(contacts.map((row) => row.email).toSorted()).toStrictEqual([
-			'k-k-1@example.test',
-			'k-k-2@example.test',
+			'rechnung-1@example.test',
+			'rechnung-2@example.test',
 		]);
 	});
 
@@ -542,6 +591,25 @@ describe(confirmInvoices, () => {
 				NOW,
 			),
 		).resolves.toMatchObject({ mails: 1 });
+	});
+
+	it.each([
+		['another wave took', takeFiles],
+		['somebody deleted', deleteFiles],
+	])('names the invoice whose file %s after the checks', async (_name, take) => {
+		const c = await setUpInvoiceClub(await createTestDb());
+		const lost = await invoiceFor(c, '2');
+		const items = [await invoiceFor(c, '1'), lost, await invoiceFor(c, '3')];
+		const answer = await confirmInvoices(
+			takingDb(c, async () => take(c, lost.attachmentIds)),
+			c.sender,
+			confirmationOf(c, items),
+			APP_ORIGIN,
+			NOW,
+		);
+
+		expect(answer).toStrictEqual({ refused: { index: 1, reason: 'files' } });
+		await expect(countsOf(c.db)).resolves.toMatchObject({ entries: 0, invoices: 0 });
 	});
 
 	it('refuses the same number twice in one run', async () => {

@@ -1,8 +1,19 @@
+import { randomUUID } from 'node:crypto';
+
 import { describe, expect, it, vi } from 'vite-plus/test';
 
 import { insertContact } from '@/server/contacts/testing';
+import { createTestDb } from '@/server/db/test-db';
 import { SAMPLE_EVENT } from '@/server/events/event';
 import { ICS_CONTENT_TYPE, icsOf } from '@/server/events/ics';
+import { confirmInvoices } from '@/server/invoices/confirm';
+import { MAX_INVOICE_NOTE_LENGTH } from '@/server/invoices/limits';
+import {
+	insertInvoicePartner,
+	setUpInvoiceClub,
+	uploadInvoicePdf,
+	useInvoiceStarter,
+} from '@/server/invoices/testing';
 import { graphRequestBytes } from '@/server/sending/mime';
 import { APP_ORIGIN } from '@/server/templates/testing';
 import { unsubscribePayload, unsubscribeTokenLength } from '@/server/unsubscribe/token';
@@ -20,15 +31,32 @@ vi.mock(import('@/server/sending/mime'), async (importOriginal) => {
 const NOW = new Date('2026-11-26T09:00:00.000Z');
 const FAMILY = 'familie-mit-langem-namen@example.org';
 const EVERY_MEMBER = { contactIds: null, filters: {}, kind: 'member', query: '' } as const;
+/** The length of a stand-in value but the note's. */
+const STAND_IN_LENGTH = 100;
 
 /**
  * The mail the last Graph size probe measured.
  *
- * @returns Its unsubscribe header, HTML and text.
+ * @returns Its unsubscribe header, subject, HTML and text.
  */
-function lastProbe(): { header: string; html: string; text: string } {
+function lastProbe(): { header: string; html: string; subject: string; text: string } {
 	const [probe] = vi.mocked(graphRequestBytes).mock.lastCall ?? [];
-	return { header: probe?.listUnsubscribe ?? '', html: probe?.html ?? '', text: probe?.text ?? '' };
+	return {
+		header: probe?.listUnsubscribe ?? '',
+		html: probe?.html ?? '',
+		subject: probe?.subject ?? '',
+		text: probe?.text ?? '',
+	};
+}
+
+/**
+ * The longest run of stand-in characters in a text.
+ *
+ * @param text The text.
+ * @returns Its length; 0 without one.
+ */
+function longestStandIn(text: string): number {
+	return Math.max(0, ...(text.match(/x+/gu) ?? []).map((run) => run.length));
 }
 
 /**
@@ -109,5 +137,32 @@ describe('the graph size probe of a wave', () => {
 		await summarizeWave(c.db, c.sender, input, APP_ORIGIN, NOW);
 
 		expect(lastProbeFiles()).toStrictEqual([]);
+	});
+
+	it('fills the note of an invoice to its longest, the other values to their bound', async () => {
+		const c = await setUpInvoiceClub(await createTestDb());
+		await useInvoiceStarter(c);
+		const contactId = await insertInvoicePartner(c.db, 'K-1');
+		const file = await uploadInvoicePdf(c.db, c.sender, c.occasionId);
+		const values = {
+			amount: '10.00',
+			currency: 'EUR',
+			date: '2026-11-25',
+			dueDate: '2026-12-09',
+			note: '',
+			number: 'RE-1',
+		};
+		const input = {
+			invoices: [{ attachmentIds: [file], contactId, values }],
+			notBefore: null,
+			occasionId: c.occasionId,
+			requestId: randomUUID(),
+		};
+		await confirmInvoices(c.db, c.sender, input, APP_ORIGIN, NOW);
+		const { html, subject, text } = lastProbe();
+
+		expect(longestStandIn(html)).toBe(MAX_INVOICE_NOTE_LENGTH);
+		expect(longestStandIn(text)).toBe(MAX_INVOICE_NOTE_LENGTH);
+		expect(longestStandIn(subject)).toBe(STAND_IN_LENGTH);
 	});
 });

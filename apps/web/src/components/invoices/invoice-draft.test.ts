@@ -17,9 +17,7 @@ import {
 	draftsFromFiles,
 	EMPTY_RUN,
 	focusAfterRemoval,
-	formatAmountInput,
 	numbersOf,
-	parseAmountInput,
 	partnerCount,
 	requiredOf,
 	shownValues,
@@ -289,6 +287,27 @@ describe(warningsOf, () => {
 		});
 	});
 
+	it('warns about a value read from the file that the user cleared', () => {
+		const draft = readDraft([xml('a.xml')]);
+		const cleared = {
+			...draft,
+			partner: PARTNER,
+			values: { ...draft.values, amount: null, date: null, number: '' },
+		};
+
+		expect(warningsOf(cleared)).toStrictEqual([
+			{ fromFile: 'RE-1', key: 'number', kind: 'changed' },
+			{ fromFile: '2027-03-12', key: 'date', kind: 'changed' },
+			{ fromFile: '1234.56', key: 'amount', kind: 'changed' },
+		]);
+	});
+
+	it('does not warn about an amount the file named but was not taken', () => {
+		const draft = readDraft([xml('a.xml')], reading({ payable: '12.345' }));
+
+		expect(warningsOf({ ...draft, partner: PARTNER })).toStrictEqual([]);
+	});
+
 	it('warns when the buyer e-mail is no address of the partner', () => {
 		const draft = readDraft([xml('a.xml')]);
 		const other = { ...PARTNER, address: 'info@firma.example', email: 'info@firma.example' };
@@ -422,9 +441,26 @@ describe(withSent, () => {
 		expect(numbersOf(drafts)).toStrictEqual(['RE-1', 'RE-2']);
 
 		const at = '2027-02-01T08:00:00.000Z';
-		const marked = withSent(drafts, new Map([['RE-2', at]]));
+		const marked = withSent(drafts, new Map([['RE-2', at]]), new Set(['RE-1', 'RE-2']));
 
 		expect(marked.map(({ sentAt }) => sentAt)).toStrictEqual([null, at]);
+	});
+
+	it('leaves a number the answered check did not ask about as it is', () => {
+		const at = '2027-02-01T08:00:00.000Z';
+		const drafts = withUncheckedNumbers(
+			[readyDraft('a', 'RE-1'), readyDraft('b', 'RE-2'), readyDraft('c', 'bad\u00003')],
+			new Set(['RE-1', 'RE-2']),
+		);
+		const answered = withSent(drafts, new Map([['RE-1', at]]), new Set(['RE-1']));
+
+		expect(answered.map(({ numberUnchecked }) => numberUnchecked)).toStrictEqual([
+			false,
+			true,
+			false,
+		]);
+		expect(answered.map(({ sentAt }) => sentAt)).toStrictEqual([at, null, null]);
+		expect(answered[1]).toBe(drafts[1]);
 	});
 
 	it('asks for no number longer than the server takes', () => {
@@ -449,7 +485,7 @@ describe(withUncheckedNumbers, () => {
 		expect(marked[0]).toBe(drafts[0]);
 		expect(marked.map((draft) => warningsOf(draft))).toStrictEqual([[], [{ kind: 'unchecked' }]]);
 
-		const checked = withSent(marked, new Map());
+		const checked = withSent(marked, new Map(), new Set(['RE-1', 'RE-2']));
 
 		expect(checked.map(({ numberUnchecked }) => numberUnchecked)).toStrictEqual([false, false]);
 		expect(checked[0]).toBe(drafts[0]);
@@ -587,27 +623,5 @@ describe(shownValues, () => {
 			amount: '12.30',
 			currency: 'USD',
 		});
-	});
-});
-
-describe(parseAmountInput, () => {
-	it('reads an amount with a comma or a point and up to two decimals', () => {
-		expect(parseAmountInput('1234,5')).toBe('1234.50');
-		expect(parseAmountInput(' 1234.56 ')).toBe('1234.56');
-		expect(parseAmountInput('007')).toBe('7.00');
-	});
-
-	it('reads no amount with thousands separators, more decimals or zero', () => {
-		expect(parseAmountInput('1.234,56')).toBeNull();
-		expect(parseAmountInput('12,345')).toBeNull();
-		expect(parseAmountInput('0')).toBeNull();
-		expect(parseAmountInput('')).toBeNull();
-	});
-});
-
-describe(formatAmountInput, () => {
-	it('writes the amount with the decimal mark of the language', () => {
-		expect(formatAmountInput('1234.56', 'de')).toBe('1234,56');
-		expect(formatAmountInput('1234.56', 'en')).toBe('1234.56');
 	});
 });

@@ -582,6 +582,37 @@ describe(listEntries, () => {
 		expect(JSON.stringify(listed)).not.toMatch(/1234|Sommerfest|EUR/u);
 	});
 
+	it('gives the invoice number to invoice rows only on a page that mixes them with others', async () => {
+		const c = await setUpInvoiceWave(
+			{
+				amount: '10.00',
+				currency: 'EUR',
+				date: '2026-11-25',
+				dueDate: null,
+				note: '',
+				number: 'RE-1',
+			},
+			NOW,
+		);
+		await c.db.insert(outboxEntries).values({
+			priority: 'personal',
+			recipient: 'andere@example.test',
+			source: 'wave',
+			sourceId: c.waveId,
+			status: 'failed',
+			waveId: c.waveId,
+		});
+		const reader = await userWith(c.db, { [c.partnersAreaId]: 'read' });
+		const listed = await listEntries(c.db, reader, c.waveId, 1);
+
+		expect(
+			listed.items.map(({ invoiceNumber, recipientEmail }) => ({ invoiceNumber, recipientEmail })),
+		).toStrictEqual([
+			{ invoiceNumber: null, recipientEmail: 'andere@example.test' },
+			{ invoiceNumber: 'RE-1', recipientEmail: 'k-k-1@example.test' },
+		]);
+	});
+
 	it('needs read in the area of the wave', async () => {
 		const c = await setUpWaveClub();
 		await insertMembers(c.db, 1);

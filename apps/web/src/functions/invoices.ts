@@ -20,8 +20,6 @@ import {
 } from '@/server/invoices/limits';
 import type { PartnerChoice, PartnerSuggestion } from '@/server/invoices/suggest';
 
-import { kickAfterConfirmation } from './waves';
-
 /*
  * The server functions of the invoice flow (Design 8): its page, the partners of an invoice (the
  * suggestion from the file's buyer, the search, one partner with the preview's values), the
@@ -237,10 +235,12 @@ const sendInvoiceTestMail = createServerFn({ method: 'POST' })
 const confirmInvoices = createServerFn({ method: 'POST' })
 	.validator(confirmRequest)
 	.handler(async ({ data }): Promise<ConfirmInvoicesResult> => {
-		const [{ requireRequestPrincipal }, { confirmInvoicesResult }] = await Promise.all([
-			import('@/platform/request-principal'),
-			import('@/server/invoices/failures'),
-		]);
+		const [{ requireRequestPrincipal }, { confirmInvoicesResult }, { kickAfterConfirmation }] =
+			await Promise.all([
+				import('@/platform/request-principal'),
+				import('@/server/invoices/failures'),
+				import('@/server/sending/kick'),
+			]);
 		const { context, principal } = await requireRequestPrincipal();
 		const result = await confirmInvoicesResult(
 			context.db,
@@ -249,7 +249,7 @@ const confirmInvoices = createServerFn({ method: 'POST' })
 			context.env.appUrl.origin,
 			new Date(),
 		);
-		if (result.ok && result.notBefore === null) await kickAfterConfirmation(context);
+		if (result.ok && result.notBefore === null) kickAfterConfirmation(context);
 		return result;
 	});
 

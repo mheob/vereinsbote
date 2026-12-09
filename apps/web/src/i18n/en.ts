@@ -168,6 +168,7 @@ export const en: Record<keyof typeof de, string> = {
 	'contact.occasionOptOutAdd': 'Add an opt-out for an occasion',
 	'contact.occasionOptOutHelp': 'An opt-out for an occasion applies only to its mail.',
 	'contact.occasionOptOutItem': '{occasion} ({area}), since {date}',
+	'contact.occasionOptOutNone': 'No occasions found.',
 	'contact.occasionOptOutOption': '{occasion} ({area})',
 	'contact.occasionOptOutRemove': 'Remove: opt-out for {occasion}',
 	'contact.occasionOptOutRemoveLabel': 'remove',
@@ -856,7 +857,15 @@ export const en: Record<keyof typeof de, string> = {
 		'Not ready yet: every credit note needs a confirmed partner and its values. What is missing is shown at the credit note.',
 	'invoices.confirmBlocked.invoice':
 		'Not ready yet: every invoice needs a confirmed partner and its values. What is missing is shown at the invoice.',
+	'invoices.confirmChecked': 'The document numbers are checked.',
+	'invoices.confirmCheckedSent':
+		'The document numbers are checked: {count} went out before, see the warnings.',
+	'invoices.confirmCheckedSentOne':
+		'The document numbers are checked: one went out before, see the warning.',
+	'invoices.confirmChecking': 'The document numbers are still being checked. This takes a moment.',
 	'invoices.confirmItem': '{heading}: {name}, no. {number}, to {address}',
+	'invoices.confirmNumbersFailed':
+		'Could not check whether document numbers went out before. You can still confirm.',
 	'invoices.confirmOpen.creditNote': 'Confirm credit notes …',
 	'invoices.confirmOpen.invoice': 'Confirm invoices …',
 	'invoices.confirmPartner': 'Confirm',
@@ -876,6 +885,12 @@ export const en: Record<keyof typeof de, string> = {
 	'invoices.customerNumber': 'Customer number: {number}',
 	'invoices.dateInvalid': 'This day from the file does not exist. Enter the date by hand.',
 	'invoices.discardAll': 'Discard all',
+	'invoices.discardAllCancel': 'Cancel',
+	'invoices.discardAllText':
+		'All {count} files of this run are removed. The documents and their values are lost; this cannot be undone.',
+	'invoices.discardAllTextOne':
+		'The file of this run is removed. The document and its values are lost; this cannot be undone.',
+	'invoices.discardAllTitle': 'Discard all?',
 	'invoices.discarded': 'The files of this run are removed.',
 	'invoices.dropHelp.creditNote':
 		'Drop the credit notes as PDF (ZUGFeRD, Factur-X) or XML (XRechnung): at most 10 per run and 4 MB per file. A PDF and an XML of the same name make one credit note.',
@@ -980,6 +995,7 @@ export const en: Record<keyof typeof de, string> = {
 	'invoices.warning.buyerEmail': 'The buyer’s e-mail in the file is no address of this partner.',
 	'invoices.warning.changed': '{field} changed, in the file: {value}',
 	'invoices.warning.changedBoth': '{field}: {value} (in the file: {fromFile})',
+	'invoices.warning.changedEmpty': '{field}: (empty) (in the file: {fromFile})',
 	'invoices.warning.sent': 'This number went out before, with a wave of {date}.',
 	'invoices.warning.unchecked': 'Check failed: whether this number went out before is unknown.',
 	'invoices.warningsLabel': 'Warnings:',

@@ -37,6 +37,7 @@ import {
 } from './invoice-draft';
 import { refusalMessage, valueNames } from './invoice-messages';
 import { InvoicePreview } from './invoice-preview';
+import { earlierRunFileCount } from './old-files';
 import type { ChangeRun } from './run-effects';
 import { useFileReadings, useSentNumbers } from './run-effects';
 
@@ -127,7 +128,14 @@ export function InvoiceFlow({
 		occasionId,
 		onFailure,
 	});
-	const retryNumbers = useSentNumbers(run.drafts, { announce, change, occasionId, onFailure });
+	const { checking: numbersChecking, retry: retryNumbers } = useSentNumbers(run.drafts, {
+		announce,
+		change,
+		occasionId,
+		onFailure,
+	});
+	// The files removed here: the page still lists them as free until it loads anew.
+	const [removedIds, setRemovedIds] = useState<readonly string[]>([]);
 	const [focus, setFocus] = useState<FocusMove>({ key: null, request: 0 });
 	const moveFocus = useCallback((key: string | null) => {
 		setFocus((previous) => ({ key, request: previous.request + 1 }));
@@ -147,6 +155,7 @@ export function InvoiceFlow({
 	const removed = useCallback(
 		({ refusal, removed: ids }: Removal, key: string | null) => {
 			for (const id of ids) bytes.delete(id);
+			setRemovedIds((previous) => [...previous, ...ids]);
 			const before = runNow().drafts;
 			change((current) => withoutFiles(current, ids));
 			const after = runNow().drafts;
@@ -208,6 +217,16 @@ export function InvoiceFlow({
 		const invoices = confirmationOf(drafts, context);
 		return invoices === null ? null : { invoices, occasionId, requestId };
 	}, [context, drafts, occasionId, requestId]);
+	const discardAsk = useMemo(
+		() => ({
+			cancel: t('invoices.discardAllCancel'),
+			text: t(files.length === 1 ? 'invoices.discardAllTextOne' : 'invoices.discardAllText', {
+				count: files.length,
+			}),
+			title: t('invoices.discardAllTitle'),
+		}),
+		[files.length, t],
+	);
 	const fileIds = useMemo(() => files.map(({ id }) => id), [files]);
 	const ready = blocks.filter((found) => found.length === 0).length;
 	const warned = warnings.reduce((sum, found) => sum + found.length, 0);
@@ -228,7 +247,7 @@ export function InvoiceFlow({
 		<div className="flex flex-col gap-8">
 			<OldFilesNotice
 				announce={announce}
-				count={page.ownFreeFiles}
+				count={earlierRunFileCount(page.ownFreeFileIds, [...fileIds, ...removedIds])}
 				keep={fileIds}
 				occasionId={occasionId}
 				onDiscarded={oldDiscarded}
@@ -277,6 +296,7 @@ export function InvoiceFlow({
 					<InvoicePreview announce={announce} drafts={drafts} onFailure={onFailure} page={page} />
 					<div className="flex flex-wrap items-start gap-3">
 						<ConfirmInvoicesDialog
+							checking={numbersChecking}
 							documentType={documentType}
 							drafts={drafts}
 							input={input}
@@ -287,7 +307,7 @@ export function InvoiceFlow({
 							partners={partnerCount(drafts)}
 							warnings={warnings}
 						/>
-						<RemoveFiles files={files} onRemoved={discarded}>
+						<RemoveFiles confirmation={discardAsk} files={files} onRemoved={discarded}>
 							{t('invoices.discardAll')}
 						</RemoveFiles>
 					</div>

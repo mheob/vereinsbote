@@ -9,6 +9,7 @@ import { and, asc, eq, ilike, or, sql } from 'drizzle-orm';
 
 import { normalizeEmail } from '@/server/auth/email';
 import { compareCodePoints } from '@/server/compare-code-points';
+import type { ContactAccess } from '@/server/contacts/access';
 import { assertCanList, loadContactAccess } from '@/server/contacts/access';
 import { displayName } from '@/server/contacts/display-name';
 import { containsPattern, searchCondition } from '@/server/contacts/filters';
@@ -48,21 +49,25 @@ interface PartnerSuggestion extends PartnerChoice {
  * @param db The database.
  * @param actor Who sends; needs `send` in the area and the contact list.
  * @param occasionId The occasion.
+ * @param loaded The user's access when the caller has it already (loaded outside a transaction);
+ *   else it is loaded here.
  * @returns The occasion.
  * @throws {OccasionNotFoundError} When it is gone, unreadable, no invoice occasion or archived.
  * @throws {ForbiddenError} Without `send` in the area or without the contact list.
  */
+// oxlint-disable-next-line max-params -- the database, the user, the occasion and the access
 async function invoiceOccasion(
 	db: Db,
 	actor: Principal,
 	occasionId: string,
+	loaded?: ContactAccess,
 ): Promise<OccasionRecord> {
 	const occasion = await getOccasion(db, actor, occasionId);
 	if (occasion.trigger !== 'invoice' || occasion.archivedAt !== null) {
 		throw new OccasionNotFoundError();
 	}
 	assertArea(actor, occasion.areaId, 'send');
-	assertCanList(await loadContactAccess(db, actor));
+	assertCanList(loaded ?? (await loadContactAccess(db, actor)));
 	return occasion;
 }
 

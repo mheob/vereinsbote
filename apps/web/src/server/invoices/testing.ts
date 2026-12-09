@@ -61,12 +61,18 @@ async function setUpInvoiceClub(
  *
  * @param db The test database.
  * @param number The customer number.
+ * @param invoiceEmail A separate invoice e-mail, if the partner has one.
  * @returns The id of the partner.
  */
-async function insertInvoicePartner(db: Db, number: string): Promise<string> {
+async function insertInvoicePartner(
+	db: Db,
+	number: string,
+	invoiceEmail?: string,
+): Promise<string> {
 	return insertContact(db, {
 		customerNumber: number,
 		email: `k-${number.toLowerCase()}@example.test`,
+		invoiceEmail,
 		kind: 'partner',
 		organization: `Firma ${number}`,
 	});

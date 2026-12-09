@@ -71,6 +71,17 @@ describe(readInvoiceFile, () => {
 		});
 	});
 
+	it('says an embedded XML that is no invoice is not one', async () => {
+		const file = pdfFile(
+			buildZugferdPdf('<?xml version="1.0" encoding="UTF-8"?><weather><day/></weather>'),
+		);
+
+		await expect(readInvoiceFile(file, parser)).resolves.toStrictEqual({
+			ok: false,
+			reason: 'notInvoice',
+		});
+	});
+
 	it('refuses an embedded XML with a document type declaration', async () => {
 		const xml = ciiInvoiceXml().replace('?>', '?>\n<!DOCTYPE rsm:CrossIndustryInvoice>');
 		const file = pdfFile(buildZugferdPdf(xml));

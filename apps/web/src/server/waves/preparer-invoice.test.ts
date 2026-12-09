@@ -193,7 +193,10 @@ describe('the wave preparer for invoice entries', () => {
 
 		expect(recipient).toBe('buchhaltung@example.test');
 		expect(mail).toMatchObject({ listUnsubscribe: null, subject: 'Rechnung RE-1' });
-		expect(mail.html).toContain('1.234,56');
+		expect([mail.html, mail.text].map((part) => part.includes('1.234,56\u00A0€'))).toStrictEqual([
+			true,
+			true,
+		]);
 		expect(mail.text).toContain('Danke für eure Hilfe!');
 		expect(namesOf(prepared)).toStrictEqual(['eins.pdf']);
 	});
@@ -264,6 +267,22 @@ describe('the wave preparer for invoice entries', () => {
 		await expect(
 			wavePreparer.prepare(db, entry, { env: testEnv(), now: NOW, storage: run.storage }),
 		).resolves.toStrictEqual({ kind: 'skip', reason });
+	});
+
+	it('skips an entry whose invoice e-mail is marked invalid, though the normal address is fine', async () => {
+		const run = await confirmedInvoices();
+		await setInvoiceEmail(run.c.db, run.one, 'rechnung@example.test');
+		await run.c.db.insert(contactBounces).values({
+			contactKey: 'nr:K-1',
+			email: 'rechnung@example.test',
+			kind: 'partner',
+			source: 'graph',
+		});
+
+		await expect(prepareFor(run, run.one)).resolves.toStrictEqual({
+			kind: 'skip',
+			reason: 'invalidEmail',
+		});
 	});
 
 	it('sends when only the normal address is marked while an invoice e-mail is set', async () => {

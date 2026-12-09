@@ -126,17 +126,18 @@ async function choose(
 }
 
 /**
- * Creates a template in „Finanzen“ from a starter and waits for the editor.
+ * Creates a template in an area („Finanzen“ by default) from a starter and waits for the editor.
  *
- * @param page The admin's page.
+ * @param page The page of a user who edits the area.
  * @param starter The starter, whose name the template keeps.
+ * @param area The area.
  */
 // oxlint-disable-next-line typescript/prefer-readonly-parameter-types -- see choose
-async function createTemplate(page: Page, starter: string): Promise<void> {
+async function createTemplate(page: Page, starter: string, area: string = FINANCE): Promise<void> {
 	await page.goto('/templates/new');
 	const create = page.getByRole('button', { name: 'Vorlage anlegen' });
 	await expect(create).toBeEnabled();
-	await choose(page, { label: 'Bereich', option: FINANCE });
+	await choose(page, { label: 'Bereich', option: area });
 	await page.getByText(starter, { exact: true }).click();
 	await expect(page.getByRole('radio', { name: starter })).toBeChecked();
 	await expect(page.getByLabel('Name', { exact: true })).toHaveValue(starter);
@@ -144,19 +145,22 @@ async function createTemplate(page: Page, starter: string): Promise<void> {
 	await expect(page.getByRole('heading', { exact: true, level: 1, name: starter })).toBeVisible();
 }
 
+/** What a new invoice occasion needs: its name, the trigger (the document type), the template and, if not „Finanzen“, the area. */
+type OccasionForm = Readonly<{ area?: string; name: string; template: string; trigger: string }>;
+
 /**
- * Fills the form of a new invoice occasion in „Finanzen“ and checks that it is personal and sends
- * no unsubscribe link.
+ * Fills the form of a new invoice occasion in „Finanzen“ (or the area given) and checks that it is
+ * personal and sends no unsubscribe link.
  *
- * @param page The admin's page on the form of a new occasion.
- * @param occasion The name, the trigger (the document type) and the template.
+ * @param page The page on the form of a new occasion.
+ * @param occasion The occasion.
  */
 async function fillOccasion(
 	// oxlint-disable-next-line typescript/prefer-readonly-parameter-types -- see choose
 	page: Page,
-	occasion: Readonly<{ name: string; trigger: string; template: string }>,
+	occasion: OccasionForm,
 ): Promise<void> {
-	await choose(page, { label: 'Bereich', option: FINANCE });
+	await choose(page, { label: 'Bereich', option: occasion.area ?? FINANCE });
 	await page.getByLabel('Name', { exact: true }).fill(occasion.name);
 	await page
 		.getByRole('radiogroup', { name: 'Auslöser' })
@@ -170,16 +174,16 @@ async function fillOccasion(
 }
 
 /**
- * Creates an invoice occasion in „Finanzen“ and waits for its page.
+ * Creates an invoice occasion and waits for its page.
  *
- * @param page The admin's page.
- * @param occasion The name, the trigger (the document type) and the template.
+ * @param page The page of a user who edits the area.
+ * @param occasion The occasion.
  * @returns The occasion's id.
  */
 async function createOccasion(
 	// oxlint-disable-next-line typescript/prefer-readonly-parameter-types -- see choose
 	page: Page,
-	occasion: Readonly<{ name: string; trigger: string; template: string }>,
+	occasion: OccasionForm,
 ): Promise<string> {
 	await page.goto('/occasions/new');
 	const create = page.getByRole('button', { name: 'Anlass anlegen' });
@@ -297,6 +301,30 @@ async function openConfirmation(
 	const dialog = page.getByRole('dialog', { name: title });
 	await expect(dialog).toBeVisible();
 	return dialog;
+}
+
+/**
+ * Empties a date field. React Aria reports an empty value only once every segment is empty, so
+ * each segment gets as many presses of Backspace as its longest content has characters.
+ *
+ * @param page The page of the flow.
+ * @param field The date field's group.
+ */
+async function clearDate(
+	// oxlint-disable-next-line typescript/prefer-readonly-parameter-types -- see choose
+	page: Page,
+	// oxlint-disable-next-line typescript/prefer-readonly-parameter-types -- see choose
+	field: Locator,
+): Promise<void> {
+	const segments = field.getByRole('spinbutton');
+	for (let index = 0; index < 3; index += 1) {
+		// oxlint-disable-next-line no-await-in-loop -- one key at a time
+		await segments.nth(index).click();
+		for (let press = 0; press < 4; press += 1) {
+			// oxlint-disable-next-line no-await-in-loop -- one key at a time
+			await page.keyboard.press('Backspace');
+		}
+	}
 }
 
 /**
@@ -795,11 +823,83 @@ test('a credit note is refused among invoices and taken without a minus among cr
 	await confirmSuggestion(taken, JONAS.name);
 	await expect(summary(admin, 'Gutschriften: 1, bereit: 1, Hinweise: 0.')).toBeVisible();
 	await expectNoA11yViolations(admin, [PREVIEW_FRAME]);
-	// „Alles verwerfen“ removes the run's files; the focus goes to the file chooser.
+	// A due date read from the file and then cleared is a changed value the dialog names as empty
+	// (the starter „Gutschrift“ does not need it), without trying to format it.
+	await clearDate(admin, taken.getByRole('group', { name: 'Fälligkeit' }));
+	await expect(summary(admin, 'Gutschriften: 1, bereit: 1, Hinweise: 1.')).toBeVisible();
+	const emptied = await openConfirmation(admin, '1 Gutschrift an 1 Partner', CREDIT_NOTES);
+	await expect(emptied.getByText('Fälligkeit: (leer) (in der Datei: 26.03.2027)')).toBeVisible();
+	await emptied.getByRole('button', { name: 'Abbrechen' }).click();
+	await expect(emptied).toHaveCount(0);
+	// „Alles verwerfen“ asks first; „Abbrechen“ keeps the files, the confirmation removes them and
+	// the focus goes to the file chooser.
 	await admin.getByRole('button', { name: 'Alles verwerfen' }).click();
+	const asking = admin.getByRole('alertdialog', { name: 'Alles verwerfen?' });
+	await expect(asking).toHaveAccessibleDescription(
+		'Die Datei dieses Durchgangs wird entfernt. Der Beleg und seine Werte gehen verloren; das lässt sich nicht rückgängig machen.',
+	);
+	await expectNoA11yViolations(admin);
+	await asking.getByRole('button', { name: 'Abbrechen' }).click();
+	await expect(asking).toHaveCount(0);
+	await expect(summary(admin, 'Gutschriften: 1, bereit: 1, Hinweise: 1.')).toBeVisible();
+	await admin.getByRole('button', { name: 'Alles verwerfen' }).click();
+	await asking.getByRole('button', { name: 'Alles verwerfen' }).click();
 	await expect(admin.getByRole('button', { name: CHOOSE_FILES })).toBeFocused();
 	await expect(admin.getByText('Die Dateien dieses Durchgangs sind entfernt.')).toBeVisible();
 	await expect(
 		admin.getByText('Noch keine Gutschriften. Lege ihre Dateien oben ab.'),
 	).toBeVisible();
+});
+
+/**
+ * Sets Eva's level in „Finanzen“ on the admin's users page.
+ *
+ * @param level The option's name, e.g. „Lesen“.
+ */
+async function setEvaFinance(level: string): Promise<void> {
+	await admin.goto('/admin/users');
+	await admin.getByLabel(`${FINANCE} für Eva`).click();
+	await admin.getByRole('option', { name: level }).click();
+	await expect(admin.getByRole('status')).toHaveText(`${FINANCE} für Eva: ${level}`);
+}
+
+// oxlint-disable-next-line max-statements -- one flow, step by step, as Eva sees it
+test('a user who sends but may not manage partners gets a notice instead of „Partner anlegen“', async ({
+	browser,
+}, testInfo) => {
+	test.setTimeout(FLOW_TIMEOUT_MS);
+	const events = 'Veranstaltungen';
+	const name = 'Veranstaltungsrechnungen';
+	const context = await newUserContext(browser, testInfo, 'eva');
+	const eva = await context.newPage();
+	// Eva sends in „Veranstaltungen“, so she sets up an invoice occasion there ...
+	await createTemplate(eva, INVOICE_TEMPLATE, events);
+	const id = await createOccasion(eva, {
+		area: events,
+		name,
+		template: INVOICE_TEMPLATE,
+		trigger: 'Rechnungen',
+	});
+	// ... but „Finanzen“, the area of the partners, only lets her read. Whatever happens, she edits
+	// it again at the end, as the other tests expect.
+	try {
+		await setEvaFinance('Lesen');
+		await openFlow(eva, { documents: INVOICES, id, name });
+		const xml = ciiInvoiceXml({ buyerId: BAKERY.nr, buyerName: BAKERY.name });
+		await chooseFiles(eva, [pdfFile('rechnung-77.pdf', buildZugferdPdf(xml, { compress: true }))]);
+		const invoice = card(eva, 'Rechnung 1');
+		await expect(invoice.getByText('Dateien: rechnung-77.pdf', { exact: true })).toBeVisible();
+		await expect(
+			invoice.getByText(
+				'Partner anlegen oder ändern dürfen nur Benutzer mit „Bearbeiten“ im Bereich der Partner.',
+			),
+		).toBeVisible();
+		await expect(invoice.getByRole('button', { name: 'Partner anlegen' })).toHaveCount(0);
+		// She still picks the partner the file suggests.
+		await expect(invoice.getByRole('button', { name: `${BAKERY.name} bestätigen` })).toBeVisible();
+		await expectNoA11yViolations(eva, [PREVIEW_FRAME]);
+	} finally {
+		await setEvaFinance('Bearbeiten');
+		await context.close();
+	}
 });

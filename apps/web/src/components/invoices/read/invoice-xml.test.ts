@@ -180,6 +180,16 @@ describe(readInvoiceXml, () => {
 		expect(invoiceOf(ublInvoiceXml({ date: '2028-02-29' })).date).toBe('2028-02-29');
 	});
 
+	it('reads a CII date without a format attribute as the format 102', () => {
+		const withoutFormat = ciiInvoiceXml({ date: '2027-03-12' }).replaceAll(
+			'udt:DateTimeString format="102"',
+			'udt:DateTimeString',
+		);
+
+		expect(withoutFormat).not.toContain('format=');
+		expect(invoiceOf(withoutFormat).date).toBe('2027-03-12');
+	});
+
 	it('gives null for a date written otherwise', () => {
 		const otherFormat = ciiInvoiceXml({ date: '2027-03-12' }).replace(
 			'format="102">20270312',

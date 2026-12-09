@@ -1,9 +1,12 @@
 /* oxlint-disable typescript/no-unsafe-type-assertion -- a redirect resolves a server function with undefined, which its type does not say */
+import type { useServerFn } from '@tanstack/react-start';
 import type { Mock } from 'vite-plus/test';
-import { beforeEach, describe, expect, it, vi } from 'vite-plus/test';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vite-plus/test';
 
 import type { Announce } from '@/components/announcements';
+import { renderHook } from '@/components/hook-harness';
 import type { CheckNumbersResult, SuggestPartnersResult } from '@/functions/invoices';
+import { checkInvoiceNumbers } from '@/functions/invoices';
 import type { PartnerSuggestion } from '@/server/invoices/suggest';
 
 import type { DroppedFile, InvoiceDraft, InvoiceRun } from './invoice-draft';
@@ -11,11 +14,42 @@ import { applyReading, EMPTY_RUN, withUploadedFile } from './invoice-draft';
 import { readDroppedFile } from './read-dropped-file';
 import type { FileReading } from './read/read-invoice-file';
 import type { ChangeRun, NumbersDeps, ReadingDeps } from './run-effects';
-import { checkNumbers, readDraft, suggestFor, takeReading } from './run-effects';
+import { checkNumbers, readDraft, suggestFor, takeReading, useSentNumbers } from './run-effects';
 
 vi.mock(import('./read-dropped-file'), async (importOriginal) => ({
 	...(await importOriginal()),
 	readDroppedFile: vi.fn<typeof readDroppedFile>(),
+}));
+
+/**
+ * A stable `t`, as the real hook gives one per language.
+ *
+ * @param key The text's key.
+ * @returns The key.
+ */
+const translate = (key: string): string => key;
+
+vi.mock(import('react'), async (importOriginal) => {
+	const harness = await import('@/components/hook-harness');
+	return {
+		...(await importOriginal()),
+		useCallback: harness.useCallback,
+		useEffect: harness.useEffect,
+		useMemo: harness.useMemo,
+		useState: harness.useState,
+	};
+});
+vi.mock(import('@tanstack/react-start'), async (importOriginal) => ({
+	...(await importOriginal()),
+	useServerFn: ((fn: unknown) => fn) as typeof useServerFn,
+}));
+vi.mock(import('@/functions/invoices'), async (importOriginal) => ({
+	...(await importOriginal()),
+	checkInvoiceNumbers: vi.fn<typeof checkInvoiceNumbers>(),
+}));
+vi.mock(import('@/i18n/use-t'), async (importOriginal) => ({
+	...(await importOriginal()),
+	useT: () => translate,
 }));
 
 const readMock = vi.mocked(readDroppedFile);
@@ -302,7 +336,9 @@ describe(checkNumbers, () => {
 
 	it('clears every mark without a call when the run has no number', async () => {
 		const check = checkAnswering({ ok: true, sent: [] });
-		const { deps, now } = numbersDeps(readRun({ numberUnchecked: true, sentAt: at }), check);
+		const run = readRun({ numberUnchecked: true, sentAt: at });
+		const noNumber = { ...firstOf(run), values: { ...firstOf(run).values, number: '' } };
+		const { deps, now } = numbersDeps({ ...run, drafts: [{ ...noNumber }] }, check);
 		await checkNumbers(deps, [], () => true);
 
 		expect(check).not.toHaveBeenCalled();
@@ -321,5 +357,136 @@ describe(checkNumbers, () => {
 
 		expect(redirected.now()).toBe(run);
 		expect(redirected.announce).not.toHaveBeenCalled();
+	});
+});
+
+/**
+ * Renders the hook on a run with one invoice; the run follows every change.
+ *
+ * @returns The hook's result, the run, a function that renders it with another number.
+ */
+function mounted(): {
+	readonly now: () => InvoiceRun;
+	readonly rerender: (number: string) => void;
+	readonly result: { current: ReturnType<typeof useSentNumbers> };
+	readonly announce: Mock<Announce>;
+} {
+	const { change: apply, now } = store(readRun());
+	const announce = vi.fn<Announce>();
+	const onFailure = vi.fn<ReadingDeps['onFailure']>();
+	let render: () => void = vi.fn<() => void>();
+	// The flow renders again after every change of the run.
+	const change: ChangeRun = (update) => {
+		apply(update);
+		render();
+	};
+	const hook = renderHook(() =>
+		useSentNumbers(now().drafts, { announce, change, occasionId: OCCASION_ID, onFailure }),
+	);
+	render = () => {
+		hook.rerender();
+	};
+	return {
+		announce,
+		now,
+		rerender: (number) => {
+			change((run) => ({
+				...run,
+				drafts: run.drafts.map((draft) => ({ ...draft, values: { ...draft.values, number } })),
+			}));
+		},
+		result: hook.result,
+	};
+}
+
+describe(useSentNumbers, () => {
+	const checkMock = vi.mocked(checkInvoiceNumbers);
+
+	beforeEach(() => {
+		vi.useFakeTimers();
+		checkMock.mockReset();
+	});
+
+	afterEach(() => {
+		vi.useRealTimers();
+	});
+
+	it('says the numbers are being checked until the check answers', async () => {
+		checkMock.mockResolvedValue({ ok: true, sent: [] });
+		const { result } = mounted();
+
+		expect(result.current.checking).toBe(true);
+
+		await vi.advanceTimersByTimeAsync(0);
+
+		expect(result.current.checking).toBe(false);
+	});
+
+	it('is checking again while a changed number waits for its pause and its check', async () => {
+		checkMock.mockResolvedValue({ ok: true, sent: [] });
+		const { rerender, result } = mounted();
+		await vi.advanceTimersByTimeAsync(0);
+		rerender('RE-2');
+
+		expect(result.current.checking).toBe(true);
+
+		await vi.advanceTimersByTimeAsync(500);
+
+		expect(checkMock).toHaveBeenLastCalledWith({
+			data: { numbers: ['RE-2'], occasionId: OCCASION_ID },
+		});
+		expect(result.current.checking).toBe(false);
+	});
+
+	it('keeps checking when an answer is dropped as stale, until the check of the new number answers', async () => {
+		const first = Promise.withResolvers<CheckNumbersResult>();
+		const second = Promise.withResolvers<CheckNumbersResult>();
+		checkMock.mockReturnValueOnce(first.promise).mockReturnValueOnce(second.promise);
+		const { rerender, result } = mounted();
+		await vi.advanceTimersByTimeAsync(0);
+		rerender('RE-2');
+		await vi.advanceTimersByTimeAsync(500);
+
+		expect(checkMock).toHaveBeenCalledTimes(2);
+
+		first.resolve({ ok: true, sent: [] });
+		await vi.advanceTimersByTimeAsync(0);
+
+		expect(result.current.checking).toBe(true);
+
+		second.resolve({ ok: true, sent: [] });
+		await vi.advanceTimersByTimeAsync(0);
+
+		expect(result.current.checking).toBe(false);
+	});
+
+	it('asks again on retry after a failed check and only then', async () => {
+		checkMock.mockRejectedValueOnce(new Error('offline'));
+		const { announce, now, result } = mounted();
+		await vi.advanceTimersByTimeAsync(0);
+
+		expect(announce).toHaveBeenCalledWith('invoices.numbersCheckFailed', 'alert');
+		expect(firstOf(now()).numberUnchecked).toBe(true);
+
+		const at = '2027-02-01T08:00:00.000Z';
+		checkMock.mockResolvedValueOnce({ ok: true, sent: [{ at, number: 'RE-1' }] });
+		result.current.retry();
+
+		expect(result.current.checking).toBe(true);
+
+		await vi.advanceTimersByTimeAsync(0);
+
+		expect(checkMock).toHaveBeenCalledTimes(2);
+		expect(firstOf(now())).toMatchObject({ numberUnchecked: false, sentAt: at });
+	});
+
+	it('does not ask again on retry while no number is unchecked', async () => {
+		checkMock.mockResolvedValue({ ok: true, sent: [] });
+		const { result } = mounted();
+		await vi.advanceTimersByTimeAsync(0);
+		result.current.retry();
+		await vi.advanceTimersByTimeAsync(0);
+
+		expect(checkMock).toHaveBeenCalledOnce();
 	});
 });

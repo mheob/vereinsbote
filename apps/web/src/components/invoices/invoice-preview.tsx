@@ -29,6 +29,7 @@ import type { WaveFailure } from '@/server/waves/failures';
 import type { InvoiceDraft } from './invoice-draft';
 import { filesOf, itemValues, shownValues } from './invoice-draft';
 import { cardHeading } from './invoice-messages';
+import { valuesRefusal } from './invoice-test-mail';
 
 /** The placeholder values of a partner, as the server loaded them for one partner. */
 type PartnerValues = Readonly<{ contactId: string; values: Readonly<Record<string, string>> }>;
@@ -144,15 +145,15 @@ function PreviewBody({
 	const files = useMemo(() => filesOf(draft.files), [draft.files]);
 	const sendTest = useServerFn(sendInvoiceTestMail);
 	const send = useCallback(
-		async (contactId: string) =>
-			sendTest({
-				data: {
-					attachmentIds: files.map(({ id }) => id),
-					contactId,
-					invoice: itemValues(invoice),
-					occasionId,
-				},
-			}),
+		async (contactId: string) => {
+			// Values the server would refuse never leave the browser: the answer names them.
+			const typed = itemValues(invoice);
+			const refused = valuesRefusal(typed);
+			if (refused !== null) return refused;
+			return sendTest({
+				data: { attachmentIds: files.map(({ id }) => id), contactId, invoice: typed, occasionId },
+			});
+		},
 		[files, invoice, occasionId, sendTest],
 	);
 	return (
