@@ -360,4 +360,15 @@ describe(beginsBeforeWave, () => {
 	it('judges „Geplant“ without a valid start by when the dialog opened', () => {
 		expect(beginsBeforeWave(event, 'later', null, opened)).toBe(false);
 	});
+
+	it('judges an all-day event by the club day of the planned start', () => {
+		const allDay = { ...event, allDay: true, end: '2027-06-12', start: '2027-06-12' };
+
+		expect(
+			beginsBeforeWave(allDay, 'later', new CalendarDateTime(2027, 6, 12, 23, 59), opened),
+		).toBe(false);
+		expect(beginsBeforeWave(allDay, 'later', new CalendarDateTime(2027, 6, 13, 0, 0), opened)).toBe(
+			true,
+		);
+	});
 });

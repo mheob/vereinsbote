@@ -391,6 +391,8 @@ const EVENT_MISSING =
 const END_BEFORE_START = 'Das Ende muss nach dem Beginn liegen.';
 const EVENT_PAST =
 	'Der Termin hat schon begonnen. Prüfe das Datum, wenn du nicht nachträglich schreiben willst.';
+/** What the dialog says about an event that begins before the wave goes out. */
+const EVENT_BEFORE_WAVE = 'Der Termin beginnt vor dem Versand dieser Welle.';
 /** What the summary and the dialog say about an event that was typed but does not pass. */
 const EVENT_INVALID = /^Der Termin ist unvollständig oder ungültig: /u;
 const ICS_LABEL = 'Kalendereintrag (.ics) anhängen';
@@ -1519,16 +1521,19 @@ test('an invitation names its event and carries it as a calendar file', async ()
 	await typeDate(section.getByRole('group', { exact: true, name: 'Ende' }), `${day}2300`);
 	await expect(section.getByText(END_BEFORE_START)).toHaveCount(0);
 
-	// A start that has passed (a typo in the year) is sent, with a warning in the section and in the
-	// dialog.
+	// A start that has passed (a typo in the year) is sent, with a warning at the start and at the
+	// dialog's button.
 	const start = section.getByRole('group', { exact: true, name: 'Beginn' });
 	await typeDate(start, `${dateAhead(A_YEAR_BACK)}1800`);
 	await expect(section.getByText(EVENT_PAST)).toBeVisible();
+	await expect(start).toHaveAccessibleDescription(/Der Termin hat schon begonnen\./u);
 	await expectNoA11yViolations(eva);
 	await nextStep(eva, 'Schritt 3 von 3: Vorschau und Testmail');
 	const past = await openConfirmation(eva, AUTUMN_INVITATION);
-	await expect(past.getByText('Der Termin beginnt vor dem Versand dieser Welle.')).toBeVisible();
-	await expect(past.getByRole('button', { name: 'Jetzt versenden' })).toBeEnabled();
+	const confirmNow = past.getByRole('button', { name: 'Jetzt versenden' });
+	await expect(past.getByText(EVENT_BEFORE_WAVE)).toBeVisible();
+	await expect(confirmNow).toBeEnabled();
+	await expect(confirmNow).toHaveAccessibleDescription(EVENT_BEFORE_WAVE);
 	await past.getByRole('button', { name: 'Abbrechen' }).click();
 	await expect(past).toHaveCount(0);
 	await eva.getByRole('button', { exact: true, name: 'Zurück' }).click();

@@ -1,6 +1,6 @@
 import { useServerFn } from '@tanstack/react-start';
 import type { ReactNode } from 'react';
-import { useCallback, useState } from 'react';
+import { useCallback, useId, useState } from 'react';
 import { Button, Dialog, DialogTrigger, Heading, Modal, ModalOverlay } from 'react-aria-components';
 
 import { PostForm } from '@/components/post-form';
@@ -58,12 +58,14 @@ function answerOf(result: ConfirmWaveResult): ConfirmAnswer<WaveRefusal, WaveFai
  * @param props The props.
  * @param props.beforeStart Whether the event begins before the wave's start.
  * @param props.event The checked event.
+ * @param props.warningId The id of the warning, which describes the confirmation button.
  * @returns The paragraphs.
  */
 function EventNote({
 	beforeStart,
 	event,
-}: Readonly<{ beforeStart: boolean; event: Readonly<WaveEvent> }>): ReactNode {
+	warningId,
+}: Readonly<{ beforeStart: boolean; event: Readonly<WaveEvent>; warningId: string }>): ReactNode {
 	const t = useT();
 	const locale = useLocale();
 	const { location, title } = event;
@@ -71,9 +73,13 @@ function EventNote({
 		<div className="flex flex-col gap-1">
 			<p>{t('send.event.confirm', { location, title, when: eventWhen(event, locale) })}</p>
 			{event.ics ? <p>{t('send.event.confirmIcs')}</p> : null}
-			{beforeStart ? (
-				<p className="text-sm font-semibold text-amber-900">{t('send.event.confirmBeforeStart')}</p>
-			) : null}
+			{/*
+			 * Always there, so a warning that comes or goes with „Sofort“ or „Geplant“ is announced. The
+			 * button points at the span: a description does not read the content of an `output`.
+			 */}
+			<output aria-live="polite" className="block text-sm font-semibold text-amber-900">
+				<span id={warningId}>{beforeStart ? t('send.event.confirmBeforeStart') : null}</span>
+			</output>
 		</div>
 	);
 }
@@ -134,6 +140,8 @@ function ConfirmForm({
 	);
 	// oxlint-disable-next-line react/hook-use-state -- kept from the first render, never set: „Sofort“ means when the dialog opened
 	const [openedAt] = useState(() => new Date());
+	const warningId = useId();
+	const beforeStart = input.event !== null && beginsBeforeWave(input.event, when, at, openedAt);
 	const blocked = blockOf(summary.status === 'ready' ? summary.summary : null, eventInvalid);
 	const atRefused = refusal === SCHEDULE_REFUSAL;
 	return (
@@ -148,10 +156,7 @@ function ConfirmForm({
 				withProblems={false}
 			/>
 			{input.event === null ? null : (
-				<EventNote
-					beforeStart={beginsBeforeWave(input.event, when, at, openedAt)}
-					event={input.event}
-				/>
+				<EventNote beforeStart={beforeStart} event={input.event} warningId={warningId} />
 			)}
 			<StartFields at={at} isInvalid={atRefused} onAt={changeAt} onWhen={changeWhen} when={when} />
 			{refusal === null || atRefused ? null : (
@@ -175,7 +180,10 @@ function ConfirmForm({
 					{t('send.cancel')}
 				</Button>
 				{blocked === null ? (
-					<SubmitButton isPending={isPending || summary.status !== 'ready'}>
+					<SubmitButton
+						describedBy={beforeStart ? warningId : undefined}
+						isPending={isPending || summary.status !== 'ready'}
+					>
 						{t(when === 'later' ? 'send.confirmLater' : 'send.confirmNow')}
 					</SubmitButton>
 				) : null}
