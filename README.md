@@ -268,7 +268,7 @@ Mails leave the app through a **connection** to a provider and a **sender** on i
 
 ## CI
 
-`.github/workflows/ci.yml` runs on every push and every pull request. The one exception is a push to `changesets-ghcommit-temp/**`: the release workflow points that temporary branch at the `main` commit before it writes the version commit onto it, so a run there would be cancelled within seconds and its cancelled checks would show on the `main` commit.
+`.github/workflows/ci.yml` runs on every pull request and on every push to `main`. A branch with a pull request is checked once, by the pull request run; a push run beside it would check the same commit twice. A branch without a pull request is not checked (the `pre-push` hook is its check).
 
 - `check`: `vp check`, `pnpm check:catalog`, `pnpm check:vite-plus`, `pnpm cve` (dependency advisories) and, on pull requests, commitlint over all commits of the pull request
 - `test`: `vp test --coverage`, with a PostgreSQL and a SeaweedFS service container (trust authentication, so the workflow holds no password) and `TEST_POSTGRES_URL` and `TEST_S3_URL`, so the concurrency and storage tests run as well; then the SonarQube Cloud scan (see [Security scanning](#security-scanning))
@@ -276,7 +276,7 @@ Mails leave the app through a **connection** to a provider and a **sender** on i
 - `docker`: builds `docker/Dockerfile` (without pushing)
 - `e2e`: the end-to-end tests, against PostgreSQL, Mailpit and SeaweedFS as service containers
 
-`voidzero-dev/setup-vp` sets up Vite+, Node (from `.node-version`) and pnpm (from `packageManager`), and installs the dependencies with `--frozen-lockfile`. A newer push cancels the running checks of the same branch or pull request; on `main`, every commit keeps its run.
+`voidzero-dev/setup-vp` sets up Vite+, Node (from `.node-version`) and pnpm (from `packageManager`), and installs the dependencies with `--frozen-lockfile`. A newer push cancels the running checks of the same pull request; on `main`, every commit keeps its run.
 
 ## Security scanning
 
