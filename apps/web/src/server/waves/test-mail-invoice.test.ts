@@ -174,7 +174,9 @@ describe('the test mail of an invoice occasion', () => {
 			subject: '[Test] Rechnung RE-1',
 			to: [await addressOf(c.db, c.sender.userId)],
 		});
-		expect(payload.html).toContain('1.234,56');
+		expect(
+			[payload.html, payload.text].map((part) => part.includes('1.234,56\u00A0€')),
+		).toStrictEqual([true, true]);
 		expect(payload.text).toContain('Danke für eure Hilfe!');
 		expect(body).not.toMatch(/List-Unsubscribe|k-k-1@example\.test/iu);
 	});
@@ -242,6 +244,25 @@ describe('the test mail of an invoice occasion', () => {
 		const fake = fakeProviders();
 
 		await expect(invoiceTestMail(c, fake.fetch, { attachmentIds: [file] })).rejects.toThrow(
+			WaveAttachmentsGoneError,
+		);
+		expect(sends(fake.calls)).toHaveLength(0);
+		await expect(recordsOf(c.db, c.sender.userId)).resolves.toStrictEqual({ claims: 0, logged: 0 });
+	});
+
+	it('refuses two PDFs, one file per type at most, before it claims', async () => {
+		const c = await invoiceTestClub();
+		const one = await uploadInvoicePdf(c.db, c.sender, c.occasionId, {
+			name: 'eins.pdf',
+			storage: c.storage,
+		});
+		const two = await uploadInvoicePdf(c.db, c.sender, c.occasionId, {
+			name: 'zwei.pdf',
+			storage: c.storage,
+		});
+		const fake = fakeProviders();
+
+		await expect(invoiceTestMail(c, fake.fetch, { attachmentIds: [one, two] })).rejects.toThrow(
 			WaveAttachmentsGoneError,
 		);
 		expect(sends(fake.calls)).toHaveLength(0);

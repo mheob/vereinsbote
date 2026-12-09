@@ -69,7 +69,11 @@ async function setSubject(c: InvoiceClub, subject: string): Promise<void> {
  * @returns The item, with the partner's id.
  */
 async function invoiceFor(c: InvoiceClub, number: string): Promise<InvoiceItem> {
-	const contactId = await insertInvoicePartner(c.db, `K-${number}`);
+	const contactId = await insertInvoicePartner(
+		c.db,
+		`K-${number}`,
+		`rechnung-${number}@example.test`,
+	);
 	const file = await uploadInvoicePdf(c.db, c.sender, c.occasionId, { name: `${number}.pdf` });
 	return { attachmentIds: [file], contactId, values: { ...VALUES, number } };
 }
@@ -308,8 +312,8 @@ describe(confirmInvoices, () => {
 			{ notBefore: NOW, priority: 'personal', status: 'planned' },
 		]);
 		expect(contacts.map((row) => row.email).toSorted()).toStrictEqual([
-			'k-k-1@example.test',
-			'k-k-2@example.test',
+			'rechnung-1@example.test',
+			'rechnung-2@example.test',
 		]);
 	});
 

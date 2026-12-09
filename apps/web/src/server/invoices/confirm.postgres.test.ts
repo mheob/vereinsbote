@@ -1,4 +1,5 @@
 import { randomUUID } from 'node:crypto';
+import { setTimeout as delay } from 'node:timers/promises';
 
 import { count, eq, sql } from 'drizzle-orm';
 import { afterAll, beforeAll, describe, expect, it } from 'vite-plus/test';
@@ -28,6 +29,7 @@ import { insertInvoicePartner, setUpInvoiceClub } from './testing';
 const serverUrl = process.env.TEST_POSTGRES_URL ?? '';
 const SETUP_TIMEOUT_MS = 60_000;
 const ROUNDS = 20;
+const MAX_DELAY_MS = 25;
 const VALUES = {
 	amount: '10.00',
 	currency: 'EUR',
@@ -43,6 +45,25 @@ interface Round {
 	readonly one: Db;
 	readonly other: Db;
 	readonly round: number;
+}
+
+/**
+ * Deletes a free file after a random pause, so that over the rounds the deletion reaches the
+ * confirmation at different points: before its checks, between them and the transaction, or at
+ * the lock inside it. Either outcome of the race is valid; the rounds assert only consistency.
+ *
+ * @param db The database.
+ * @param storage The storage.
+ * @param id The file.
+ * @returns What `deleteFreeAttachment` answered.
+ */
+async function deletedAfterChecks(
+	db: Db,
+	storage: ObjectStorage,
+	id: string,
+): ReturnType<typeof deleteFreeAttachment> {
+	await delay(Math.random() * MAX_DELAY_MS);
+	return deleteFreeAttachment(db, storage, id);
 }
 
 /**
@@ -73,7 +94,7 @@ async function raceRound(race: Readonly<Round>): Promise<string> {
 	};
 	const [confirmed, deleted] = await Promise.all([
 		confirmInvoices(other, c.sender, input, APP_ORIGIN, new Date()),
-		deleteFreeAttachment(one, memory, file.id),
+		deletedAfterChecks(one, memory, file.id),
 	]);
 	const [row] = await one.select().from(attachments).where(eq(attachments.id, file.id));
 	const object = await memory.get(`attachments/${file.id}`);
