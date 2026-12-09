@@ -438,6 +438,28 @@ describe(useSentNumbers, () => {
 		expect(result.current.checking).toBe(false);
 	});
 
+	it('keeps checking when an answer is dropped as stale, until the check of the new number answers', async () => {
+		const first = Promise.withResolvers<CheckNumbersResult>();
+		const second = Promise.withResolvers<CheckNumbersResult>();
+		checkMock.mockReturnValueOnce(first.promise).mockReturnValueOnce(second.promise);
+		const { rerender, result } = mounted();
+		await vi.advanceTimersByTimeAsync(0);
+		rerender('RE-2');
+		await vi.advanceTimersByTimeAsync(500);
+
+		expect(checkMock).toHaveBeenCalledTimes(2);
+
+		first.resolve({ ok: true, sent: [] });
+		await vi.advanceTimersByTimeAsync(0);
+
+		expect(result.current.checking).toBe(true);
+
+		second.resolve({ ok: true, sent: [] });
+		await vi.advanceTimersByTimeAsync(0);
+
+		expect(result.current.checking).toBe(false);
+	});
+
 	it('asks again on retry after a failed check and only then', async () => {
 		checkMock.mockRejectedValueOnce(new Error('offline'));
 		const { announce, now, result } = mounted();

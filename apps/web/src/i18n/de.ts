@@ -168,6 +168,7 @@ export const de = {
 	'contact.occasionOptOutAdd': 'Widerspruch für einen Anlass hinzufügen',
 	'contact.occasionOptOutHelp': 'Ein Widerspruch für einen Anlass gilt nur für dessen Mails.',
 	'contact.occasionOptOutItem': '{occasion} ({area}), seit {date}',
+	'contact.occasionOptOutNone': 'Keine Anlässe gefunden.',
 	'contact.occasionOptOutOption': '{occasion} ({area})',
 	'contact.occasionOptOutRemove': 'Aufheben: Widerspruch für {occasion}',
 	'contact.occasionOptOutRemoveLabel': 'aufheben',
@@ -875,6 +876,11 @@ export const de = {
 		'Noch nicht bereit: Jede Gutschrift braucht einen bestätigten Partner und ihre Werte. Was fehlt, steht bei der Gutschrift.',
 	'invoices.confirmBlocked.invoice':
 		'Noch nicht bereit: Jede Rechnung braucht einen bestätigten Partner und ihre Werte. Was fehlt, steht bei der Rechnung.',
+	'invoices.confirmChecked': 'Die Belegnummern sind geprüft.',
+	'invoices.confirmCheckedSent':
+		'Die Belegnummern sind geprüft: {count} gingen schon hinaus, siehe die Warnungen.',
+	'invoices.confirmCheckedSentOne':
+		'Die Belegnummern sind geprüft: eine ging schon hinaus, siehe die Warnung.',
 	'invoices.confirmChecking': 'Die Belegnummern werden noch geprüft. Gleich geht es weiter.',
 	'invoices.confirmItem': '{heading}: {name}, Nr. {number}, an {address}',
 	'invoices.confirmNumbersFailed':
@@ -900,9 +906,9 @@ export const de = {
 	'invoices.discardAll': 'Alles verwerfen',
 	'invoices.discardAllCancel': 'Abbrechen',
 	'invoices.discardAllText':
-		'Alle {count} Dateien dieses Durchgangs werden entfernt. Die Rechnungen und ihre Angaben gehen verloren; das lässt sich nicht rückgängig machen.',
+		'Alle {count} Dateien dieses Durchgangs werden entfernt. Die Belege und ihre Werte gehen verloren; das lässt sich nicht rückgängig machen.',
 	'invoices.discardAllTextOne':
-		'Die Datei dieses Durchgangs wird entfernt. Die Rechnung und ihre Angaben gehen verloren; das lässt sich nicht rückgängig machen.',
+		'Die Datei dieses Durchgangs wird entfernt. Der Beleg und seine Werte gehen verloren; das lässt sich nicht rückgängig machen.',
 	'invoices.discardAllTitle': 'Alles verwerfen?',
 	'invoices.discarded': 'Die Dateien dieses Durchgangs sind entfernt.',
 	'invoices.dropHelp.creditNote':
@@ -1016,6 +1022,7 @@ export const de = {
 		'Die E-Mail des Käufers in der Datei ist keine Adresse dieses Partners.',
 	'invoices.warning.changed': '{field} geändert, in der Datei: {value}',
 	'invoices.warning.changedBoth': '{field}: {value} (in der Datei: {fromFile})',
+	'invoices.warning.changedEmpty': '{field}: (leer) (in der Datei: {fromFile})',
 	'invoices.warning.sent': 'Diese Belegnummer ging schon mit einer Welle vom {date} hinaus.',
 	'invoices.warning.unchecked':
 		'Prüfung fehlgeschlagen: Ob diese Belegnummer schon hinausging, ist offen.',

@@ -14,6 +14,7 @@ import {
 	cardHeading,
 	confirmWarningMessage,
 	documentCount,
+	numbersCheckMessage,
 	partnerCount,
 	readingMessage,
 	refusalMessage,
@@ -268,6 +269,68 @@ describe(confirmWarningMessage, () => {
 		const sent = confirmWarningMessage({ kind: 'buyerEmail' }, values, { locale: 'de', names });
 
 		expect(sent.key).toBe('invoices.warning.buyerEmail');
+	});
+
+	it('names a cleared value as empty instead of formatting it', () => {
+		const values = {
+			amount: '',
+			currency: 'EUR',
+			date: '  ',
+			dueDate: '',
+			note: '',
+			number: 'RE-1',
+		};
+		const fromFiles = { amount: '1234.56', date: '2027-03-12', dueDate: '2027-03-12' } as const;
+		const texts = (['amount', 'date', 'dueDate'] as const).map((key) => {
+			const fromFile = fromFiles[key];
+			const message = confirmWarningMessage({ fromFile, key, kind: 'changed' }, values, {
+				locale: 'de',
+				names,
+			});
+
+			return translate('de', message.key, message.params);
+		});
+
+		expect(texts).toStrictEqual([
+			'invoice.amount: (leer) (in der Datei: 1234,56)',
+			'invoice.date: (leer) (in der Datei: 12.03.2027)',
+			'invoice.dueDate: (leer) (in der Datei: 12.03.2027)',
+		]);
+	});
+});
+
+describe(numbersCheckMessage, () => {
+	const base = { checking: false, sawCheck: false, sent: 0, unchecked: false };
+
+	it('says nothing without a check, and what ran, failed or found otherwise', () => {
+		expect(numbersCheckMessage(base)).toBeNull();
+		expect(numbersCheckMessage({ ...base, checking: true, sawCheck: true })?.key).toBe(
+			'invoices.confirmChecking',
+		);
+		expect(numbersCheckMessage({ ...base, sawCheck: true, unchecked: true })?.key).toBe(
+			'invoices.confirmNumbersFailed',
+		);
+		expect(numbersCheckMessage({ ...base, sawCheck: true })?.key).toBe('invoices.confirmChecked');
+
+		const one = numbersCheckMessage({ ...base, sawCheck: true, sent: 1 });
+		const two = numbersCheckMessage({ ...base, sawCheck: true, sent: 2 });
+
+		expect([one?.key, two?.key, two?.params]).toStrictEqual([
+			'invoices.confirmCheckedSentOne',
+			'invoices.confirmCheckedSent',
+			{ count: 2 },
+		]);
+	});
+
+	it('has the texts in both languages', () => {
+		const keys = [
+			'invoices.confirmChecked',
+			'invoices.confirmCheckedSent',
+			'invoices.confirmCheckedSentOne',
+			'invoices.warning.changedEmpty',
+		] as const;
+
+		expect(withoutText(keys)).toStrictEqual([]);
 	});
 });
 

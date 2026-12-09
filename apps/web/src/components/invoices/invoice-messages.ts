@@ -207,14 +207,46 @@ function confirmWarningMessage(
 	{ locale, names }: Readonly<{ locale: Locale; names: Names }>,
 ): Message {
 	if (warning.kind !== 'changed') return warningMessage(warning, names, locale);
-	const typed = values[warning.key] ?? '';
+	const typed = (values[warning.key] ?? '').trim();
+	const fromFile = shownValue(warning.key, warning.fromFile, locale);
+	const field = names([VALUE_KEYS[warning.key]]);
+	// A cleared value has no shown form (a date or an amount cannot format an empty text).
+	if (typed === '') return { key: 'invoices.warning.changedEmpty', params: { field, fromFile } };
 	return {
 		key: 'invoices.warning.changedBoth',
-		params: {
-			field: names([VALUE_KEYS[warning.key]]),
-			fromFile: shownValue(warning.key, warning.fromFile, locale),
-			value: shownValue(warning.key, typed.trim(), locale),
-		},
+		params: { field, fromFile, value: shownValue(warning.key, typed, locale) },
+	};
+}
+
+/**
+ * What the confirmation dialog says about the check of the numbers (Design 8.4, WCAG 4.1.3): that it
+ * runs, that it failed, or, when a check ran while the dialog was open, its result.
+ *
+ * @param state How the check stands.
+ * @param state.checking Whether the numbers are being checked.
+ * @param state.sawCheck Whether a check ran while the dialog was open.
+ * @param state.unchecked Whether an invoice's number could not be checked.
+ * @param state.sent How many invoices carry a number that went out before.
+ * @returns The message; null when there is nothing to say.
+ */
+function numbersCheckMessage({
+	checking,
+	sawCheck,
+	sent,
+	unchecked,
+}: Readonly<{
+	checking: boolean;
+	sawCheck: boolean;
+	sent: number;
+	unchecked: boolean;
+}>): Message | null {
+	if (checking) return plain('invoices.confirmChecking');
+	if (unchecked) return plain('invoices.confirmNumbersFailed');
+	if (!sawCheck) return null;
+	if (sent === 0) return plain('invoices.confirmChecked');
+	return {
+		key: sent === 1 ? 'invoices.confirmCheckedSentOne' : 'invoices.confirmCheckedSent',
+		params: { count: sent },
 	};
 }
 
@@ -323,6 +355,7 @@ export {
 	cardHeading,
 	confirmWarningMessage,
 	documentCount,
+	numbersCheckMessage,
 	partnerCount,
 	readingMessage,
 	recipientMessage,

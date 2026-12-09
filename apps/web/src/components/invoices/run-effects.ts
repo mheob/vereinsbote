@@ -237,7 +237,7 @@ function takeNumbersAnswer(
  * one succeeds. Never rejects.
  *
  * @param deps The run and the occasion.
- * @param numbers The numbers of the run; none: every mark goes.
+ * @param numbers The numbers to ask about; none: no call, and every mark of the run goes.
  * @param isCurrent Whether the answer still counts (the check was not asked for again meanwhile).
  * @returns Whether the check was answered, also with a failure; false for an answer that no longer
  *   counts and after a redirect.

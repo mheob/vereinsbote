@@ -23,6 +23,7 @@ import {
 	cardHeading,
 	confirmWarningMessage,
 	documentCount,
+	numbersCheckMessage,
 	partnerCount,
 	refusalMessage,
 } from './invoice-messages';
@@ -141,21 +142,6 @@ function ConfirmItem({
 }
 
 /**
- * What the dialog says about the check of the numbers.
- *
- * @param checking Whether the numbers are being checked.
- * @param drafts The invoices of the run.
- * @returns The key of the text; null when the check answered.
- */
-function numbersCheckText(
-	checking: boolean,
-	drafts: readonly InvoiceDraft[],
-): 'invoices.confirmChecking' | 'invoices.confirmNumbersFailed' | null {
-	if (checking) return 'invoices.confirmChecking';
-	return drafts.some((draft) => draft.numberUnchecked) ? 'invoices.confirmNumbersFailed' : null;
-}
-
-/**
  * The form inside the dialog: the list, „Sofort“ or „Geplant“ and the confirmation. It mounts each
  * time the dialog opens, so the proposed start and its bounds are those of that moment. A refusal
  * is said inside the dialog, which stays open; one about an invoice names it. A call that failed
@@ -163,8 +149,9 @@ function numbersCheckText(
  *
  * While the numbers are being checked (Design 8.4) the dialog says so and the confirmation waits, so
  * a number sent before is never confirmed unwarned; once the check failed the dialog says that and
- * the confirmation is possible again, since a sent number is a warning that stops nothing. The
- * dialog's own live region says both: the page's is hidden while the dialog is open.
+ * the confirmation is possible again, since a sent number is a warning that stops nothing. A check
+ * that ran while the dialog was open ends with its result (how many numbers went out before). The
+ * dialog's own live region says all of it: the page's is hidden while the dialog is open.
  *
  * @param props The props.
  * @param props.checking Whether the numbers of the run are being checked.
@@ -226,7 +213,15 @@ function ConfirmForm({
 	const refused =
 		refusal === null || atRefused ? null : refusalMessage(refusal, documentType, names);
 	const checkId = useId();
-	const checkText = numbersCheckText(checking, drafts);
+	// A check that runs while the dialog is open ends with a result the live region reads.
+	const [sawCheck, setSawCheck] = useState(checking);
+	if (checking && !sawCheck) setSawCheck(true);
+	const checkMessage = numbersCheckMessage({
+		checking,
+		sawCheck,
+		sent: warnings.filter((own) => own.some((warning) => warning.kind === 'sent')).length,
+		unchecked: drafts.some((draft) => draft.numberUnchecked),
+	});
 	const submitUnlessChecking = useCallback(
 		(event: Readonly<{ preventDefault: () => void }>) => {
 			if (checking) event.preventDefault();
@@ -256,7 +251,9 @@ function ConfirmForm({
 			 * description does not read the content of an `output`.
 			 */}
 			<output aria-live="polite" className="block text-sm font-semibold text-amber-900">
-				<span id={checkId}>{checkText === null ? null : t(checkText)}</span>
+				<span id={checkId}>
+					{checkMessage === null ? null : t(checkMessage.key, checkMessage.params)}
+				</span>
 			</output>
 			{refused === null ? null : (
 				<p className="font-semibold text-red-700" role="alert">
@@ -279,7 +276,7 @@ function ConfirmForm({
 					{t('send.cancel')}
 				</Button>
 				<SubmitButton
-					describedBy={checkText === null ? undefined : checkId}
+					describedBy={checkMessage === null ? undefined : checkId}
 					isPending={isPending || checking}
 				>
 					{t(when === 'later' ? 'send.confirmLater' : 'send.confirmNow')}
