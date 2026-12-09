@@ -29,7 +29,7 @@ describe(valueFieldErrors, () => {
 		);
 	});
 
-	it.each(['   ', 'R'.repeat(MAX_INVOICE_NUMBER_LENGTH + 1)])(
+	it.each(['   ', 'R'.repeat(MAX_INVOICE_NUMBER_LENGTH + 1), 'RE-\u00001'])(
 		'shows the error of the number %j at its field',
 		(number) => {
 			expect(valueFieldErrors({ ...VALUES, number })).toStrictEqual({ ...NONE, number: true });
@@ -49,9 +49,11 @@ describe(valueFieldErrors, () => {
 
 	it('has a text for each error in both languages', () => {
 		expect(de['invoices.numberInvalid']).toBe(
-			'Trage eine Belegnummer mit höchstens 100 Zeichen ein.',
+			'Trage eine Belegnummer mit höchstens 100 Zeichen und ohne Steuerzeichen ein.',
 		);
-		expect(en['invoices.numberInvalid']).toBe('Enter a document number of at most 100 characters.');
+		expect(en['invoices.numberInvalid']).toBe(
+			'Enter a document number of at most 100 characters and no control characters.',
+		);
 		expect(de['invoices.dateInvalid']).toBe(
 			'Diesen Tag aus der Datei gibt es nicht. Trage das Datum von Hand ein.',
 		);

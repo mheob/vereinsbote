@@ -1,13 +1,14 @@
+import { Link } from '@tanstack/react-router';
 import { useServerFn } from '@tanstack/react-start';
 import type { ReactNode } from 'react';
-import { useCallback, useId, useState } from 'react';
+import { useCallback, useId, useMemo, useState } from 'react';
 import { Button, Dialog, DialogTrigger, Heading, Modal, ModalOverlay } from 'react-aria-components';
 
 import { PostForm } from '@/components/post-form';
 import type { ConfirmAnswer, ConfirmedWave } from '@/components/sending/confirm-call';
 import { useConfirmCall } from '@/components/sending/confirm-call';
 import { StartFields } from '@/components/sending/schedule-field';
-import { primaryButtonClass, secondaryButtonClass } from '@/components/styles';
+import { linkClass, primaryButtonClass, secondaryButtonClass } from '@/components/styles';
 import { SubmitButton } from '@/components/submit-button';
 import { useHydrated } from '@/components/use-hydrated';
 import { confirmInvoices } from '@/functions/invoices';
@@ -68,6 +69,24 @@ function refusalIndex(refusal: InvoiceRefusal): RefusalIndex {
 	if ('index' in refusal) return refusal.index;
 	if ('indexes' in refusal) return refusal.indexes[0] ?? null;
 	return null;
+}
+
+/**
+ * The link to the wave a first confirmation of the flow made, for a confirmation with other values
+ * (`changed`): there it can be stopped.
+ *
+ * @param props The props.
+ * @param props.waveId The wave.
+ * @returns The link.
+ */
+function ChangedWaveLink({ waveId }: Readonly<{ waveId: string }>): ReactNode {
+	const t = useT();
+	const params = useMemo(() => ({ waveId }), [waveId]);
+	return (
+		<Link className={`self-start ${linkClass}`} params={params} to="/sending/waves/$waveId">
+			{t('invoices.refusal.changedLink')}
+		</Link>
+	);
 }
 
 /**
@@ -210,6 +229,7 @@ function ConfirmForm({
 							})}
 				</p>
 			)}
+			{refusal?.reason === 'changed' ? <ChangedWaveLink waveId={refusal.waveId} /> : null}
 			{failedCall === null ? null : (
 				<p className="font-semibold text-red-700" key={failedCall} role="alert">
 					{t('auth.requestFailed')}

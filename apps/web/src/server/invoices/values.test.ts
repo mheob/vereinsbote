@@ -3,7 +3,13 @@ import { describe, expect, it } from 'vite-plus/test';
 import { BUILTIN_PLACEHOLDERS } from '@/mail/placeholders/registry';
 
 import type { InvoiceValuesInput } from './limits';
-import { formatInvoiceAmount, INVOICE_KEYS, invoiceValues, SAMPLE_INVOICE } from './values';
+import {
+	formatInvoiceAmount,
+	INVOICE_KEYS,
+	invalidValueKeys,
+	invoiceValues,
+	SAMPLE_INVOICE,
+} from './values';
 
 /** The space that keeps a number and its currency on one line. */
 const NBSP = '\u00A0';
@@ -98,5 +104,40 @@ describe(invoiceValues, () => {
 
 		expect(new Set(Object.values(INVOICE_KEYS))).toStrictEqual(new Set(registered));
 		expect(registered).toHaveLength(5);
+	});
+});
+
+describe(invalidValueKeys, () => {
+	it('accepts the sample invoice', () => {
+		expect(invalidValueKeys(SAMPLE_INVOICE)).toStrictEqual([]);
+	});
+
+	it.each([
+		['a NUL', '\u0000'],
+		['a bell', '\u0007'],
+		['a tab', '\t'],
+		['a line break', '\n'],
+		['a DEL', '\u007F'],
+		['a C1 control', '\u0085'],
+	])('refuses a number with %s', (_name, character) => {
+		expect(invalidValueKeys({ ...SAMPLE_INVOICE, number: `RE-${character}1` })).toStrictEqual([
+			INVOICE_KEYS.number,
+		]);
+	});
+
+	it.each([
+		['a NUL', '\u0000'],
+		['a bell', '\u0007'],
+		['a DEL', '\u007F'],
+	])('refuses a note with %s', (_name, character) => {
+		expect(invalidValueKeys({ ...SAMPLE_INVOICE, note: `Danke${character}!` })).toStrictEqual([
+			INVOICE_KEYS.note,
+		]);
+	});
+
+	it('keeps tabs and line breaks in the note', () => {
+		expect(
+			invalidValueKeys({ ...SAMPLE_INVOICE, note: 'Danke!\r\n\tBis bald\nEure Kasse' }),
+		).toStrictEqual([]);
 	});
 });

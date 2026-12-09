@@ -37,6 +37,9 @@ const SAMPLE_INVOICE: InvoiceValuesInput = {
 };
 
 const ISO_DATE = /^\d{4}-\d{2}-\d{2}$/u;
+/** A control character: none in the number, none but tab, CR and LF in the note. */
+const CONTROL_CHARACTER = /\p{Cc}/u;
+const NOTE_CONTROL_CHARACTER = /(?![\t\n\r])\p{Cc}/u;
 
 /** Keeps the number and its currency on one line. */
 const NO_BREAK_SPACE = '\u00A0';
@@ -98,7 +101,9 @@ function isIsoDate(text: string): boolean {
  * @param values.dueDate The due date.
  * @param values.note The note.
  * @param values.number The invoice number.
- * @returns The keys; `invoice.currency` for a currency that is no code or has no amount.
+ * @returns The keys; `invoice.currency` for a currency that is no code or has no amount. A control
+ *   character (`\p{Cc}`) makes the number invalid, and the note unless it is a tab, CR or LF: the
+ *   `text` columns refuse a NUL, and the others have no place in a mail.
  */
 function invalidValueKeys({
 	amount,
@@ -109,7 +114,12 @@ function invalidValueKeys({
 	number,
 }: Readonly<InvoiceValuesInput>): string[] {
 	const tests: readonly (readonly [string, boolean])[] = [
-		[INVOICE_KEYS.number, number.trim() === '' || number.length > MAX_INVOICE_NUMBER_LENGTH],
+		[
+			INVOICE_KEYS.number,
+			number.trim() === '' ||
+				number.length > MAX_INVOICE_NUMBER_LENGTH ||
+				CONTROL_CHARACTER.test(number),
+		],
 		[INVOICE_KEYS.date, date !== null && !isIsoDate(date)],
 		[INVOICE_KEYS.dueDate, dueDate !== null && !isIsoDate(dueDate)],
 		[INVOICE_KEYS.amount, amount !== null && !isAmount(amount)],
@@ -117,7 +127,7 @@ function invalidValueKeys({
 			'invoice.currency',
 			(amount === null) !== (currency === null) || (currency !== null && !isCurrency(currency)),
 		],
-		[INVOICE_KEYS.note, note.length > MAX_INVOICE_NOTE_LENGTH],
+		[INVOICE_KEYS.note, note.length > MAX_INVOICE_NOTE_LENGTH || NOTE_CONTROL_CHARACTER.test(note)],
 	];
 	return tests.filter(([, bad]) => bad).map(([key]) => key);
 }

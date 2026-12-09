@@ -365,6 +365,40 @@ describe(removeAttachment, () => {
 		await expect(storage.get(`attachments/${id}`)).resolves.not.toBeNull();
 	});
 
+	it("refuses a colleague's free file of an invoice occasion as gone and keeps it", async () => {
+		const { db, invoiceId, membersAreaId, sender, storage } = await invoiceSetUp();
+		const colleague = await userWith(db, { [membersAreaId]: 'send' });
+		const { id } = await storeAttachment(db, storage, sender, invoiceId, {
+			bytes: pdfBytes(),
+			name: 'rechnung.pdf',
+		});
+
+		await expect(removeAttachment(db, storage, colleague, id)).rejects.toBeInstanceOf(
+			AttachmentNotFoundError,
+		);
+		await expect(db.select({ id: attachments.id }).from(attachments)).resolves.toStrictEqual([
+			{ id },
+		]);
+		await expect(storage.get(`attachments/${id}`)).resolves.not.toBeNull();
+
+		await removeAttachment(db, storage, sender, id);
+
+		await expect(db.select().from(attachments)).resolves.toStrictEqual([]);
+	});
+
+	it('lets a colleague remove a free file of a manual occasion, whose files are shared', async () => {
+		const { db, membersAreaId, occasionId, sender, storage } = await setUpAttachments();
+		const colleague = await userWith(db, { [membersAreaId]: 'send' });
+		const { id } = await storeAttachment(db, storage, sender, occasionId, {
+			bytes: pdfBytes(),
+			name: 'a.pdf',
+		});
+
+		await removeAttachment(db, storage, colleague, id);
+
+		await expect(db.select().from(attachments)).resolves.toStrictEqual([]);
+	});
+
 	it('keeps the row when the object cannot be deleted, so the removal can be repeated', async () => {
 		const { db, occasionId, sender, storage } = await setUpAttachments();
 		const { id } = await storeAttachment(db, storage, sender, occasionId, {
