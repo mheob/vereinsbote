@@ -53,7 +53,7 @@ describe(loadInvoiceFlowPage, () => {
 		expect(page).toMatchObject({
 			appOrigin: 'https://bote.example.org',
 			mayCreatePartner: true,
-			ownFreeFiles: 0,
+			ownFreeFileIds: [],
 			problem: null,
 			requiredKeys: ['invoice.amount', 'invoice.date', 'invoice.dueDate', 'invoice.number'],
 			sender: { provider: 'graph' },
@@ -74,15 +74,15 @@ describe(loadInvoiceFlowPage, () => {
 		expect(page.requiredKeys).toStrictEqual([]);
 	});
 
-	it('counts only the free files of the user', async () => {
+	it('hands the ids of the free files of the user only', async () => {
 		const c = await setUpInvoiceClub(await createTestDb());
 		const colleague = await userWith(c.db, { [c.partnersAreaId]: 'send' });
-		await uploadInvoicePdf(c.db, c.sender, c.occasionId, { name: 'a.pdf' });
-		await uploadInvoicePdf(c.db, c.sender, c.occasionId, { name: 'b.pdf' });
+		const a = await uploadInvoicePdf(c.db, c.sender, c.occasionId, { name: 'a.pdf' });
+		const b = await uploadInvoicePdf(c.db, c.sender, c.occasionId, { name: 'b.pdf' });
 		await uploadInvoicePdf(c.db, colleague, c.occasionId, { name: 'c.pdf' });
 		const page = await loadInvoiceFlowPage(c.db, c.sender, c.occasionId, testEnv());
 
-		expect(page.ownFreeFiles).toBe(2);
+		expect([...page.ownFreeFileIds].toSorted()).toStrictEqual([a, b].toSorted());
 	});
 
 	it('says when the user may not create partners', async () => {

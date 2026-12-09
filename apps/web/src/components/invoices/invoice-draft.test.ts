@@ -289,6 +289,27 @@ describe(warningsOf, () => {
 		});
 	});
 
+	it('warns about a value read from the file that the user cleared', () => {
+		const draft = readDraft([xml('a.xml')]);
+		const cleared = {
+			...draft,
+			partner: PARTNER,
+			values: { ...draft.values, amount: null, date: null, number: '' },
+		};
+
+		expect(warningsOf(cleared)).toStrictEqual([
+			{ fromFile: 'RE-1', key: 'number', kind: 'changed' },
+			{ fromFile: '2027-03-12', key: 'date', kind: 'changed' },
+			{ fromFile: '1234.56', key: 'amount', kind: 'changed' },
+		]);
+	});
+
+	it('does not warn about an amount the file named but was not taken', () => {
+		const draft = readDraft([xml('a.xml')], reading({ payable: '12.345' }));
+
+		expect(warningsOf({ ...draft, partner: PARTNER })).toStrictEqual([]);
+	});
+
 	it('warns when the buyer e-mail is no address of the partner', () => {
 		const draft = readDraft([xml('a.xml')]);
 		const other = { ...PARTNER, address: 'info@firma.example', email: 'info@firma.example' };

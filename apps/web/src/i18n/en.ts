@@ -876,6 +876,10 @@ export const en: Record<keyof typeof de, string> = {
 	'invoices.customerNumber': 'Customer number: {number}',
 	'invoices.dateInvalid': 'This day from the file does not exist. Enter the date by hand.',
 	'invoices.discardAll': 'Discard all',
+	'invoices.discardAllCancel': 'Cancel',
+	'invoices.discardAllText':
+		'All files of this run are removed (files: {count}). The invoices and their values are lost; this cannot be undone.',
+	'invoices.discardAllTitle': 'Discard all?',
 	'invoices.discarded': 'The files of this run are removed.',
 	'invoices.dropHelp.creditNote':
 		'Drop the credit notes as PDF (ZUGFeRD, Factur-X) or XML (XRechnung): at most 10 per run and 4 MB per file. A PDF and an XML of the same name make one credit note.',

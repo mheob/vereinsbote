@@ -2,11 +2,21 @@ import { useServerFn } from '@tanstack/react-start';
 import type { ReactNode } from 'react';
 import { useCallback, useEffect, useId, useRef, useState, useTransition } from 'react';
 import type { FileDropItem, FileTriggerProps } from 'react-aria-components';
-import { Button, DropZone, FileTrigger, Text } from 'react-aria-components';
+import {
+	Button,
+	Dialog,
+	DialogTrigger,
+	DropZone,
+	FileTrigger,
+	Heading,
+	Modal,
+	ModalOverlay,
+	Text,
+} from 'react-aria-components';
 
 import type { Announce } from '@/components/announcements';
 import { FAILED, settle } from '@/components/settle';
-import { primaryButtonClass, secondaryButtonClass } from '@/components/styles';
+import { dangerButtonClass, primaryButtonClass, secondaryButtonClass } from '@/components/styles';
 import { useHydrated } from '@/components/use-hydrated';
 import { discardOwnInvoiceFiles } from '@/functions/invoices';
 import { removeAttachment, uploadAttachment } from '@/functions/waves';
@@ -249,10 +259,12 @@ export function FileDrop({
  * Removes files of the run, one after the other (`removeAttachment`): „Alles verwerfen“ with every
  * file of the run, „… entfernen“ with the files of one invoice (Design 8.1). A file that is gone
  * already counts as removed; a refusal keeps the file in the run. The caller announces what the
- * removal did and moves the focus when the button goes.
+ * removal did and moves the focus when the button goes. With `confirmation` the button first asks
+ * in an alert dialog; „Abbrechen“ and Escape keep the files.
  *
  * @param props The props.
  * @param props.children The button's text.
+ * @param props.confirmation The question before the files go; none removes them at once.
  * @param props.describedBy The id of what the button belongs to, e.g. the invoice's heading.
  * @param props.files The files to remove.
  * @param props.onRemoved Called with what the removal did; not after a redirect.
@@ -260,11 +272,13 @@ export function FileDrop({
  */
 export function RemoveFiles({
 	children,
+	confirmation,
 	describedBy,
 	files,
 	onRemoved,
 }: Readonly<{
 	children: string;
+	confirmation?: Readonly<{ cancel: string; text: string; title: string }>;
 	describedBy?: string;
 	files: readonly DroppedFile[];
 	onRemoved: (removal: Removal) => void;
@@ -273,7 +287,12 @@ export function RemoveFiles({
 	const hydrated = useHydrated();
 	const remove = useServerFn(removeAttachment);
 	const [isPending, startPending] = useTransition();
+	const [isAsking, setIsAsking] = useState(false);
+	const ask = useCallback(() => {
+		setIsAsking(true);
+	}, []);
 	const discard = useCallback(() => {
+		setIsAsking(false);
 		startPending(async () => {
 			const removed = new Set<string>();
 			let refusal: string | null = null;
@@ -288,15 +307,42 @@ export function RemoveFiles({
 			onRemoved({ refusal, removed });
 		});
 	}, [files, onRemoved, remove, t]);
-	return (
+	const button = (
 		<Button
 			aria-describedby={describedBy}
 			className={`self-start ${secondaryButtonClass}`}
 			isPending={!hydrated || isPending}
-			onPress={discard}
+			onPress={confirmation === undefined ? discard : ask}
 		>
 			{children}
 		</Button>
+	);
+	if (confirmation === undefined) return button;
+	return (
+		<DialogTrigger isOpen={isAsking} onOpenChange={setIsAsking}>
+			{button}
+			<ModalOverlay
+				className="fixed inset-0 z-10 flex items-center justify-center bg-black/50 p-4"
+				isDismissable={false}
+			>
+				<Modal className="w-full max-w-md rounded-md bg-white p-6 shadow-lg">
+					<Dialog className="flex flex-col gap-4 outline-none" role="alertdialog">
+						<Heading className="text-xl font-bold" slot="title">
+							{confirmation.title}
+						</Heading>
+						<p>{confirmation.text}</p>
+						<div className="flex flex-wrap justify-end gap-3">
+							<Button className={secondaryButtonClass} slot="close">
+								{confirmation.cancel}
+							</Button>
+							<Button className={dangerButtonClass} onPress={discard}>
+								{children}
+							</Button>
+						</div>
+					</Dialog>
+				</Modal>
+			</ModalOverlay>
+		</DialogTrigger>
 	);
 }
 

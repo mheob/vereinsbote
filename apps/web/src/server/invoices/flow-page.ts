@@ -51,8 +51,8 @@ interface InvoiceFlowPage {
 	readonly problem: TemplateProblem | null;
 	/** The `invoice.*` keys the template needs a value for, sorted; none with a problem. */
 	readonly requiredKeys: readonly string[];
-	/** How many free files of the occasion the user uploaded (a run left unconfirmed). */
-	readonly ownFreeFiles: number;
+	/** The ids of the free files of the occasion the user uploaded (a run left unconfirmed). */
+	readonly ownFreeFileIds: readonly string[];
 	/** Whether the user may create and edit partners (`edit` in the partners' area). */
 	readonly mayCreatePartner: boolean;
 	/** The sender as „Anzeigename <adresse>“ and its provider. */
@@ -109,7 +109,7 @@ async function loadInvoiceFlowPage(
 			name: occasion.name,
 		},
 		ownAddress: await ownAddress(db, actor.userId),
-		ownFreeFiles: files.filter(({ own }) => own).length,
+		ownFreeFileIds: files.filter(({ own }) => own).map(({ id }) => id),
 		placeholders: editor.placeholders,
 		problem,
 		requestId: await currentFlowRequestId(db, flowKey, {

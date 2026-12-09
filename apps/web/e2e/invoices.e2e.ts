@@ -795,8 +795,15 @@ test('a credit note is refused among invoices and taken without a minus among cr
 	await confirmSuggestion(taken, JONAS.name);
 	await expect(summary(admin, 'Gutschriften: 1, bereit: 1, Hinweise: 0.')).toBeVisible();
 	await expectNoA11yViolations(admin, [PREVIEW_FRAME]);
-	// „Alles verwerfen“ removes the run's files; the focus goes to the file chooser.
+	// „Alles verwerfen“ asks first; „Abbrechen“ keeps the files, the confirmation removes them and
+	// the focus goes to the file chooser.
 	await admin.getByRole('button', { name: 'Alles verwerfen' }).click();
+	const asking = admin.getByRole('alertdialog', { name: 'Alles verwerfen?' });
+	await asking.getByRole('button', { name: 'Abbrechen' }).click();
+	await expect(asking).toHaveCount(0);
+	await expect(summary(admin, 'Gutschriften: 1, bereit: 1, Hinweise: 0.')).toBeVisible();
+	await admin.getByRole('button', { name: 'Alles verwerfen' }).click();
+	await asking.getByRole('button', { name: 'Alles verwerfen' }).click();
 	await expect(admin.getByRole('button', { name: CHOOSE_FILES })).toBeFocused();
 	await expect(admin.getByText('Die Dateien dieses Durchgangs sind entfernt.')).toBeVisible();
 	await expect(

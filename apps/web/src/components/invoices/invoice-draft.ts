@@ -405,12 +405,14 @@ function itemValues(values: Readonly<InvoiceValuesInput>): InvoiceValuesInput {
 }
 
 /**
- * Whether a value differs from the file's: compared as the server stores it.
+ * Whether a value differs from the file's: compared as the server stores it. A value the file gave
+ * and the user cleared differs, too; the file's amount that was not taken (`amountNotTaken`) and
+ * the currency of a cleared amount do not.
  *
  * @param key The value.
  * @param typed The values as typed.
  * @param inFile The file's version.
- * @returns True when a value is set and differs.
+ * @returns True when the value differs from the file's.
  */
 function differs(
 	key: keyof InvoiceValuesInput,
@@ -418,7 +420,10 @@ function differs(
 	inFile: string,
 ): boolean {
 	const value = itemValues(typed)[key];
-	if (value === null || value === '') return false;
+	if (value === null || value === '') {
+		if (key === 'currency') return false;
+		return key !== 'amount' || canonicalAmount(inFile) !== null;
+	}
 	if (key === 'amount') return (canonicalAmount(value) ?? value) !== inFile;
 	return value !== inFile;
 }

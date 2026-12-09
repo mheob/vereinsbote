@@ -895,6 +895,10 @@ export const de = {
 	'invoices.customerNumber': 'Kundennummer: {number}',
 	'invoices.dateInvalid': 'Diesen Tag aus der Datei gibt es nicht. Trage das Datum von Hand ein.',
 	'invoices.discardAll': 'Alles verwerfen',
+	'invoices.discardAllCancel': 'Abbrechen',
+	'invoices.discardAllText':
+		'Alle Dateien dieses Durchgangs werden entfernt (Dateien: {count}). Die Rechnungen und ihre Angaben gehen verloren; das lässt sich nicht rückgängig machen.',
+	'invoices.discardAllTitle': 'Alles verwerfen?',
 	'invoices.discarded': 'Die Dateien dieses Durchgangs sind entfernt.',
 	'invoices.dropHelp.creditNote':
 		'Lege die Gutschriften als PDF (ZUGFeRD, Factur-X) oder XML (XRechnung) ab: höchstens 10 pro Durchgang und 4 MB pro Datei. Eine PDF und eine XML mit demselben Namen werden eine Gutschrift.',
