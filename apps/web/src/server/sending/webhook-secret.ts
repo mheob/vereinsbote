@@ -68,15 +68,15 @@ async function brokenWebhookSecrets(db: Db, key: CryptoKey): Promise<Map<string,
 		.where(
 			and(eq(mailConnections.kind, 'resend'), isNotNull(mailConnections.webhookSecretCiphertext)),
 		);
-	const broken = new Map<string, string>();
-	for (const { ciphertext, id } of rows) {
-		// oxlint-disable-next-line no-await-in-loop -- one secret after another
-		if (ciphertext !== null && !(await decrypts(ciphertext, key, id))) {
-			// oxlint-disable-next-line no-await-in-loop -- see above
-			broken.set(id, await fingerprint(ciphertext));
-		}
-	}
-	return broken;
+	// WebCrypto only, no database: the secrets are checked side by side.
+	const checked = await Promise.all(
+		rows.map(async ({ ciphertext, id }) =>
+			ciphertext !== null && !(await decrypts(ciphertext, key, id))
+				? ([id, await fingerprint(ciphertext)] as const)
+				: null,
+		),
+	);
+	return new Map(checked.filter((entry) => entry !== null));
 }
 
 export { brokenWebhookSecrets };

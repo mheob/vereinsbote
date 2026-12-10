@@ -176,7 +176,8 @@ function startsBefore(event: Readonly<WaveEvent>, instant: Date): boolean {
  */
 function longMoment(text: string, allDay: boolean): string {
 	const { day, time } = splitMoment(text);
-	const date = `${WEEKDAY.format(new Date(`${day}T00:00:00Z`))}, ${longGermanDate(day)}`;
+	const weekday = WEEKDAY.format(new Date(`${day}T00:00:00Z`));
+	const date = `${weekday}, ${longGermanDate(day)}`;
 	return allDay ? date : `${date}, ${time} Uhr`;
 }
 

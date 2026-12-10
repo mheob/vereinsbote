@@ -166,6 +166,7 @@ function ciiDate(tag: string, day: string | null): string {
  */
 function ciiInvoiceXml(values: Readonly<XmlValues> = {}): string {
 	const resolved = resolve(values, '380');
+	const buyerUriTag = `ram:URIID schemeID="${escapeXml(resolved.buyerEmailScheme)}"`;
 	return [
 		XML_DECLARATION,
 		`<rsm:CrossIndustryInvoice ${CII_NAMESPACES}>`,
@@ -188,7 +189,7 @@ function ciiInvoiceXml(values: Readonly<XmlValues> = {}): string {
 		element('ram:GlobalID schemeID="0088"', resolved.buyerGlobalId),
 		element('ram:Name', resolved.buyerName),
 		`<ram:DefinedTradeContact><ram:EmailURIUniversalCommunication>${element('ram:URIID', resolved.buyerContactEmail)}</ram:EmailURIUniversalCommunication></ram:DefinedTradeContact>`,
-		`<ram:URIUniversalCommunication>${element(`ram:URIID schemeID="${escapeXml(resolved.buyerEmailScheme)}"`, resolved.buyerEmail)}</ram:URIUniversalCommunication>`,
+		`<ram:URIUniversalCommunication>${element(buyerUriTag, resolved.buyerEmail)}</ram:URIUniversalCommunication>`,
 		'</ram:BuyerTradeParty>',
 		'</ram:ApplicableHeaderTradeAgreement>',
 		'<ram:ApplicableHeaderTradeDelivery/>',
@@ -249,7 +250,8 @@ function concat(chunks: readonly Uint8Array[]): Uint8Array<ArrayBuffer> {
  * @returns The string with its delimiters; a backslash goes before `\`, `(` and `)` (`$&` is the match).
  */
 function pdfString(text: string): string {
-	return `(${text.replaceAll(/[\\()]/gu, String.raw`\$&`)})`;
+	const escaped = text.replaceAll(/[\\()]/gu, String.raw`\$&`);
+	return `(${escaped})`;
 }
 
 /**
