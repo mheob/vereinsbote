@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vite-plus/test';
 import { DEFAULT_BRAND } from '@/mail/brand/brand-schema';
 import type { CompiledMail, MailSource } from '@/mail/render/compile';
 import { compileMail } from '@/mail/render/compile';
+import { GRAPH_REQUEST_LIMIT_BYTES } from '@/server/sending/mime';
 
 import type { ProbeContent, WaveSender } from './waves';
 import { contentTooLargeForGraph, filledWithValues } from './waves';
@@ -73,16 +74,21 @@ function tooLargeWith(content: ProbeContent, size: number): boolean {
 	);
 }
 
+/** The bisection stops at this width: well below the gap between a plain and an escaped note. */
+const SEARCH_GRANULARITY = 1024;
+
 /**
- * The largest file size at which a content still fits a Graph request, by bisection.
+ * A file size at which a content still fits a Graph request, within `SEARCH_GRANULARITY` of the
+ * largest such size, by bisection. A file of the request limit itself never fits: base64 alone
+ * inflates it by a third.
  *
  * @param content The content.
  * @returns The size in bytes.
  */
 function largestFittingSize(content: ProbeContent): number {
 	let low = 0;
-	let high = 100 * 1024 * 1024;
-	while (low < high) {
+	let high = GRAPH_REQUEST_LIMIT_BYTES;
+	while (high - low > SEARCH_GRANULARITY) {
 		const mid = Math.ceil((low + high) / 2);
 		const tooLarge = tooLargeWith(content, mid);
 		high = tooLarge ? mid - 1 : high;
