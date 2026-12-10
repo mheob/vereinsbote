@@ -27,6 +27,25 @@ import { useLocale, useT } from '@/i18n/use-t';
 import { overlappingNames } from '@/server/occasions/overlaps';
 
 /**
+ * The text that announces a wave just confirmed in the send flow.
+ *
+ * @param existing Whether an earlier confirmation of the flow had made the wave already.
+ * @param immediate Whether the wave was sent at once, without a planned start.
+ * @returns The key of the text.
+ */
+function waveNoticeKey(
+	existing: boolean,
+	immediate: boolean,
+):
+	| 'occasions.waveCreated'
+	| 'occasions.waveExisted'
+	| 'occasions.waveExistedScheduled'
+	| 'occasions.waveScheduled' {
+	if (existing) return immediate ? 'occasions.waveExisted' : 'occasions.waveExistedScheduled';
+	return immediate ? 'occasions.waveCreated' : 'occasions.waveScheduled';
+}
+
+/**
  * One occasion. Whoever edits its area changes it in a form and may delete it (archive it when it
  * has waves); a switched-on occasion with a date rule needs `send` for both (Design 6.4).
  * Everybody else, and everybody for an archived occasion, reads it. Whoever may send in its area
@@ -55,15 +74,7 @@ export const Route = createFileRoute('/occasions/$occasionId')({
 			headingRef.current?.focus();
 			const { existing, mails, notBefore } = waveNotice;
 			const at = notBefore === null ? '' : formatClubDateTime(new Date(notBefore), locale);
-			let text = t('occasions.waveScheduled', { at, mails });
-			if (existing) {
-				text =
-					notBefore === null
-						? t('occasions.waveExisted', { mails })
-						: t('occasions.waveExistedScheduled', { at, mails });
-			} else if (notBefore === null) {
-				text = t('occasions.waveCreated', { mails });
-			}
+			const text = t(waveNoticeKey(existing, notBefore === null), { at, mails });
 			announce(text, 'status');
 			clearHistoryNotice(globalThis.history, 'waveNotice');
 		}, [announce, locale, t, waveNotice]);
