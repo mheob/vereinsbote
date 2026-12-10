@@ -31,6 +31,8 @@ import { readDroppedFile } from './read-dropped-file';
 
 /** How long the check of the numbers waits after the last key. */
 const NUMBERS_DELAY_MS = 500;
+/** How long a check of the numbers may take before it counts as failed, in milliseconds. */
+const NUMBERS_TIMEOUT_MS = 20_000;
 /** Separates the numbers of the run in the debounced key; no number holds a line break. */
 const NUMBER_SEPARATOR = '\n';
 
@@ -232,9 +234,36 @@ function takeNumbersAnswer(
 }
 
 /**
+ * Waits for a call, but only so long.
+ *
+ * @param call The call.
+ * @param ms How long to wait.
+ * @returns What `settle` gives for the call, or `FAILED` when it did not settle within `ms`. The
+ *   timer is cleared when the call settles first, and a later answer is ignored.
+ */
+async function settleWithin<T>(
+	call: Promise<T>,
+	ms: number,
+): Promise<Awaited<ReturnType<typeof settle<T>>>> {
+	// oxlint-disable-next-line init-declarations -- set by the executor below, which runs at once
+	let timer: ReturnType<typeof setTimeout> | undefined;
+	// oxlint-disable-next-line promise/avoid-new -- `Promise.withResolvers` is missing in Safari before 17.4
+	const timeout = new Promise<typeof FAILED>((resolve) => {
+		timer = setTimeout(() => {
+			resolve(FAILED);
+		}, ms);
+	});
+	try {
+		return await Promise.race([settle(call), timeout]);
+	} finally {
+		clearTimeout(timer);
+	}
+}
+
+/**
  * Asks which numbers a wave of the occasion sent before and marks the invoices with them (Design
- * 8.4). A failed call is said, and the invoices of those numbers say that the check failed until
- * one succeeds. Never rejects.
+ * 8.4). A failed call, or one without an answer for `NUMBERS_TIMEOUT_MS`, is said, and the invoices
+ * of those numbers say that the check failed until one succeeds. Never rejects.
  *
  * @param deps The run and the occasion.
  * @param numbers The numbers to ask about; none: no call, and every mark of the run goes.
@@ -248,7 +277,8 @@ async function checkNumbers(
 	isCurrent: () => boolean,
 ): Promise<boolean> {
 	const data = { numbers: [...numbers], occasionId: deps.occasionId };
-	const result = numbers.length === 0 ? null : await settle(deps.check({ data }));
+	const result =
+		numbers.length === 0 ? null : await settleWithin(deps.check({ data }), NUMBERS_TIMEOUT_MS);
 	if (!isCurrent() || result === undefined) return false;
 	takeNumbersAnswer(deps, numbers, result);
 	return true;
@@ -327,5 +357,13 @@ function useSentNumbers(
 	return { checking: answered !== `${attempt}:${numbers}`, retry };
 }
 
-export { checkNumbers, readDraft, suggestFor, takeReading, useFileReadings, useSentNumbers };
+export {
+	checkNumbers,
+	NUMBERS_TIMEOUT_MS,
+	readDraft,
+	suggestFor,
+	takeReading,
+	useFileReadings,
+	useSentNumbers,
+};
 export type { ChangeRun, NumbersDeps, ReadingDeps, SentNumbers };

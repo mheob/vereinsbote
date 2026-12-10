@@ -186,6 +186,19 @@ describe(testMailMessage, () => {
 		});
 	});
 
+	it('names the files an invoice does not take', () => {
+		expect(
+			testMailMessage(
+				{ failure: 'refused', keys: [], ok: false, reason: 'invoiceFiles' },
+				ADDRESS,
+				names,
+			),
+		).toStrictEqual({ message: { key: 'send.testMail.invoiceFiles', params: {} }, tone: 'alert' });
+		expect(de['send.testMail.invoiceFiles']).toBe(
+			'Eine Rechnung nimmt nur deine eigenen Dateien, höchstens ein PDF und ein XML; die Testmail ist nicht gesendet.',
+		);
+	});
+
 	it('names the invalid values of an invoice or a credit note in neutral words', () => {
 		const result = testMailMessage(
 			{ failure: 'refused', keys: ['invoice.amount'], ok: false, reason: 'values' },
