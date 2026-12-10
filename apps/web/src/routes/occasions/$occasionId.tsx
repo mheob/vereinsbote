@@ -16,6 +16,7 @@ import type { RemovedOccasion } from '@/components/occasions/delete-occasion-dia
 import { DeleteOccasionDialog } from '@/components/occasions/delete-occasion-dialog';
 import { DateRuleOverview, OccasionDetails } from '@/components/occasions/occasion-details';
 import { OccasionForm } from '@/components/occasions/occasion-form';
+import { OccasionSendLinks } from '@/components/occasions/send-links';
 import { OccasionUpcoming } from '@/components/occasions/upcoming-list';
 import { formatClubDateTime } from '@/components/sending/schedule';
 import { WaveTable } from '@/components/sending/wave-table';
@@ -89,7 +90,6 @@ export const Route = createFileRoute('/occasions/$occasionId')({
 			},
 			[name, router],
 		);
-		const sendParams = useMemo(() => ({ occasionId: occasion.id }), [occasion.id]);
 		const ownArea = useMemo(
 			() => page.areas.filter(({ id }) => id === occasion.areaId),
 			[occasion.areaId, page.areas],
@@ -170,35 +170,11 @@ export const Route = createFileRoute('/occasions/$occasionId')({
 						</section>
 					</>
 				)}
-				{page.canSend ? (
-					<Link
-						aria-label={t('occasions.sendAria', { name })}
-						className={`self-start ${linkClass}`}
-						params={sendParams}
-						to="/occasions/$occasionId/send"
-					>
-						{t('occasions.send')}
-					</Link>
-				) : null}
-				{page.canSendInvoices ? (
-					<Link
-						aria-label={t(
-							occasion.documentType === 'creditNote'
-								? 'occasions.sendCreditNotesAria'
-								: 'occasions.sendInvoicesAria',
-							{ name },
-						)}
-						className={`self-start ${linkClass}`}
-						params={sendParams}
-						to="/occasions/$occasionId/invoices"
-					>
-						{t(
-							occasion.documentType === 'creditNote'
-								? 'occasions.sendCreditNotes'
-								: 'occasions.sendInvoices',
-						)}
-					</Link>
-				) : null}
+				<OccasionSendLinks
+					canSend={page.canSend}
+					canSendInvoices={page.canSendInvoices}
+					occasion={occasion}
+				/>
 				{page.canEdit ? (
 					<>
 						<OccasionForm
