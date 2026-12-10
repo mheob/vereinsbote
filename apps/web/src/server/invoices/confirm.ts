@@ -28,7 +28,9 @@ import type { PlannedMail } from '@/server/waves/merge';
 import type { FlowWave, WaveAttachment, WaveSender } from '@/server/waves/waves';
 import {
 	compileFor,
+	contentTooLargeForGraph,
 	earlierFlowWave,
+	filledWithStandIns,
 	freeAttachments,
 	freeFilesOf,
 	inSchedule,
@@ -36,7 +38,6 @@ import {
 	insertWaveEntries,
 	loggedFlowWave,
 	madeWave,
-	mailTooLargeForGraph,
 	senderOf,
 	waveOfRequest,
 } from '@/server/waves/waves';
@@ -267,7 +268,7 @@ function checkGraphSize(
 	now: Date,
 ): Check {
 	for (const [index, own] of files.entries()) {
-		if (mailTooLargeForGraph(sender, mail, own, null, now))
+		if (contentTooLargeForGraph(sender, filledWithStandIns(mail, null), own, null, now))
 			return { index, reason: 'graphTooLarge' };
 	}
 	return null;

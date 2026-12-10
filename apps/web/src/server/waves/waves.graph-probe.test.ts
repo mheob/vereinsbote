@@ -2,6 +2,8 @@ import { randomUUID } from 'node:crypto';
 
 import { describe, expect, it, vi } from 'vite-plus/test';
 
+import { emptyTemplate } from '@/mail/starters/starters';
+import type { TemplateInput } from '@/mail/templates/template-schema';
 import { insertContact } from '@/server/contacts/testing';
 import { createTestDb } from '@/server/db/test-db';
 import { SAMPLE_EVENT } from '@/server/events/event';
@@ -35,6 +37,32 @@ const EVERY_MEMBER = { contactIds: null, filters: {}, kind: 'member', query: '' 
 const STAND_IN_LENGTH = 100;
 
 /**
+ * A template with a placeholder in its subject and in its heading.
+ *
+ * @returns The template.
+ */
+function templateWithPlaceholders(): TemplateInput {
+	return {
+		...emptyTemplate({ name: 'Einladung', subject: 'Hallo {{contact.firstName}}' }),
+		body: {
+			blocks: [
+				{
+					content: [
+						{ text: 'Hallo ', type: 'text' },
+						{ attrs: { fallback: null, key: 'contact.firstName' }, type: 'placeholder' },
+					],
+					id: 'heading',
+					level: 2,
+					type: 'heading',
+				},
+			],
+			kind: 'blocks',
+			layout: { kind: 'standard' },
+		},
+	};
+}
+
+/**
  * The mail the last Graph size probe measured.
  *
  * @returns Its unsubscribe header, subject, HTML and text.
@@ -50,13 +78,22 @@ function lastProbe(): { header: string; html: string; subject: string; text: str
 }
 
 /**
- * The longest run of stand-in characters in a text.
+ * The longest run of a unit in a text.
  *
  * @param text The text.
- * @returns Its length; 0 without one.
+ * @param unit The unit that repeats.
+ * @returns The longest number of consecutive units; 0 without one.
  */
-function longestStandIn(text: string): number {
-	return Math.max(0, ...(text.match(/x+/gu) ?? []).map((run) => run.length));
+function longestRun(text: string, unit: string): number {
+	let longest = 0;
+	let from = text.indexOf(unit);
+	while (from !== -1) {
+		let end = from;
+		while (text.startsWith(unit, end)) end += unit.length;
+		longest = Math.max(longest, (end - from) / unit.length);
+		from = text.indexOf(unit, end);
+	}
+	return longest;
 }
 
 /**
@@ -98,6 +135,23 @@ describe('the graph size probe of a wave', () => {
 		expect(header).toBe(`${prefix}${'x'.repeat(unsubscribeTokenLength(household))}`);
 		expect(html).toContain(`href="${header}"`);
 		expect(text).toContain(header);
+	});
+
+	it('fills every value of a manual wave with the stand-in that escapes to the longest entity', async () => {
+		const c = await setUpWaveClub({ template: templateWithPlaceholders() });
+		await insertContact(c.db, { email: 'solo@example.org', kind: 'member', memberNumber: '4' });
+		const input = {
+			attachmentIds: [],
+			event: null,
+			occasionId: c.occasionId,
+			selection: EVERY_MEMBER,
+		};
+		await summarizeWave(c.db, c.sender, input, APP_ORIGIN, NOW);
+		const { html, subject, text } = lastProbe();
+
+		expect(longestRun(html, '&quot;')).toBe(STAND_IN_LENGTH);
+		expect(longestRun(text, '"')).toBe(STAND_IN_LENGTH);
+		expect(longestRun(subject, '"')).toBe(STAND_IN_LENGTH);
 	});
 
 	it('carries the .ics of the event last, as long as the real file', async () => {
@@ -161,8 +215,8 @@ describe('the graph size probe of a wave', () => {
 		await confirmInvoices(c.db, c.sender, input, APP_ORIGIN, NOW);
 		const { html, subject, text } = lastProbe();
 
-		expect(longestStandIn(html)).toBe(MAX_INVOICE_NOTE_LENGTH);
-		expect(longestStandIn(text)).toBe(MAX_INVOICE_NOTE_LENGTH);
-		expect(longestStandIn(subject)).toBe(STAND_IN_LENGTH);
+		expect(longestRun(html, '&quot;')).toBe(MAX_INVOICE_NOTE_LENGTH);
+		expect(longestRun(text, '"')).toBe(MAX_INVOICE_NOTE_LENGTH);
+		expect(longestRun(subject, '"')).toBe(STAND_IN_LENGTH);
 	});
 });

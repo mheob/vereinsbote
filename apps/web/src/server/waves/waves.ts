@@ -145,6 +145,11 @@ interface WavePlan {
 	readonly problem: WaveProblem | null;
 }
 
+/**
+ * The character of a stand-in value. It escapes to the longest HTML entity (`&quot;`, 6 bytes), so
+ * the estimate does not undercount escaped values of its length.
+ */
+const STAND_IN_CHARACTER = '"';
 /** The length of every value in the probe mail but the note: a generous bound for names and texts. */
 const STAND_IN_VALUE_LENGTH = 100;
 /** The values that may be longer than that bound, with their longest length. */
@@ -373,7 +378,14 @@ function standInLink(plan: WavePlan, appOrigin: string): string | null {
  */
 function standInOf(key: string, link: string | null): string {
 	if (key === UNSUBSCRIBE_URL_KEY) return link ?? '';
-	return 'x'.repeat(STAND_IN_LENGTHS.get(key) ?? STAND_IN_VALUE_LENGTH);
+	return STAND_IN_CHARACTER.repeat(STAND_IN_LENGTHS.get(key) ?? STAND_IN_VALUE_LENGTH);
+}
+
+/** Subject, HTML and text of a probe mail. */
+interface ProbeContent {
+	readonly subject: string;
+	readonly html: string;
+	readonly text: string;
 }
 
 /**
@@ -384,38 +396,50 @@ function standInOf(key: string, link: string | null): string {
  * @param link The stand-in unsubscribe link, or null.
  * @returns Subject, HTML and text, or none when the stand-ins do not fill it.
  */
-function filledWithStandIns(
-	mail: CompiledMail,
-	link: string | null,
-): Readonly<{ subject: string; html: string; text: string }> {
+function filledWithStandIns(mail: CompiledMail, link: string | null): ProbeContent {
 	const values = new Map(mail.slots.map(({ key }) => [key, standInOf(key, link)]));
 	const filled = fillMail(mail, values);
 	return filled.ok ? filled.mail : NO_CONTENT;
 }
 
 /**
- * Whether a mail with all its attachments exceeds a Graph request (Design 6.4). The probe carries
- * the attachments as zero bytes of their sizes: the request's size depends on the size only. The
- * `.ics` of a wave's event is one of the files, with the length of the real one.
+ * The compiled mail filled with the given values; a required value they leave out gets its
+ * stand-in. An optional slot (the note) never gets one: it stays empty and its section stays out.
+ *
+ * @param mail The compiled mail.
+ * @param values The values per placeholder key.
+ * @returns Subject, HTML and text, or none when the mail cannot be filled.
+ */
+function filledWithValues(mail: CompiledMail, values: ReadonlyMap<string, string>): ProbeContent {
+	const filled = fillMail(mail, values);
+	if (filled.ok) return filled.mail;
+	const completed = new Map(values);
+	for (const key of filled.missing) completed.set(key, standInOf(key, null));
+	const again = fillMail(mail, completed);
+	return again.ok ? again.mail : NO_CONTENT;
+}
+
+/**
+ * Whether a probe mail with all its attachments exceeds a Graph request (Design 6.4). The probe
+ * carries the attachments as zero bytes of their sizes: the request's size depends on the size
+ * only. The `.ics` of a wave's event is one of the files, with the length of the real one.
  *
  * @param sender The sender; only a Graph sender has the limit.
- * @param mail The compiled mail, or null when it does not compile: the probe then carries its
- *   files only.
+ * @param content Subject, HTML and text of the mail.
  * @param files The files of the mail.
  * @param link The unsubscribe link (stand-in token) in header and body, or null for none.
  * @param now The `Date` header's time.
  * @returns True for a Graph sender whose request would be too large.
  */
-// oxlint-disable-next-line max-params -- the sender, the mail, its files, the link and the clock
-function mailTooLargeForGraph(
+// oxlint-disable-next-line max-params -- the sender, the content, its files, the link and the clock
+function contentTooLargeForGraph(
 	sender: Readonly<WaveSender>,
-	mail: CompiledMail | null,
+	content: ProbeContent,
 	files: readonly ProbeFile[],
 	link: string | null,
 	now: Date,
 ): boolean {
 	if (sender.provider !== 'graph') return false;
-	const content = mail === null ? NO_CONTENT : filledWithStandIns(mail, link);
 	const domain = sender.email.slice(sender.email.lastIndexOf('@') + 1);
 	const probe = {
 		...content,
@@ -434,6 +458,30 @@ function mailTooLargeForGraph(
 		to: sender.email,
 	};
 	return graphRequestBytes(probe, now) > GRAPH_REQUEST_LIMIT_BYTES;
+}
+
+/**
+ * Whether a mail of the compiled template with all its attachments exceeds a Graph request, filled
+ * with stand-ins.
+ *
+ * @param sender The sender; only a Graph sender has the limit.
+ * @param mail The compiled mail, or null when it does not compile: the probe then carries its
+ *   files only.
+ * @param files The files of the mail.
+ * @param link The unsubscribe link (stand-in token) in header and body, or null for none.
+ * @param now The `Date` header's time.
+ * @returns True for a Graph sender whose request would be too large.
+ */
+// oxlint-disable-next-line max-params -- the sender, the mail, its files, the link and the clock
+function mailTooLargeForGraph(
+	sender: Readonly<WaveSender>,
+	mail: CompiledMail | null,
+	files: readonly ProbeFile[],
+	link: string | null,
+	now: Date,
+): boolean {
+	const content = mail === null ? NO_CONTENT : filledWithStandIns(mail, link);
+	return contentTooLargeForGraph(sender, content, files, link, now);
 }
 
 /**
@@ -968,7 +1016,10 @@ export type { CompiledTemplate } from './compile-template';
 export {
 	compileFor,
 	confirmWave,
+	contentTooLargeForGraph,
 	earlierFlowWave,
+	filledWithStandIns,
+	filledWithValues,
 	freeAttachments,
 	freeFilesOf,
 	inSchedule,
@@ -976,7 +1027,6 @@ export {
 	insertWaveEntries,
 	loggedFlowWave,
 	madeWave,
-	mailTooLargeForGraph,
 	sendableOccasion,
 	senderOf,
 	summarizeWave,
@@ -985,6 +1035,7 @@ export {
 export type {
 	ConfirmedWave,
 	FlowWave,
+	ProbeContent,
 	WaveAttachment,
 	WaveConfirmation,
 	WaveEntriesInput,
