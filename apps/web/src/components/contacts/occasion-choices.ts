@@ -7,7 +7,7 @@
  * @param contains Whether a text contains a part (React Aria's `contains` of a filter).
  * @returns The choices whose label contains the input, in their order.
  */
-// oxlint-disable-next-line eslint/max-params -- the filter and the label come from the caller
+// oxlint-disable-next-line max-params -- the filter and the label come from the caller
 export function matchingChoices<T>(
 	choices: readonly T[],
 	input: string,

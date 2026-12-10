@@ -2,7 +2,9 @@
 'web': patch
 ---
 
-- Invoices: a value read from the file and then cleared now gives the same warning as an edited one.
+Polish the invoice flow:
+
+- A value read from the file and then cleared now gives the same warning as an edited one.
 - "Discard all" asks first and names the number of files.
 - The partner dialog no longer closes on a click outside it.
 - The notice about files of an earlier run counts only your own free files that are not part of the current run.

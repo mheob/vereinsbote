@@ -195,7 +195,7 @@ describe(testMailMessage, () => {
 			),
 		).toStrictEqual({ message: { key: 'send.testMail.invoiceFiles', params: {} }, tone: 'alert' });
 		expect(de['send.testMail.invoiceFiles']).toBe(
-			'Eine Rechnung nimmt nur deine eigenen Dateien, höchstens ein PDF und ein XML.',
+			'Eine Rechnung nimmt nur deine eigenen Dateien, höchstens ein PDF und ein XML; die Testmail ist nicht gesendet.',
 		);
 	});
 

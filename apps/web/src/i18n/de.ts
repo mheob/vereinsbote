@@ -1788,7 +1788,7 @@ export const de = {
 	'send.testMail.graphTooLarge':
 		'Mit diesen Anhängen ist die Testmail für Microsoft 365 zu groß (höchstens 4 MB pro Mail); sie ist nicht gesendet.',
 	'send.testMail.invoiceFiles':
-		'Eine Rechnung nimmt nur deine eigenen Dateien, höchstens ein PDF und ein XML.',
+		'Eine Rechnung nimmt nur deine eigenen Dateien, höchstens ein PDF und ein XML; die Testmail ist nicht gesendet.',
 	'send.testMail.missing':
 		'Dem Kontakt fehlen Pflichtwerte: {list}. Die Testmail ist nicht gesendet.',
 	'send.testMail.notSent':
