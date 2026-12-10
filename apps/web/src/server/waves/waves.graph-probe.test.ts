@@ -1,15 +1,17 @@
 import { randomUUID } from 'node:crypto';
 
+import { eq } from 'drizzle-orm';
 import { describe, expect, it, vi } from 'vite-plus/test';
 
 import { emptyTemplate } from '@/mail/starters/starters';
 import type { TemplateInput } from '@/mail/templates/template-schema';
 import { insertContact } from '@/server/contacts/testing';
+import { occasions } from '@/server/db/schema';
 import { createTestDb } from '@/server/db/test-db';
 import { SAMPLE_EVENT } from '@/server/events/event';
 import { ICS_CONTENT_TYPE, icsOf } from '@/server/events/ics';
 import { confirmInvoices } from '@/server/invoices/confirm';
-import { MAX_INVOICE_NOTE_LENGTH } from '@/server/invoices/limits';
+import type { InvoiceValuesInput } from '@/server/invoices/limits';
 import {
 	insertInvoicePartner,
 	setUpInvoiceClub,
@@ -17,7 +19,8 @@ import {
 	useInvoiceStarter,
 } from '@/server/invoices/testing';
 import { graphRequestBytes } from '@/server/sending/mime';
-import { APP_ORIGIN } from '@/server/templates/testing';
+import { getTemplate } from '@/server/templates/templates';
+import { APP_ORIGIN, saveTemplate } from '@/server/templates/testing';
 import { unsubscribePayload, unsubscribeTokenLength } from '@/server/unsubscribe/token';
 
 import { setUpWaveClub } from './testing';
@@ -33,7 +36,7 @@ vi.mock(import('@/server/sending/mime'), async (importOriginal) => {
 const NOW = new Date('2026-11-26T09:00:00.000Z');
 const FAMILY = 'familie-mit-langem-namen@example.org';
 const EVERY_MEMBER = { contactIds: null, filters: {}, kind: 'member', query: '' } as const;
-/** The length of a stand-in value but the note's. */
+/** The length of a stand-in value. */
 const STAND_IN_LENGTH = 100;
 
 /**
@@ -60,6 +63,81 @@ function templateWithPlaceholders(): TemplateInput {
 			layout: { kind: 'standard' },
 		},
 	};
+}
+
+/**
+ * Gives the club's occasion a template of this body and subject.
+ *
+ * @param c The invoice club.
+ * @param input The template.
+ */
+async function useTemplate(
+	c: Awaited<ReturnType<typeof setUpInvoiceClub>>,
+	input: TemplateInput,
+): Promise<void> {
+	const [occasion] = await c.db.select().from(occasions).where(eq(occasions.id, c.occasionId));
+	const template = await getTemplate(c.db, c.editor, occasion?.templateId ?? '');
+	await saveTemplate(
+		c.db,
+		c.editor,
+		template.id,
+		{
+			...input,
+			salutationForm: template.salutationForm,
+			salutationTexts: template.salutationTexts,
+		},
+		template.version,
+	);
+}
+
+/**
+ * Confirms one invoice of a club for its partner `K-1`, with a PDF of its own.
+ *
+ * @param c The invoice club.
+ * @param extra Values that replace the invoice's number `RE-1` and its other defaults.
+ * @returns The result of the confirmation.
+ */
+async function confirmWith(
+	c: Awaited<ReturnType<typeof setUpInvoiceClub>>,
+	extra: Partial<InvoiceValuesInput>,
+): ReturnType<typeof confirmInvoices> {
+	const contactId = await insertInvoicePartner(c.db, 'K-1');
+	const file = await uploadInvoicePdf(c.db, c.sender, c.occasionId);
+	const values = {
+		amount: '10.00',
+		currency: 'EUR',
+		date: '2026-11-25',
+		dueDate: '2026-12-09',
+		note: '',
+		number: 'RE-1',
+		...extra,
+	};
+	return confirmInvoices(
+		c.db,
+		c.sender,
+		{
+			invoices: [{ attachmentIds: [file], contactId, values }],
+			notBefore: null,
+			occasionId: c.occasionId,
+			requestId: randomUUID(),
+		},
+		APP_ORIGIN,
+		NOW,
+	);
+}
+
+/**
+ * Confirms an invoice with the starter "Rechnung".
+ *
+ * @param extra Values that replace the defaults.
+ * @returns The club and the result of the confirmation.
+ */
+async function confirmedInvoice(
+	extra: Partial<InvoiceValuesInput>,
+): Promise<{ confirmed: Awaited<ReturnType<typeof confirmInvoices>> }> {
+	const c = await setUpInvoiceClub(await createTestDb());
+	await useInvoiceStarter(c);
+	return { confirmed: await confirmWith(c, extra) };
 }
 
 /**
@@ -193,30 +271,32 @@ describe('the graph size probe of a wave', () => {
 		expect(lastProbeFiles()).toStrictEqual([]);
 	});
 
-	it('fills the note of an invoice to its longest, the other values to their bound', async () => {
-		const c = await setUpInvoiceClub(await createTestDb());
-		await useInvoiceStarter(c);
-		const contactId = await insertInvoicePartner(c.db, 'K-1');
-		const file = await uploadInvoicePdf(c.db, c.sender, c.occasionId);
-		const values = {
-			amount: '10.00',
-			currency: 'EUR',
-			date: '2026-11-25',
-			dueDate: '2026-12-09',
-			note: '',
-			number: 'RE-1',
-		};
-		const input = {
-			invoices: [{ attachmentIds: [file], contactId, values }],
-			notBefore: null,
-			occasionId: c.occasionId,
-			requestId: randomUUID(),
-		};
-		await confirmInvoices(c.db, c.sender, input, APP_ORIGIN, NOW);
-		const { html, subject, text } = lastProbe();
+	it('probes an invoice with its own values', async () => {
+		const c = await confirmedInvoice({ note: 'Bitte "zeitnah" überweisen & danken' });
+		const { header, html, subject } = lastProbe();
 
-		expect(longestRun(html, '&quot;')).toBe(MAX_INVOICE_NOTE_LENGTH);
-		expect(longestRun(text, '"')).toBe(MAX_INVOICE_NOTE_LENGTH);
-		expect(longestRun(subject, '"')).toBe(STAND_IN_LENGTH);
+		expect(html).toContain('Bitte &quot;zeitnah&quot; überweisen &amp; danken');
+		expect(subject).toContain('RE-1');
+		expect(longestRun(html, '&quot;')).toBe(1);
+		expect(header).toBe('');
+		expect(c.confirmed).toMatchObject({ mails: 1 });
+	});
+
+	it('leaves an empty note out of the probe', async () => {
+		await confirmedInvoice({ note: '' });
+		const { html, text } = lastProbe();
+
+		expect(longestRun(html, '&quot;')).toBe(0);
+		expect(longestRun(text, '"')).toBe(0);
+	});
+
+	it('fills a value the partner lacks with its stand-in and still confirms', async () => {
+		const c = await setUpInvoiceClub(await createTestDb());
+		await useTemplate(c, templateWithPlaceholders());
+		const confirmed = await confirmWith(c, { note: '' });
+		const { html } = lastProbe();
+
+		expect(longestRun(html, '&quot;')).toBe(STAND_IN_LENGTH);
+		expect(confirmed).toMatchObject({ mails: 1 });
 	});
 });
