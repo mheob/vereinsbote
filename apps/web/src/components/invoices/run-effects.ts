@@ -245,12 +245,16 @@ async function settleWithin<T>(
 	call: Promise<T>,
 	ms: number,
 ): Promise<Awaited<ReturnType<typeof settle<T>>>> {
-	const timeout = Promise.withResolvers<typeof FAILED>();
-	const timer = setTimeout(() => {
-		timeout.resolve(FAILED);
-	}, ms);
+	// oxlint-disable-next-line init-declarations -- set by the executor below, which runs at once
+	let timer: ReturnType<typeof setTimeout> | undefined;
+	// oxlint-disable-next-line promise/avoid-new -- `Promise.withResolvers` is missing in Safari before 17.4
+	const timeout = new Promise<typeof FAILED>((resolve) => {
+		timer = setTimeout(() => {
+			resolve(FAILED);
+		}, ms);
+	});
 	try {
-		return await Promise.race([settle(call), timeout.promise]);
+		return await Promise.race([settle(call), timeout]);
 	} finally {
 		clearTimeout(timer);
 	}
@@ -258,8 +262,8 @@ async function settleWithin<T>(
 
 /**
  * Asks which numbers a wave of the occasion sent before and marks the invoices with them (Design
- * 8.4). A failed call, or one without an answer for `NUMBERS_TIMEOUT_MS`, is said, and the invoices of those numbers say that the check failed until
- * one succeeds. Never rejects.
+ * 8.4). A failed call, or one without an answer for `NUMBERS_TIMEOUT_MS`, is said, and the invoices
+ * of those numbers say that the check failed until one succeeds. Never rejects.
  *
  * @param deps The run and the occasion.
  * @param numbers The numbers to ask about; none: no call, and every mark of the run goes.
@@ -353,5 +357,13 @@ function useSentNumbers(
 	return { checking: answered !== `${attempt}:${numbers}`, retry };
 }
 
-export { checkNumbers, readDraft, suggestFor, takeReading, useFileReadings, useSentNumbers };
+export {
+	checkNumbers,
+	NUMBERS_TIMEOUT_MS,
+	readDraft,
+	suggestFor,
+	takeReading,
+	useFileReadings,
+	useSentNumbers,
+};
 export type { ChangeRun, NumbersDeps, ReadingDeps, SentNumbers };
