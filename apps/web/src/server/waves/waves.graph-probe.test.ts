@@ -1,7 +1,7 @@
 import { randomUUID } from 'node:crypto';
 
 import { eq } from 'drizzle-orm';
-import { describe, expect, it, vi } from 'vite-plus/test';
+import { beforeEach, describe, expect, it, vi } from 'vite-plus/test';
 
 import { emptyTemplate } from '@/mail/starters/starters';
 import type { TemplateInput } from '@/mail/templates/template-schema';
@@ -95,13 +95,15 @@ async function useTemplate(
  *
  * @param c The invoice club.
  * @param extra Values that replace the invoice's number `RE-1` and its other defaults.
+ * @param invoiceEmail The partner's invoice e-mail, if any.
  * @returns The result of the confirmation.
  */
 async function confirmWith(
 	c: Awaited<ReturnType<typeof setUpInvoiceClub>>,
 	extra: Partial<InvoiceValuesInput>,
+	invoiceEmail?: string,
 ): ReturnType<typeof confirmInvoices> {
-	const contactId = await insertInvoicePartner(c.db, 'K-1');
+	const contactId = await insertInvoicePartner(c.db, 'K-1', invoiceEmail);
 	const file = await uploadInvoicePdf(c.db, c.sender, c.occasionId);
 	const values = {
 		amount: '10.00',
@@ -130,28 +132,38 @@ async function confirmWith(
  * Confirms an invoice with the starter "Rechnung".
  *
  * @param extra Values that replace the defaults.
+ * @param invoiceEmail The partner's invoice e-mail, if any.
  * @returns The club and the result of the confirmation.
  */
 async function confirmedInvoice(
 	extra: Partial<InvoiceValuesInput>,
+	invoiceEmail?: string,
 ): Promise<{ confirmed: Awaited<ReturnType<typeof confirmInvoices>> }> {
 	const c = await setUpInvoiceClub(await createTestDb());
 	await useInvoiceStarter(c);
-	return { confirmed: await confirmWith(c, extra) };
+	return { confirmed: await confirmWith(c, extra, invoiceEmail) };
 }
 
 /**
  * The mail the last Graph size probe measured.
  *
- * @returns Its unsubscribe header, subject, HTML and text.
+ * @returns Its unsubscribe header, recipient, subject, HTML and text.
  */
-function lastProbe(): { header: string; html: string; subject: string; text: string } {
+function lastProbe(): {
+	header: string;
+	html: string;
+	subject: string;
+	text: string;
+	to: string;
+} {
 	const [probe] = vi.mocked(graphRequestBytes).mock.lastCall ?? [];
+	if (probe === undefined) throw new Error('No Graph size probe ran.');
 	return {
-		header: probe?.listUnsubscribe ?? '',
-		html: probe?.html ?? '',
-		subject: probe?.subject ?? '',
-		text: probe?.text ?? '',
+		header: probe.listUnsubscribe ?? '',
+		html: probe.html,
+		subject: probe.subject,
+		text: probe.text,
+		to: probe.to,
 	};
 }
 
@@ -189,6 +201,10 @@ function lastProbeFiles(): { filename: string; contentType: string; size: number
 }
 
 describe('the graph size probe of a wave', () => {
+	beforeEach(() => {
+		vi.mocked(graphRequestBytes).mockClear();
+	});
+
 	it('measures the unsubscribe link of the longest token in the header and the mail', async () => {
 		const c = await setUpWaveClub();
 		for (const number of ['1', '22', '333']) {
@@ -273,21 +289,42 @@ describe('the graph size probe of a wave', () => {
 
 	it('probes an invoice with its own values', async () => {
 		const c = await confirmedInvoice({ note: 'Bitte "zeitnah" überweisen & danken' });
-		const { header, html, subject } = lastProbe();
+		const { html, subject } = lastProbe();
 
 		expect(html).toContain('Bitte &quot;zeitnah&quot; überweisen &amp; danken');
 		expect(subject).toContain('RE-1');
 		expect(longestRun(html, '&quot;')).toBe(1);
-		expect(header).toBe('');
+		expect(html).not.toContain('/unsubscribe/');
 		expect(c.confirmed).toMatchObject({ mails: 1 });
 	});
 
 	it('leaves an empty note out of the probe', async () => {
 		await confirmedInvoice({ note: '' });
-		const { html, text } = lastProbe();
+		const { html, subject, text } = lastProbe();
 
+		expect(subject).toContain('RE-1');
 		expect(longestRun(html, '&quot;')).toBe(0);
 		expect(longestRun(text, '"')).toBe(0);
+	});
+
+	it("probes an invoice with the partner's invoice address as its recipient", async () => {
+		await confirmedInvoice({ note: '' }, 'buchhaltung-mit-langem-namen@example.org');
+
+		expect(lastProbe().to).toBe('buchhaltung-mit-langem-namen@example.org');
+	});
+
+	it('probes a manual wave with the sender as its recipient', async () => {
+		const c = await setUpWaveClub();
+		await insertContact(c.db, { email: 'solo@example.org', kind: 'member', memberNumber: '4' });
+		await summarizeWave(
+			c.db,
+			c.sender,
+			{ attachmentIds: [], event: null, occasionId: c.occasionId, selection: EVERY_MEMBER },
+			APP_ORIGIN,
+			NOW,
+		);
+
+		expect(lastProbe().to).toBe('verein@example.org');
 	});
 
 	it('fills a value the partner lacks with its stand-in and still confirms', async () => {

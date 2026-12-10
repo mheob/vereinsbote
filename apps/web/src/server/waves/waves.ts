@@ -11,7 +11,7 @@
 import type { SQL } from 'drizzle-orm';
 import { and, count, eq, inArray, isNull, lte } from 'drizzle-orm';
 
-import { INVOICE_NOTE_KEY, UNSUBSCRIBE_URL_KEY } from '@/mail/placeholders/registry';
+import { UNSUBSCRIBE_URL_KEY } from '@/mail/placeholders/registry';
 import type { CompiledMail } from '@/mail/render/compile';
 import { fillMail } from '@/mail/render/fill';
 import { writeAudit } from '@/server/audit/audit';
@@ -25,7 +25,6 @@ import {
 	waveContacts,
 	waves,
 } from '@/server/db/schema';
-import { MAX_INVOICE_NOTE_LENGTH } from '@/server/invoices/limits';
 import {
 	OccasionChangedError,
 	OccasionInvalidError,
@@ -146,16 +145,14 @@ interface WavePlan {
 }
 
 /**
- * The character of a stand-in value. It escapes to the longest HTML entity (`&quot;`, 6 bytes), so
- * the estimate does not undercount escaped values of its length.
+ * The character of a stand-in value. Of the characters of a text, `"` costs the most per character
+ * in the HTML part (it escapes to the longest HTML entity, `&quot;`, 6 bytes) and the text part
+ * (1 byte); the estimate does not undercount a value of its length that way. A non-ASCII value turns
+ * the subject into RFC 2047 words, which a stand-in of ASCII does not model: it is an estimate.
  */
 const STAND_IN_CHARACTER = '"';
 /** The length of every value in the probe mail but the note: a generous bound for names and texts. */
 const STAND_IN_VALUE_LENGTH = 100;
-/** The values that may be longer than that bound, with their longest length. */
-const STAND_IN_LENGTHS: ReadonlyMap<string, number> = new Map([
-	[INVOICE_NOTE_KEY, MAX_INVOICE_NOTE_LENGTH],
-]);
 /** The length of the random part of a Message-ID (`newMessageId`). */
 const MESSAGE_ID_LENGTH = 22;
 /** Rows per insert: well below the 65,535 parameters of a PostgreSQL statement. */
@@ -373,12 +370,11 @@ function standInLink(plan: WavePlan, appOrigin: string): string | null {
  *
  * @param key The placeholder key.
  * @param link The stand-in unsubscribe link, or null.
- * @returns The link for the unsubscribe link, else `STAND_IN_VALUE_LENGTH` characters, or the
- *   longest length of a value that may be longer (the note of an invoice).
+ * @returns The link for the unsubscribe link, else `STAND_IN_VALUE_LENGTH` characters.
  */
 function standInOf(key: string, link: string | null): string {
 	if (key === UNSUBSCRIBE_URL_KEY) return link ?? '';
-	return STAND_IN_CHARACTER.repeat(STAND_IN_LENGTHS.get(key) ?? STAND_IN_VALUE_LENGTH);
+	return STAND_IN_CHARACTER.repeat(STAND_IN_VALUE_LENGTH);
 }
 
 /** Subject, HTML and text of a probe mail. */
@@ -427,17 +423,20 @@ function filledWithValues(mail: CompiledMail, values: ReadonlyMap<string, string
  * @param sender The sender; only a Graph sender has the limit.
  * @param content Subject, HTML and text of the mail.
  * @param files The files of the mail.
- * @param link The unsubscribe link (stand-in token) in header and body, or null for none.
+ * @param link The unsubscribe link (stand-in token) of the header, or null for none; the content
+ *   carries the one of the body.
  * @param now The `Date` header's time.
+ * @param to The recipient's address; the sender's own for a manual wave's estimate.
  * @returns True for a Graph sender whose request would be too large.
  */
-// oxlint-disable-next-line max-params -- the sender, the content, its files, the link and the clock
+// oxlint-disable-next-line max-params -- the sender, the content, its files, the link, the clock and the recipient
 function contentTooLargeForGraph(
 	sender: Readonly<WaveSender>,
 	content: ProbeContent,
 	files: readonly ProbeFile[],
 	link: string | null,
 	now: Date,
+	to: string = sender.email,
 ): boolean {
 	if (sender.provider !== 'graph') return false;
 	const domain = sender.email.slice(sender.email.lastIndexOf('@') + 1);
@@ -455,7 +454,7 @@ function contentTooLargeForGraph(
 		listUnsubscribe: link,
 		messageId: `<${'x'.repeat(MESSAGE_ID_LENGTH)}@${domain}>`,
 		replyTo: sender.replyTo,
-		to: sender.email,
+		to,
 	};
 	return graphRequestBytes(probe, now) > GRAPH_REQUEST_LIMIT_BYTES;
 }
@@ -1018,7 +1017,6 @@ export {
 	confirmWave,
 	contentTooLargeForGraph,
 	earlierFlowWave,
-	filledWithStandIns,
 	filledWithValues,
 	freeAttachments,
 	freeFilesOf,
