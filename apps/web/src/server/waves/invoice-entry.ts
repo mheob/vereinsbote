@@ -14,6 +14,7 @@ import type { MailAttachment } from '@/server/sending/transport';
 import type { ObjectStorage } from '@/server/storage/storage';
 
 import type { ContactRow } from './recipients';
+import { recordedContactsOf } from './recipients';
 import { entryFiles } from './wave-files';
 
 /**
@@ -68,19 +69,17 @@ interface InvoiceTarget {
  * @param db The database.
  * @param entry The entry.
  * @param storage The object storage.
- * @param firstContactId Reads the id of the entry's first recorded contact (null for none).
  * @returns What the mail is made of, a skip or a failure.
  */
-// oxlint-disable-next-line max-params -- the database, the entry, the storage and the contact
 async function invoiceTarget(
 	db: Db,
 	entry: Readonly<ClaimedEntry>,
 	storage: ObjectStorage | null,
-	firstContactId: () => Promise<string | null>,
 ): Promise<InvoiceTarget | PreparedMail> {
 	const own = await invoiceValuesOfEntry(db, entry.id);
 	if (own === null) return { code: 'invoiceGone', kind: 'fail' };
-	const partner = await partnerOf(db, await firstContactId());
+	const [recorded] = await recordedContactsOf(db, entry.id);
+	const partner = await partnerOf(db, recorded?.contactId ?? null);
 	if (partner === undefined) return { kind: 'skip', reason: 'deleted' };
 	const { address, block, contact } = partner;
 	if (block !== null || address === null) return { kind: 'skip', reason: block ?? 'noEmail' };

@@ -7,7 +7,7 @@
  */
 
 import type { SQL } from 'drizzle-orm';
-import { and, eq, inArray, sql } from 'drizzle-orm';
+import { and, asc, eq, inArray, sql } from 'drizzle-orm';
 import { alias } from 'drizzle-orm/pg-core';
 
 import { bounceOfContact } from '@/server/bounces/bounces';
@@ -19,7 +19,13 @@ import { filterConditions, searchCondition, suppressionOfContact } from '@/serve
 import { hasExited, isMailable } from '@/server/contacts/mailable';
 import type { Db } from '@/server/db/client';
 import type { ContactRecord } from '@/server/db/schema';
-import { contactBounces, contactOptOuts, contacts, contactSuppressions } from '@/server/db/schema';
+import {
+	contactBounces,
+	contactOptOuts,
+	contacts,
+	contactSuppressions,
+	waveContacts,
+} from '@/server/db/schema';
 import type { OccasionRecord } from '@/server/occasions/occasions';
 import type { Principal } from '@/server/permissions/principal';
 import { assertArea } from '@/server/permissions/principal';
@@ -279,9 +285,39 @@ async function resolveRecipients(
 	return { ...counted, exitDateSight: sight, shownExcluded };
 }
 
-export { contactsWithMarks, exclusionOf, resolveRecipients, rowsWithMarks, selectionCondition };
+/** A contact of an entry as the confirmation recorded it. */
+interface EntryContact {
+	readonly contactId: string | null;
+	/** The address at the confirmation, normalized. */
+	readonly email: string;
+}
+
+/**
+ * The contacts of an entry as the confirmation recorded them (`wave_contacts`), in their order.
+ *
+ * @param db The database.
+ * @param entryId The entry.
+ * @returns The contacts.
+ */
+async function recordedContactsOf(db: Db, entryId: string): Promise<EntryContact[]> {
+	return db
+		.select({ contactId: waveContacts.contactId, email: waveContacts.email })
+		.from(waveContacts)
+		.where(eq(waveContacts.entryId, entryId))
+		.orderBy(asc(waveContacts.position));
+}
+
+export {
+	contactsWithMarks,
+	exclusionOf,
+	recordedContactsOf,
+	resolveRecipients,
+	rowsWithMarks,
+	selectionCondition,
+};
 export type {
 	ContactRow,
+	EntryContact,
 	ExclusionReason,
 	RecipientSelection,
 	ResolvedRecipients,

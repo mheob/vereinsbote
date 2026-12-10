@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vite-plus/test';
 
 import type { InvoiceValuesInput } from '@/server/invoices/limits';
 
+import { itemValues } from './invoice-draft';
 import { valuesRefusal } from './invoice-test-mail';
 
 const VALID: InvoiceValuesInput = {
@@ -12,6 +13,15 @@ const VALID: InvoiceValuesInput = {
 	note: 'Danke',
 	number: 'RE-1',
 };
+
+/**
+ * The values as the page sends them, with a number padded by blanks.
+ *
+ * @param length The number's length without the blanks.
+ * @returns The values after `itemValues`.
+ */
+const padded = (length: number): InvoiceValuesInput =>
+	itemValues({ ...VALID, number: `  ${'A'.repeat(length)}  ` });
 
 describe(valuesRefusal, () => {
 	it('gives nothing for valid values', () => {
@@ -38,5 +48,10 @@ describe(valuesRefusal, () => {
 		expect(valuesRefusal({ ...VALID, note: 'x'.repeat(1001) })?.keys).toStrictEqual([
 			'invoice.note',
 		]);
+	});
+
+	it('checks the number as sent, trimmed', () => {
+		expect(valuesRefusal(padded(100))).toBeNull();
+		expect(valuesRefusal(padded(101))?.keys).toStrictEqual(['invoice.number']);
 	});
 });

@@ -20,7 +20,6 @@ import type { FakeCall } from '@/server/sending/testing';
 import { fakeProviders, resendConnection, senderOn, testEnv } from '@/server/sending/testing';
 import { createMemoryStorage } from '@/server/storage/memory';
 
-import { WaveAttachmentsGoneError } from './errors';
 import type { TestMailInput } from './test-mail';
 import { sendTestMail } from './test-mail';
 import { setUpWaveClub } from './testing';
@@ -243,9 +242,9 @@ describe('the test mail of an invoice occasion', () => {
 		const file = await uploadInvoicePdf(c.db, colleague, c.occasionId, { storage: c.storage });
 		const fake = fakeProviders();
 
-		await expect(invoiceTestMail(c, fake.fetch, { attachmentIds: [file] })).rejects.toThrow(
-			WaveAttachmentsGoneError,
-		);
+		await expect(invoiceTestMail(c, fake.fetch, { attachmentIds: [file] })).resolves.toStrictEqual({
+			refused: 'invoiceFiles',
+		});
 		expect(sends(fake.calls)).toHaveLength(0);
 		await expect(recordsOf(c.db, c.sender.userId)).resolves.toStrictEqual({ claims: 0, logged: 0 });
 	});
@@ -262,9 +261,9 @@ describe('the test mail of an invoice occasion', () => {
 		});
 		const fake = fakeProviders();
 
-		await expect(invoiceTestMail(c, fake.fetch, { attachmentIds: [one, two] })).rejects.toThrow(
-			WaveAttachmentsGoneError,
-		);
+		await expect(
+			invoiceTestMail(c, fake.fetch, { attachmentIds: [one, two] }),
+		).resolves.toStrictEqual({ refused: 'invoiceFiles' });
 		expect(sends(fake.calls)).toHaveLength(0);
 		await expect(recordsOf(c.db, c.sender.userId)).resolves.toStrictEqual({ claims: 0, logged: 0 });
 	});
