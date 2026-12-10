@@ -11,6 +11,7 @@ import { StartFields } from '@/components/sending/schedule-field';
 import { linkClass, primaryButtonClass, secondaryButtonClass } from '@/components/styles';
 import { SubmitButton } from '@/components/submit-button';
 import { useHydrated } from '@/components/use-hydrated';
+import { useMountedText } from '@/components/use-mounted-text';
 import { confirmInvoices } from '@/functions/invoices';
 import { useLocale, useT } from '@/i18n/use-t';
 import type { InvoiceRefusal } from '@/server/invoices/confirm';
@@ -222,6 +223,10 @@ function ConfirmForm({
 		sent: warnings.filter((own) => own.some((warning) => warning.kind === 'sent')).length,
 		unchecked: drafts.some((draft) => draft.numberUnchecked),
 	});
+	// The region mounts empty: some screen readers skip text that is in a region from the start.
+	const announcedCheck = useMountedText(
+		checkMessage === null ? null : t(checkMessage.key, checkMessage.params),
+	);
 	const submitUnlessChecking = useCallback(
 		(event: Readonly<{ preventDefault: () => void }>) => {
 			if (checking) event.preventDefault();
@@ -251,9 +256,7 @@ function ConfirmForm({
 			 * description does not read the content of an `output`.
 			 */}
 			<output aria-live="polite" className="block text-sm font-semibold text-amber-900">
-				<span id={checkId}>
-					{checkMessage === null ? null : t(checkMessage.key, checkMessage.params)}
-				</span>
+				<span id={checkId}>{announcedCheck}</span>
 			</output>
 			{refused === null ? null : (
 				<p className="font-semibold text-red-700" role="alert">
