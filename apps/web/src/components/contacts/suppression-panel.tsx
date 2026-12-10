@@ -37,6 +37,7 @@ import { formatClubDate } from '@/server/contacts/calendar';
 import type { ContactDetail } from '@/server/contacts/contacts';
 
 import { LabelledCheckbox } from './import/labelled-checkbox';
+import { matchingChoices } from './occasion-choices';
 
 /** An area as the opt-out checkboxes need it. */
 type OptOutArea = Readonly<{ id: string; name: string }>;
@@ -346,11 +347,12 @@ function OccasionOptOutAdd({
 	// the text each option shows.
 	const items = useMemo(
 		() =>
-			choices.filter((choice) =>
-				contains(
+			matchingChoices(
+				choices,
+				input,
+				(choice) =>
 					t('contact.occasionOptOutOption', { area: choice.areaName, occasion: choice.name }),
-					input,
-				),
+				contains,
 			),
 		[choices, contains, input, t],
 	);
