@@ -4,6 +4,7 @@ import { describe, expect, it } from 'vite-plus/test';
 
 import type { MessageKey, MessageParams } from '@/i18n/translate';
 import { translate } from '@/i18n/translate';
+import { compareCodePoints } from '@/server/compare-code-points';
 import type { SkipReason } from '@/server/waves/preparer';
 
 import {
@@ -96,7 +97,9 @@ describe(entryCodeText, () => {
 				'resend.domain',
 			]),
 		);
-		expect([...new Set(failures)]).toStrictEqual(['invoiceGone', 'attachmentMissing', 'waveGone']);
+		expect([...new Set(failures)].toSorted(compareCodePoints)).toStrictEqual(
+			['invoiceGone', 'attachmentMissing', 'waveGone'].toSorted(compareCodePoints),
+		);
 		expect(preparer).toContain('`missing:${');
 
 		const codes = [

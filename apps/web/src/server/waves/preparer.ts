@@ -27,7 +27,7 @@
  * and the wave's files are read once per run of the outbox and sender (`startRun`), not per mail:
  * on Cloudflare every read of a file counts against the invocation's subrequests.
  */
-import { asc, eq } from 'drizzle-orm';
+import { eq } from 'drizzle-orm';
 
 import { UNSUBSCRIBE_URL_KEY } from '@/mail/placeholders/registry';
 import { fillMail } from '@/mail/render/fill';
@@ -35,7 +35,7 @@ import { normalizeEmail } from '@/server/auth/email';
 import { todayInClubZone } from '@/server/contacts/calendar';
 import { occasionValues } from '@/server/date-rules/values';
 import type { Db } from '@/server/db/client';
-import { dateRuleMails, occasions, waveContacts, waves } from '@/server/db/schema';
+import { dateRuleMails, occasions, waves } from '@/server/db/schema';
 import type { Env } from '@/server/env';
 import { SenderNotFoundError } from '@/server/sending/errors';
 import { listUnsubscribeFits } from '@/server/sending/mime';
@@ -54,9 +54,11 @@ import { sendingValueContext, sendingValues } from '@/server/templates/sending-v
 import { deriveUnsubscribeKey, unsubscribePayload } from '@/server/unsubscribe/token';
 import { unsubscribeUrl } from '@/server/unsubscribe/url';
 
+import { type EntryContact, recordedContacts } from './entry-contacts';
 import { invoiceTarget } from './invoice-entry';
 import type { ContactRow, ExclusionReason, SelectedRow } from './recipients';
 import { contactsWithMarks, exclusionOf } from './recipients';
+// oxlint-disable-next-line import/max-dependencies -- the preparer joins the wave, its contacts, files and values
 import { loadFiles } from './wave-files';
 
 /** Why a contact of an entry gets no mail now: a reason of the summary, a new address, deleted. */
@@ -86,13 +88,6 @@ interface WaveSetup {
 	readonly files: readonly MailAttachment[] | null;
 	/** The key of the unsubscribe tokens; null for a wave without the link. */
 	readonly unsubscribeKey: CryptoKey | null;
-}
-
-/** A contact of an entry as the confirmation recorded it. */
-interface EntryContact {
-	readonly contactId: string | null;
-	/** The address at the confirmation, normalized. */
-	readonly email: string;
 }
 
 /** The contacts of an entry that get its mail now and the address it goes to, or why none does. */
@@ -174,21 +169,6 @@ function skipReasonOf(
 	if (excluded !== null) return excluded;
 	if (circular && normalizeEmail(contact.email ?? '') !== recorded.email) return 'addressChanged';
 	return null;
-}
-
-/**
- * The contacts of an entry as the confirmation recorded them, in their order.
- *
- * @param db The database.
- * @param entryId The entry.
- * @returns The contacts.
- */
-async function recordedContacts(db: Db, entryId: string): Promise<EntryContact[]> {
-	return db
-		.select({ contactId: waveContacts.contactId, email: waveContacts.email })
-		.from(waveContacts)
-		.where(eq(waveContacts.entryId, entryId))
-		.orderBy(asc(waveContacts.position));
 }
 
 /**
@@ -385,10 +365,7 @@ async function prepareInvoice(
 	entry: Readonly<ClaimedEntry>,
 	ctx: Readonly<PrepareContext>,
 ): Promise<PreparedMail> {
-	const target = await invoiceTarget(db, entry, ctx.storage, async () => {
-		const [recorded] = await recordedContacts(db, entry.id);
-		return recorded?.contactId ?? null;
-	});
+	const target = await invoiceTarget(db, entry, ctx.storage);
 	if ('kind' in target) return target;
 	const { address, contact, files, own } = target;
 	const filled = fillMail(setup.wave.compiled, valuesOf(setup, contact, own));

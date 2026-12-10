@@ -230,7 +230,7 @@ describe.skipIf(serverUrl === '')(
 			return { c: club, memory: createMemoryStorage(), one: first.db, other: second.db };
 		};
 
-		it('keeps a file with its object or refuses it, never both gone and linked', async () => {
+		it('keeps a file with its object or refuses it, never both gone and linked (a smoke test: confirm.test.ts pins the race)', async () => {
 			const outcomes = await raceRounds(setUp());
 
 			expect(inconsistent(outcomes, ['confirmed', 'refused'])).toStrictEqual([]);
