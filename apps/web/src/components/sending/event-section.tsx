@@ -309,11 +309,12 @@ export function EventSection({
 		},
 		[draft, onChange],
 	);
+	const endErrorKey = draft.allDay ? 'send.event.endErrorAllDay' : 'send.event.endError';
 	const errorText = [
 		errors.title ? t('send.event.titleError') : '',
 		errors.location ? t('send.event.locationError') : '',
 		errors.start ? t('send.event.startError') : '',
-		errors.end ? t(draft.allDay ? 'send.event.endErrorAllDay' : 'send.event.endError') : '',
+		errors.end ? t(endErrorKey) : '',
 	]
 		.filter((text) => text !== '')
 		.join(' ');

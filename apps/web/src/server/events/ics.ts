@@ -154,7 +154,7 @@ function icsAttachments(
 	event: Readonly<WaveEvent> | null,
 	meta: Readonly<{ waveId: string; host: string; stamp: Date }>,
 ): { filename: string; contentType: typeof ICS_CONTENT_TYPE; bytes: Uint8Array }[] {
-	if (event === null || !event.ics) return [];
+	if (event?.ics !== true) return [];
 	return [
 		{
 			bytes: encoder.encode(icsOf(event, meta)),

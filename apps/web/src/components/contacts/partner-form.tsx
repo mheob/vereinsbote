@@ -160,7 +160,7 @@ function PartnerTextField({
 	name,
 }: Readonly<{
 	defaultValue: string;
-	description?: string | undefined;
+	description?: string;
 	label: string;
 	maxLength: number;
 	name: string;
