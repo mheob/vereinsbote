@@ -21,6 +21,30 @@ Die Spec umfasst mehrere eigenständige Teilsysteme. Sie wird deshalb in acht Te
 | 7 | Datenschutz-Funktionen | Löschfristen, Auskunfts-Export, Inhalte der Doku-Vorlagen | 6.8 | 1–6 |
 | 8 | Doku-Website und Release | Astro und Starlight im Monorepo, zweisprachig (Deutsch und Englisch); Anleitungen für Installation, Entra und Resend; Handbuch; Entwickler-Doku; Release-Ablauf mit Versionen und Änderungsprotokoll | 8 | 1–7 |
 
+## Zeitplan bis zur Veröffentlichung
+
+**Die Veröffentlichung ist für Sonntag, den 2027-01-03 vorgesehen** (Meilenstein „v1 (sub-plans 1-8)“). Stand: 2026-12-10, Teilpläne 1 bis 6 sind gemergt. Bis zum Ziel bleiben 24 Tage über Weihnachten und den Jahreswechsel; die Teilpläne 2 bis 6 brauchten je etwa eine Woche. Die Termine stehen auch als Start- und Fälligkeitsdatum auf dem Projektboard (Ansicht „Roadmap“).
+
+| Zeitraum | Schritt | Issue |
+|---|---|---|
+| bis Fr 2026-12-11 | Entscheidung: Löschfristen (Standardwerte, Rechnungen) | #42 |
+| bis Mo 2026-12-14 | Entscheidung: Ort und Domain der Doku-Website | #47 |
+| Fr 2026-12-11 bis Do 12-17 | **Teilplan 7:** Datenschutz-Funktionen (Design, Plan, Umsetzung) | #41 |
+| bis Fr 2026-12-18 | Prüfung gegen einen echten Entra-Tenant und ein echtes Resend-Konto; Entscheidung über die Version der ersten Veröffentlichung | #49, #50, #48 |
+| Fr 2026-12-18 bis Mo 12-21 | **Sentry-Teilplan** und Rauchtest der Cloudflare-Laufzeit in CI | #43, #44, #45 |
+| Mo 2026-12-21 bis Di 12-29 | **Teilplan 8:** Doku-Website, Anleitungen, Handbuch, Release-Ablauf (der Entwurf beginnt schon am 12-18) | #46 |
+| Di 2026-12-22 bis Mi 12-30 | **Nacharbeit vor der Veröffentlichung**, mit Zeitbox (siehe unten); läuft neben Teilplan 8 | #33 |
+| bis Mi 2026-12-23 | CPU-Zeit eines Imports auf Workers messen; Kernabläufe von Hand mit Tastatur und Screenreader prüfen (früh, damit die Funde noch in die Nacharbeit passen) | #51, #53 |
+| Mi 2026-12-30 bis Do 12-31 | Rauchtests: Vercel-Vorschau und Cloudflare-Deployment (erst, wenn alle acht Teilpläne gemergt sind) | #52 |
+| Sa 2027-01-02 | Release-Pull-Request freigeben (Codeowner) | #54 |
+| So 2027-01-03 | Veröffentlichung | – |
+
+Regeln für den Zeitplan:
+
+- Der Puffer ist klein (der 2027-01-01 und der 2027-01-02). Rutscht ein Schritt, rutscht die Veröffentlichung; Teilplan 7 und 8 sind der Weg dorthin und werden nicht gekürzt, ohne dass es hier steht.
+- **Zeitbox der Nacharbeit (#33):** Was bis Mi 2026-12-30 nicht fertig ist, wandert nach „After v1“ (#55) oder wird mit Grund verworfen; die Veröffentlichung wartet nicht darauf. Vorschlag für die Reihenfolge, zuerst zu streichen: Code-Pflege (#37), Tests (#36), Robustheit und Bedienung (#35), Bündeln der Abfragen des Dashboards (#38), Leistung der Kontaktzugriffe (#34). Die zwei sicherheitsrelevanten Punkte (#39, Neuverschlüsselung der Zugangsdaten bei neuem `APP_SECRET`, und #40, Abmeldelinks nach einem Schlüsselwechsel) bleiben, solange die Zeit reicht; fallen sie weg, gehört die Grenze in die Anleitung.
+- Funde der Prüfungen (#49, #50, #53) werden sofort behoben, wenn sie die Sicherheit, den Versand oder die Barrierefreiheit betreffen; alles andere wird ein Issue für „After v1“.
+
 ## Werkzeuge (gelten für alle Teilpläne)
 
 - **Versionen:** immer die neueste stabile Version von Node (derzeit 26 LTS), pnpm, TypeScript, allen Abhängigkeiten und Docker-Images.
