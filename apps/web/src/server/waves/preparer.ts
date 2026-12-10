@@ -54,11 +54,9 @@ import { sendingValueContext, sendingValues } from '@/server/templates/sending-v
 import { deriveUnsubscribeKey, unsubscribePayload } from '@/server/unsubscribe/token';
 import { unsubscribeUrl } from '@/server/unsubscribe/url';
 
-import { type EntryContact, recordedContacts } from './entry-contacts';
 import { invoiceTarget } from './invoice-entry';
-import type { ContactRow, ExclusionReason, SelectedRow } from './recipients';
-import { contactsWithMarks, exclusionOf } from './recipients';
-// oxlint-disable-next-line import/max-dependencies -- the preparer joins the wave, its contacts, files and values
+import type { ContactRow, EntryContact, ExclusionReason, SelectedRow } from './recipients';
+import { contactsWithMarks, exclusionOf, recordedContactsOf } from './recipients';
 import { loadFiles } from './wave-files';
 
 /** Why a contact of an entry gets no mail now: a reason of the summary, a new address, deleted. */
@@ -392,7 +390,7 @@ async function prepareWith(
 ): Promise<PreparedMail> {
 	if (setup === null) return { code: 'waveGone', kind: 'fail' };
 	if (setup.wave.trigger === 'invoice') return prepareInvoice(setup, db, entry, ctx);
-	const recorded = await recordedContacts(db, entry.id);
+	const recorded = await recordedContactsOf(db, entry.id);
 	const current = await currentContacts(db, setup.wave, recorded);
 	const circular = setup.wave.kind === 'circular';
 	const recipients = pickRecipients(recorded, current, circular, todayInClubZone(ctx.now));

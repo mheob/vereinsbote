@@ -13,8 +13,8 @@ import type { ClaimedEntry, PreparedMail } from '@/server/sending/outbox';
 import type { MailAttachment } from '@/server/sending/transport';
 import type { ObjectStorage } from '@/server/storage/storage';
 
-import { recordedContacts } from './entry-contacts';
 import type { ContactRow } from './recipients';
+import { recordedContactsOf } from './recipients';
 import { entryFiles } from './wave-files';
 
 /**
@@ -78,7 +78,7 @@ async function invoiceTarget(
 ): Promise<InvoiceTarget | PreparedMail> {
 	const own = await invoiceValuesOfEntry(db, entry.id);
 	if (own === null) return { code: 'invoiceGone', kind: 'fail' };
-	const [recorded] = await recordedContacts(db, entry.id);
+	const [recorded] = await recordedContactsOf(db, entry.id);
 	const partner = await partnerOf(db, recorded?.contactId ?? null);
 	if (partner === undefined) return { kind: 'skip', reason: 'deleted' };
 	const { address, block, contact } = partner;
