@@ -49,11 +49,22 @@ describe(useMountedText, () => {
 		expect(result.current).toBeNull();
 	});
 
-	it('takes a delay of its own and clears its timer when it unmounts', () => {
-		const { result, unmount } = renderHook(() => useMountedText('x', 30));
-		vi.advanceTimersByTime(30);
+	it('takes a delay of its own', () => {
+		const { result } = renderHook(() => useMountedText('x', 30));
+		vi.advanceTimersByTime(29);
+
+		expect(result.current).toBeNull();
+
+		vi.advanceTimersByTime(1);
 
 		expect(result.current).toBe('x');
+	});
+
+	it('clears its timer when it unmounts before the delay', () => {
+		const { unmount } = renderHook(() => useMountedText('x', 30));
+		vi.advanceTimersByTime(10);
+
+		expect(vi.getTimerCount()).toBe(1);
 
 		unmount();
 

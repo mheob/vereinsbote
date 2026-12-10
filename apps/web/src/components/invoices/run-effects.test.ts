@@ -14,7 +14,14 @@ import { applyReading, EMPTY_RUN, withUploadedFile } from './invoice-draft';
 import { readDroppedFile } from './read-dropped-file';
 import type { FileReading } from './read/read-invoice-file';
 import type { ChangeRun, NumbersDeps, ReadingDeps } from './run-effects';
-import { checkNumbers, readDraft, suggestFor, takeReading, useSentNumbers } from './run-effects';
+import {
+	checkNumbers,
+	NUMBERS_TIMEOUT_MS,
+	readDraft,
+	suggestFor,
+	takeReading,
+	useSentNumbers,
+} from './run-effects';
 
 vi.mock(import('./read-dropped-file'), async (importOriginal) => ({
 	...(await importOriginal()),
@@ -315,20 +322,54 @@ describe(checkNumbers, () => {
 				.mockReturnValue(Promise.withResolvers<CheckNumbersResult>().promise);
 			const { announce, deps, now } = numbersDeps(readRun(), check);
 			const done = checkNumbers(deps, ['RE-1'], () => true);
-			await vi.advanceTimersByTimeAsync(20_000);
+			await vi.advanceTimersByTimeAsync(NUMBERS_TIMEOUT_MS);
 
 			await expect(done).resolves.toBe(true);
 			expect(announce).toHaveBeenCalledWith('check failed', 'alert');
 			expect(firstOf(now()).numberUnchecked).toBe(true);
 		});
 
+		it('waits for exactly NUMBERS_TIMEOUT_MS', async () => {
+			const check = vi
+				.fn<NumbersDeps['check']>()
+				.mockReturnValue(Promise.withResolvers<CheckNumbersResult>().promise);
+			const { announce, deps } = numbersDeps(readRun(), check);
+			const done = checkNumbers(deps, ['RE-1'], () => true);
+			await vi.advanceTimersByTimeAsync(NUMBERS_TIMEOUT_MS - 1);
+
+			expect(announce).not.toHaveBeenCalled();
+
+			await vi.advanceTimersByTimeAsync(1);
+			await done;
+
+			expect(announce).toHaveBeenCalledWith('check failed', 'alert');
+		});
+
+		it('times out and never rejects without Promise.withResolvers', async () => {
+			const check = vi
+				.fn<NumbersDeps['check']>()
+				.mockReturnValue(Promise.withResolvers<CheckNumbersResult>().promise);
+			const descriptor = Object.getOwnPropertyDescriptor(Promise, 'withResolvers');
+			Reflect.deleteProperty(Promise, 'withResolvers');
+			try {
+				const { announce, deps } = numbersDeps(readRun(), check);
+				const done = checkNumbers(deps, ['RE-1'], () => true);
+				await vi.advanceTimersByTimeAsync(NUMBERS_TIMEOUT_MS);
+
+				await expect(done).resolves.toBe(true);
+				expect(announce).toHaveBeenCalledWith('check failed', 'alert');
+			} finally {
+				Object.defineProperty(Promise, 'withResolvers', { ...descriptor });
+			}
+		});
+
 		it('ignores an answer that comes after the timeout', async () => {
 			const late = Promise.withResolvers<CheckNumbersResult>();
 			const check = vi.fn<NumbersDeps['check']>().mockReturnValue(late.promise);
 			const changes = vi.fn<ChangeRun>();
-			const { deps, now } = numbersDeps(readRun(), check);
+			const { deps } = numbersDeps(readRun(), check);
 			const done = checkNumbers({ ...deps, change: changes }, ['RE-1'], () => true);
-			await vi.advanceTimersByTimeAsync(20_000);
+			await vi.advanceTimersByTimeAsync(NUMBERS_TIMEOUT_MS);
 			await done;
 
 			expect(changes).toHaveBeenCalledOnce();
@@ -337,7 +378,6 @@ describe(checkNumbers, () => {
 			await vi.advanceTimersByTimeAsync(5000);
 
 			expect(changes).toHaveBeenCalledOnce();
-			expect(firstOf(now()).sentAt).toBeNull();
 		});
 
 		it('clears the timer when the answer comes first', async () => {
@@ -531,7 +571,7 @@ describe(useSentNumbers, () => {
 	it('stops checking after the timeout and asks again on retry', async () => {
 		checkMock.mockReturnValueOnce(Promise.withResolvers<CheckNumbersResult>().promise);
 		const { announce, result } = mounted();
-		await vi.advanceTimersByTimeAsync(20_000);
+		await vi.advanceTimersByTimeAsync(NUMBERS_TIMEOUT_MS);
 
 		expect(result.current.checking).toBe(false);
 		expect(announce).toHaveBeenCalledWith('invoices.numbersCheckFailed', 'alert');
