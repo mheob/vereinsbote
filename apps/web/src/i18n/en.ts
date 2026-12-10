@@ -1746,6 +1746,8 @@ export const en: Record<keyof typeof de, string> = {
 		'The template uses event placeholders, but no event was given; the test mail was not sent.',
 	'send.testMail.graphTooLarge':
 		'With these attachments the test mail is too large for Microsoft 365 (4 MB per mail at most); it was not sent.',
+	'send.testMail.invoiceFiles':
+		'An invoice takes only your own files, at most one PDF and one XML.',
 	'send.testMail.missing': 'The contact lacks required values: {list}. The test mail was not sent.',
 	'send.testMail.notSent':
 		'The provider did not accept the test mail. An admin finds the cause in the sending overview.',

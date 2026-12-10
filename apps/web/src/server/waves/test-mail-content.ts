@@ -39,14 +39,16 @@ import { compileFor, freeAttachments } from './waves';
  * Why a test mail was refused: the user's hour is used up, the mail is too large for Graph, the
  * template does not compile for the occasion, the contact lacks required values (`keys`), the
  * invoice values of an invoice occasion are invalid (`keys`), the event of the flow does not pass
- * `checkEvent` (`event`), or the template uses event values and the flow gave no event
- * (`eventMissing`).
+ * `checkEvent` (`event`), the template uses event values and the flow gave no event
+ * (`eventMissing`), or the files do not fit an invoice occasion (`invoiceFiles`: not the user's
+ * own, or two of a type).
  */
 type TestMailRefusal =
 	| 'compile'
 	| 'event'
 	| 'eventMissing'
 	| 'graphTooLarge'
+	| 'invoiceFiles'
 	| 'missing'
 	| 'rate'
 	| 'values';
@@ -100,16 +102,14 @@ async function ownAddress(db: Db, userId: string): Promise<string> {
  * @param chosen The free files the test mail names.
  * @param actor Who tests.
  * @param occasion The occasion.
- * @throws {WaveAttachmentsGoneError} When they do not fit.
+ * @returns Whether they fit.
  */
-function assertFit(
+function fits(
 	chosen: readonly WaveAttachment[],
 	actor: Principal,
 	occasion: Readonly<Pick<OccasionRecord, 'trigger'>>,
-): void {
-	if (occasion.trigger === 'invoice' && !testFilesFit(chosen, actor.userId)) {
-		throw new WaveAttachmentsGoneError();
-	}
+): boolean {
+	return occasion.trigger !== 'invoice' || testFilesFit(chosen, actor.userId);
 }
 
 /**
@@ -120,9 +120,10 @@ function assertFit(
  * @param actor Who tests.
  * @param occasion The occasion.
  * @param ids The attachments the flow chose.
- * @returns The files.
- * @throws {WaveAttachmentsGoneError} When a file is no free attachment of the occasion (in an
- *   invoice occasion: no file of the user's own, or too many of one type) or its object is gone.
+ * @returns The files, or the refusal `invoiceFiles` when in an invoice occasion a file is not the
+ *   user's own or two are of one type.
+ * @throws {WaveAttachmentsGoneError} When a file is no free attachment of the occasion or its
+ *   object is gone.
  * @throws {StorageNotConfiguredError} When there are files but no storage.
  */
 // oxlint-disable-next-line max-params -- the dependencies, the user, the occasion and the files
@@ -131,9 +132,9 @@ async function filesOf(
 	actor: Principal,
 	occasion: Readonly<OccasionRecord>,
 	ids: readonly string[],
-): Promise<MailAttachment[]> {
+): Promise<MailAttachment[] | RefusedTestMail> {
 	const chosen = await freeAttachments(deps.db, occasion.id, ids, false);
-	assertFit(chosen, actor, occasion);
+	if (!fits(chosen, actor, occasion)) return { refused: 'invoiceFiles' };
 	if (chosen.length === 0) return [];
 	if (deps.storage === null) throw new StorageNotConfiguredError();
 	const { areaId } = occasion;
@@ -277,10 +278,9 @@ async function buildTestMail(
 		event: WaveEvent | null;
 	}>,
 ): Promise<BuiltTestMail | RefusedTestMail> {
-	const { appOrigin, db } = deps;
 	const link =
 		occasion.unsubscribe && occasion.trigger !== 'invoice'
-			? `${appOrigin}${TEST_UNSUBSCRIBE_PATH}`
+			? `${deps.appOrigin}${TEST_UNSUBSCRIBE_PATH}`
 			: null;
 	const filled = await filledFor(deps, actor, occasion, {
 		contactId: input.contactId,
@@ -289,13 +289,12 @@ async function buildTestMail(
 		link,
 	});
 	if ('refused' in filled) return filled;
-	const sender = await loadSender(db, occasion.senderId);
+	const sender = await loadSender(deps.db, occasion.senderId);
 	if (sender === null) throw new SenderNotFoundError();
-	const files = [
-		...(await filesOf(deps, actor, occasion, input.attachmentIds)),
-		...testMailEventFiles(input.event, appOrigin, deps.now),
-	];
-	const to = await ownAddress(db, actor.userId);
+	const chosenFiles = await filesOf(deps, actor, occasion, input.attachmentIds);
+	if ('refused' in chosenFiles) return chosenFiles;
+	const files = [...chosenFiles, ...testMailEventFiles(input.event, deps.appOrigin, deps.now)];
+	const to = await ownAddress(deps.db, actor.userId);
 	return { mail: outgoingTestMail(sender, { files, filled: filled.content, link, to }), sender };
 }
 
