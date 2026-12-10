@@ -13,6 +13,7 @@
 import { and, eq, inArray, isNotNull } from 'drizzle-orm';
 
 import { OPTIONAL_SLOT_KEYS } from '@/mail/placeholders/registry';
+import type { SalutationTexts } from '@/mail/placeholders/salutation';
 import type { CompiledMail } from '@/mail/render/compile';
 import { compareCodePoints } from '@/server/compare-code-points';
 import type { Db } from '@/server/db/client';
@@ -22,13 +23,18 @@ import type { OccasionRecord } from '@/server/occasions/occasions';
 import { getOccasion } from '@/server/occasions/occasions';
 import type { Principal } from '@/server/permissions/principal';
 import { assertArea } from '@/server/permissions/principal';
+import type { SendingValueContext } from '@/server/templates/sending-values';
+import { sendingValueContext, sendingValues } from '@/server/templates/sending-values';
 import type { TemplateProblem } from '@/server/waves/compile-template';
 import { WaveAttachmentsGoneError } from '@/server/waves/errors';
 import type { PlannedMail } from '@/server/waves/merge';
+import type { ContactRow } from '@/server/waves/recipients';
 import type { FlowWave, WaveAttachment, WaveSender } from '@/server/waves/waves';
 import {
 	compileFor,
+	contentTooLargeForGraph,
 	earlierFlowWave,
+	filledWithValues,
 	freeAttachments,
 	freeFilesOf,
 	inSchedule,
@@ -36,7 +42,6 @@ import {
 	insertWaveEntries,
 	loggedFlowWave,
 	madeWave,
-	mailTooLargeForGraph,
 	senderOf,
 	waveOfRequest,
 } from '@/server/waves/waves';
@@ -251,23 +256,57 @@ async function readFiles(
 }
 
 /**
- * The first invoice whose mail with its files exceeds a Graph request.
+ * The values the preparer fills an invoice's mail with, as far as the size is concerned: the
+ * partner's values, then the invoice's own, in the order of the preparer. Never the unsubscribe
+ * link: an invoice goes without one.
+ *
+ * @param ctx What the area's values depend on.
+ * @param contact The partner.
+ * @param salutation The salutation texts of the template.
+ * @param values The values of the invoice.
+ * @returns The value per placeholder key.
+ */
+// oxlint-disable-next-line max-params -- the context, the partner, the texts and the invoice
+function probeValuesOf(
+	ctx: Readonly<SendingValueContext>,
+	contact: ContactRow,
+	salutation: SalutationTexts,
+	values: Readonly<InvoiceValuesInput>,
+): Map<string, string> {
+	const probe = sendingValues(ctx, contact, salutation);
+	for (const [key, value] of invoiceValues(values)) probe.set(key, value);
+	return probe;
+}
+
+/** What the Graph size probe of one invoice needs. */
+interface InvoiceProbe {
+	/** The invoice's files. */
+	readonly files: readonly WaveAttachment[];
+	/** The invoice address the mail goes to; null falls back to the sender's address. */
+	readonly to: string | null;
+	/** The values the preparer fills the mail with. */
+	readonly values: ReadonlyMap<string, string>;
+}
+
+/**
+ * The first invoice whose mail with its own values, files and recipient exceeds a Graph request.
  *
  * @param sender The sender.
  * @param mail The compiled mail.
- * @param files The files of each invoice.
+ * @param probes What the probe of each invoice needs, in the order of the invoices.
  * @param now The `Date` header's time.
  * @returns The refusal, or nothing.
  */
-// oxlint-disable-next-line max-params -- the sender, the mail, the files and the clock
+// oxlint-disable-next-line max-params -- the sender, the mail, the probes and the clock
 function checkGraphSize(
 	sender: Readonly<WaveSender>,
 	mail: CompiledMail,
-	files: readonly (readonly WaveAttachment[])[],
+	probes: readonly InvoiceProbe[],
 	now: Date,
 ): Check {
-	for (const [index, own] of files.entries()) {
-		if (mailTooLargeForGraph(sender, mail, own, null, now))
+	for (const [index, { files, to, values }] of probes.entries()) {
+		const content = filledWithValues(mail, values);
+		if (contentTooLargeForGraph(sender, content, files, null, now, to ?? undefined))
 			return { index, reason: 'graphTooLarge' };
 	}
 	return null;
@@ -566,12 +605,52 @@ async function occasionOfRun(
 }
 
 /**
+ * The first invoice too large for a Graph sender; a sender of another provider has no limit and
+ * costs no query.
+ *
+ * @param db The database.
+ * @param sender The sender.
+ * @param base The occasion, the compiled mail, the template and the partners.
+ * @param invoices The invoices.
+ * @param files The files of each invoice, in the order of the invoices.
+ * @param now The `Date` header's time.
+ * @returns The refusal, or nothing.
+ */
+// oxlint-disable-next-line max-params -- the database, the sender, the base, the invoices, their files and the clock
+async function graphSizeRefusal(
+	db: Db,
+	sender: Readonly<WaveSender>,
+	base: Readonly<Pick<InvoicePlan, 'mail' | 'occasion' | 'recipients' | 'template'>>,
+	invoices: readonly InvoiceItem[],
+	files: readonly (readonly WaveAttachment[])[],
+	now: Date,
+): Promise<Check> {
+	if (sender.provider !== 'graph') return null;
+	// Runs queries in parallel: before any transaction.
+	const ctx = await sendingValueContext(db, base.occasion.areaId);
+	const probes = invoices.map(({ contactId, values }, index): InvoiceProbe => {
+		const own = files[index];
+		if (own === undefined) throw new Error('An invoice has no list of files.');
+		const recipient = base.recipients.get(contactId);
+		return {
+			files: own,
+			to: recipient?.address ?? null,
+			values:
+				recipient === undefined
+					? invoiceValues(values)
+					: probeValuesOf(ctx, recipient.contact, base.template.salutationTexts, values),
+		};
+	});
+	return checkGraphSize(sender, base.mail, probes, now);
+}
+
+/**
  * The checks of the run that need the files and the sender: files, Graph size, numbers, start.
  *
  * @param db The database.
  * @param actor Who confirms.
  * @param input The confirmation.
- * @param base The occasion and the compiled mail.
+ * @param base The occasion, the compiled mail, the template and the partners.
  * @param now The instant.
  * @returns The sender, or the refusal.
  */
@@ -580,14 +659,15 @@ async function checkFilesAndStart(
 	db: Db,
 	actor: Principal,
 	input: Readonly<InvoiceConfirmation>,
-	base: Readonly<Pick<InvoicePlan, 'mail' | 'occasion'>>,
+	base: Readonly<Pick<InvoicePlan, 'mail' | 'occasion' | 'recipients' | 'template'>>,
 	now: Date,
 ): Promise<InvoiceRefusal | WaveSender> {
 	const { invoices } = input;
 	const files = await readFiles(db, base.occasion.id, actor.userId, invoices);
 	if ('reason' in files) return files;
 	const sender = await senderOf(db, base.occasion.senderId);
-	const refused = checkGraphSize(sender, base.mail, files, now) ?? checkNumbers(invoices);
+	const refused =
+		(await graphSizeRefusal(db, sender, base, invoices, files, now)) ?? checkNumbers(invoices);
 	if (refused !== null) return refused;
 	return inSchedule(input.notBefore, now) ? sender : { reason: 'schedule' };
 }
@@ -617,7 +697,7 @@ async function checkRun(
 	);
 	const early = checkValues(invoices, base.mail) ?? checkRecipients(invoices, recipients);
 	if (early !== null) return early;
-	const sender = await checkFilesAndStart(db, actor, input, base, now);
+	const sender = await checkFilesAndStart(db, actor, input, { ...base, recipients }, now);
 	return 'reason' in sender ? sender : { ...base, recipients, sender };
 }
 
