@@ -1,5 +1,5 @@
 import { useServerFn } from '@tanstack/react-start';
-import type { ReactNode } from 'react';
+import type { ReactNode, RefObject } from 'react';
 import { useActionState, useCallback, useEffect, useId, useMemo, useRef } from 'react';
 import { ButtonContext, FieldError, Input, Label, NumberField, Text } from 'react-aria-components';
 
@@ -51,20 +51,24 @@ function monthsField(formData: FormData, setting: RetentionSetting): number {
  * @param props The props.
  * @param props.defaultValue The stored months.
  * @param props.help The description, below the input.
+ * @param props.inputRef The ref of the visible input, for the focus after a refusal.
  * @param props.invalidMessage The error of a value out of range.
  * @param props.label The label.
  * @param props.setting The setting.
  * @returns The field.
  */
+// oxlint-disable-next-line typescript/prefer-readonly-parameter-types -- a ref is a mutable handle by design
 function RetentionField({
 	defaultValue,
 	help,
+	inputRef,
 	invalidMessage,
 	label,
 	setting,
 }: Readonly<{
 	defaultValue: number;
 	help: string;
+	inputRef: RefObject<HTMLInputElement | null>;
 	invalidMessage: string;
 	label: string;
 	setting: RetentionSetting;
@@ -86,7 +90,7 @@ function RetentionField({
 			validate={validate}
 		>
 			<Label className="font-semibold">{label}</Label>
-			<Input className={`w-24 ${inputClass}`} />
+			<Input className={`w-24 ${inputClass}`} ref={inputRef} />
 			<Text className="text-sm text-gray-700" slot="description">
 				{help}
 			</Text>
@@ -112,7 +116,18 @@ export function RetentionForm({
 	const t = useT();
 	const save = useServerFn(submitRetention);
 	const headingId = useId();
-	const sectionRef = useRef<HTMLElement>(null);
+	// Refs on the visible inputs: a NumberField's `name` sits on a hidden sibling input.
+	const auditLogRef = useRef<HTMLInputElement>(null);
+	const orphanRef = useRef<HTMLInputElement>(null);
+	const sendLogRef = useRef<HTMLInputElement>(null);
+	const inputRefs = useMemo(
+		(): Readonly<Record<RetentionSetting, RefObject<HTMLInputElement | null>>> => ({
+			auditLogMonths: auditLogRef,
+			orphanMonths: orphanRef,
+			sendLogMonths: sendLogRef,
+		}),
+		[],
+	);
 	const invalidMessage = useCallback(
 		(setting: RetentionSetting): string =>
 			t('privacy.invalid', {
@@ -151,11 +166,10 @@ export function RetentionForm({
 	);
 	useEffect(() => {
 		// A refused value gets the focus, so a screen reader reads it with its error.
-		if (state === null) return;
-		sectionRef.current?.querySelector<HTMLInputElement>(`input[name="${state.setting}"]`)?.focus();
-	}, [state]);
+		if (state !== null) inputRefs[state.setting].current?.focus();
+	}, [inputRefs, state]);
 	return (
-		<section aria-labelledby={headingId} ref={sectionRef} className="flex max-w-xl flex-col gap-4">
+		<section aria-labelledby={headingId} className="flex max-w-xl flex-col gap-4">
 			<h2 className="text-xl font-bold" id={headingId}>
 				{t('privacy.retentionTitle')}
 			</h2>
@@ -166,6 +180,7 @@ export function RetentionForm({
 							defaultValue={retention[setting]}
 							help={`${t(help)} ${t('privacy.retentionNote')}`}
 							invalidMessage={invalidMessage(setting)}
+							inputRef={inputRefs[setting]}
 							key={setting}
 							label={t(label)}
 							setting={setting}
