@@ -285,6 +285,40 @@ describe(recordBounce, () => {
 		]);
 	});
 
+	it('restarts the orphan period of a mark when its address bounces again', async () => {
+		const wave = await setUpSentWave();
+		const { club, family } = wave;
+		const { db } = club;
+		await bounceFamily(wave);
+		// The daily run found the marks orphaned (their members had left for a while).
+		await db
+			.update(contactBounces)
+			.set({ orphanedSince: new Date('2026-10-01T00:00:00.000Z') })
+			.where(eq(contactBounces.email, FAMILY));
+		const again = new Date('2026-12-01T08:00:00.000Z');
+
+		await recordBounce(db, {
+			at: again,
+			entry: { messageId: family.messageId },
+			hard: true,
+			source: 'resend',
+		});
+
+		const marked = await markings(db);
+
+		expect(
+			marked.map(({ contactKey, createdAt, orphanedSince, source }) => ({
+				contactKey,
+				createdAt,
+				orphanedSince,
+				source,
+			})),
+		).toStrictEqual([
+			{ contactKey: 'nr:1', createdAt: again, orphanedSince: null, source: 'resend' },
+			{ contactKey: 'nr:2', createdAt: again, orphanedSince: null, source: 'resend' },
+		]);
+	});
+
 	it('answers unknown for a mail of no entry and changes nothing', async () => {
 		const { club, family } = await setUpSentWave();
 		const { db } = club;

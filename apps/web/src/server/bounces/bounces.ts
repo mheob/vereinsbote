@@ -236,7 +236,8 @@ async function contactsOfEntry(
  * recipient, which the outbox recorded at the send (a personal mail goes to the contact's address
  * of that moment, which may differ from the one at the confirmation); the address of
  * `wave_contacts` only when no recipient was recorded. A mark the address had already now names
- * this entry, its source and its time.
+ * this entry, its source and its time, and its orphan period starts again: the next daily run
+ * marks it anew if no contact has the address, so a fresh mark is never deleted early.
  *
  * @param tx The transaction.
  * @param entry The entry that bounced.
@@ -256,7 +257,7 @@ async function markContacts(
 			.insert(contactBounces)
 			.values({ ...contact, ...mark, email })
 			.onConflictDoUpdate({
-				set: mark,
+				set: { ...mark, orphanedSince: null },
 				target: [contactBounces.kind, contactBounces.contactKey, contactBounces.email],
 			});
 	}
