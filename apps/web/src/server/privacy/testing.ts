@@ -3,6 +3,7 @@
  */
 import type { Db } from '@/server/db/client';
 import { testEnv } from '@/server/sending/testing';
+import type { ObjectStorage } from '@/server/storage/storage';
 
 import type { RetentionContext } from './retention-step';
 
@@ -15,13 +16,15 @@ interface ContextOptions {
 	readonly today?: string;
 	readonly deadline?: number;
 	readonly record?: (count: number) => void;
+	/** The object storage; none by default. */
+	readonly storage?: ObjectStorage | null;
 }
 
 /**
  * A context for a retention task with a send log period of six months.
  *
  * @param db The database.
- * @param options The clock, the club day, the deadline and the recorder.
+ * @param options The clock, the club day, the deadline, the recorder and the storage.
  * @returns The context.
  */
 function retentionContext(db: Db, options: Readonly<ContextOptions> = {}): RetentionContext {
@@ -33,7 +36,7 @@ function retentionContext(db: Db, options: Readonly<ContextOptions> = {}): Reten
 		months: { auditLogMonths: 12, orphanMonths: 12, sendLogMonths: 6 },
 		now: () => now,
 		recordDeleted: options.record ?? (() => null),
-		storage: null,
+		storage: options.storage ?? null,
 		subrequests: null,
 		today: options.today ?? '2027-06-30',
 	};

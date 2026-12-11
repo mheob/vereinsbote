@@ -19,10 +19,12 @@ import {
 	outboxEntries,
 	senderAreas,
 	senders,
+	systemState,
 	user,
 } from '@/server/db/schema';
 import type { Principal } from '@/server/permissions/principal';
 import { assertAdmin } from '@/server/permissions/principal';
+import { markerKey } from '@/server/system-state';
 import { isValidUserEmail } from '@/server/users/form';
 
 import type { ConnectionKind } from './connections';
@@ -487,8 +489,9 @@ async function updateSender(
 }
 
 /**
- * Deletes a sender and its area releases. Refused while outbox entries of the sender are open
- * (planned, sending or uncertain); entries that are done keep their history without the sender.
+ * Deletes a sender, its area releases and its Graph bounce marker. Refused while outbox entries of
+ * the sender are open (planned, sending or uncertain); entries that are done keep their history
+ * without the sender.
  * The row lock waits for a transaction that is adding entries for the sender, so their check
  * sees them.
  *
@@ -527,6 +530,7 @@ async function deleteSender(db: Db, actor: Principal, id: string): Promise<void>
 			.limit(1);
 		if (using !== undefined) throw new SenderInUseError('occasions');
 		await tx.delete(senders).where(eq(senders.id, id));
+		await tx.delete(systemState).where(eq(systemState.key, markerKey(id)));
 		await logSender(tx, 'sender.deleted', actor, id);
 	});
 }

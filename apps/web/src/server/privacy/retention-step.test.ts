@@ -86,6 +86,10 @@ describe('the retention tasks', () => {
 			'dateRuleDays',
 			'auditLog',
 			'processedIds',
+			'senderMarkers',
+			'testMailClaims',
+			'quotaDays',
+			'logos',
 		]);
 	});
 

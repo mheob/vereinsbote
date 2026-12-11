@@ -85,7 +85,8 @@ function resolveLogo(
 
 /**
  * Checks that every logo is a brand image and takes type and size from the stored image, not from
- * the input.
+ * the input. The rows stay locked (`for share`) until the save commits, so the retention cannot
+ * delete a logo the save is about to show.
  *
  * @param db The database or transaction.
  * @param brand The brand as submitted.
@@ -106,7 +107,8 @@ async function withStoredLogos(db: Db, brand: Brand): Promise<Brand> {
 			width: media.width,
 		})
 		.from(media)
-		.where(inArray(media.id, ids));
+		.where(inArray(media.id, ids))
+		.for('share');
 	const stored = new Map(rows.filter((row) => row.purpose === 'brand').map((row) => [row.id, row]));
 	return {
 		...brand,
@@ -144,7 +146,10 @@ async function writeRow(db: Db, loadedVersion: number, values: Readonly<RowValue
 /**
  * Saves the brand. In one transaction the singleton row is locked (`FOR UPDATE`) or, for the
  * first save, inserted; a version that does not match is refused, so of two concurrent saves the
- * second fails and nothing is lost. A replaced logo stays as file and row (Design 7).
+ * second fails and nothing is lost. The row is locked before the logos are read, in the order the
+ * retention's `logos` task locks them, so a logo it deletes meanwhile is refused. A replaced logo
+ * stays as file and row until the `logos` retention task deletes it: a day after its upload, once
+ * neither the brand, a layout nor a stored wave shows it (design of sub-plan 7, 7.7).
  *
  * @param db The database.
  * @param actor Who saves; must be an admin.
@@ -165,6 +170,11 @@ async function saveBrand(
 	assertAdmin(actor);
 	const brand = brandSchema.parse(input.brand);
 	return db.transaction(async (tx) => {
+		await tx
+			.select({ id: brandSettings.id })
+			.from(brandSettings)
+			.where(eq(brandSettings.id, SINGLETON_ID))
+			.for('update');
 		const settings = await withStoredLogos(tx, brand);
 		const version = input.version + 1;
 		await writeRow(tx, input.version, {

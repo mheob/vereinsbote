@@ -6,6 +6,8 @@ import type { TickContext, TickStep } from '@/server/tick/tick';
 
 import { auditLogTask } from './prune-audit-log';
 import { dateRuleDaysTask, dateRuleMailsTask } from './prune-date-rules';
+import { quotaDaysTask, senderMarkersTask, testMailClaimsTask } from './prune-leftovers';
+import { logosTask } from './prune-logos';
 import { archivedOccasionsTask } from './prune-occasions';
 import { processedIdsTask } from './prune-processed-ids';
 import { wavesTask } from './prune-waves';
@@ -46,6 +48,10 @@ const RETENTION_TASKS: readonly RetentionTask[] = [
 	dateRuleDaysTask,
 	auditLogTask,
 	processedIdsTask,
+	senderMarkersTask,
+	testMailClaimsTask,
+	quotaDaysTask,
+	logosTask,
 ];
 
 /** The tasks' input of a run: the context without the recorder, which belongs to the run. */
