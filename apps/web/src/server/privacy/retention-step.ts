@@ -5,6 +5,7 @@ import { getState, setState } from '@/server/system-state';
 import type { TickContext, TickStep } from '@/server/tick/tick';
 
 import { auditLogTask } from './prune-audit-log';
+import { wavesTask } from './prune-waves';
 import type { RetentionMonths } from './retention-limits';
 import { getRetentionMonths } from './settings';
 
@@ -35,7 +36,7 @@ interface RetentionTask {
  * The tasks in the order they run (plan decision 3). Later tasks of the sub-plan join at their
  * place.
  */
-const RETENTION_TASKS: readonly RetentionTask[] = [auditLogTask];
+const RETENTION_TASKS: readonly RetentionTask[] = [wavesTask, auditLogTask];
 
 /** The tasks' input of a run: the context without the recorder, which belongs to the run. */
 type RunBase = Omit<RetentionContext, 'recordDeleted'>;
