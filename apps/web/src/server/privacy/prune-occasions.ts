@@ -73,22 +73,18 @@ async function deleteArchivedOccasion(db: Db, occasionId: string): Promise<boole
  *
  * @param ctx The context of the run.
  * @param ids The occasions.
- * @returns How many were deleted, and whether the deadline stopped the chunk.
+ * @returns Whether the deadline stopped the chunk.
  */
 async function deleteChunk(
 	ctx: RetentionContext,
 	ids: readonly string[],
-): Promise<{ deleted: number; timedOut: boolean }> {
-	let deleted = 0;
+): Promise<{ timedOut: boolean }> {
 	for (const occasionId of ids) {
-		if (ctx.now().getTime() >= ctx.deadline) return { deleted, timedOut: true };
+		if (ctx.now().getTime() >= ctx.deadline) return { timedOut: true };
 		// oxlint-disable-next-line no-await-in-loop -- one occasion after another
-		if (await deleteArchivedOccasion(ctx.db, occasionId)) {
-			deleted += 1;
-			ctx.recordDeleted(1);
-		}
+		if (await deleteArchivedOccasion(ctx.db, occasionId)) ctx.recordDeleted(1);
 	}
-	return { deleted, timedOut: false };
+	return { timedOut: false };
 }
 
 /**
@@ -105,11 +101,12 @@ function createArchivedOccasionsTask(batchSize: number = OCCASIONS_BATCH_SIZE): 
 				// oxlint-disable-next-line no-await-in-loop -- one chunk after another
 				const found = await archivedWithoutWaves(ctx.db, batchSize);
 				// oxlint-disable-next-line no-await-in-loop -- one chunk after another
-				const { deleted, timedOut } = await deleteChunk(ctx, found);
+				const { timedOut } = await deleteChunk(ctx, found);
 				if (timedOut) return { done: false };
+				// After a full chunk the task lists again. An occasion that stayed (a wave came
+				// meanwhile) no longer matches the listing, which shares its conditions with the check
+				// in the transaction; the deadline bounds the loop.
 				if (found.length < batchSize) return { done: true };
-				// A whole chunk that stayed (a wave came meanwhile) would be found again: next tick.
-				if (deleted === 0) return { done: false };
 			}
 			return { done: false };
 		},
