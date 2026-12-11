@@ -21,17 +21,16 @@ function createAuditLogTask(batchSize: number = AUDIT_LOG_BATCH_SIZE): Retention
 		async run(ctx) {
 			const cutoff = monthsBefore(ctx.now(), ctx.months.auditLogMonths);
 			const isOld = lt(auditLog.at, cutoff);
-			let deleted = 0;
 			for (;;) {
-				if (ctx.now().getTime() >= ctx.deadline) return { deleted, done: false };
+				if (ctx.now().getTime() >= ctx.deadline) return { done: false };
 				const old = ctx.db.select({ id: auditLog.id }).from(auditLog).where(isOld).limit(batchSize);
 				// oxlint-disable-next-line no-await-in-loop -- each chunk is one short statement, by design
 				const rows = await ctx.db
 					.delete(auditLog)
 					.where(and(inArray(auditLog.id, old), isOld))
 					.returning({ id: auditLog.id });
-				deleted += rows.length;
-				if (rows.length < batchSize) return { deleted, done: true };
+				ctx.recordDeleted(rows.length);
+				if (rows.length < batchSize) return { done: true };
 			}
 		},
 	};

@@ -87,7 +87,7 @@ Was das Design dem Builder überlässt (Design 15), hier festgelegt:
    - Neue Tabelle `privacy_settings`: `id boolean pk default true` mit Check `id`, `send_log_months integer not null default 6`, `audit_log_months integer not null default 12`, `orphan_months integer not null default 12`, je ein Check auf den Bereich der Tabelle oben.
    - `contact_suppressions`, `contact_opt_outs`, `contact_bounces`: je `orphaned_since timestamp with time zone null`.
    - Je PR mit Schema eine Migration über `vp run --filter web db:generate` (PR 1 ab `0032`, PR 4 danach).
-3. **Ablauf des Schritts:** Die Aufgaben laufen in dieser Reihenfolge: `orphanMarks`, `waves`, `archivedOccasions`, `dateRuleMails`, `dateRuleDays`, `auditLog`, `processedIds`, `senderMarkers`, `testMailClaims`, `quotaDays`, `logos`, `orphans`. Jede liefert `{ deleted, done }`. Ist eine Aufgabe nicht fertig und die Frist des Ticks erreicht, endet der Lauf mit `moreWork: true`. Eine Aufgabe, die wirft, wird gesammelt; die nächste läuft. Am Ende: ist etwas gelöscht worden, ein Eintrag `retention.ran` mit `details` = Zählungen größer 0 (Schlüssel = Name der Aufgabe); waren alle fertig und fehlerfrei, wird `retention_day` auf heute gesetzt; Fehler werden als `AggregateError` geworfen.
+3. **Ablauf des Schritts:** Die Aufgaben laufen in dieser Reihenfolge: `orphanMarks`, `waves`, `archivedOccasions`, `dateRuleMails`, `dateRuleDays`, `auditLog`, `processedIds`, `senderMarkers`, `testMailClaims`, `quotaDays`, `logos`, `orphans`. Jede meldet ihre Löschungen über `ctx.recordDeleted(n)` nach jedem festgeschriebenen Löschen und liefert `{ done }`. Ist eine Aufgabe nicht fertig und die Frist des Ticks erreicht, endet der Lauf mit `moreWork: true`. Eine Aufgabe, die wirft, wird gesammelt; die nächste läuft. Am Ende: ist etwas gelöscht worden, ein Eintrag `retention.ran` mit `details` = Zählungen größer 0 (Schlüssel = Name der Aufgabe); waren alle fertig und fehlerfrei, wird `retention_day` auf heute gesetzt; Fehler werden als `AggregateError` geworfen.
 4. **Alter einer Welle:** `greatest(created_at, not_before, stopped_at, max(sent_at der Einträge))` (fehlende Werte zählen nicht) liegt vor `monthsBefore(now, sendLogMonths)`, und kein Eintrag ist `planned` oder `sending`. Gelöscht wird pro Welle in einer Transaktion: Welle `for update`, alle Einträge der Welle `for update`, Bedingung erneut prüfen, Objekte aller Anhänge (`wave_id` = Welle oder `entry_id` in der Welle) löschen, Welle löschen. Ohne Speicher (`ctx.storage === null`) nur Wellen ohne Anhänge.
 5. **Bilder finden:** Ein Logo gilt als gezeigt, wenn seine ID in `brand_settings.settings` (`headerLogo.mediaId`, `footerLogo.mediaId`), als Teilzeichenkette in `layouts.html` oder in `waves.compiled::text` vorkommt (`position(id in …) > 0`; die IDs sind 22 zufällige Zeichen).
 6. **Verwaist:**
@@ -210,12 +210,14 @@ interface RetentionContext extends TickContext {
   readonly months: RetentionMonths;
   /** Der Vereinstag des Laufs, `YYYY-MM-DD`. */
   readonly today: string;
+  /** Meldet soeben festgeschriebene Löschungen; der Schritt summiert sie je Aufgabe, auch wenn die Aufgabe später wirft. */
+  readonly recordDeleted: (count: number) => void;
 }
 interface RetentionTask {
   /** Schlüssel in `retention.ran`, z. B. `auditLog`. */
   readonly name: string;
   /** Löscht ein oder mehrere Häppchen bis `ctx.deadline`; `done`, wenn nichts Fälliges übrig ist. */
-  readonly run: (ctx: RetentionContext) => Promise<Readonly<{ deleted: number; done: boolean }>>;
+  readonly run: (ctx: RetentionContext) => Promise<Readonly<{ done: boolean }>>;
 }
 function createRetentionStep(tasks: readonly RetentionTask[]): TickStep; // name 'retention'
 const retention: TickStep; // createRetentionStep(RETENTION_TASKS)
@@ -426,7 +428,7 @@ const quotaDaysTask: RetentionTask;      // name 'quotaDays', day < today − 7 
 
 ```ts
 // server/privacy/orphans.ts
-const orphanMarksTask: RetentionTask; // name 'orphanMarks', deleted immer 0
+const orphanMarksTask: RetentionTask; // name 'orphanMarks', zählt nie
 const orphansTask: RetentionTask;     // name 'orphans'
 /** SQL-Bedingungen nach Entscheidung 6, geteilt von Erkennen, Frist, Ansicht und Löschen. */
 function orphanedSuppression(): SQL; function orphanedOptOut(): SQL; function orphanedBounce(): SQL;

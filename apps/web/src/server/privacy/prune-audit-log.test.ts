@@ -17,9 +17,18 @@ const env = parseEnv({
 
 const NOW = new Date('2026-12-11T12:00:00Z');
 
+/**
+ * A context for the task.
+ *
+ * @param db The database.
+ * @param deadline The tick's deadline.
+ * @param record Receives every `recordDeleted` call.
+ * @returns The context.
+ */
 function context(
 	db: RetentionContext['db'],
 	deadline = NOW.getTime() + 3_600_000,
+	record: (count: number) => void = () => null,
 ): RetentionContext {
 	return {
 		db,
@@ -27,6 +36,7 @@ function context(
 		env,
 		months: { auditLogMonths: 12, orphanMonths: 12, sendLogMonths: 6 },
 		now: () => NOW,
+		recordDeleted: record,
 		storage: null,
 		subrequests: null,
 		today: '2026-12-11',
@@ -41,9 +51,15 @@ describe('the audit log retention task', () => {
 			{ action: 'area.created', at: new Date(cutoff.getTime() - 1000) },
 			{ action: 'area.created', at: new Date(cutoff.getTime() + 1000) },
 		]);
-		const result = await createAuditLogTask(10).run(context(db));
+		const recorded: number[] = [];
+		const result = await createAuditLogTask(10).run(
+			context(db, undefined, (n) => {
+				recorded.push(n);
+			}),
+		);
 
-		expect(result).toStrictEqual({ deleted: 1, done: true });
+		expect(result).toStrictEqual({ done: true });
+		expect(recorded).toStrictEqual([1]);
 
 		const rest = await db.select().from(auditLog);
 
@@ -59,8 +75,19 @@ describe('the audit log retention task', () => {
 			.values(Array.from({ length: 5 }, () => ({ action: 'area.created', at: old })));
 		const task = createAuditLogTask(2);
 
+		const recorded: number[] = [];
+
 		// One chunk per call is not required; the task loops until done or the deadline.
-		await expect(task.run(context(db))).resolves.toStrictEqual({ deleted: 5, done: true });
+		await expect(
+			task.run(
+				context(db, undefined, (n) => {
+					recorded.push(n);
+				}),
+			),
+		).resolves.toStrictEqual({
+			done: true,
+		});
+		expect(recorded).toStrictEqual([2, 2, 1]);
 	});
 
 	it('stops at the deadline with done false', async () => {
@@ -69,9 +96,15 @@ describe('the audit log retention task', () => {
 		await db
 			.insert(auditLog)
 			.values(Array.from({ length: 3 }, () => ({ action: 'area.created', at: old })));
-		const result = await createAuditLogTask(2).run(context(db, NOW.getTime()));
+		const recorded: number[] = [];
+		const result = await createAuditLogTask(2).run(
+			context(db, NOW.getTime(), (n) => {
+				recorded.push(n);
+			}),
+		);
 
-		expect(result).toStrictEqual({ deleted: 0, done: false });
+		expect(result).toStrictEqual({ done: false });
+		expect(recorded).toStrictEqual([]);
 		await expect(db.select().from(auditLog)).resolves.toHaveLength(3);
 	});
 
@@ -82,9 +115,15 @@ describe('the audit log retention task', () => {
 			.insert(auditLog)
 			.values(Array.from({ length: 4 }, () => ({ action: 'area.created', at: old })));
 
-		await expect(createAuditLogTask(2).run(context(db))).resolves.toStrictEqual({
-			deleted: 4,
-			done: true,
-		});
+		const recorded: number[] = [];
+
+		await expect(
+			createAuditLogTask(2).run(
+				context(db, undefined, (n) => {
+					recorded.push(n);
+				}),
+			),
+		).resolves.toStrictEqual({ done: true });
+		expect(recorded).toStrictEqual([2, 2, 0]);
 	});
 });

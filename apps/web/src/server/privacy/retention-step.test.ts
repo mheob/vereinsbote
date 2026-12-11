@@ -9,8 +9,8 @@ import { parseEnv } from '@/server/env';
 import { getState } from '@/server/system-state';
 import type { TickContext } from '@/server/tick/tick';
 
-import type { RetentionTask } from './retention-step';
-import { createRetentionStep } from './retention-step';
+import type { RetentionContext, RetentionTask } from './retention-step';
+import { createRetentionStep, RETENTION_TASKS } from './retention-step';
 
 const env = parseEnv({
 	APP_SECRET: Buffer.alloc(32, 5).toString('base64'),
@@ -33,8 +33,28 @@ interface Probe {
 	readonly task: RetentionTask;
 }
 
+/**
+ * A mocked `run` whose body may record deletions and may throw (as a rejection).
+ *
+ * @param body What the task does.
+ * @returns The mock.
+ */
+function runOf(body: (ctx: RetentionContext) => Readonly<{ done: boolean }>): Run {
+	// oxlint-disable-next-line typescript/promise-function-async, typescript/require-await -- a plain arrow keeps a throw a rejection without an await
+	return vi.fn<RetentionTask['run']>().mockImplementation((ctx) => {
+		try {
+			return Promise.resolve(body(ctx));
+		} catch (error) {
+			return Promise.reject(error instanceof Error ? error : new Error('failed'));
+		}
+	});
+}
+
 function probe(name: string, outcome: Readonly<{ deleted: number; done: boolean }>): Probe {
-	const run: Run = vi.fn<RetentionTask['run']>().mockResolvedValue(outcome);
+	const run = runOf((ctx) => {
+		if (outcome.deleted > 0) ctx.recordDeleted(outcome.deleted);
+		return { done: outcome.done };
+	});
 	return { run, task: { name, run } };
 }
 
@@ -43,11 +63,31 @@ function failingProbe(name: string, message: string): Probe {
 	return { run, task: { name, run } };
 }
 
+function deletingThenFailingProbe(name: string, deleted: number): Probe {
+	const run = runOf((ctx) => {
+		ctx.recordDeleted(deleted);
+		throw new Error('boom');
+	});
+	return { run, task: { name, run } };
+}
+
 async function auditEntries(db: Db): Promise<(typeof auditLog.$inferSelect)[]> {
 	return db.select().from(auditLog).where(eq(auditLog.action, 'retention.ran'));
 }
 
 const DONE = { deleted: 0, done: true };
+
+describe('the retention tasks', () => {
+	it('lists the tasks in their order', () => {
+		expect(RETENTION_TASKS.map(({ name }) => name)).toStrictEqual(['auditLog']);
+	});
+
+	it('names every task once, because the counts are keyed by name', () => {
+		const names = RETENTION_TASKS.map(({ name }) => name);
+
+		expect(new Set(names).size).toBe(names.length);
+	});
+});
 
 describe('the retention step', () => {
 	it('is named retention', () => {
@@ -148,6 +188,32 @@ describe('the retention step', () => {
 
 		await expect(getState(db, 'retention_day')).resolves.toBeNull();
 		await expect(auditEntries(db)).resolves.toHaveLength(1);
+	});
+
+	it('counts what a task deleted before it threw and still throws', async () => {
+		const db = await createTestDb();
+		const first = deletingThenFailingProbe('first', 7);
+		const step = createRetentionStep([first.task, probe('second', DONE).task]);
+		const failure = await step.run(context(db, NOON)).catch((error: unknown) => error);
+		const entries = await auditEntries(db);
+
+		expect(failure).toBeInstanceOf(AggregateError);
+		expect(entries).toHaveLength(1);
+		expect(entries[0]).toMatchObject({ details: { first: 7 } });
+		await expect(getState(db, 'retention_day')).resolves.toBeNull();
+	});
+
+	it('sums several recordings of one task', async () => {
+		const db = await createTestDb();
+		const run = runOf((ctx) => {
+			ctx.recordDeleted(2);
+			ctx.recordDeleted(3);
+			return { done: true };
+		});
+		await createRetentionStep([{ name: 'sum', run }]).run(context(db, NOON));
+		const entries = await auditEntries(db);
+
+		expect(entries[0]).toMatchObject({ details: { sum: 5 } });
 	});
 
 	it('writes one retention.ran entry with the counts above zero', async () => {
