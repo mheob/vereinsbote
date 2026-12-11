@@ -2,9 +2,10 @@ import { eq } from 'drizzle-orm';
 import { describe, expect, it } from 'vite-plus/test';
 
 import { setUpClub, userWith } from '@/server/contacts/testing';
-import { auditLog, outboxEntries, senders } from '@/server/db/schema';
+import { auditLog, outboxEntries, senders, systemState } from '@/server/db/schema';
 import { createTestDb } from '@/server/db/test-db';
 import { ForbiddenError } from '@/server/permissions/principal';
+import { markerKey } from '@/server/system-state';
 
 import {
 	SenderChangedError,
@@ -296,6 +297,45 @@ describe('sender management', () => {
 
 		await expect(sendersForArea(db, membersAreaId)).resolves.toStrictEqual([]);
 		await expect(deleteSender(db, admin, id)).rejects.toThrow(SenderNotFoundError);
+	});
+
+	it('deletes the bounce marker of the sender with it', async () => {
+		const db = await createTestDb();
+		const { admin } = await setUpClub(db);
+		const id = await senderOn(db, admin, await graphConnection(db, admin), 'v@example.org');
+		await db
+			.insert(systemState)
+			.values({ key: markerKey(id), value: { since: '2027-01-01T00:00:00Z' } });
+
+		await deleteSender(db, admin, id);
+
+		const key = markerKey(id);
+		const markers = db.select().from(systemState).where(eq(systemState.key, key));
+
+		await expect(markers).resolves.toStrictEqual([]);
+	});
+
+	it('keeps the marker when the sender is in use', async () => {
+		const db = await createTestDb();
+		const { admin } = await setUpClub(db);
+		const id = await senderOn(db, admin, await graphConnection(db, admin), 'v@example.org');
+		await db
+			.insert(systemState)
+			.values({ key: markerKey(id), value: { since: '2027-01-01T00:00:00Z' } });
+		await db.insert(outboxEntries).values({
+			priority: 'group',
+			senderId: id,
+			source: 'wave',
+			sourceId: UNKNOWN_ID,
+			status: 'planned',
+		});
+
+		await expect(deleteSender(db, admin, id)).rejects.toThrow(SenderInUseError);
+
+		const key = markerKey(id);
+		const markers = db.select().from(systemState).where(eq(systemState.key, key));
+
+		await expect(markers).resolves.toHaveLength(1);
 	});
 
 	it.each(['planned', 'sending', 'uncertain'] as const)(

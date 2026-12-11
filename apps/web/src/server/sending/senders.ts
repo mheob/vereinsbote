@@ -19,10 +19,12 @@ import {
 	outboxEntries,
 	senderAreas,
 	senders,
+	systemState,
 	user,
 } from '@/server/db/schema';
 import type { Principal } from '@/server/permissions/principal';
 import { assertAdmin } from '@/server/permissions/principal';
+import { markerKey } from '@/server/system-state';
 import { isValidUserEmail } from '@/server/users/form';
 
 import type { ConnectionKind } from './connections';
@@ -527,6 +529,7 @@ async function deleteSender(db: Db, actor: Principal, id: string): Promise<void>
 			.limit(1);
 		if (using !== undefined) throw new SenderInUseError('occasions');
 		await tx.delete(senders).where(eq(senders.id, id));
+		await tx.delete(systemState).where(eq(systemState.key, markerKey(id)));
 		await logSender(tx, 'sender.deleted', actor, id);
 	});
 }

@@ -33,6 +33,17 @@ type StateKey =
 	| 'tick_lock';
 
 /**
+ * The key of a Graph sender's bounce marker (`graph-step.ts`). It lives here, so deleting a sender
+ * can remove the marker without importing the tick step.
+ *
+ * @param senderId The sender.
+ * @returns The key.
+ */
+function markerKey(senderId: string): StateKey {
+	return `graph_bounces_since:${senderId}`;
+}
+
+/**
  * Reads a state value.
  *
  * @param db The database.
@@ -73,5 +84,5 @@ async function clearState(db: Db, key: StateKey): Promise<void> {
 	await db.delete(systemState).where(eq(systemState.key, key));
 }
 
-export { clearState, getState, setState };
+export { clearState, getState, markerKey, setState };
 export type { StateKey };

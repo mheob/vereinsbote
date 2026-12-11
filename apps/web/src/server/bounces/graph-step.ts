@@ -30,8 +30,7 @@ import { mailConnections, processedReports, senders } from '@/server/db/schema';
 import { errorLabel } from '@/server/error-label';
 import { openSenderTransport } from '@/server/sending/open-transport';
 import type { BounceReport } from '@/server/sending/transport';
-import type { StateKey } from '@/server/system-state';
-import { getState, setState } from '@/server/system-state';
+import { getState, markerKey, setState } from '@/server/system-state';
 import type { TickContext, TickStep } from '@/server/tick/tick';
 
 import { recordBounce } from './bounces';
@@ -60,16 +59,6 @@ const REQUESTS_PER_SENDER = 2;
 const ADAPTER_CODE = /^[a-z]+\.[A-Za-z]+$/u;
 
 const markerSchema = z.object({ since: z.iso.datetime() });
-
-/**
- * The key of a sender's marker.
- *
- * @param senderId The sender.
- * @returns The key.
- */
-function markerKey(senderId: string): StateKey {
-	return `graph_bounces_since:${senderId}`;
-}
 
 /**
  * The loggable code of a provider error: the adapter throws its codes as messages.
