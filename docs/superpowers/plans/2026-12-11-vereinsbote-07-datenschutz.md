@@ -60,7 +60,7 @@
   | `auditLogMonths` | 12 | 3–36 |
   | `orphanMonths` | 12 | 1–36 |
 
-- **Feste Werte:** Merkbuch frühestens 366 Tage nach dem Anlassdatum; Tage der Datumsregeln nach 366 Tagen (der jüngste pro Anlass bleibt); `test_mail_claims` nach 1 Tag; `send_quota_days` nach 7 Vereinstagen; Logos frühestens 1 Tag nach dem Hochladen.
+- **Feste Werte:** Merkbuch frühestens 366 Tage plus das Nachholfenster der Datumsregeln (`CATCH_UP_DAYS`, 3 Tage) nach dem Anlassdatum, damit eine Zeile und ein Tag, den der Schritt noch ausführen kann, nie im selben Jahr liegen; Tage der Datumsregeln nach 366 Tagen (der jüngste pro Anlass bleibt); `test_mail_claims` nach 1 Tag; `send_quota_days` nach 7 Vereinstagen; Logos frühestens 1 Tag nach dem Hochladen.
 - **Rechte (Design 11):**
 
   | Was | Wer |
@@ -331,7 +331,7 @@ const processedIdsTask: RetentionTask;      // name 'processedIds' (processed_re
 
 - [ ] **Step 1: Write the failing tests**
   - Archivierter Anlass ohne Wellen geht, mit seinen Widersprüchen für diesen Anlass, Merkbuch-Zeilen und Tagen; Protokoll `occasion.deleted` mit `actorUserId: null`, `target: 'occasion:<id>'`, `details: { areaId }`. Archiviert mit Welle: bleibt. Aktiv ohne Wellen: bleibt.
-  - Merkbuch (`today` = `2027-06-30`, `sendLogMonths: 6`): eine Zeile mit `occasion_date` `2026-06-28` und `created_at` vor 12 Monaten geht; mit `occasion_date` `2026-07-01` bleibt (innerhalb von 366 Tagen); eine mit altem Anlassdatum, aber `created_at` vor 3 Monaten bleibt.
+  - Merkbuch (`today` = `2027-06-30`, `sendLogMonths: 6`): eine Zeile mit `occasion_date` `2026-06-25` und `created_at` vor 12 Monaten geht; mit `occasion_date` `2026-06-26` bleibt (innerhalb von 366 Tagen plus `CATCH_UP_DAYS`); eine mit altem Anlassdatum, aber `created_at` vor 3 Monaten bleibt. Über den Jahreswechsel (`today` = `2027-01-03`): die Zeile vom `2026-01-01` bleibt, solange der `2026-12-31` noch nachgeholt werden kann; ein auf den 31. Dezember berichtigtes Datum gibt keine zweite Mail.
   - Nach dem Löschen plant der Schritt der Datumsregeln für dasselbe Jahr keine zweite Mail (die Zeile des laufenden Jahres ist nie betroffen; Test über `dateRules` mit einem Mitglied, das dieses Jahr schon eine Mail bekam).
   - Tage: Zeilen älter als 366 Tage gehen, außer dem jüngsten Tag pro Anlass.
   - `processed_reports` mit `processed_at` und `webhook_events` mit `received_at` vor `monthsBefore(now, sendLogMonths)` gehen, jüngere bleiben.
