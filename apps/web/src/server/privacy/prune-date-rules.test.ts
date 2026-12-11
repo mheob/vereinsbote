@@ -2,9 +2,9 @@ import { asc, eq } from 'drizzle-orm';
 import { describe, expect, it } from 'vite-plus/test';
 
 import { createDateRulesStep } from '@/server/date-rules/step';
-import { insertMember, setUpDateRuleClub } from '@/server/date-rules/testing';
+import { dateRuleOccasion, insertMember, setUpDateRuleClub } from '@/server/date-rules/testing';
 import type { Db } from '@/server/db/client';
-import { dateRuleDays, dateRuleMails, outboxEntries, waves } from '@/server/db/schema';
+import { contacts, dateRuleDays, dateRuleMails, outboxEntries, waves } from '@/server/db/schema';
 import { testEnv } from '@/server/sending/testing';
 
 import { createDateRuleDaysTask, createDateRuleMailsTask } from './prune-date-rules';
@@ -33,7 +33,7 @@ async function runStepAt(db: Db, now: Date): Promise<void> {
 }
 
 describe('the date rule logbook retention task', () => {
-	it('deletes rows with an old occasion date made before the cutoff and keeps the others', async () => {
+	it('deletes rows with an occasion date more than 366 days and the catch-up window old made before the cutoff and keeps the others', async () => {
 		const c = await setUpDateRuleClub();
 		const base = {
 			contactKey: 'nr:1',
@@ -41,11 +41,12 @@ describe('the date rule logbook retention task', () => {
 			state: 'stopped',
 			years: 40,
 		} as const;
+		// Today is 2027-06-30: 366 + 3 days back is 2026-06-26, the oldest occasion date that stays.
 		await c.db.insert(dateRuleMails).values([
-			{ ...base, createdAt: OLD, occasionDate: '2026-06-28', year: 2026 },
+			{ ...base, createdAt: OLD, occasionDate: '2026-06-25', year: 2026 },
 			{ ...base, contactKey: 'nr:2', createdAt: OLD, occasionDate: '2026-07-01', year: 2026 },
-			{ ...base, contactKey: 'nr:3', createdAt: RECENT, occasionDate: '2026-06-28', year: 2026 },
-			{ ...base, contactKey: 'nr:4', createdAt: OLD, occasionDate: '2026-06-29', year: 2026 },
+			{ ...base, contactKey: 'nr:3', createdAt: RECENT, occasionDate: '2026-06-25', year: 2026 },
+			{ ...base, contactKey: 'nr:4', createdAt: OLD, occasionDate: '2026-06-26', year: 2026 },
 		]);
 		const recorded: number[] = [];
 
@@ -111,6 +112,45 @@ describe('the date rule logbook retention task', () => {
 			c.db.select().from(waves).where(eq(waves.occasionId, c.occasion.id)),
 		).resolves.toHaveLength(2);
 	});
+
+	it('keeps a row of 1 January that a blocked 31 December still needs after the turn of the year', async () => {
+		const c = await setUpDateRuleClub({ activeSince: '2026-01-01' });
+		const id = await insertMember(c.db, '1', { birthDate: '1986-01-01' });
+		const firstRun = new Date('2025-12-31T23:20:00.000Z');
+		await runStepAt(c.db, firstRun);
+		// Made long before the send log's cutoff: only the occasion date can keep the row now.
+		await c.db.update(dateRuleMails).set({ createdAt: firstRun });
+		// The date was wrong: the member's anniversary is 31 December, whose day is still blocked.
+		await c.db.update(contacts).set({ birthDate: '1986-12-31' }).where(eq(contacts.id, id));
+		await insertMember(c.db, '2', { birthDate: '1976-12-31' });
+		await c.db.insert(dateRuleDays).values([
+			{ day: '2026-12-30', occasionId: c.occasion.id, status: 'done' },
+			{ day: '2026-12-31', occasionId: c.occasion.id, problem: 'compile', status: 'blocked' },
+		]);
+
+		await createDateRuleMailsTask(10).run(
+			retentionContext(c.db, { now: new Date('2027-01-03T05:00:00.000Z'), today: '2027-01-03' }),
+		);
+		// The problem is solved the same day: the step catches 31 December up.
+		await runStepAt(c.db, new Date('2027-01-03T09:00:00.000Z'));
+
+		const logbook = await c.db
+			.select({ day: dateRuleMails.occasionDate, key: dateRuleMails.contactKey })
+			.from(dateRuleMails)
+			.orderBy(asc(dateRuleMails.contactKey));
+
+		expect(logbook.map(({ day, key }) => `${day} ${key}`)).toStrictEqual([
+			'2026-01-01 nr:1',
+			'2026-12-31 nr:2',
+		]);
+		await expect(c.db.select().from(outboxEntries)).resolves.toHaveLength(2);
+		await expect(
+			c.db
+				.select({ status: dateRuleDays.status })
+				.from(dateRuleDays)
+				.where(eq(dateRuleDays.day, '2026-12-31')),
+		).resolves.toStrictEqual([{ status: 'done' }]);
+	});
 });
 
 describe('the date rule days retention task', () => {
@@ -142,19 +182,28 @@ describe('the date rule days retention task', () => {
 		expect(rest.map(({ day }) => day)).toStrictEqual(['2026-06-29', '2026-07-01']);
 	});
 
-	it('keeps the latest day of an occasion although it is old', async () => {
+	it('keeps the latest day of each occasion although it is old', async () => {
 		const c = await setUpDateRuleClub();
+		const other = await dateRuleOccasion(c, 'Jubiläen');
 		await c.db.insert(dateRuleDays).values([
 			{ day: '2025-01-01', occasionId: c.occasion.id, status: 'done' },
 			{ day: '2025-01-02', occasionId: c.occasion.id, status: 'done' },
+			// The only day of the other occasion: a later day of another occasion does not replace it.
+			{ day: '2025-01-01', occasionId: other.id, status: 'done' },
 		]);
 
 		await expect(createDateRuleDaysTask(1).run(retentionContext(c.db))).resolves.toStrictEqual({
 			done: true,
 		});
 
-		const rest = await c.db.select({ day: dateRuleDays.day }).from(dateRuleDays);
+		const rest = await c.db
+			.select({ day: dateRuleDays.day, occasionId: dateRuleDays.occasionId })
+			.from(dateRuleDays)
+			.orderBy(asc(dateRuleDays.day));
 
-		expect(rest.map(({ day }) => day)).toStrictEqual(['2025-01-02']);
+		expect(rest).toStrictEqual([
+			{ day: '2025-01-01', occasionId: other.id },
+			{ day: '2025-01-02', occasionId: c.occasion.id },
+		]);
 	});
 });

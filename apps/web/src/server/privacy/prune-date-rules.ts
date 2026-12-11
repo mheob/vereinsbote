@@ -1,11 +1,13 @@
 /*
- * The retention of the date rules' bookkeeping (design 7.4). The logbook keeps its rows for at
- * least 366 days after the occasion's date, so no member gets a second mail of a year, and then
- * until the send log's period has passed. A day row goes after 366 days; the latest day of each
- * occasion stays, as the step resumes from it. Dates are club days compared as dates in SQL.
+ * The retention of the date rules' bookkeeping (design 7.4). The logbook keeps its rows for 366
+ * days and the step's catch-up window after the occasion's date, so no member gets a second mail
+ * of a year, and then until the send log's period has passed. A day row goes after 366 days; the
+ * latest day of each occasion stays, as the step resumes from it. Dates are club days compared as
+ * dates in SQL.
  */
 import { and, inArray, lt, sql } from 'drizzle-orm';
 
+import { CATCH_UP_DAYS } from '@/server/date-rules/limits';
 import { dateRuleDays, dateRuleMails } from '@/server/db/schema';
 
 import { monthsBefore } from './retention-limits';
@@ -13,12 +15,18 @@ import type { RetentionTask } from './retention-step';
 
 /** Rows per delete statement. */
 const DATE_RULES_BATCH_SIZE = 1000;
-/** Days after which a logbook row or a day row may go. */
+/** Days after which a day row may go: a year with a leap day. */
 const DATE_RULE_DAYS_TO_KEEP = 366;
+/**
+ * Days after which a logbook row may go: a year with a leap day and the days the step still
+ * catches up, so a row and a day the step can still run never share a year (the logbook's unique
+ * key holds a year).
+ */
+const LOGBOOK_DAYS_TO_KEEP = DATE_RULE_DAYS_TO_KEEP + CATCH_UP_DAYS;
 
 /**
- * Builds the task that deletes the logbook rows whose occasion date is more than 366 days before
- * the club day and which were made before the send log's cutoff.
+ * Builds the task that deletes the logbook rows whose occasion date is more than 366 days and the
+ * step's catch-up window before the club day and which were made before the send log's cutoff.
  *
  * @param batchSize Rows per delete statement; tests make it small.
  * @returns The `dateRuleMails` retention task.
@@ -29,7 +37,7 @@ function createDateRuleMailsTask(batchSize: number = DATE_RULES_BATCH_SIZE): Ret
 		async run(ctx) {
 			const cutoff = monthsBefore(ctx.now(), ctx.months.sendLogMonths);
 			const isOld = and(
-				sql`${dateRuleMails.occasionDate} < ${ctx.today}::date - ${DATE_RULE_DAYS_TO_KEEP}::integer`,
+				sql`${dateRuleMails.occasionDate} < ${ctx.today}::date - ${LOGBOOK_DAYS_TO_KEEP}::integer`,
 				lt(dateRuleMails.createdAt, cutoff),
 			);
 			for (;;) {
