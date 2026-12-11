@@ -89,6 +89,7 @@ describe('the retention tasks', () => {
 			'senderMarkers',
 			'testMailClaims',
 			'quotaDays',
+			'logos',
 		]);
 	});
 
