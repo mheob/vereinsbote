@@ -80,6 +80,7 @@ const DONE = { deleted: 0, done: true };
 describe('the retention tasks', () => {
 	it('lists the tasks in their order', () => {
 		expect(RETENTION_TASKS.map(({ name }) => name)).toStrictEqual([
+			'orphanMarks',
 			'waves',
 			'archivedOccasions',
 			'dateRuleMails',
@@ -90,6 +91,7 @@ describe('the retention tasks', () => {
 			'testMailClaims',
 			'quotaDays',
 			'logos',
+			'orphans',
 		]);
 	});
 

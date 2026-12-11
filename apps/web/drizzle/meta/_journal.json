@@ -232,6 +232,13 @@
       "when": 1797005190580,
       "tag": "0032_careful_hammerhead",
       "breakpoints": true
+    },
+    {
+      "idx": 33,
+      "version": "7",
+      "when": 1797016085464,
+      "tag": "0033_flowery_silver_fox",
+      "breakpoints": true
     }
   ]
 }
