@@ -19,6 +19,8 @@ type StateKey =
 	/** Where the next bounce check of a Graph sender starts (`graph-step.ts`). */
 	| `graph_bounces_since:${string}`
 	| 'last_tick'
+	/** The club day (`YYYY-MM-DD`) on which the retention step last finished all its tasks. */
+	| 'retention_day'
 	| 'sending_digest_day'
 	| 'sending_disturbance_warned'
 	| 'sending_secret_warned'

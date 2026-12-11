@@ -81,6 +81,7 @@ Read the file when you touch the area. All in `docs/agents/`.
 - [unsubscribe-bounces.md](docs/agents/unsubscribe-bounces.md): unsubscribe, one-click, bounces, Resend's webhook.
 - [occasions-waves.md](docs/agents/occasions-waves.md): occasions, waves, events and the `.ics` file.
 - [invoices.md](docs/agents/invoices.md): invoice occasions and their flow.
+- [privacy.md](docs/agents/privacy.md): retention periods, the privacy page, the `retention` tick step.
 - [date-rules.md](docs/agents/date-rules.md): date rules, logbook, Sunday preview, warnings.
 - [dashboard-overview.md](docs/agents/dashboard-overview.md): the start page and the sending overview.
 - [contacts.md](docs/agents/contacts.md): contacts, import, suppressions, opt-outs, invoice e-mail.

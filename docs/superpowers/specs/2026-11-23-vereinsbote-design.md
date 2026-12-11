@@ -376,14 +376,20 @@ Ein Assistent führt durch die Einrichtung:
 
 **Löschfristen (einstellbar)**
 
-- **[Claude]** Versandprotokolle mit Empfängerdaten: Standard 6 Monate.
-- **[Claude]** Anhänge: werden zusammen mit dem Versandprotokoll gelöscht.
-- **[Claude]** Aktivitätsprotokoll: Standard 12 Monate.
+Verbindlich im Detail: Design `2026-12-11-vereinsbote-07-datenschutz-design.md` (Teilplan 7, 2026-12-11).
+
+- **[Claude]** Versandprotokolle mit Empfängerdaten: Standard 6 Monate, wählbar 1–24.
+- **[Claude]** Anhänge: werden zusammen mit dem Versandprotokoll gelöscht, samt Speicher-Objekten.
+- **[Claude]** Rechnungswerte und Rechnungsdateien: gehen mit dem Versandprotokoll, ohne eigene Frist.
+- **[Claude]** Abgelaufene Wellen werden ganz gelöscht, ohne Zusammenfassung.
+- **[Claude]** Aktivitätsprotokoll: Standard 12 Monate, wählbar 3–36.
+- **[Claude]** Verwaiste Sperren, Widersprüche und Rückläufer-Markierungen (Kontakt nicht mehr im Bestand): Standard 12 Monate, wählbar 1–36; eine Ansicht zeigt sie und löscht sie auf Wunsch sofort.
 
 **Rechte der Betroffenen**
 
 - Widersprüche pro Anlass oder Bereich.
 - **[Claude]** Die Daten eines Kontakts lassen sich als Datei exportieren (Auskunft nach Art. 15 DSGVO), einschließlich Versandprotokoll. Das darf, wer Bearbeiten im Mitglieder- bzw. Partner-Bereich hat.
+- **[Claude]** Der Export ist ein lesbares HTML-Dokument (PDF später, Issue #77). Er enthält nur, was die exportierende Person sehen darf, und nennt die Lücken (geschützte Felder fremder Bereiche, Mails aus Bereichen ohne Lesen) mit Namen. Auch wer nicht mehr im Bestand ist, bekommt eine Auskunft, per Mitgliedsnummer, Kundennummer oder Adresse.
 
 **Technische Absicherung**
 
@@ -394,6 +400,7 @@ Ein Assistent führt durch die Einrichtung:
 
 - Vorlage für den Eintrag im Verarbeitungsverzeichnis.
 - Liste der Auftragsverarbeiter (Hosting, Datenbank, Dateien, Versand).
+- **[Claude]** Die Vorlagen liegen als Paket `packages/privacy` (Deutsch und Englisch), werden in der App mit den Werten der Instanz gezeigt (Admin-Seite „Datenschutz“) und stehen mit dem allgemeinen Profil auf der Doku-Website.
 
 ### 6.9 Barrierefreiheit der App
 
@@ -505,8 +512,8 @@ Ein Assistent führt durch die Einrichtung:
 6. **Fehlender Pflicht-Platzhalter:** Die Mail wird nicht gesendet, sondern als Fehler markiert.
 7. **Bilder:** öffentliche, nicht erratbare URLs. Anhänge bleiben privat.
 8. **Rückläufer bei Microsoft 365:** nur lesen, nichts im Postfach verändern.
-9. **Löschfristen:** Versandprotokoll 6 Monate, Aktivitätsprotokoll 12 Monate.
-10. **Datenexport pro Kontakt** (Auskunft).
+9. **Löschfristen:** Versandprotokoll 6 Monate, Aktivitätsprotokoll 12 Monate. – **Bestätigt und ergänzt am 2026-12-11** (Design `2026-12-11-vereinsbote-07-datenschutz-design.md`): verwaiste Einträge 12 Monate; alle Fristen pro Verein einstellbar; Rechnungswerte und -dateien gehen mit dem Versandprotokoll; abgelaufene Wellen werden ganz gelöscht.
+10. **Datenexport pro Kontakt** (Auskunft). – **Bestätigt und ergänzt am 2026-12-11** (Design `2026-12-11-vereinsbote-07-datenschutz-design.md`): HTML mit benannten Lücken nach den Rechten der exportierenden Person, PDF später (#77), auch für frühere Kontakte per Nummer oder Adresse.
 11. **Keine Vier-Augen-Freigabe** in der ersten Version.
 12. ~~Oberfläche nur auf Deutsch~~ – ersetzt: Deutsch und Englisch von Beginn an (Wunsch des Projekts).
 13. **Erfolgskriterium:** Ein weiterer Verein installiert den Vereinsbote anhand der Doku selbst.

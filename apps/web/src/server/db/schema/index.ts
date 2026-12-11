@@ -11,6 +11,7 @@ export * from './date-rules';
 export * from './invoices';
 export * from './media';
 export * from './occasions';
+export * from './privacy';
 export * from './sending';
 export * from './system';
 export * from './templates';

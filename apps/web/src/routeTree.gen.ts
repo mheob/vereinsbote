@@ -23,6 +23,7 @@ import { Route as AdminIndexRouteImport } from './routes/admin/index'
 import { Route as AdminAreasRouteImport } from './routes/admin/areas'
 import { Route as AdminBrandRouteImport } from './routes/admin/brand'
 import { Route as AdminContactSettingsRouteImport } from './routes/admin/contact-settings'
+import { Route as AdminPrivacyRouteImport } from './routes/admin/privacy'
 import { Route as AdminUsersRouteImport } from './routes/admin/users'
 import { Route as ApiHealthRouteImport } from './routes/api/health'
 import { Route as ApiTickRouteImport } from './routes/api/tick'
@@ -122,6 +123,11 @@ const AdminBrandRoute = AdminBrandRouteImport.update({
 const AdminContactSettingsRoute = AdminContactSettingsRouteImport.update({
   id: '/contact-settings',
   path: '/contact-settings',
+  getParentRoute: () => AdminRouteRoute,
+} as any)
+const AdminPrivacyRoute = AdminPrivacyRouteImport.update({
+  id: '/privacy',
+  path: '/privacy',
   getParentRoute: () => AdminRouteRoute,
 } as any)
 const AdminUsersRoute = AdminUsersRouteImport.update({
@@ -294,6 +300,7 @@ export interface FileRoutesByFullPath {
   '/admin/areas': typeof AdminAreasRoute
   '/admin/brand': typeof AdminBrandRoute
   '/admin/contact-settings': typeof AdminContactSettingsRoute
+  '/admin/privacy': typeof AdminPrivacyRoute
   '/admin/users': typeof AdminUsersRoute
   '/api/health': typeof ApiHealthRoute
   '/api/tick': typeof ApiTickRoute
@@ -335,6 +342,7 @@ export interface FileRoutesByTo {
   '/admin/areas': typeof AdminAreasRoute
   '/admin/brand': typeof AdminBrandRoute
   '/admin/contact-settings': typeof AdminContactSettingsRoute
+  '/admin/privacy': typeof AdminPrivacyRoute
   '/admin/users': typeof AdminUsersRoute
   '/api/health': typeof ApiHealthRoute
   '/api/tick': typeof ApiTickRoute
@@ -382,6 +390,7 @@ export interface FileRoutesById {
   '/admin/areas': typeof AdminAreasRoute
   '/admin/brand': typeof AdminBrandRoute
   '/admin/contact-settings': typeof AdminContactSettingsRoute
+  '/admin/privacy': typeof AdminPrivacyRoute
   '/admin/users': typeof AdminUsersRoute
   '/api/health': typeof ApiHealthRoute
   '/api/tick': typeof ApiTickRoute
@@ -430,6 +439,7 @@ export interface FileRouteTypes {
     | '/admin/areas'
     | '/admin/brand'
     | '/admin/contact-settings'
+    | '/admin/privacy'
     | '/admin/users'
     | '/api/health'
     | '/api/tick'
@@ -471,6 +481,7 @@ export interface FileRouteTypes {
     | '/admin/areas'
     | '/admin/brand'
     | '/admin/contact-settings'
+    | '/admin/privacy'
     | '/admin/users'
     | '/api/health'
     | '/api/tick'
@@ -517,6 +528,7 @@ export interface FileRouteTypes {
     | '/admin/areas'
     | '/admin/brand'
     | '/admin/contact-settings'
+    | '/admin/privacy'
     | '/admin/users'
     | '/api/health'
     | '/api/tick'
@@ -668,6 +680,13 @@ declare module '@tanstack/react-router' {
       path: '/contact-settings'
       fullPath: '/admin/contact-settings'
       preLoaderRoute: typeof AdminContactSettingsRouteImport
+      parentRoute: typeof AdminRouteRoute
+    }
+    '/admin/privacy': {
+      id: '/admin/privacy'
+      path: '/privacy'
+      fullPath: '/admin/privacy'
+      preLoaderRoute: typeof AdminPrivacyRouteImport
       parentRoute: typeof AdminRouteRoute
     }
     '/admin/users': {
@@ -887,6 +906,7 @@ interface AdminRouteRouteChildren {
   AdminAreasRoute: typeof AdminAreasRoute
   AdminBrandRoute: typeof AdminBrandRoute
   AdminContactSettingsRoute: typeof AdminContactSettingsRoute
+  AdminPrivacyRoute: typeof AdminPrivacyRoute
   AdminUsersRoute: typeof AdminUsersRoute
   AdminIndexRoute: typeof AdminIndexRoute
   AdminLayoutsLayoutIdRoute: typeof AdminLayoutsLayoutIdRoute
@@ -902,6 +922,7 @@ const AdminRouteRouteChildren: AdminRouteRouteChildren = {
   AdminAreasRoute: AdminAreasRoute,
   AdminBrandRoute: AdminBrandRoute,
   AdminContactSettingsRoute: AdminContactSettingsRoute,
+  AdminPrivacyRoute: AdminPrivacyRoute,
   AdminUsersRoute: AdminUsersRoute,
   AdminIndexRoute: AdminIndexRoute,
   AdminLayoutsLayoutIdRoute: AdminLayoutsLayoutIdRoute,

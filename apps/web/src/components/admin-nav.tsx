@@ -47,6 +47,11 @@ export function AdminNav(): ReactNode {
 						{t('admin.navBrand')}
 					</Link>
 				</li>
+				<li>
+					<Link className={linkClass} to="/admin/privacy">
+						{t('admin.navPrivacy')}
+					</Link>
+				</li>
 			</ul>
 		</nav>
 	);
