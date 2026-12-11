@@ -1,11 +1,12 @@
 /*
- * The retention of leftovers (design 7.7): the bounce markers of senders that are gone, the test
- * mail claims after their rolling hour, and the quota days after a week. None of them holds
- * personal data, but none is read again either.
+ * The retention of leftovers (design 7.6): the bounce markers of senders that are gone, the test
+ * mail claims after their rolling hour, and the quota days after a week. A test mail claim holds a
+ * user id and a time, the others hold no personal data; none is read again once it is due.
  */
-import { and, inArray, like, lt, notInArray, sql } from 'drizzle-orm';
+import { and, inArray, lt, notInArray, sql } from 'drizzle-orm';
 
 import { sendQuotaDays, senders, systemState, testMailClaims } from '@/server/db/schema';
+import { BOUNCE_MARKER_PREFIX } from '@/server/system-state';
 
 import type { RetentionContext, RetentionTask } from './retention-step';
 
@@ -16,9 +17,6 @@ const TEST_MAIL_CLAIM_DAYS = 1;
 const DAY_MS = 86_400_000;
 /** The quota of a club day is only read for today. */
 const QUOTA_DAY_KEEP_DAYS = 7;
-/** The prefix of a sender's marker; `\_` is the escaped wildcard of `like`. */
-const MARKER_PREFIX = String.raw`graph\_bounces\_since:`;
-const MARKER_PREFIX_LENGTH = 'graph_bounces_since:'.length;
 
 /** Deletes one chunk of due rows and returns how many it deleted. */
 type DeleteChunk = (ctx: RetentionContext, limit: number) => Promise<number>;
@@ -54,9 +52,9 @@ function chunkedTask(name: string, batchSize: number, deleteChunk: DeleteChunk):
  */
 function createSenderMarkersTask(batchSize: number = LEFTOVERS_BATCH_SIZE): RetentionTask {
 	return chunkedTask('senderMarkers', batchSize, async ({ db }) => {
-		const senderId = sql<string>`substring(${systemState.key} from ${MARKER_PREFIX_LENGTH + 1}::integer)`;
+		const senderId = sql<string>`substring(${systemState.key} from ${BOUNCE_MARKER_PREFIX.length + 1}::integer)`;
 		const orphaned = and(
-			like(systemState.key, `${MARKER_PREFIX}%`),
+			sql`starts_with(${systemState.key}, ${BOUNCE_MARKER_PREFIX})`,
 			notInArray(senderId, db.select({ id: sql<string>`${senders.id}::text` }).from(senders)),
 		);
 		const old = db
