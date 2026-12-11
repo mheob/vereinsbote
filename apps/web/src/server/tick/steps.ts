@@ -4,6 +4,7 @@ import { graphBounces } from '@/server/bounces/graph-step';
 import { staleImportWarning } from '@/server/contacts/stale-import';
 import { dateRuleNotices } from '@/server/date-rules/notices';
 import { dateRules } from '@/server/date-rules/step';
+import { retention } from '@/server/privacy/retention-step';
 import { createOutboxStep } from '@/server/sending/outbox-step';
 import { sendingWarnings } from '@/server/sending/warnings';
 import { wavePreparer } from '@/server/waves/preparer';
@@ -33,6 +34,7 @@ const tickSteps: readonly TickStep[] = [
 	outbox,
 	graphBounces,
 	attachmentCleanup,
+	retention,
 	staleImportWarning,
 	sendingWarnings,
 	dateRuleNotices,

@@ -10,6 +10,7 @@ describe('the steps of a tick', () => {
 			'outbox',
 			'graph-bounces',
 			'attachment-cleanup',
+			'retention',
 			'stale-import-warning',
 			'sending-warnings',
 			'date-rule-notices',
