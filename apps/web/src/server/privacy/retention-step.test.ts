@@ -79,7 +79,14 @@ const DONE = { deleted: 0, done: true };
 
 describe('the retention tasks', () => {
 	it('lists the tasks in their order', () => {
-		expect(RETENTION_TASKS.map(({ name }) => name)).toStrictEqual(['waves', 'auditLog']);
+		expect(RETENTION_TASKS.map(({ name }) => name)).toStrictEqual([
+			'waves',
+			'archivedOccasions',
+			'dateRuleMails',
+			'dateRuleDays',
+			'auditLog',
+			'processedIds',
+		]);
 	});
 
 	it('names every task once, because the counts are keyed by name', () => {

@@ -1,0 +1,158 @@
+import { asc, eq } from 'drizzle-orm';
+import { describe, expect, it } from 'vite-plus/test';
+
+import { createDateRulesStep } from '@/server/date-rules/step';
+import { insertMember, setUpDateRuleClub } from '@/server/date-rules/testing';
+import type { Db } from '@/server/db/client';
+import { dateRuleDays, dateRuleMails, outboxEntries, waves } from '@/server/db/schema';
+import { testEnv } from '@/server/sending/testing';
+
+import { createDateRuleDaysTask, createDateRuleMailsTask } from './prune-date-rules';
+import { monthsBefore } from './retention-limits';
+import { retentionContext } from './testing';
+
+const NOW = new Date('2027-06-30T12:00:00Z');
+const OLD = monthsBefore(NOW, 12);
+const RECENT = monthsBefore(NOW, 3);
+
+/**
+ * Runs the date rules step at an instant.
+ *
+ * @param db The database.
+ * @param now The instant.
+ */
+async function runStepAt(db: Db, now: Date): Promise<void> {
+	await createDateRulesStep({ now: () => now }).run({
+		db,
+		deadline: now.getTime() + 3_600_000,
+		env: testEnv(),
+		now: () => now,
+		storage: null,
+		subrequests: null,
+	});
+}
+
+describe('the date rule logbook retention task', () => {
+	it('deletes rows with an old occasion date made before the cutoff and keeps the others', async () => {
+		const c = await setUpDateRuleClub();
+		const base = {
+			contactKey: 'nr:1',
+			occasionId: c.occasion.id,
+			state: 'stopped',
+			years: 40,
+		} as const;
+		await c.db.insert(dateRuleMails).values([
+			{ ...base, createdAt: OLD, occasionDate: '2026-06-28', year: 2026 },
+			{ ...base, contactKey: 'nr:2', createdAt: OLD, occasionDate: '2026-07-01', year: 2026 },
+			{ ...base, contactKey: 'nr:3', createdAt: RECENT, occasionDate: '2026-06-28', year: 2026 },
+			{ ...base, contactKey: 'nr:4', createdAt: OLD, occasionDate: '2026-06-29', year: 2026 },
+		]);
+		const recorded: number[] = [];
+
+		const result = await createDateRuleMailsTask(10).run(
+			retentionContext(c.db, {
+				record: (n) => {
+					recorded.push(n);
+				},
+			}),
+		);
+
+		expect(result).toStrictEqual({ done: true });
+		expect(recorded).toStrictEqual([1]);
+
+		const rest = await c.db
+			.select({ key: dateRuleMails.contactKey })
+			.from(dateRuleMails)
+			.orderBy(asc(dateRuleMails.contactKey));
+
+		expect(rest.map(({ key }) => key)).toStrictEqual(['nr:2', 'nr:3', 'nr:4']);
+	});
+
+	it('works in chunks until nothing old is left', async () => {
+		const c = await setUpDateRuleClub();
+		await c.db.insert(dateRuleMails).values(
+			Array.from({ length: 5 }, (_, index) => ({
+				contactKey: `nr:${index}`,
+				createdAt: OLD,
+				occasionDate: '2025-01-01',
+				occasionId: c.occasion.id,
+				state: 'stopped' as const,
+				year: 2025,
+				years: 40,
+			})),
+		);
+
+		await expect(createDateRuleMailsTask(2).run(retentionContext(c.db))).resolves.toStrictEqual({
+			done: true,
+		});
+		await expect(c.db.select().from(dateRuleMails)).resolves.toHaveLength(0);
+	});
+
+	it('plans no second mail in the year of a mail after the task ran', async () => {
+		const c = await setUpDateRuleClub({ activeSince: '2026-03-11' });
+		await insertMember(c.db, '1', { birthDate: '1986-03-12' });
+		const night = new Date('2026-03-11T23:20:00.000Z');
+		await runStepAt(c.db, night);
+
+		await expect(c.db.select().from(dateRuleMails)).resolves.toHaveLength(1);
+
+		// Months later the row's date is not yet 366 days old, and the task leaves it.
+		const later = new Date('2026-12-01T12:00:00Z');
+		await createDateRuleMailsTask(10).run(
+			retentionContext(c.db, { now: later, today: '2026-12-01' }),
+		);
+		await runStepAt(c.db, new Date('2026-03-12T07:00:00.000Z'));
+
+		await expect(c.db.select().from(dateRuleMails)).resolves.toHaveLength(1);
+		await expect(c.db.select().from(outboxEntries)).resolves.toHaveLength(1);
+		await expect(
+			c.db.select().from(waves).where(eq(waves.occasionId, c.occasion.id)),
+		).resolves.toHaveLength(1);
+	});
+});
+
+describe('the date rule days retention task', () => {
+	it('deletes days older than 366 days except the latest of the occasion', async () => {
+		const c = await setUpDateRuleClub();
+		await c.db.insert(dateRuleDays).values([
+			{ day: '2026-06-28', occasionId: c.occasion.id, status: 'done' },
+			{ day: '2026-06-29', occasionId: c.occasion.id, status: 'done' },
+			{ day: '2026-07-01', occasionId: c.occasion.id, status: 'done' },
+		]);
+		const recorded: number[] = [];
+
+		const result = await createDateRuleDaysTask(10).run(
+			retentionContext(c.db, {
+				record: (n) => {
+					recorded.push(n);
+				},
+			}),
+		);
+
+		expect(result).toStrictEqual({ done: true });
+		expect(recorded).toStrictEqual([1]);
+
+		const rest = await c.db
+			.select({ day: dateRuleDays.day })
+			.from(dateRuleDays)
+			.orderBy(asc(dateRuleDays.day));
+
+		expect(rest.map(({ day }) => day)).toStrictEqual(['2026-06-29', '2026-07-01']);
+	});
+
+	it('keeps the latest day of an occasion although it is old', async () => {
+		const c = await setUpDateRuleClub();
+		await c.db.insert(dateRuleDays).values([
+			{ day: '2025-01-01', occasionId: c.occasion.id, status: 'done' },
+			{ day: '2025-01-02', occasionId: c.occasion.id, status: 'done' },
+		]);
+
+		await expect(createDateRuleDaysTask(1).run(retentionContext(c.db))).resolves.toStrictEqual({
+			done: true,
+		});
+
+		const rest = await c.db.select({ day: dateRuleDays.day }).from(dateRuleDays);
+
+		expect(rest.map(({ day }) => day)).toStrictEqual(['2025-01-02']);
+	});
+});
