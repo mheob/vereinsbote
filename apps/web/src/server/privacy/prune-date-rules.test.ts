@@ -88,26 +88,28 @@ describe('the date rule logbook retention task', () => {
 		await expect(c.db.select().from(dateRuleMails)).resolves.toHaveLength(0);
 	});
 
-	it('plans no second mail in the year of a mail after the task ran', async () => {
+	it('plans no second mail for a member whose old logbook row the occasion date protects', async () => {
 		const c = await setUpDateRuleClub({ activeSince: '2026-03-11' });
 		await insertMember(c.db, '1', { birthDate: '1986-03-12' });
-		const night = new Date('2026-03-11T23:20:00.000Z');
-		await runStepAt(c.db, night);
+		await runStepAt(c.db, new Date('2026-03-11T23:20:00.000Z'));
+		// Made long before the send log's cutoff: only the occasion date can keep the row now.
+		const afterwards = new Date('2026-03-12T07:30:00.000Z');
+		await c.db.update(dateRuleMails).set({ createdAt: monthsBefore(afterwards, 12) });
 
-		await expect(c.db.select().from(dateRuleMails)).resolves.toHaveLength(1);
-
-		// Months later the row's date is not yet 366 days old, and the task leaves it.
-		const later = new Date('2026-12-01T12:00:00Z');
 		await createDateRuleMailsTask(10).run(
-			retentionContext(c.db, { now: later, today: '2026-12-01' }),
+			retentionContext(c.db, { now: afterwards, today: '2026-03-12' }),
 		);
-		await runStepAt(c.db, new Date('2026-03-12T07:00:00.000Z'));
+		// Another member of the same day: the step must plan only this one, not member 1 again.
+		await insertMember(c.db, '2', { birthDate: '1976-03-12' });
+		await runStepAt(c.db, new Date('2026-03-12T09:00:00.000Z'));
 
-		await expect(c.db.select().from(dateRuleMails)).resolves.toHaveLength(1);
-		await expect(c.db.select().from(outboxEntries)).resolves.toHaveLength(1);
+		const keys = await c.db.select({ key: dateRuleMails.contactKey }).from(dateRuleMails);
+
+		expect(keys.map(({ key }) => key).toSorted()).toStrictEqual(['nr:1', 'nr:2']);
+		await expect(c.db.select().from(outboxEntries)).resolves.toHaveLength(2);
 		await expect(
 			c.db.select().from(waves).where(eq(waves.occasionId, c.occasion.id)),
-		).resolves.toHaveLength(1);
+		).resolves.toHaveLength(2);
 	});
 });
 
