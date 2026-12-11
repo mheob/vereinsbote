@@ -1,3 +1,4 @@
+import { useRouter } from '@tanstack/react-router';
 import { useServerFn } from '@tanstack/react-start';
 import type { ReactNode, RefObject } from 'react';
 import { useActionState, useCallback, useEffect, useId, useMemo, useRef } from 'react';
@@ -115,6 +116,7 @@ export function RetentionForm({
 }: Readonly<{ announce: Announce; retention: RetentionMonths }>): ReactNode {
 	const t = useT();
 	const save = useServerFn(submitRetention);
+	const router = useRouter();
 	const headingId = useId();
 	// Refs on the visible inputs: a NumberField's `name` sits on a hidden sibling input.
 	const auditLogRef = useRef<HTMLInputElement>(null);
@@ -153,6 +155,7 @@ export function RetentionForm({
 				return null;
 			}
 			if (!result.ok) return { setting: result.setting };
+			await router.invalidate();
 			announce(t('privacy.retentionSaved'), 'status');
 			return null;
 		},
