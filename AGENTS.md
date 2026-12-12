@@ -16,7 +16,7 @@ Vereinsbote is an open-source web app a club uses to send e-mails to its members
 - **Always the newest stable version** of Node (26), pnpm, TypeScript, every dependency and image; an older one needs a proven reason as a comment at the catalog entry.
 - A library must not need Node modules the browser or Workers lack (`nodemailer`, `pg` are the Node-only exceptions) nor `eval` or `new Function` (no `unsafe-eval` in the CSP; zod runs `jitless`).
 - App in `apps/web`: TanStack Start, React, React Aria Components, Tailwind v4, Drizzle, Better Auth, zod.
-- Workspace packages in `packages/`: `@vereinsbote/privacy` (the privacy templates for the app and the docs website). Plain TypeScript without runtime dependencies and without a build step (`exports` points at `src/index.ts`); the app takes it as `workspace:*`.
+- Workspace packages in `packages/`: `@vereinsbote/privacy` (the privacy templates for the app and the docs website: record of processing, processors, known limits). Plain TypeScript without runtime dependencies and without a build step (`exports` points at `src/index.ts`); the app takes it as `workspace:*`. Its provider facts come only from the providers' pages, listed with their date in `packages/privacy/src/sources.md`.
 
 ## Commands
 
@@ -82,7 +82,7 @@ Read the file when you touch the area. All in `docs/agents/`.
 - [unsubscribe-bounces.md](docs/agents/unsubscribe-bounces.md): unsubscribe, one-click, bounces, Resend's webhook.
 - [occasions-waves.md](docs/agents/occasions-waves.md): occasions, waves, events and the `.ics` file.
 - [invoices.md](docs/agents/invoices.md): invoice occasions and their flow.
-- [privacy.md](docs/agents/privacy.md): retention periods, the privacy page, the `retention` tick step, orphaned entries, the contact export.
+- [privacy.md](docs/agents/privacy.md): retention periods, the privacy page, the `retention` tick step, orphaned entries, the contact export, the privacy templates (`packages/privacy`).
 - [date-rules.md](docs/agents/date-rules.md): date rules, logbook, Sunday preview, warnings.
 - [dashboard-overview.md](docs/agents/dashboard-overview.md): the start page and the sending overview.
 - [contacts.md](docs/agents/contacts.md): contacts, import, suppressions, opt-outs, invoice e-mail.
