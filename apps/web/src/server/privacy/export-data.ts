@@ -189,6 +189,12 @@ const SHOWN_ACTIONS = [
 /** A log action the export shows. */
 type ShownAction = (typeof SHOWN_ACTIONS)[number];
 
+/** `SHOWN_ACTIONS` as a lookup. */
+const SHOWN_ACTION_SET: ReadonlySet<string> = new Set<string>(SHOWN_ACTIONS);
+
+/** `LIST_FIELDS` as a lookup. */
+const LIST_FIELD_SET: ReadonlySet<string> = new Set<string>(LIST_FIELDS);
+
 /**
  * Details of those actions that name no area, occasion or field. `areaId`, `occasionId` and
  * `fields` are checked against the person's rights; an entry with any other detail stays out.
@@ -651,7 +657,8 @@ async function logbookOf(
  * @returns True for an action of `SHOWN_ACTIONS`.
  */
 function isShownAction(action: string): action is ShownAction {
-	return SHOWN_ACTIONS.some((shown) => shown === action);
+	const shown: ReadonlySet<string> = SHOWN_ACTION_SET;
+	return shown.has(action);
 }
 
 /**
@@ -682,13 +689,14 @@ interface AuditSight {
  * @returns True when the person sees it.
  */
 function isShownField(name: string, sight: Sight): boolean {
-	if (LIST_FIELDS.some((field) => field === name)) return true;
+	if (LIST_FIELD_SET.has(name)) return true;
 	const field = CONTACT_FIELDS[sight.kind].find((candidate) => candidate === name);
 	if (field !== undefined) {
 		const key = protectedFieldOf(field);
 		return key === null || sight.visible.has(key);
 	}
-	return [...sight.visible].some((key) => key === name);
+	const visible: ReadonlySet<string> = sight.visible;
+	return visible.has(name);
 }
 
 /**

@@ -242,10 +242,11 @@ function fieldValue(field: Field): string {
  */
 function renderHead(data: ContactExport): string {
 	const club = data.clubName === null || data.clubName === '' ? null : data.clubName;
+	const kindLabel = t(`export.kind.${data.kind}`);
 	const rows = [
 		club === null ? '' : `<dt>${escapeText(t('export.headClub'))}</dt><dd>${escapeText(club)}</dd>`,
 		`<dt>${escapeText(t('export.headCreatedOn'))}</dt><dd>${escapeText(formatDate(data.createdOn))}</dd>`,
-		`<dt>${escapeText(t('export.headKind'))}</dt><dd>${escapeText(t(`export.kind.${data.kind}`))}</dd>`,
+		`<dt>${escapeText(t('export.headKind'))}</dt><dd>${escapeText(kindLabel)}</dd>`,
 	];
 	return [
 		`<h1>${escapeText(t('export.title'))}</h1>`,
