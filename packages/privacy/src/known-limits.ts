@@ -51,8 +51,8 @@ const IMPORT_PREVIEW: Limit = {
 
 const MAILBOXES = {
 	graph: {
-		de: 'Beim Versand über Microsoft 365 (Graph) liegt eine Kopie jeder Mail im Ordner „Gesendete Elemente“ des Absenderpostfachs; Systemmails wie Anmeldelinks legt die App dort nicht ab. Wie lange die Kopien dort bleiben, regelt der Verein in Microsoft 365.',
-		en: 'When sending through Microsoft 365 (Graph), a copy of each mail stays in the "Sent Items" folder of the mailbox of the sender; the app does not file system mails such as sign-in links there. The club decides in Microsoft 365 how long the copies stay there.',
+		de: 'Beim Versand über Microsoft 365 (Graph) liegt eine Kopie jeder Mail im Ordner „Gesendete Elemente“ des Absenderpostfachs; Systemmails wie Anmeldelinks legt die App dort nicht ab. Rückläufer-Berichte (Unzustellbarkeitsberichte) kommen im Posteingang des Absenderpostfachs an; die App liest sie dort nur und verschiebt oder löscht sie nicht. Sie enthalten in der Regel die Adresse des Empfängers und die ursprüngliche Mail. Wie lange Kopien und Berichte dort bleiben, regelt der Verein in Microsoft 365.',
+		en: 'When sending through Microsoft 365 (Graph), a copy of each mail stays in the "Sent Items" folder of the mailbox of the sender; the app does not file system mails such as sign-in links there. Bounce reports (non-delivery reports) arrive in the inbox of the mailbox of the sender; the app only reads them there and neither moves nor deletes them. They usually contain the address of the recipient and the original mail. The club decides in Microsoft 365 how long copies and reports stay there.',
 	},
 	heading: { de: 'Kopien verschickter Mails', en: 'Copies of sent mails' },
 	recipients: {
@@ -89,6 +89,20 @@ const EXPORT: Limit = {
 		{
 			de: 'Mails und Protokolleinträge aus der Zeit vor einer Änderung der Mitglieds- oder Kundennummer oder der Adresse können fehlen. Eine Nummer oder Adresse, die vorher jemand anderes hatte (z. B. eine neu vergebene Mitgliedsnummer), gilt als dieselbe; dann können auch Einträge dieser Person in der Datei stehen. Der Verein prüft die Datei deshalb, bevor er sie weitergibt.',
 			en: 'Mails and log entries from before a change of the member or customer number or of the address may be missing. A number or address that someone else had before (for example a reused member number) counts as the same one; then the entries of that person can appear in the file too. The club therefore checks the file before it passes it on.',
+		},
+	],
+};
+
+const USERS: Limit = {
+	heading: { de: 'Ehemalige Benutzer', en: 'Former users' },
+	paragraphs: [
+		{
+			de: 'Die App löscht keine Benutzer; ein Admin kann sie nur sperren. Dann enden ihre Sitzungen, aber Name, E-Mail-Adresse und Rechte bleiben gespeichert.',
+			en: 'The app deletes no users; an admin can only disable them. Their sessions then end, but their name, e-mail address and rights stay stored.',
+		},
+		{
+			de: 'Verlangt ein ehemaliger Benutzer, dass seine Daten gelöscht werden, kann der Verein das in der App nicht umsetzen.',
+			en: 'If a former user asks for their data to be erased, the club cannot do that in the app.',
 		},
 	],
 };
@@ -132,7 +146,7 @@ function knownLimitsDocument(profile: PrivacyProfile, locale: PrivacyLocale): Pr
 		asOf: AS_OF,
 		id: 'knownLimits',
 		intro: INTRO.map((paragraph) => [paragraph[locale]]),
-		sections: [IMPORT_PREVIEW, mailboxesLimit(profile), ...logos, EXPORT].map((limit) =>
+		sections: [IMPORT_PREVIEW, mailboxesLimit(profile), ...logos, EXPORT, USERS].map((limit) =>
 			sectionOf(limit, locale),
 		),
 		title: TITLE[locale],

@@ -2,7 +2,7 @@
 
 Every fact about a provider in `processors.ts` (company and seat, location of data, data processing agreement, basis of a third-country transfer) comes from the provider's own page below, retrieved on **2026-12-12**; that date is the `asOf` of the documents (`AS_OF` in `processors.ts`). What a page does not state is a gap in the documents, never a guess. When a fact changes, update this file, the table in `processors.ts` and `AS_OF` together.
 
-The Vereinsbote's own setup is the source of what the app does: the R2 binding with `jurisdiction: "eu"` (`apps/web/wrangler.jsonc`), the Vercel Blob store in `fra1` (README, "Image storage") and Neon in Frankfurt (master spec, section on the database) as the intended regions. The app cannot see the region a club chose for its Vercel project, Blob store, Neon project, Resend domain or Microsoft tenant, so the documents leave each of them as a gap with the intended value as a hint.
+The Vereinsbote's own setup is the source of what the app does: the R2 binding with `jurisdiction: "eu"` (`apps/web/wrangler.jsonc`), the Vercel Blob store in `fra1` (README, "Image storage") and Neon in Frankfurt (master spec, section on the database) as the regions it recommends. The app cannot see the region a club chose for its Vercel project, Blob store, Neon project, Resend domain or Microsoft tenant, so the documents leave each of them as a gap with the recommended value as a hint.
 
 ## Vercel (hosting, Vercel Blob)
 
@@ -24,6 +24,7 @@ The Vereinsbote's own setup is the source of what the app does: the R2 binding w
 | Data processing agreement | Data Processing Addendum, version 6.4, effective 3 April 2026; part of the Enterprise or Self-Serve Subscription Agreement, effective from the date the customer signed or otherwise agreed to it | <https://www.cloudflare.com/cloudflare-customer-dpa/> |
 | Third-country transfer | "Cloudflare complies with the Data Privacy Framework" (EU-U.S. DPF, UK extension, Swiss-U.S. DPF), transfers under it are no Restricted Transfer; for Restricted Transfers the EU SCCs, Module Two (customer is controller) or Three (customer is processor) | <https://www.cloudflare.com/cloudflare-customer-dpa/> (sections 6.2, 6.4) |
 | Location of Workers | "By default, Workers run in a data center closest to where the request was received"; Workers run on Cloudflare's global network across hundreds of locations. The app sets no placement in `wrangler.jsonc` | <https://developers.cloudflare.com/workers/configuration/placement/>, <https://developers.cloudflare.com/workers/reference/how-workers-works/> |
+| Location of the scheduled run | "Workers scheduled by Cron Triggers will run on underutilized machines", to use Cloudflare's capacity; with Green Compute only in data centers powered by renewable energy. The app's tick is such a Cron Trigger (`triggers.crons` in `apps/web/wrangler.jsonc`, `scheduled` in `apps/web/src/platform/cloudflare-worker.ts`); it runs the outbox, the date rules and the other tick steps | <https://developers.cloudflare.com/workers/configuration/cron-triggers/> |
 | Location of R2 with jurisdiction `eu` | "Jurisdictional Restrictions guarantee objects in a bucket are stored within a specific jurisdiction"; `eu` is the European Union; "Once an R2 bucket is created, the jurisdiction cannot be changed." | <https://developers.cloudflare.com/r2/reference/data-location/> |
 
 ## Neon (database)
@@ -60,5 +61,5 @@ The Vereinsbote's own setup is the source of what the app does: the R2 binding w
 ## Gaps by design
 
 - **Node/Docker hosting, own PostgreSQL, the S3 provider, the service behind the heartbeat URL:** the club chooses them, so company, location, agreement and transfer are gaps.
-- **Regions a club chooses** (Vercel Functions and Blob store, Neon project, Resend domain, Microsoft tenant): gaps with the default or the intended value as a hint.
+- **Regions a club chooses** (Vercel Functions and Blob store, Neon project, Resend domain, Microsoft tenant): gaps with the default or the recommended value as a hint.
 - The heartbeat is a plain `GET` of the URL without a body (`pingHeartbeat` in `apps/web/src/server/tick/tick.ts`), which is what the documents say it sends.

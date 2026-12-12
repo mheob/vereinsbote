@@ -282,10 +282,37 @@ describe('the processors document', () => {
 		);
 
 		expect(rowsOf(CLOUDFLARE, 'en')[0]?.location).toContain(
-			'(global network); EU: the bucket is in the R2 jurisdiction "eu"',
+			'its location is not fixed; EU: the bucket is in the R2 jurisdiction "eu"',
 		);
 		expect(cells.join('\n')).not.toMatch(
 			/; (?:\p{Ll}[\p{Lu}\d]|cloudflare|microsoft|neon|postgre|resend|vercel)/u,
+		);
+	});
+
+	it('says that the scheduled run on Cloudflare runs at no fixed location', async () => {
+		const sources = await readFile(new URL('sources.md', import.meta.url), 'utf8');
+
+		expect(rowsOf(CLOUDFLARE)[0]?.location).toMatch(
+			/^Für Aufrufe das Rechenzentrum von Cloudflare, das der Anfrage am nächsten ist \(weltweites Netz\)\. Die Zeitsteuerung \(Cron Trigger\), die unter anderem die Mails der Wellen verschickt, läuft laut Cloudflare auf wenig ausgelasteten Rechnern des Netzes; ihr Standort ist nicht festgelegt; EU: /u,
+		);
+		expect(rowsOf(CLOUDFLARE, 'en')[0]?.location).toMatch(
+			/^For requests, the Cloudflare data center closest to the request \(global network\)\. According to Cloudflare, the scheduler \(Cron Trigger\), which among other things sends the mails of the waves, runs on underutilized machines of the network; its location is not fixed; EU: /u,
+		);
+		expect(sources).toContain(
+			'<https://developers.cloudflare.com/workers/configuration/cron-triggers/>',
+		);
+	});
+
+	it('sets out the transfer clauses in the agreement and recommends the Neon region', () => {
+		const english = tableText(rowsOf(GENERIC_PROFILE, 'en'));
+
+		expect(english).not.toContain('agreed in the agreement');
+		expect(english).toContain('(Implementing Decision (EU) 2021/914), set out in the agreement');
+		expect(tableText(rowsOf(GENERIC_PROFILE))).toContain(
+			'Region eintragen (empfohlen: AWS Europe (Frankfurt), aws-eu-central-1)',
+		);
+		expect(english).toContain(
+			'enter the region (recommended: AWS Europe (Frankfurt), aws-eu-central-1)',
 		);
 	});
 

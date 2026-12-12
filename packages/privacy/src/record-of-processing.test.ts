@@ -297,6 +297,20 @@ describe('the record of processing', () => {
 		]);
 	});
 
+	it('marks the providers in the USA as if used where the profile does not know them', () => {
+		expect(paragraphsOf(GENERIC_PROFILE, 'Übermittlung in Drittländer').join('\n')).toContain(
+			'Sitz in den USA, einem Drittland: Vercel (Vercel Inc., falls genutzt), Cloudflare (Cloudflare, Inc., falls genutzt), Neon (Databricks, Inc., falls genutzt), Microsoft (Microsoft Corporation, falls genutzt), Resend (Plus Five Five, Inc., falls genutzt).',
+		);
+		expect(englishTextOf(GENERIC_PROFILE, 'Transfers to third countries')).toContain(
+			'Vercel (Vercel Inc., if used), Cloudflare (Cloudflare, Inc., if used)',
+		);
+		expect(
+			paragraphsOf({ ...VERCEL, mail: null }, 'Übermittlung in Drittländer').join('\n'),
+		).toContain(
+			'Vercel (Vercel Inc.), Neon (Databricks, Inc.), Microsoft (Microsoft Corporation, falls genutzt), Resend (Plus Five Five, Inc., falls genutzt).',
+		);
+	});
+
 	it('names the providers with their seat in the USA that the profile uses', () => {
 		const vercel = paragraphsOf(
 			{ ...VERCEL, microsoftLogin: true },
@@ -376,6 +390,24 @@ describe('the record of processing', () => {
 		);
 	});
 
+	it('dates the orphaned entries from the day they became orphaned', () => {
+		expect(listOf(GENERIC_PROFILE, 'Löschfristen')).toContainEqual(
+			'Verwaiste Sperren, Widersprüche und Markierungen „E-Mail ungültig“ (ihr Kontakt ist nicht mehr im Bestand; bei einer Markierung auch, wenn er die markierte Adresse nicht mehr hat): 12 Monate (Standard, einstellbar), nachdem sie verwaist sind',
+		);
+		expect(englishTextOf(VERCEL, 'Retention periods')).toContain(
+			'Orphaned suppressions, opt-outs and "invalid e-mail" marks (their contact has left the stock; for a mark also when the contact no longer has the marked address): 12 months after they became orphaned',
+		);
+	});
+
+	it('names the partner import as a source of partners', () => {
+		expect(listOf(GENERIC_PROFILE, 'Betroffene Personen')).toContainEqual(
+			'Partner des Vereins, z. B. Firmen, Sponsoren und ihre Ansprechpersonen, aus dem Partner-Import oder von Benutzern in der App angelegt',
+		);
+		expect(englishTextOf(GENERIC_PROFILE, 'Data subjects')).toContain(
+			'Partners of the club, e.g. companies, sponsors and their contact persons, from the partner import or added by users in the app',
+		);
+	});
+
 	it('keeps the users, since the app can only disable them', () => {
 		expect(
 			listOf(GENERIC_PROFILE, 'Löschfristen').find((item) => item.startsWith('Benutzer der App')),
@@ -414,16 +446,28 @@ describe('the record of processing', () => {
 
 	it('claims storage in the EU only where the facts support it', () => {
 		expect(storageMeasure(VERCEL)).toBe(
-			'Speicherort: Vorgesehen sind Regionen in der EU: für die Datenbank (Neon) AWS Europe (Frankfurt), aws-eu-central-1; für den Dateispeicher (Vercel Blob) fra1, Frankfurt. Wo die Daten liegen und welche Dienste Daten in Drittländer übermitteln, steht pro Dienst im Abschnitt „Übermittlung in Drittländer“; dort trägt der Verein auch die gewählten Regionen ein.',
+			'Speicherort: Der Vereinsbote empfiehlt Regionen in der EU: für die Datenbank (Neon) AWS Europe (Frankfurt), aws-eu-central-1; für den Dateispeicher (Vercel Blob) fra1, Frankfurt. Wo die Daten liegen und welche Dienste Daten in Drittländer übermitteln, steht pro Dienst im Abschnitt „Übermittlung in Drittländer“; dort trägt der Verein die tatsächlich gewählten Regionen ein (zum Prüfen).',
 		);
 		expect(storageMeasure(CLOUDFLARE)).toMatch(
-			/^Speicherort: Bilder und Anhänge liegen in der EU: Der Bucket liegt in der R2-Gerichtsbarkeit „eu“, die das Binding der App festlegt\. Vorgesehen ist eine Region in der EU: für die Datenbank \(Neon\) /u,
+			/^Speicherort: Bilder und Anhänge liegen in der EU: Der Bucket liegt in der R2-Gerichtsbarkeit „eu“, die das Binding der App festlegt\. Der Vereinsbote empfiehlt eine Region in der EU: für die Datenbank \(Neon\) .*tatsächlich gewählte Region ein \(zum Prüfen\)\.$/u,
 		);
 		expect(storageMeasure(NODE)).not.toContain('EU');
 		expect(
 			PROFILES.map((profile) => JSON.stringify(documentOf('recordOfProcessing', profile))),
 		).not.toContainEqual(
-			expect.stringMatching(/Daten (?:liegen|werden) in der EU|in der EU gespeichert/u),
+			expect.stringMatching(/Daten (?:liegen|werden) in der EU|in der EU gespeichert|Vorgesehen/u),
+		);
+	});
+
+	it('claims storage in the EU in English only where the facts support it', () => {
+		expect(englishTextOf(VERCEL, 'Technical and organisational measures')).toContain(
+			'Storage location: the Vereinsbote recommends regions in the EU: for the database (Neon) AWS Europe (Frankfurt), aws-eu-central-1; for the file storage (Vercel Blob) fra1, Frankfurt. Where the data is stored and which services transfer data to third countries is stated per service in the section "Transfers to third countries"; there the club enters the regions it actually chose (to check).',
+		);
+		expect(englishTextOf(NODE, 'Technical and organisational measures')).not.toContain('EU');
+		expect(
+			PROFILES.map((profile) => JSON.stringify(documentOf('recordOfProcessing', profile, 'en'))),
+		).not.toContainEqual(
+			expect.stringMatching(/data (?:is|are) (?:stored|kept) in the EU|intended region/iu),
 		);
 	});
 

@@ -6,7 +6,7 @@
  * Provider facts come from the processors list only (`processors.ts`): the recipients are its rows,
  * and the transfers copy their location and transfer cells, so both documents say the same for a
  * profile. Storage in the EU is stated only where a fact says so (the R2 jurisdiction); a region the
- * club chooses stays a gap there, and the measures name it only as the intended one.
+ * club chooses stays a gap there, and the measures name only the Vereinsbote's recommendation.
  *
  * Every text is written once per language, side by side.
  */
@@ -151,8 +151,8 @@ const DATA_SUBJECTS = {
 			en: 'Members of the club, from the import of the membership management',
 		},
 		{
-			de: 'Partner des Vereins, z. B. Firmen, Sponsoren und ihre Ansprechpersonen, die Benutzer in der App anlegen',
-			en: 'Partners of the club, e.g. companies, sponsors and their contact persons, whom users add in the app',
+			de: 'Partner des Vereins, z. B. Firmen, Sponsoren und ihre Ansprechpersonen, aus dem Partner-Import oder von Benutzern in der App angelegt',
+			en: 'Partners of the club, e.g. companies, sponsors and their contact persons, from the partner import or added by users in the app',
 		},
 		{
 			de: 'Frühere Mitglieder und Partner, solange zu ihnen noch Einträge gespeichert sind (Versandprotokoll, Sperren, Widersprüche, Merkbuch, Aktivitätsprotokoll)',
@@ -326,9 +326,9 @@ const RETENTION = {
 	},
 	orphans: {
 		de: (months: string) =>
-			`Verwaiste Sperren, Widersprüche und Markierungen (ihr Kontakt ist nicht mehr im Bestand): ${months}, nachdem der Kontakt den Bestand verlassen hat`,
+			`Verwaiste Sperren, Widersprüche und Markierungen „E-Mail ungültig“ (ihr Kontakt ist nicht mehr im Bestand; bei einer Markierung auch, wenn er die markierte Adresse nicht mehr hat): ${months}, nachdem sie verwaist sind`,
 		en: (months: string) =>
-			`Orphaned suppressions, opt-outs and marks (their contact has left the stock): ${months} after the contact left the stock`,
+			`Orphaned suppressions, opt-outs and "invalid e-mail" marks (their contact has left the stock; for a mark also when the contact no longer has the marked address): ${months} after they became orphaned`,
 	},
 	sendLog: {
 		de: (months: string) =>
@@ -391,27 +391,7 @@ const MEASURES = {
 /** The parts of the measure on where the data is stored; see `storageMeasure`. */
 const STORAGE = {
 	ifUsed: { de: ', falls genutzt', en: ', if used' },
-	intended: {
-		blob: {
-			de: (ifUsed: string) =>
-				`für den Dateispeicher (Vercel Blob${ifUsed}) ${PROVIDERS.vercel.blobRegion}, Frankfurt`,
-			en: (ifUsed: string) =>
-				`for the file storage (Vercel Blob${ifUsed}) ${PROVIDERS.vercel.blobRegion}, Frankfurt`,
-		},
-		neon: {
-			de: (ifUsed: string) => `für die Datenbank (Neon${ifUsed}) ${PROVIDERS.neon.intendedRegion}`,
-			en: (ifUsed: string) => `for the database (Neon${ifUsed}) ${PROVIDERS.neon.intendedRegion}`,
-		},
-		none: { de: (): string => '', en: (): string => '' },
-		one: {
-			de: (region: string) => `Vorgesehen ist eine Region in der EU: ${region}. `,
-			en: (region: string) => `The intended region is in the EU: ${region}. `,
-		},
-		several: {
-			de: (regions: string) => `Vorgesehen sind Regionen in der EU: ${regions}. `,
-			en: (regions: string) => `The intended regions are in the EU: ${regions}. `,
-		},
-	},
+
 	label: { de: 'Speicherort: ', en: 'Storage location: ' },
 	pointer: {
 		de: (rest: boolean) =>
@@ -436,15 +416,38 @@ const STORAGE = {
 				? 'Images and attachments are'
 				: `With Cloudflare R2${ifUsed}, images and attachments are`,
 	},
+	recommended: {
+		blob: {
+			de: (ifUsed: string) =>
+				`für den Dateispeicher (Vercel Blob${ifUsed}) ${PROVIDERS.vercel.blobRegion}, Frankfurt`,
+			en: (ifUsed: string) =>
+				`for the file storage (Vercel Blob${ifUsed}) ${PROVIDERS.vercel.blobRegion}, Frankfurt`,
+		},
+		neon: {
+			de: (ifUsed: string) =>
+				`für die Datenbank (Neon${ifUsed}) ${PROVIDERS.neon.recommendedRegion}`,
+			en: (ifUsed: string) =>
+				`for the database (Neon${ifUsed}) ${PROVIDERS.neon.recommendedRegion}`,
+		},
+		none: { de: (): string => '', en: (): string => '' },
+		one: {
+			de: (region: string) => `Der Vereinsbote empfiehlt eine Region in der EU: ${region}. `,
+			en: (region: string) => `The Vereinsbote recommends a region in the EU: ${region}. `,
+		},
+		several: {
+			de: (regions: string) => `Der Vereinsbote empfiehlt Regionen in der EU: ${regions}. `,
+			en: (regions: string) => `The Vereinsbote recommends regions in the EU: ${regions}. `,
+		},
+	},
 	regions: {
 		none: { de: '.', en: '.' },
 		one: {
-			de: '; dort trägt der Verein auch die gewählte Region ein.',
-			en: '; the club also enters the region chosen there.',
+			de: '; dort trägt der Verein die tatsächlich gewählte Region ein (zum Prüfen).',
+			en: '; there the club enters the region it actually chose (to check).',
 		},
 		several: {
-			de: '; dort trägt der Verein auch die gewählten Regionen ein.',
-			en: '; the club also enters the regions chosen there.',
+			de: '; dort trägt der Verein die tatsächlich gewählten Regionen ein (zum Prüfen).',
+			en: '; there the club enters the regions it actually chose (to check).',
 		},
 	},
 	/** Starts the text after the label: German keeps a sentence's capital, English writes lowercase. */
@@ -556,15 +559,24 @@ function recipientsSection(rows: readonly ProcessorRow[], locale: PrivacyLocale)
  * @param rows The rows of the processors list.
  * @returns The providers, in the order of the rows.
  */
-function providersInUsa(rows: readonly ProcessorRow[]): string[] {
-	return rows.flatMap(({ id }) => {
+/**
+ * The providers of the rows with their seat in the USA, each marked "if used" when the profile
+ * does not know whether the instance uses it.
+ *
+ * @param rows The processors rows.
+ * @param locale The language.
+ * @returns Brand and company of each provider.
+ */
+function providersInUsa(rows: readonly ProcessorRow[], locale: PrivacyLocale): string[] {
+	return rows.flatMap(({ id, use }) => {
 		const seat = providerSeat(id);
-		return seat?.country === 'USA' ? [`${seat.brand} (${seat.company})`] : [];
+		if (seat?.country !== 'USA') return [];
+		return [`${seat.brand} (${seat.company}${ifUsedText(use, locale)})`];
 	});
 }
 
 function transfersSection(rows: readonly ProcessorRow[], locale: PrivacyLocale): Section {
-	const usa = providersInUsa(rows);
+	const usa = providersInUsa(rows, locale);
 	const seats: Paragraph[] =
 		usa.length === 0
 			? []
@@ -602,20 +614,20 @@ function retentionSection(profile: PrivacyProfile, locale: PrivacyLocale): Secti
 }
 
 /**
- * The regions in the EU intended for the database (Neon) and the Blob store, for those the instance
- * may use.
+ * The regions in the EU the Vereinsbote recommends for the database (Neon) and the Blob store, for
+ * those the instance may use.
  *
  * @param uses The use of each purpose.
  * @param locale The language.
  * @returns The regions, each with its service.
  */
-function intendedRegions(uses: Readonly<Record<Purpose, Use>>, locale: PrivacyLocale): string[] {
+function recommendedRegions(uses: Readonly<Record<Purpose, Use>>, locale: PrivacyLocale): string[] {
 	const regions: string[] = [];
 	if (uses.neon !== 'unused') {
-		regions.push(STORAGE.intended.neon[locale](ifUsedText(uses.neon, locale)));
+		regions.push(STORAGE.recommended.neon[locale](ifUsedText(uses.neon, locale)));
 	}
 	if (uses.blob !== 'unused') {
-		regions.push(STORAGE.intended.blob[locale](ifUsedText(uses.blob, locale)));
+		regions.push(STORAGE.recommended.blob[locale](ifUsedText(uses.blob, locale)));
 	}
 	return regions;
 }
@@ -633,8 +645,9 @@ function amountOf(count: number): 'none' | 'one' | 'several' {
 
 /**
  * The measure on where the data is stored. It states the EU only where a fact says so (the R2
- * jurisdiction the app's binding sets), names the regions intended for the database and the Blob
- * store as intended, never as chosen, and points to the transfers for everything else.
+ * jurisdiction the app's binding sets), names the regions for the database and the Blob store as
+ * the Vereinsbote's recommendation, never as chosen, and points to the transfers for everything
+ * else.
  *
  * @param profile The instance's profile.
  * @param locale The language.
@@ -646,11 +659,11 @@ function storageMeasure(profile: PrivacyProfile, locale: PrivacyLocale): Paragra
 		uses.r2 === 'unused'
 			? ''
 			: STORAGE.r2[locale](STORAGE.r2Subject[locale](ifUsedText(uses.r2, locale)));
-	const intended = intendedRegions(uses, locale);
-	const amount = amountOf(intended.length);
+	const recommended = recommendedRegions(uses, locale);
+	const amount = amountOf(recommended.length);
 	const text =
 		eu +
-		STORAGE.intended[amount][locale](intended.join('; ')) +
+		STORAGE.recommended[amount][locale](recommended.join('; ')) +
 		STORAGE.pointer[locale](eu !== '') +
 		STORAGE.regions[amount][locale];
 	return [STORAGE.label[locale] + STORAGE.start[locale](text)];

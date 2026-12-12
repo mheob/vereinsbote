@@ -2,9 +2,10 @@
  * The list of processors (Art. 28 GDPR): one row per provider the profile uses, with its purposes,
  * the data, the location, the agreement and the basis of a third-country transfer.
  *
- * The provider facts live in `PROVIDERS` only, each taken from the provider's own page on
- * `AS_OF` (see `sources.md`); the German and English texts quote them. What a provider's page does
- * not state, and what only the club knows (a region it chose, its own hosting), is a gap.
+ * The facts live in `PROVIDERS` only: those about a provider from its own page on `AS_OF`, those
+ * about the Vereinsbote's own setup (the R2 jurisdiction, the Blob and Neon regions it recommends)
+ * from the repository, each listed in `sources.md`; the German and English texts quote them. What a
+ * page does not state, and what only the club knows (a region it chose, its own hosting), is a gap.
  */
 
 import type { Inline, Paragraph, PrivacyDocument } from './document';
@@ -17,7 +18,7 @@ const AS_OF = '2026-12-12';
 /** The Standard Contractual Clauses every agreement below refers to. */
 const SCC_DECISION = '2021/914';
 
-/** The facts about the providers, as their own pages state them (`sources.md`). */
+/** The facts about the providers and the Vereinsbote's setup, with their sources in `sources.md`. */
 const PROVIDERS = {
 	cloudflare: {
 		address: '101 Townsend Street, San Francisco, CA 94107, USA',
@@ -46,9 +47,9 @@ const PROVIDERS = {
 	neon: {
 		address: '1 Sansome St., Suite 2900, San Francisco, CA 94104, USA',
 		dpa: { date: '2023-07-21', url: 'https://www.databricks.com/legal/dpa', version: '3' },
-		/** The region the master spec intends for the Vereinsbote's database. */
-		intendedRegion: 'AWS Europe (Frankfurt), aws-eu-central-1',
 		name: 'Databricks, Inc.',
+		/** The region the master spec recommends for the Vereinsbote's database. */
+		recommendedRegion: 'AWS Europe (Frankfurt), aws-eu-central-1',
 		/** Neon's own terms, which amend the Databricks agreement and DPA. */
 		schedule: { date: '2026-10-14', url: 'https://neon.com/dpa' },
 		subsidiary: 'Neon, LLC',
@@ -221,7 +222,7 @@ const SCCS_AND_DPF: Localized<Paragraph> = {
 
 const SCCS_IN_AGREEMENT: Localized<Paragraph> = {
 	de: [`${SCCS.de}, im Vertrag vereinbart`],
-	en: [`${SCCS.en}, agreed in the agreement`],
+	en: [`${SCCS.en}, set out in the agreement`],
 };
 
 const OWN_TRANSFER: Localized<Paragraph> = {
@@ -357,11 +358,11 @@ const PURPOSE_TEXTS: Readonly<Record<Purpose, PurposeTexts>> = {
 		location: {
 			de: [
 				'AWS-Region des Neon-Projekts, beim Anlegen gewählt und nicht änderbar: ',
-				gap(`Region eintragen (vorgesehen: ${neon.intendedRegion})`),
+				gap(`Region eintragen (empfohlen: ${neon.recommendedRegion})`),
 			],
 			en: [
 				'AWS region of the Neon project, chosen when it was created and fixed: ',
-				gap(`enter the region (intended: ${neon.intendedRegion})`),
+				gap(`enter the region (recommended: ${neon.recommendedRegion})`),
 			],
 		},
 	},
@@ -447,8 +448,12 @@ const PURPOSE_TEXTS: Readonly<Record<Purpose, PurposeTexts>> = {
 			en: 'Hosting the app (Cloudflare Workers)',
 		},
 		location: {
-			de: ['Das Rechenzentrum von Cloudflare, das der Anfrage am nächsten ist (weltweites Netz)'],
-			en: ['The Cloudflare data center closest to the request (global network)'],
+			de: [
+				'Für Aufrufe das Rechenzentrum von Cloudflare, das der Anfrage am nächsten ist (weltweites Netz). Die Zeitsteuerung (Cron Trigger), die unter anderem die Mails der Wellen verschickt, läuft laut Cloudflare auf wenig ausgelasteten Rechnern des Netzes; ihr Standort ist nicht festgelegt',
+			],
+			en: [
+				'For requests, the Cloudflare data center closest to the request (global network). According to Cloudflare, the scheduler (Cron Trigger), which among other things sends the mails of the waves, runs on underutilized machines of the network; its location is not fixed',
+			],
 		},
 	},
 };
@@ -698,10 +703,12 @@ interface ProcessorCells {
 	readonly transfer: Paragraph;
 }
 
-/** A row of the processors table: which provider row it is, and its cells. */
+/** A row of the processors table: which provider row it is, its cells and whether it is used. */
 interface ProcessorRow {
 	readonly id: RowId;
 	readonly cells: ProcessorCells;
+	/** `used` when the instance uses one of the row's purposes, `ifUsed` when it may. */
+	readonly use: Exclude<Use, 'unused'>;
 }
 
 function rowCells(
@@ -746,7 +753,9 @@ function processorRows(profile: PrivacyProfile, locale: PrivacyLocale): readonly
 		const used = purposes
 			.map((purpose): readonly [Purpose, Use] => [purpose, uses[purpose]])
 			.filter(([, use]) => use !== 'unused');
-		return used.length === 0 ? [] : [{ cells: rowCells(locale, id, used), id }];
+		if (used.length === 0) return [];
+		const use = used.some(([, purposeUse]) => purposeUse === 'used') ? 'used' : 'ifUsed';
+		return [{ cells: rowCells(locale, id, used), id, use }];
 	});
 }
 

@@ -19,6 +19,7 @@ const IMPORT = 'Import-Vorschau';
 const MAILBOXES = 'Kopien verschickter Mails';
 const LOGOS = 'Logos und Bilder in älteren Mails';
 const EXPORT = 'Auskunft nach den Rechten der Person';
+const USERS = 'Ehemalige Benutzer';
 
 function knownLimits(profile: PrivacyProfile, locale: PrivacyLocale = 'de'): PrivacyDocument {
 	const document = privacyDocuments(profile, locale).find(({ id }) => id === 'knownLimits');
@@ -41,22 +42,30 @@ function headingsOf(profile: PrivacyProfile, locale: PrivacyLocale = 'de'): stri
  *
  * @param profile The profile.
  * @param heading The section's heading.
+ * @param locale The language.
  * @returns The text.
  */
-function sectionText(profile: PrivacyProfile, heading: string): string {
-	const section = knownLimits(profile).sections.find((candidate) => candidate.heading === heading);
+function sectionText(
+	profile: PrivacyProfile,
+	heading: string,
+	locale: PrivacyLocale = 'de',
+): string {
+	const section = knownLimits(profile, locale).sections.find(
+		(candidate) => candidate.heading === heading,
+	);
 	if (section === undefined) throw new Error(`No section ${heading}`);
 	return section.paragraphs.map((paragraph) => text(paragraph)).join('\n');
 }
 
 describe('the known limits', () => {
-	it('names the import preview, the copies of sent mails, the logos and the export', () => {
-		expect(headingsOf(VERCEL)).toStrictEqual([IMPORT, MAILBOXES, LOGOS, EXPORT]);
+	it('names the import preview, the copies of sent mails, the logos, the export and the users', () => {
+		expect(headingsOf(VERCEL)).toStrictEqual([IMPORT, MAILBOXES, LOGOS, EXPORT, USERS]);
 		expect(headingsOf(VERCEL, 'en')).toStrictEqual([
 			'Import preview',
 			'Copies of sent mails',
 			'Logos and images in older mails',
 			'Export by the rights of the person',
+			'Former users',
 		]);
 	});
 
@@ -79,6 +88,24 @@ describe('the known limits', () => {
 		expect(sectionText(GENERIC_PROFILE, MAILBOXES)).toMatch(/Gesendete Elemente.*Archivpostfach/su);
 	});
 
+	it('says that the bounce reports stay in the inbox of a Graph sender', () => {
+		expect(sectionText(VERCEL, MAILBOXES)).toContain(
+			'Rückläufer-Berichte (Unzustellbarkeitsberichte) kommen im Posteingang des Absenderpostfachs an; die App liest sie dort nur und verschiebt oder löscht sie nicht. Sie enthalten in der Regel die Adresse des Empfängers und die ursprüngliche Mail. Wie lange Kopien und Berichte dort bleiben, regelt der Verein in Microsoft 365.',
+		);
+		expect(sectionText(VERCEL, 'Copies of sent mails', 'en')).toContain(
+			'Bounce reports (non-delivery reports) arrive in the inbox of the mailbox of the sender; the app only reads them there and neither moves nor deletes them. They usually contain the address of the recipient and the original mail. The club decides in Microsoft 365 how long copies and reports stay there.',
+		);
+	});
+
+	it('says that the app cannot delete a former user', () => {
+		expect(sectionText(GENERIC_PROFILE, USERS)).toBe(
+			'Die App löscht keine Benutzer; ein Admin kann sie nur sperren. Dann enden ihre Sitzungen, aber Name, E-Mail-Adresse und Rechte bleiben gespeichert.\nVerlangt ein ehemaliger Benutzer, dass seine Daten gelöscht werden, kann der Verein das in der App nicht umsetzen.',
+		);
+		expect(sectionText(GENERIC_PROFILE, 'Former users', 'en')).toBe(
+			'The app deletes no users; an admin can only disable them. Their sessions then end, but their name, e-mail address and rights stay stored.\nIf a former user asks for their data to be erased, the club cannot do that in the app.',
+		);
+	});
+
 	it('names the mailboxes of the recipients even without a connection', () => {
 		const none = sectionText({ ...VERCEL, mail: [] }, MAILBOXES);
 
@@ -91,7 +118,12 @@ describe('the known limits', () => {
 	});
 
 	it('has no limit about logos without a file storage', () => {
-		expect(headingsOf({ ...VERCEL, storage: 'none' })).toStrictEqual([IMPORT, MAILBOXES, EXPORT]);
+		expect(headingsOf({ ...VERCEL, storage: 'none' })).toStrictEqual([
+			IMPORT,
+			MAILBOXES,
+			EXPORT,
+			USERS,
+		]);
 		expect(headingsOf({ ...VERCEL, storage: null })).toContain(LOGOS);
 	});
 
