@@ -913,6 +913,43 @@ describe(deleteOrphans, () => {
 		await expect(orphanLogs(db)).resolves.toStrictEqual([]);
 	});
 
+	it('keeps an orphaned entry of the other kind that is named by an id or a key and address', async () => {
+		const db = await createTestDb();
+		const { membersAreaId, partnersAreaId } = await setUpClub(db);
+		const editor = await userWith(db, { [membersAreaId]: 'edit' });
+		const partnerOptOuts = await db
+			.insert(contactOptOuts)
+			.values({ areaId: partnersAreaId, contactKey: 'nr:9', kind: 'partner', scope: 'area' })
+			.returning({ id: contactOptOuts.id });
+		await db
+			.insert(contactBounces)
+			.values({ contactKey: 'nr:9', email: 'info@example.org', kind: 'partner', source: 'graph' });
+		// A member holds the key at the marked address, so this mark is not orphaned.
+		await insertContact(db, { email: 'anna@example.org', kind: 'member', memberNumber: '4711' });
+		await db.insert(contactBounces).values({
+			contactKey: 'nr:4711',
+			email: 'anna@example.org',
+			kind: 'member',
+			source: 'graph',
+		});
+		const before = await stockVersions(db);
+
+		await expect(
+			deleteOrphans(db, editor, 'member', [
+				...partnerOptOuts.map(({ id }) => ({ id, type: 'optOut' as const })),
+				{ contactKey: 'nr:9', email: 'info@example.org', type: 'bounce' },
+				{ contactKey: 'nr:4711', email: 'anna@example.org', type: 'bounce' },
+			]),
+		).resolves.toBe(0);
+		await expect(entryKeys(db)).resolves.toStrictEqual({
+			bounces: ['member nr:4711 anna@example.org', 'partner nr:9 info@example.org'],
+			optOuts: ['partner nr:9'],
+			suppressions: [],
+		});
+		await expect(stockVersions(db)).resolves.toStrictEqual(before);
+		await expect(orphanLogs(db)).resolves.toStrictEqual([]);
+	});
+
 	it('takes at most 100 refs', async () => {
 		const db = await createTestDb();
 		const { admin } = await setUpClub(db);
