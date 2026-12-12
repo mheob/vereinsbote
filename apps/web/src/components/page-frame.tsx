@@ -11,7 +11,8 @@ import { SignOutButton } from './sign-out-button';
 /**
  * The frame of every page: skip link, header with the main navigation of a signed-in user, the
  * language switcher and, for a signed-in user, the Sign out button, then the main content. When
- * the member data is old, the notice leads the main content, so the skip link reaches it too.
+ * the member data is old, the notice leads the main content, so the skip link reaches it too. A
+ * print holds the main content only: the header and the notice stay on the screen.
  *
  * @param props The frame's props.
  * @param props.children The page.
@@ -34,7 +35,7 @@ export function PageFrame({
 			>
 				{t('a11y.skipLink')}
 			</a>
-			<header className="flex flex-wrap items-center gap-4 p-4">
+			<header className="flex flex-wrap items-center gap-4 p-4 print:hidden">
 				{frame === null ? null : <MainNav nav={frame.nav} />}
 				<div className="ml-auto flex flex-wrap items-center gap-4">
 					<LanguageSwitcher />

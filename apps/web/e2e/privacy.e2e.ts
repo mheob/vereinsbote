@@ -11,7 +11,9 @@ import { expect, test } from './helpers/test';
 /*
  * The privacy functions as the admin sees them. The privacy page (sub-plan 7, PR 1): the retention
  * periods with their defaults, a refusal at the field, a saved change that survives a reload, and
- * the defaults again at the end because later tests count on them. The orphaned entries (PR 4):
+ * the defaults again at the end because later tests count on them; below them the templates
+ * (PR 7) with this instance's values (Graph, so Microsoft; Node with an own PostgreSQL, so a gap
+ * for its provider) and a print without frame, navigation and form. The orphaned entries (PR 4):
  * the members of `contacts` that `automatic`'s import removed left their suppression and opt-out
  * behind; the contact list links them, one is deleted, then all shown. Last, a member of
  * `automatic` gets a suppression and an import without that member leaves it orphaned; it stays
@@ -71,6 +73,105 @@ test('the default period is restored for the later tests', async () => {
 	await expect(admin.getByRole('status')).toHaveText('Die Fristen sind gespeichert.');
 	await admin.reload();
 	await expect(admin.getByLabel(SEND_LOG)).toHaveValue('6');
+});
+
+const PROCESSORS_TITLE = 'Auftragsverarbeiter (Art. 28 DSGVO)';
+const PROCESSORS_TABLE = 'Dienste und Anbieter';
+const PRINT = 'Vorlagen drucken';
+
+/**
+ * The row of the own database in the processors table: the E2E server runs on Node with a
+ * PostgreSQL of its own.
+ *
+ * @param page The privacy page.
+ * @returns The row.
+ */
+// oxlint-disable-next-line typescript/prefer-readonly-parameter-types -- Playwright's page is a handle on the browser, mutable by design
+function ownDatabaseRow(page: Page): Locator {
+	return page
+		.getByRole('table', { name: PROCESSORS_TABLE })
+		.getByRole('row')
+		.filter({ has: page.getByRole('cell', { exact: true, name: 'Datenbank (PostgreSQL)' }) });
+}
+
+test('the privacy page shows the templates with the values of this instance', async () => {
+	await expect(
+		admin.getByRole('heading', { level: 2, name: 'Vorlagen zur Dokumentation' }),
+	).toBeVisible();
+	await expect(
+		admin.getByRole('heading', { level: 3, name: /^Verzeichnis von Verarbeitungstätigkeiten/u }),
+	).toBeVisible();
+	await expect(admin.getByRole('heading', { level: 3, name: PROCESSORS_TITLE })).toBeVisible();
+	await expect(
+		admin.getByRole('heading', { level: 3, name: 'Bekannte Grenzen des Vereinsboten' }),
+	).toBeVisible();
+	const processors = admin.getByRole('table', { name: PROCESSORS_TABLE });
+	// The instance sends through Graph, so Microsoft is a processor.
+	await expect(processors.getByRole('cell', { name: /^Microsoft – /u })).toBeVisible();
+	// Node with a PostgreSQL of its own: the club names its provider, a marked gap; no Neon.
+	await expect(ownDatabaseRow(admin).locator('mark').first()).toHaveText(
+		'Lücke: Anbieter der Datenbank mit Sitz eintragen oder „eigener Server“',
+	);
+	await expect(processors.getByRole('cell', { name: 'Datenbank (Neon)' })).toHaveCount(0);
+	await expectNoA11yViolations(admin);
+});
+
+test('the print button opens the browser’s print', async () => {
+	// The browser's print dialog is replaced; the button must call it.
+	await admin.evaluate(() => {
+		globalThis.print = (): void => {
+			document.body.dataset.printed = 'true';
+		};
+	});
+	await admin.getByRole('button', { name: PRINT }).click();
+	await expect(admin.locator('body')).toHaveAttribute('data-printed', 'true');
+});
+
+test('the print holds the templates and their gaps only', async () => {
+	await admin.emulateMedia({ media: 'print' });
+	await expect(admin.getByRole('heading', { level: 3, name: PROCESSORS_TITLE })).toBeVisible();
+	await expect(ownDatabaseRow(admin).locator('mark').first()).toBeVisible();
+	await expect(admin.getByRole('navigation', { name: 'Hauptnavigation' })).toBeHidden();
+	await expect(admin.getByRole('navigation', { name: 'Verwaltung' })).toBeHidden();
+	await expect(admin.getByRole('heading', { level: 1, name: 'Datenschutz' })).toBeHidden();
+	await expect(admin.getByLabel(SEND_LOG)).toBeHidden();
+	await expect(admin.getByRole('button', { name: PRINT })).toBeHidden();
+	await admin.emulateMedia({ media: null });
+	await expect(admin.getByRole('button', { name: PRINT })).toBeVisible();
+});
+
+/** The size of Playwright's „Desktop Chrome“, which the project uses. */
+const DESKTOP = { height: 720, width: 1280 };
+/** About the width of an A4 page without its margins (96 px per inch). */
+const PRINT_WIDTH = 700;
+
+/**
+ * Tells whether a table sticks out of the page sideways, or a cell's content out of its cell.
+ *
+ * @param table The table.
+ * @returns True when the table or a cell overflows.
+ */
+// oxlint-disable-next-line typescript/prefer-readonly-parameter-types -- a Playwright locator
+async function overflowsSideways(table: Locator): Promise<boolean> {
+	return table.evaluate((element) => {
+		const page = element.ownerDocument.documentElement;
+		const cells = [...element.querySelectorAll('th, td')];
+		return (
+			page.scrollWidth > page.clientWidth ||
+			element.getBoundingClientRect().right > page.clientWidth ||
+			cells.some((cell) => cell.scrollWidth > cell.clientWidth)
+		);
+	});
+}
+
+test('the print fits the processors table to the page', async () => {
+	await admin.setViewportSize({ height: 1000, width: PRINT_WIDTH });
+	await admin.emulateMedia({ media: 'print' });
+	const table = admin.getByRole('table', { name: PROCESSORS_TABLE });
+	await expect(table).toBeVisible();
+	expect(await overflowsSideways(table)).toBe(false);
+	await admin.emulateMedia({ media: null });
+	await admin.setViewportSize(DESKTOP);
 });
 
 const ORPHANS_TITLE = 'Verwaiste Einträge der Mitglieder';

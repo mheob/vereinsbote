@@ -8,14 +8,14 @@ const linkClass =
 
 /**
  * The links between the admin pages. The link of the current page is marked with
- * `aria-current="page"` (TanStack Router sets it).
+ * `aria-current="page"` (TanStack Router sets it). A print leaves it out.
  *
  * @returns The navigation.
  */
 export function AdminNav(): ReactNode {
 	const t = useT();
 	return (
-		<nav aria-label={t('admin.navLabel')}>
+		<nav aria-label={t('admin.navLabel')} className="print:hidden">
 			<ul className="flex gap-6">
 				<li>
 					<Link className={linkClass} to="/admin/users">

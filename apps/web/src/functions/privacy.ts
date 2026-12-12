@@ -1,6 +1,8 @@
 import { createServerFn } from '@tanstack/react-start';
+import type { PrivacyProfile } from '@vereinsbote/privacy';
 import { z } from 'zod';
 
+import type { Locale } from '@/i18n/locale';
 import { CONTACT_KINDS } from '@/server/contacts/fields';
 import type { ExportDownload } from '@/server/privacy/export';
 import { contactExportRequest, formerExportRequest } from '@/server/privacy/export-request';
@@ -18,9 +20,12 @@ import type { RetentionMonths, RetentionSetting } from '@/server/privacy/retenti
 /** HTTP status of the page of orphaned entries for a user without the right. */
 const HTTP_FORBIDDEN = 403;
 
-/** What the privacy page shows. */
+/** What the privacy page shows: the periods, and the profile of the templates in a language. */
 interface PrivacyPage {
 	retention: RetentionMonths;
+	profile: PrivacyProfile;
+	/** The language of the request, which the profile's field labels are in. */
+	locale: Locale;
 }
 
 /** The periods; the server names the first one that is no whole number inside its range. */
@@ -42,19 +47,36 @@ const retentionRequest = z.object({
 	sendLogMonths: z.number().int(),
 });
 
-/** The retention periods; for admins only. */
+/**
+ * The retention periods and the profile of this instance for the privacy templates (design 10.3),
+ * in the language of the request; for admins only.
+ */
 const loadPrivacyPage = createServerFn({ method: 'GET' }).handler(
 	async (): Promise<PrivacyPage> => {
-		const [{ requireRequestPrincipal }, { assertAdmin }, { getRetentionMonths }] =
-			await Promise.all([
-				import('@/platform/request-principal'),
-				import('@/server/permissions/principal'),
-				import('@/server/privacy/settings'),
-			]);
+		const [
+			{ getRequest },
+			{ requireRequestPrincipal },
+			{ getRequestLocale },
+			{ assertAdmin },
+			{ getRetentionMonths },
+			{ instanceProfile },
+		] = await Promise.all([
+			import('@tanstack/react-start/server'),
+			import('@/platform/request-principal'),
+			import('@/server/i18n/request-locale'),
+			import('@/server/permissions/principal'),
+			import('@/server/privacy/settings'),
+			import('@/server/privacy/profile'),
+		]);
 		const { context, principal } = await requireRequestPrincipal();
-		// The reader of the periods does not check the role; the page is for admins only.
+		// Neither reader checks the role; the page is for admins only.
 		assertAdmin(principal);
-		return { retention: await getRetentionMonths(context.db) };
+		const locale = getRequestLocale(getRequest().headers);
+		const [retention, profile] = await Promise.all([
+			getRetentionMonths(context.db),
+			instanceProfile(context.db, context.env, context.platform.name, locale),
+		]);
+		return { locale, profile, retention };
 	},
 );
 

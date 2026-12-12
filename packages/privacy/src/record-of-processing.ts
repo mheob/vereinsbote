@@ -26,7 +26,10 @@ import type { Localized, PrivacyLocale, PrivacyProfile } from './profile';
 
 type Retention = NonNullable<PrivacyProfile['retention']>;
 
-/** The periods a new instance starts with (`RETENTION_LIMITS` in the app). */
+/**
+ * The periods a new instance starts with (`DEFAULT_RETENTION` in the app's `retention-limits.ts`;
+ * a test of the app compares them).
+ */
 const DEFAULT_RETENTION: Retention = { auditLogMonths: 12, orphanMonths: 12, sendLogMonths: 6 };
 
 const TITLE: Localized = {
@@ -714,4 +717,4 @@ function recordOfProcessingDocument(
 	};
 }
 
-export { recordOfProcessingDocument };
+export { DEFAULT_RETENTION, recordOfProcessingDocument };
