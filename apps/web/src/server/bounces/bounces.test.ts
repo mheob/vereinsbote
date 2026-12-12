@@ -35,7 +35,7 @@ const ANNA = { contactKey: 'nr:7', email: 'anna@example.org', kind: 'member' } a
 const REPORTED_AT = new Date('2026-11-26T09:30:00.000Z');
 
 type EntryState = Readonly<{ status: string; code: string | null }>;
-type OptOutRow = Omit<typeof contactOptOuts.$inferSelect, 'createdAt' | 'id'>;
+type OptOutRow = Omit<typeof contactOptOuts.$inferSelect, 'createdAt' | 'id' | 'orphanedSince'>;
 type LogRow = Pick<typeof auditLog.$inferSelect, 'action' | 'actorUserId' | 'details' | 'target'>;
 
 /**
@@ -205,7 +205,13 @@ describe(recordBounce, () => {
 		]);
 
 		// Both members of the circular, with the address the mail went to.
-		const mark = { createdAt: REPORTED_AT, email: FAMILY, entryId: family.id, kind: 'member' };
+		const mark = {
+			createdAt: REPORTED_AT,
+			email: FAMILY,
+			entryId: family.id,
+			kind: 'member',
+			orphanedSince: null,
+		};
 
 		await expect(markings(db)).resolves.toStrictEqual([
 			{ ...mark, contactKey: 'nr:1', source: 'graph' },
@@ -276,6 +282,40 @@ describe(recordBounce, () => {
 		).resolves.toBe('logged');
 		await expect(entryStates(club.db, [family.id])).resolves.toStrictEqual([
 			{ code: HARD_BOUNCE_CODE, status: 'bounced' },
+		]);
+	});
+
+	it('restarts the orphan period of a mark when its address bounces again', async () => {
+		const wave = await setUpSentWave();
+		const { club, family } = wave;
+		const { db } = club;
+		await bounceFamily(wave);
+		// The daily run found the marks orphaned (their members had left for a while).
+		await db
+			.update(contactBounces)
+			.set({ orphanedSince: new Date('2026-10-01T00:00:00.000Z') })
+			.where(eq(contactBounces.email, FAMILY));
+		const again = new Date('2026-12-01T08:00:00.000Z');
+
+		await recordBounce(db, {
+			at: again,
+			entry: { messageId: family.messageId },
+			hard: true,
+			source: 'resend',
+		});
+
+		const marked = await markings(db);
+
+		expect(
+			marked.map(({ contactKey, createdAt, orphanedSince, source }) => ({
+				contactKey,
+				createdAt,
+				orphanedSince,
+				source,
+			})),
+		).toStrictEqual([
+			{ contactKey: 'nr:1', createdAt: again, orphanedSince: null, source: 'resend' },
+			{ contactKey: 'nr:2', createdAt: again, orphanedSince: null, source: 'resend' },
 		]);
 	});
 

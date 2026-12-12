@@ -200,6 +200,11 @@ export const contactSuppressions = pgTable(
 			onDelete: 'set null',
 		}),
 		kind: text('kind', { enum: CONTACT_KINDS }).notNull(),
+		/**
+		 * Since when no contact of the kind has the key (set and cleared by the daily retention run);
+		 * null while a contact has it or the run has not seen it yet.
+		 */
+		orphanedSince: timestamp('orphaned_since', { withTimezone: true }),
 	},
 	(table) => [
 		primaryKey({ columns: [table.kind, table.contactKey] }),
@@ -221,6 +226,8 @@ export const contactOptOuts = pgTable(
 		kind: text('kind', { enum: CONTACT_KINDS }).notNull(),
 		/** The occasion an opt-out of scope `occasion` is for; it goes with the occasion. */
 		occasionId: uuid('occasion_id').references(() => occasions.id, { onDelete: 'cascade' }),
+		/** Like `contact_suppressions.orphaned_since`. */
+		orphanedSince: timestamp('orphaned_since', { withTimezone: true }),
 		scope: text('scope', { enum: ['area', 'occasion'] }).notNull(),
 	},
 	(table) => [

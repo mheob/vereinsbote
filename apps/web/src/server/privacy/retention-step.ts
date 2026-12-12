@@ -4,6 +4,7 @@ import { errorLabelWithCause } from '@/server/error-label';
 import { getState, setState } from '@/server/system-state';
 import type { TickContext, TickStep } from '@/server/tick/tick';
 
+import { orphanMarksTask, orphansTask } from './orphans';
 import { auditLogTask } from './prune-audit-log';
 import { dateRuleDaysTask, dateRuleMailsTask } from './prune-date-rules';
 import { quotaDaysTask, senderMarkersTask, testMailClaimsTask } from './prune-leftovers';
@@ -38,10 +39,11 @@ interface RetentionTask {
 }
 
 /**
- * The tasks in the order they run (plan decision 3). Later tasks of the sub-plan join at their
- * place.
+ * The tasks in the order they run (plan decision 3): the orphaned entries are marked first and
+ * deleted last.
  */
 const RETENTION_TASKS: readonly RetentionTask[] = [
+	orphanMarksTask,
 	wavesTask,
 	archivedOccasionsTask,
 	dateRuleMailsTask,
@@ -52,6 +54,7 @@ const RETENTION_TASKS: readonly RetentionTask[] = [
 	testMailClaimsTask,
 	quotaDaysTask,
 	logosTask,
+	orphansTask,
 ];
 
 /** The tasks' input of a run: the context without the recorder, which belongs to the run. */

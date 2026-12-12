@@ -22,6 +22,12 @@ export const contactBounces = pgTable(
 		email: text('email').notNull(),
 		entryId: uuid('entry_id').references(() => outboxEntries.id, { onDelete: 'set null' }),
 		kind: text('kind', { enum: CONTACT_KINDS }).notNull(),
+		/**
+		 * Since when no contact of the kind and key has the address, neither as `email` nor as
+		 * `invoice_email` (set and cleared by the daily retention run); null while one has it or the
+		 * run has not seen it yet.
+		 */
+		orphanedSince: timestamp('orphaned_since', { withTimezone: true }),
 		source: text('source', { enum: BOUNCE_SOURCES }).notNull(),
 	},
 	(table) => [

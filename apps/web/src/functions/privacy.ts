@@ -1,13 +1,20 @@
 import { createServerFn } from '@tanstack/react-start';
 import { z } from 'zod';
 
+import { CONTACT_KINDS } from '@/server/contacts/fields';
+import { orphanDeletionRequest, orphanPageRequest } from '@/server/privacy/orphan-request';
+import type { OrphanPage } from '@/server/privacy/orphans';
 import type { RetentionMonths, RetentionSetting } from '@/server/privacy/retention-limits';
 
 /*
- * The server functions of the privacy page. Server modules are imported inside the handlers, so
- * they stay out of the client bundle. Each handler checks the session itself, the domain
- * functions check the admin role: server functions are reachable without their page.
+ * The server functions of the privacy page and of the page of orphaned entries. Server modules
+ * are imported inside the handlers, so they stay out of the client bundle. Each handler checks the
+ * session itself, the domain functions check the admin role or the access to contacts: server
+ * functions are reachable without their page.
  */
+
+/** HTTP status of the page of orphaned entries for a user without the right. */
+const HTTP_FORBIDDEN = 403;
 
 /** What the privacy page shows. */
 interface PrivacyPage {
@@ -20,6 +27,11 @@ type RetentionResult =
 	| Readonly<{ ok: false; failure: 'invalid'; setting: RetentionSetting }>;
 
 const SAVED: RetentionResult = { ok: true };
+
+/** A deletion by hand: how many of the named entries were still orphaned and are gone. */
+type OrphanDeletionResult = Readonly<{ ok: true; deleted: number }>;
+
+const kindRequest = z.object({ kind: z.enum(CONTACT_KINDS) });
 
 /** Whole numbers only; the domain refuses what is out of range, as a result. */
 const retentionRequest = z.object({
@@ -64,5 +76,62 @@ const submitRetention = createServerFn({ method: 'POST' })
 		}
 	});
 
-export { loadPrivacyPage, submitRetention };
-export type { PrivacyPage };
+/**
+ * One page of the orphaned entries of a kind (design 8.3). A POST, like the contact list. Without
+ * `edit` in the area of the kind it answers null, and the page is "no access" with status 403.
+ */
+const loadOrphans = createServerFn({ method: 'POST' })
+	.validator(orphanPageRequest)
+	.handler(async ({ data }): Promise<OrphanPage | null> => {
+		const [
+			{ setResponseStatus },
+			{ requireRequestPrincipal },
+			{ listOrphans },
+			{ ForbiddenError },
+		] = await Promise.all([
+			import('@tanstack/react-start/server'),
+			import('@/platform/request-principal'),
+			import('@/server/privacy/orphans'),
+			import('@/server/permissions/principal'),
+		]);
+		const { context, principal } = await requireRequestPrincipal();
+		try {
+			return await listOrphans(context.db, principal, data.kind, data.page);
+		} catch (error) {
+			if (!(error instanceof ForbiddenError)) throw error;
+			// The status of the page when the server renders it; a client-side call ignores it.
+			setResponseStatus(HTTP_FORBIDDEN);
+			return null;
+		}
+	});
+
+/** The number of orphaned entries of a kind for the link on the contact list; null without the right. */
+const loadOrphanCount = createServerFn({ method: 'GET' })
+	.validator(kindRequest)
+	.handler(async ({ data }): Promise<number | null> => {
+		const [{ requireRequestPrincipal }, { orphanCount }] = await Promise.all([
+			import('@/platform/request-principal'),
+			import('@/server/privacy/orphans'),
+		]);
+		const { context, principal } = await requireRequestPrincipal();
+		return orphanCount(context.db, principal, data.kind);
+	});
+
+/**
+ * Deletes orphaned entries of a kind by hand, at most one page. What a contact has got back in the
+ * meantime stays; the result says how many went.
+ */
+const submitOrphanDeletion = createServerFn({ method: 'POST' })
+	.validator(orphanDeletionRequest)
+	.handler(async ({ data }): Promise<OrphanDeletionResult> => {
+		const [{ requireRequestPrincipal }, { deleteOrphans }] = await Promise.all([
+			import('@/platform/request-principal'),
+			import('@/server/privacy/orphans'),
+		]);
+		const { context, principal } = await requireRequestPrincipal();
+		const deleted = await deleteOrphans(context.db, principal, data.kind, data.refs);
+		return { deleted, ok: true };
+	});
+
+export { loadOrphanCount, loadOrphans, loadPrivacyPage, submitOrphanDeletion, submitRetention };
+export type { OrphanDeletionResult, PrivacyPage };
