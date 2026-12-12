@@ -17,7 +17,7 @@ import { waitForLockWaiters } from '@/server/db/postgres-testing';
 import { contacts, contactSuppressions } from '@/server/db/schema';
 import type { Principal } from '@/server/permissions/principal';
 
-import { orphanMarksTask, orphansTask } from './orphans';
+import { deleteOrphans, listOrphans, orphanMarksTask, orphansTask } from './orphans';
 import { monthsBefore } from './retention-limits';
 import { retentionContext } from './testing';
 
@@ -227,6 +227,40 @@ describe.skipIf(serverUrl === '')(
 				);
 
 			expect(kept).toStrictEqual({ orphanedSince: null });
+		});
+
+		it('keeps the suppression of a member that an import brings back while a deletion by hand waits', async () => {
+			const { db, importer: principal } = testClub();
+			const { payload, stockVersion } = await orphanedMember(2);
+			const shown = await listOrphans(db, principal, 'member', 1);
+			const refs = shown.rows.filter((row) => row.key.value === '2').map((row) => row.ref);
+
+			expect(refs).toStrictEqual([{ contactKey: 'nr:2', type: 'suppression' }]);
+
+			// The gate of the test above: the confirm holds the lock while the deletion waits for it.
+			const locked = Promise.withResolvers<boolean>();
+			const release = Promise.withResolvers<boolean>();
+			const gate = db.transaction(async (tx) => {
+				await tx.execute(sql`lock table audit_log in share row exclusive mode`);
+				locked.resolve(true);
+				await release.promise;
+			});
+			await locked.promise;
+			const imported = confirm(payload, stockVersion);
+			let deleted: Promise<number> | undefined;
+			try {
+				await waitForLockWaiters(db, 1);
+				deleted = deleteOrphans(db, principal, 'member', refs);
+				await waitForLockWaiters(db, 2);
+			} finally {
+				// Never leave the gate shut: a later test would wait for it.
+				release.resolve(true);
+				await gate;
+			}
+
+			await expect(imported).resolves.toMatchObject({ ok: true });
+			await expect(deleted).resolves.toBe(0);
+			await expect(suppressed(db, 2)).resolves.toBe(true);
 		});
 
 		it('never brings a member back without the suppression in a free race', async () => {

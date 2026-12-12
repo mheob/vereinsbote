@@ -8,7 +8,7 @@ import {
 	useSearch,
 } from '@tanstack/react-router';
 import type { ReactNode } from 'react';
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { Tab, TabList, TabPanel, Tabs } from 'react-aria-components';
 import { z } from 'zod';
 
@@ -17,6 +17,7 @@ import { ContactList } from '@/components/contacts/contact-list';
 import { clearHistoryNotice } from '@/components/contacts/history-notice';
 import { linkClass } from '@/components/styles';
 import { searchContacts } from '@/functions/contacts';
+import { loadOrphanCount } from '@/functions/privacy';
 import type { ContactsTitleContext } from '@/i18n/page-title';
 import { contactsPageHead } from '@/i18n/page-title';
 import { useT } from '@/i18n/use-t';
@@ -63,8 +64,16 @@ export const Route = createFileRoute('/contacts/')({
 			announce(t('partner.deleted', { name: deleted }), 'status');
 			clearHistoryNotice(globalThis.history, 'deletedContact');
 		}, [announce, deleted, t]);
+		// The link to the orphaned entries carries the kind, as the tabs do.
+		const orphansSearch = useMemo(
+			() => ({ kind: kind === DEFAULT_KIND ? undefined : kind }),
+			[kind],
+		);
 		// Without access the layout shows "no access" instead of this page.
 		if (data === null) return null;
+		const newPartner = kind === 'partner' && access.canManage.partner;
+		// Null for users who do not keep the kind's suppressions: no link.
+		const orphans = data.orphans ?? 0;
 		return (
 			<>
 				<div className="flex flex-col gap-2">
@@ -95,13 +104,24 @@ export const Route = createFileRoute('/contacts/')({
 					{/* One panel per tab; only the selected one renders, with a list that starts empty. */}
 					{CONTACT_KINDS.map((panel) => (
 						<TabPanel className="flex flex-col gap-6 pt-6 outline-none" id={panel} key={panel}>
-							{panel === kind && kind === 'partner' && access.canManage.partner ? (
-								<Link className={`self-start ${linkClass}`} to="/contacts/new">
-									{t('partner.newTitle')}
-								</Link>
-							) : null}
 							{panel === kind ? (
-								<ContactList announce={announce} initial={data} kind={kind} />
+								<>
+									{newPartner || orphans > 0 ? (
+										<div className="flex flex-wrap gap-x-6 gap-y-2">
+											{newPartner ? (
+												<Link className={linkClass} to="/contacts/new">
+													{t('partner.newTitle')}
+												</Link>
+											) : null}
+											{orphans > 0 ? (
+												<Link className={linkClass} search={orphansSearch} to="/contacts/orphans">
+													{t('orphans.link', { count: orphans })}
+												</Link>
+											) : null}
+										</div>
+									) : null}
+									<ContactList announce={announce} initial={data.list} kind={kind} />
+								</>
 							) : null}
 						</TabPanel>
 					))}
@@ -120,9 +140,15 @@ export const Route = createFileRoute('/contacts/')({
 	// before the loader, so the two stand apart from the sorted keys above.
 	loaderDeps: ({ search }) => ({ kind: search.kind ?? DEFAULT_KIND }),
 
-	// The layout has decided already; for anybody without access there is nothing to load.
-	loader: async ({ context, deps }) =>
-		context.access.canList
-			? searchContacts({ data: { filters: {}, kind: deps.kind, page: 1, query: '' } })
-			: null,
+	// The layout has decided already; for anybody without access there is nothing to load. The
+	// number of orphaned entries only for those who may see them.
+	loader: async ({ context, deps }) => {
+		if (!context.access.canList) return null;
+		const { kind } = deps;
+		const [list, orphans] = await Promise.all([
+			searchContacts({ data: { filters: {}, kind, page: 1, query: '' } }),
+			context.access.canManage[kind] ? loadOrphanCount({ data: { kind } }) : null,
+		]);
+		return { list, orphans };
+	},
 });

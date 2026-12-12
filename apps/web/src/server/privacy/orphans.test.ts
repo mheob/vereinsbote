@@ -1,5 +1,5 @@
 import { PGlite } from '@electric-sql/pglite';
-import { and, eq } from 'drizzle-orm';
+import { and, asc, eq } from 'drizzle-orm';
 import { readMigrationFiles } from 'drizzle-orm/migrator';
 import { drizzle } from 'drizzle-orm/pglite';
 import { describe, expect, it, onTestFinished } from 'vite-plus/test';
@@ -14,11 +14,23 @@ import type { Db } from '@/server/db/client';
 import { migrationsFolder } from '@/server/db/migrate';
 // oxlint-disable-next-line import/no-namespace -- Drizzle needs the whole schema module
 import * as schema from '@/server/db/schema';
-import { contactBounces, contactOptOuts, contacts, contactSuppressions } from '@/server/db/schema';
+import {
+	auditLog,
+	contactBounces,
+	contactOptOuts,
+	contacts,
+	contactSuppressions,
+	privacySettings,
+} from '@/server/db/schema';
 import { createTestDb } from '@/server/db/test-db';
+import { insertOccasion } from '@/server/occasions/testing';
 
+import type { OrphanRef } from './orphans';
 import {
 	createOrphansTask,
+	deleteOrphans,
+	listOrphans,
+	orphanCount,
 	orphanedBounce,
 	orphanedOptOut,
 	orphanedSuppression,
@@ -560,5 +572,361 @@ describe('the orphan conditions', () => {
 			'nr:1 alt@example.org',
 			'nr:2 ben@example.org',
 		]);
+	});
+});
+
+/** When the entries of the view tests were made. */
+const CREATED = new Date('2026-05-02T08:00:00Z');
+/** When the daily run marked them: 00:30 the next day in the club's zone. */
+const MARKED = new Date('2026-07-14T22:30:00Z');
+
+type OrphanLog = Pick<typeof auditLog.$inferSelect, 'actorUserId' | 'details' | 'target'>;
+
+/** The admin of `setUpClub`, who edits „Mitglieder“. */
+type Admin = Awaited<ReturnType<typeof setUpClub>>['admin'];
+
+/** The order of the entry types in the log rows of a test. */
+const ENTRY_ORDER = ['suppression', 'areaOptOut', 'occasionOptOut', 'bounce'];
+
+/**
+ * The entries `contact.orphan_deleted` of the log, in the order of their entry type.
+ *
+ * @param db The database.
+ * @returns The actor, the details and the target of each.
+ */
+async function orphanLogs(db: Db): Promise<OrphanLog[]> {
+	const rows = await db
+		.select({
+			actorUserId: auditLog.actorUserId,
+			details: auditLog.details,
+			target: auditLog.target,
+		})
+		.from(auditLog)
+		.where(eq(auditLog.action, 'contact.orphan_deleted'))
+		.orderBy(asc(auditLog.id));
+	const rank = (row: OrphanLog): number => {
+		const { details } = row;
+		const entry =
+			typeof details === 'object' && details !== null && 'entry' in details ? details.entry : '';
+		return ENTRY_ORDER.indexOf(String(entry));
+	};
+	return rows.toSorted((a, b) => rank(a) - rank(b));
+}
+
+/**
+ * The statements that lock the import state or delete entries, in their order.
+ *
+ * @param statements The SQL of every statement.
+ * @returns `lock` or `delete` per such statement.
+ */
+function locksAndDeletes(statements: readonly string[]): ('delete' | 'lock')[] {
+	return statements.flatMap((query): ('delete' | 'lock')[] => {
+		if (/from "import_state" .*for update/u.test(query)) return ['lock'];
+		return query.startsWith('delete from "contact_') ? ['delete'] : [];
+	});
+}
+
+/**
+ * Gives the member key `nr:4711` (no member has it) a suppression, an opt-out of the members area,
+ * an opt-out of an occasion and a bounce mark, all made at `CREATED`.
+ *
+ * @param db The database.
+ * @param club The admin and the members area.
+ * @param orphanedSince Since when the suppression is orphaned; the others are not marked.
+ * @returns The refs of the four entries and the ids of the area and the occasion.
+ */
+async function addMemberOrphans(
+	db: Db,
+	club: Readonly<{ admin: Admin; membersAreaId: string }>,
+	orphanedSince: Date | null,
+): Promise<{ refs: OrphanRef[]; areaId: string; occasionId: string }> {
+	const { admin, membersAreaId: areaId } = club;
+	const occasionId = await insertOccasion(db, admin, areaId, 'Sommerfest');
+	const contactKey = 'nr:4711';
+	const kind = 'member';
+	await db
+		.insert(contactSuppressions)
+		.values({ contactKey, createdAt: CREATED, kind, orphanedSince });
+	const [areaOptOut, occasionOptOut] = await db
+		.insert(contactOptOuts)
+		.values([
+			{ areaId, contactKey, createdAt: CREATED, kind, scope: 'area' },
+			{ contactKey, createdAt: CREATED, kind, occasionId, scope: 'occasion' },
+		])
+		.returning({ id: contactOptOuts.id });
+	if (areaOptOut === undefined || occasionOptOut === undefined) {
+		throw new Error('The opt-outs were not stored.');
+	}
+	const email = 'anna@example.org';
+	await db
+		.insert(contactBounces)
+		.values({ contactKey, createdAt: CREATED, email, kind, source: 'graph' });
+	return {
+		areaId,
+		occasionId,
+		refs: [
+			{ contactKey, type: 'suppression' },
+			{ id: areaOptOut.id, type: 'optOut' },
+			{ id: occasionOptOut.id, type: 'optOut' },
+			{ contactKey, email, type: 'bounce' },
+		],
+	};
+}
+
+describe(listOrphans, () => {
+	it('lists the orphaned entries of the kind, unmarked ones too, with the day they go', async () => {
+		const db = await createTestDb();
+		const { admin, membersAreaId } = await setUpClub(db);
+		const { refs } = await addMemberOrphans(db, { admin, membersAreaId }, MARKED);
+		await insertContact(db, { email: 'ben@example.org', kind: 'member', memberNumber: '1' });
+		await db.insert(contactSuppressions).values([
+			// Its member is in the stock.
+			{ contactKey: 'nr:1', kind: 'member' },
+			// The other kind.
+			{ contactKey: 'nr:4711', kind: 'partner' },
+		]);
+		await db.insert(contactBounces).values([
+			// Member 1 has another address now: this mark is orphaned, the member is not.
+			{
+				contactKey: 'nr:1',
+				createdAt: CREATED,
+				email: 'ben.alt@example.org',
+				kind: 'member',
+				orphanedSince: MARKED,
+				source: 'resend',
+			},
+			{ contactKey: 'nr:1', email: 'ben@example.org', kind: 'member', source: 'resend' },
+		]);
+		const key = { type: 'number', value: '4711' } as const;
+		const created = CREATED.toISOString();
+		const marked = {
+			createdAt: created,
+			deletesOn: '2027-07-15',
+			orphanedSince: MARKED.toISOString(),
+		};
+		const unmarked = { createdAt: created, deletesOn: null, orphanedSince: null };
+
+		await expect(listOrphans(db, admin, 'member', 1)).resolves.toStrictEqual({
+			page: 1,
+			pageSize: 100,
+			rows: [
+				{
+					...marked,
+					entry: { email: 'ben.alt@example.org', type: 'bounce' },
+					key: { type: 'number', value: '1' },
+					ref: { contactKey: 'nr:1', email: 'ben.alt@example.org', type: 'bounce' },
+				},
+				{ ...marked, entry: { type: 'suppression' }, key, ref: refs[0] },
+				{ ...unmarked, entry: { areaName: 'Mitglieder', type: 'areaOptOut' }, key, ref: refs[1] },
+				{
+					...unmarked,
+					entry: { areaName: 'Mitglieder', occasionName: 'Sommerfest', type: 'occasionOptOut' },
+					key,
+					ref: refs[2],
+				},
+				{ ...unmarked, entry: { email: 'anna@example.org', type: 'bounce' }, key, ref: refs[3] },
+			],
+			total: 5,
+		});
+		await expect(orphanCount(db, admin, 'member')).resolves.toBe(5);
+
+		// The day follows the period.
+		await db.insert(privacySettings).values({ orphanMonths: 3 });
+		const { rows } = await listOrphans(db, admin, 'member', 1);
+
+		expect(rows.map((row) => row.deletesOn)).toStrictEqual([
+			'2026-10-15',
+			'2026-10-15',
+			null,
+			null,
+			null,
+		]);
+	});
+
+	it('names a partner without number by its address', async () => {
+		const db = await createTestDb();
+		const { partnersAreaId } = await setUpClub(db);
+		const editor = await userWith(db, { [partnersAreaId]: 'edit' });
+		const contactKey = 'email:presse@example.org';
+		await db
+			.insert(contactSuppressions)
+			.values({ contactKey, createdAt: CREATED, kind: 'partner' });
+
+		await expect(listOrphans(db, editor, 'partner', 1)).resolves.toStrictEqual({
+			page: 1,
+			pageSize: 100,
+			rows: [
+				{
+					createdAt: CREATED.toISOString(),
+					deletesOn: null,
+					entry: { type: 'suppression' },
+					key: { type: 'email', value: 'presse@example.org' },
+					orphanedSince: null,
+					ref: { contactKey, type: 'suppression' },
+				},
+			],
+			total: 1,
+		});
+	});
+
+	it('pages by 100 entries, member numbers in numeric order', async () => {
+		const db = await createTestDb();
+		const { admin } = await setUpClub(db);
+		await db.insert(contactSuppressions).values(
+			Array.from({ length: 101 }, (_unused, index) => ({
+				contactKey: `nr:${101 - index}`,
+				kind: 'member' as const,
+			})),
+		);
+
+		const first = await listOrphans(db, admin, 'member', 1);
+		const second = await listOrphans(db, admin, 'member', 2);
+
+		expect(first.total).toBe(101);
+		expect(first.rows.map((row) => row.key.value)).toStrictEqual(
+			Array.from({ length: 100 }, (_unused, index) => String(index + 1)),
+		);
+		expect(second).toMatchObject({ page: 2, total: 101 });
+		expect(second.rows.map((row) => row.key.value)).toStrictEqual(['101']);
+	});
+
+	it('refuses users without edit in the area of the kind, admins too', async () => {
+		const db = await createTestDb();
+		const { membersAreaId, partnersAreaId } = await setUpClub(db);
+		await db.insert(contactSuppressions).values({ contactKey: 'nr:1', kind: 'member' });
+		const reader = await userWith(db, { [membersAreaId]: 'read' });
+		const partnerEditor = await userWith(db, { [partnersAreaId]: 'edit' });
+		const admin = await userWith(db, {}, { isAdmin: true });
+		const ref: OrphanRef = { contactKey: 'nr:1', type: 'suppression' };
+
+		for (const user of [reader, partnerEditor, admin]) {
+			// oxlint-disable-next-line no-await-in-loop -- one user after another
+			await expect(listOrphans(db, user, 'member', 1)).rejects.toHaveProperty(
+				'name',
+				'ForbiddenError',
+			);
+			// oxlint-disable-next-line no-await-in-loop -- see above
+			await expect(orphanCount(db, user, 'member')).resolves.toBeNull();
+			// oxlint-disable-next-line no-await-in-loop -- see above
+			await expect(deleteOrphans(db, user, 'member', [ref])).rejects.toHaveProperty(
+				'name',
+				'ForbiddenError',
+			);
+		}
+
+		await expect(orphanCount(db, partnerEditor, 'partner')).resolves.toBe(0);
+		await expect(entryKeys(db)).resolves.toMatchObject({ suppressions: ['member nr:1'] });
+	});
+});
+
+describe(deleteOrphans, () => {
+	it('deletes under the import-state lock and bumps the stock version once', async () => {
+		const statements: string[] = [];
+		const db = await createTestDb({
+			logQuery: (query) => {
+				statements.push(query);
+			},
+		});
+		const { admin, membersAreaId } = await setUpClub(db);
+		const { refs } = await addMemberOrphans(db, { admin, membersAreaId }, MARKED);
+		await db.insert(contactSuppressions).values({ contactKey: 'nr:4712', kind: 'member' });
+		const before = await stockVersions(db);
+		statements.length = 0;
+
+		await expect(deleteOrphans(db, admin, 'member', refs)).resolves.toBe(4);
+		// The lock of the kind first, then one delete per table.
+		expect(locksAndDeletes(statements)).toStrictEqual(['lock', 'delete', 'delete', 'delete']);
+		await expect(stockVersions(db)).resolves.toStrictEqual({
+			member: before.member + 1,
+			partner: before.partner,
+		});
+		await expect(entryKeys(db)).resolves.toStrictEqual({
+			bounces: [],
+			optOuts: [],
+			suppressions: ['member nr:4712'],
+		});
+	});
+
+	it('logs each deleted entry by its number, with its area or occasion and no address', async () => {
+		const db = await createTestDb();
+		const { admin, membersAreaId } = await setUpClub(db);
+		const { areaId, occasionId, refs } = await addMemberOrphans(
+			db,
+			{ admin, membersAreaId },
+			MARKED,
+		);
+
+		await deleteOrphans(db, admin, 'member', refs);
+
+		const logs = await orphanLogs(db);
+		const logged = { actorUserId: admin.userId, target: 'member:4711' };
+
+		expect(logs).toStrictEqual([
+			{ ...logged, details: { entry: 'suppression' } },
+			{ ...logged, details: { areaId, entry: 'areaOptOut' } },
+			{ ...logged, details: { entry: 'occasionOptOut', occasionId } },
+			{ ...logged, details: { entry: 'bounce' } },
+		]);
+		expect(JSON.stringify(logs)).not.toContain('@');
+	});
+
+	it('logs the entries of a key with an address without a target', async () => {
+		const db = await createTestDb();
+		const { partnersAreaId } = await setUpClub(db);
+		const editor = await userWith(db, { [partnersAreaId]: 'edit' });
+		const contactKey = 'email:presse@example.org';
+		await db.insert(contactSuppressions).values({ contactKey, kind: 'partner' });
+		await db
+			.insert(contactBounces)
+			.values({ contactKey, email: 'presse@example.org', kind: 'partner', source: 'resend' });
+
+		await expect(
+			deleteOrphans(db, editor, 'partner', [
+				{ contactKey, type: 'suppression' },
+				{ contactKey, email: 'presse@example.org', type: 'bounce' },
+			]),
+		).resolves.toBe(2);
+		await expect(orphanLogs(db)).resolves.toStrictEqual([
+			{ actorUserId: editor.userId, details: { entry: 'suppression' }, target: null },
+			{ actorUserId: editor.userId, details: { entry: 'bounce' }, target: null },
+		]);
+	});
+
+	it('deletes nothing whose contact came back or that belongs to the other kind', async () => {
+		const db = await createTestDb();
+		const { admin, membersAreaId } = await setUpClub(db);
+		const { refs } = await addMemberOrphans(db, { admin, membersAreaId }, MARKED);
+		await db.insert(contactSuppressions).values({ contactKey: 'nr:9', kind: 'partner' });
+		// The member is back, with the marked address, after the page was shown.
+		await insertContact(db, { email: 'anna@example.org', kind: 'member', memberNumber: '4711' });
+		const before = await stockVersions(db);
+
+		await expect(
+			deleteOrphans(db, admin, 'member', [...refs, { contactKey: 'nr:9', type: 'suppression' }]),
+		).resolves.toBe(0);
+		await expect(entryKeys(db)).resolves.toStrictEqual({
+			bounces: ['member nr:4711 anna@example.org'],
+			optOuts: ['member nr:4711', 'member nr:4711'],
+			suppressions: ['member nr:4711', 'partner nr:9'],
+		});
+		await expect(stockVersions(db)).resolves.toStrictEqual(before);
+		await expect(orphanLogs(db)).resolves.toStrictEqual([]);
+	});
+
+	it('takes at most 100 refs', async () => {
+		const db = await createTestDb();
+		const { admin } = await setUpClub(db);
+		await db.insert(contactSuppressions).values({ contactKey: 'nr:1', kind: 'member' });
+		const ref: OrphanRef = { contactKey: 'nr:1', type: 'suppression' };
+
+		await expect(
+			deleteOrphans(
+				db,
+				admin,
+				'member',
+				Array.from({ length: 101 }, () => ref),
+			),
+		).rejects.toThrow(RangeError);
+		await expect(entryKeys(db)).resolves.toMatchObject({ suppressions: ['member nr:1'] });
 	});
 });

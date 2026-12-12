@@ -30,6 +30,7 @@ import { Route as ApiTickRouteImport } from './routes/api/tick'
 import { Route as ContactsIndexRouteImport } from './routes/contacts/index'
 import { Route as ContactsContactIdRouteImport } from './routes/contacts/$contactId'
 import { Route as ContactsNewRouteImport } from './routes/contacts/new'
+import { Route as ContactsOrphansRouteImport } from './routes/contacts/orphans'
 import { Route as LoginConfirmRouteImport } from './routes/login_.confirm'
 import { Route as MediaFileRouteImport } from './routes/media/$file'
 import { Route as OccasionsIndexRouteImport } from './routes/occasions/index'
@@ -158,6 +159,11 @@ const ContactsContactIdRoute = ContactsContactIdRouteImport.update({
 const ContactsNewRoute = ContactsNewRouteImport.update({
   id: '/new',
   path: '/new',
+  getParentRoute: () => ContactsRouteRoute,
+} as any)
+const ContactsOrphansRoute = ContactsOrphansRouteImport.update({
+  id: '/orphans',
+  path: '/orphans',
   getParentRoute: () => ContactsRouteRoute,
 } as any)
 const LoginConfirmRoute = LoginConfirmRouteImport.update({
@@ -306,6 +312,7 @@ export interface FileRoutesByFullPath {
   '/api/tick': typeof ApiTickRoute
   '/contacts/$contactId': typeof ContactsContactIdRoute
   '/contacts/new': typeof ContactsNewRoute
+  '/contacts/orphans': typeof ContactsOrphansRoute
   '/login/confirm': typeof LoginConfirmRoute
   '/media/$file': typeof MediaFileRoute
   '/occasions/$occasionId': typeof OccasionsOccasionIdRoute
@@ -348,6 +355,7 @@ export interface FileRoutesByTo {
   '/api/tick': typeof ApiTickRoute
   '/contacts/$contactId': typeof ContactsContactIdRoute
   '/contacts/new': typeof ContactsNewRoute
+  '/contacts/orphans': typeof ContactsOrphansRoute
   '/login/confirm': typeof LoginConfirmRoute
   '/media/$file': typeof MediaFileRoute
   '/occasions/$occasionId': typeof OccasionsOccasionIdRoute
@@ -396,6 +404,7 @@ export interface FileRoutesById {
   '/api/tick': typeof ApiTickRoute
   '/contacts/$contactId': typeof ContactsContactIdRoute
   '/contacts/new': typeof ContactsNewRoute
+  '/contacts/orphans': typeof ContactsOrphansRoute
   '/login_/confirm': typeof LoginConfirmRoute
   '/media/$file': typeof MediaFileRoute
   '/occasions/$occasionId': typeof OccasionsOccasionIdRoute
@@ -445,6 +454,7 @@ export interface FileRouteTypes {
     | '/api/tick'
     | '/contacts/$contactId'
     | '/contacts/new'
+    | '/contacts/orphans'
     | '/login/confirm'
     | '/media/$file'
     | '/occasions/$occasionId'
@@ -487,6 +497,7 @@ export interface FileRouteTypes {
     | '/api/tick'
     | '/contacts/$contactId'
     | '/contacts/new'
+    | '/contacts/orphans'
     | '/login/confirm'
     | '/media/$file'
     | '/occasions/$occasionId'
@@ -534,6 +545,7 @@ export interface FileRouteTypes {
     | '/api/tick'
     | '/contacts/$contactId'
     | '/contacts/new'
+    | '/contacts/orphans'
     | '/login_/confirm'
     | '/media/$file'
     | '/occasions/$occasionId'
@@ -729,6 +741,13 @@ declare module '@tanstack/react-router' {
       path: '/new'
       fullPath: '/contacts/new'
       preLoaderRoute: typeof ContactsNewRouteImport
+      parentRoute: typeof ContactsRouteRoute
+    }
+    '/contacts/orphans': {
+      id: '/contacts/orphans'
+      path: '/orphans'
+      fullPath: '/contacts/orphans'
+      preLoaderRoute: typeof ContactsOrphansRouteImport
       parentRoute: typeof ContactsRouteRoute
     }
     '/login_/confirm': {
@@ -942,6 +961,7 @@ const AdminRouteRouteWithChildren = AdminRouteRoute._addFileChildren(
 interface ContactsRouteRouteChildren {
   ContactsContactIdRoute: typeof ContactsContactIdRoute
   ContactsNewRoute: typeof ContactsNewRoute
+  ContactsOrphansRoute: typeof ContactsOrphansRoute
   ContactsIndexRoute: typeof ContactsIndexRoute
   ContactsImportMembersRoute: typeof ContactsImportMembersRoute
   ContactsImportPartnersRoute: typeof ContactsImportPartnersRoute
@@ -950,6 +970,7 @@ interface ContactsRouteRouteChildren {
 const ContactsRouteRouteChildren: ContactsRouteRouteChildren = {
   ContactsContactIdRoute: ContactsContactIdRoute,
   ContactsNewRoute: ContactsNewRoute,
+  ContactsOrphansRoute: ContactsOrphansRoute,
   ContactsIndexRoute: ContactsIndexRoute,
   ContactsImportMembersRoute: ContactsImportMembersRoute,
   ContactsImportPartnersRoute: ContactsImportPartnersRoute,
