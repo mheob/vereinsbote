@@ -158,7 +158,7 @@ Die Details stehen in Teilplan 1 unter „Global Constraints“ und „Task 1“
   - Die Warnung von Vite über den Chunk von pdf.js (etwa 1,6 MB, lädt nur bei einer PDF): **angenommen, nicht konfiguriert**. `chunkSizeWarningLimit` gilt für alle Chunks und würde das Wachstum jedes anderen verdecken.
 
 - **Aus Teilplan 7** (Design `2026-12-11-vereinsbote-07-datenschutz-design.md`, verbindlich für die genannten Teilpläne):
-  - Teilplan 8: Die Doku-Website nutzt `packages/privacy` mit dem allgemeinen Profil (Design, 10.4).
+  - Teilplan 8: Die Doku-Website nutzt `packages/privacy` mit dem allgemeinen Profil `GENERIC_PROFILE` (Design, 10.4), in beiden Sprachen, und hebt die Lücken (`{ gap }`) so deutlich hervor wie die Datenschutz-Seite der App (`apps/web/src/components/privacy/privacy-document.tsx`: `<mark>` mit dem Text der Lücke, für Screenreader „Lücke:“, auch im Druck sichtbar).
   - Teilplan 8: Die Einrichtungsanleitung sagt, dass der Vertrag zur Auftragsverarbeitung von Vercel den Tarif Pro oder Enterprise voraussetzt, stellt die Region der Vercel Functions auf `fra1` und legt das Neon-Projekt in Frankfurt an (auch über den Vercel Marketplace; welcher Vertrag dann gilt, ist noch zu recherchieren). Das Verzeichnis im allgemeinen Profil nennt diese Regionen als Empfehlungen (Design, 10; Task 15 und 16 des Plans).
   - Nacharbeit vor der Veröffentlichung (#33): Warnung beim Löschen eines Bildes der Bildersammlung, das gespeicherte Wellen noch zeigen (Design, Abschnitt 2, Nicht-Ziele).
 
