@@ -391,7 +391,6 @@ const MEASURES = {
 /** The parts of the measure on where the data is stored; see `storageMeasure`. */
 const STORAGE = {
 	ifUsed: { de: ', falls genutzt', en: ', if used' },
-
 	label: { de: 'Speicherort: ', en: 'Storage location: ' },
 	pointer: {
 		de: (rest: boolean) =>
@@ -553,12 +552,6 @@ function recipientsSection(rows: readonly ProcessorRow[], locale: PrivacyLocale)
 	};
 }
 
-/**
- * The providers of the rows with their seat in the USA, e.g. "Vercel (Vercel Inc.)".
- *
- * @param rows The rows of the processors list.
- * @returns The providers, in the order of the rows.
- */
 /**
  * The providers of the rows with their seat in the USA, each marked "if used" when the profile
  * does not know whether the instance uses it.
