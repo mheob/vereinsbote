@@ -199,7 +199,127 @@ describe(sanitizeEvent, () => {
 	});
 
 	it('tolerates missing fields', () => {
-		expect(sanitizeEvent({})).toStrictEqual({ type: undefined });
+		expect(sanitizeEvent({})).toStrictEqual({ level: 'error', type: undefined });
+	});
+});
+
+describe('personal data in errors', () => {
+	const SECRETS = ['alice', 'beat', 'Mueller', 'example.org'];
+
+	function leaks(event: unknown): string[] {
+		const text = JSON.stringify(event);
+		return SECRETS.filter((secret) => text.includes(secret));
+	}
+
+	it('ignores a Drizzle-shaped message with names and addresses in params', () => {
+		const error = new Error('Failed query: insert into c\nparams: Beat Mueller,beat@example.org');
+		error.stack = `${error.name}: ${error.message}\n    at run (/app/dist/a.mjs:1:1)`;
+		const event = serverEvent('s', error, 'node');
+
+		expect(leaks(event)).toStrictEqual([]);
+
+		expect(framesOf(event)).toStrictEqual([
+			{ colno: 1, filename: 'dist/a.mjs', function: 'run', in_app: true, lineno: 1 },
+		]);
+	});
+
+	it('ignores a fake frame line inside the message', () => {
+		const error = new Error('    at Alice Mueller (alice@example.org:1:1)');
+		error.stack = `${error.name}: ${error.message}\n    at run (/app/dist/a.mjs:1:1)`;
+
+		expect(leaks(serverEvent('s', error, 'node'))).toStrictEqual([]);
+	});
+
+	it('ignores a message of a name without Error', () => {
+		const error = new Error('invalid format at alice@example.org');
+		error.name = 'ResendFailure';
+		error.stack = `ResendFailure: ${error.message}\n    at run (/app/dist/a.mjs:1:1)`;
+
+		expect(leaks(serverEvent('s', error, 'node'))).toStrictEqual([]);
+	});
+
+	it('parses nothing when the message is not found in the stack', () => {
+		const error = new Error('alice@example.org');
+		error.stack = 'Error: other\n    at run (/app/dist/a.mjs:1:1)';
+
+		expect(framesOf(serverEvent('s', error, 'node'))).toStrictEqual([]);
+	});
+
+	it('keeps a free-text name out of the value', () => {
+		const error = new Error('x');
+		error.name = 'bad name alice@example.org';
+		const event = serverEvent('s', error, 'node');
+
+		expect(leaks(event)).toStrictEqual([]);
+
+		expect(event.exception?.values?.[0]?.value).toBe('Error');
+	});
+
+	it('keeps a free-text code out of the value', () => {
+		const error = Object.assign(new Error('x'), { code: 'invalid recipient alice@example.org' });
+
+		expect(leaks(serverEvent('s', error, 'node'))).toStrictEqual([]);
+	});
+
+	it('keeps a free-text name of the cause out of the value', () => {
+		const cause = new Error('x');
+		cause.name = 'Kontakt Alice Mueller';
+		const event = serverEvent('s', new Error('x', { cause }), 'node');
+
+		expect(event.exception?.values?.[0]?.value).toBe('Error (cause: Error)');
+	});
+
+	it('keeps a free-text string out of the value but a code in', () => {
+		expect(serverEvent('s', 'Mueller, Beat', 'node').exception?.values?.[0]?.value).toBe('unknown');
+		expect(serverEvent('s', 'HTTP 503', 'node').exception?.values?.[0]?.value).toBe('HTTP 503');
+	});
+
+	it('redacts file names of odd shape', () => {
+		expect(trimFilename('/x/Mueller,beat@example.org')).toBe('<redacted>');
+		expect(trimFilename('at alice@example.org')).toBe('<redacted>');
+		expect(trimFilename('/a/node_modules/@scope/pkg/i.js')).toBe('node_modules/@scope/pkg/i.js');
+	});
+
+	it('re-checks hostile content in sanitizeEvent', () => {
+		const event = sanitizeEvent({
+			environment: 'Alice Mueller',
+			event_id: 'alice@example.org',
+			exception: {
+				values: [
+					{
+						stacktrace: {
+							frames: [
+								{ filename: 'Mueller,beat@example.org', function: 'alice@example.org' },
+								{ filename: 'dist/a.mjs', function: 'Object.<anonymous>' },
+							],
+						},
+						type: 'Alice Mueller',
+						value: 'Kontakt Alice Mueller',
+					},
+				],
+			},
+			fingerprint: ['{{ default }}', 'beat@example.org'],
+			level: 'fatal',
+			platform: 'beat@example.org',
+			release: 'beat@example.org',
+			tags: { route: 'a'.repeat(1000), source: 's' },
+		});
+
+		expect(leaks(event)).toStrictEqual([]);
+
+		expect(event).toMatchObject({
+			exception: { values: [{ type: 'Error', value: 'unknown' }] },
+			fingerprint: ['{{ default }}', 's'],
+			level: 'error',
+		});
+		expect(event.tags?.route).toHaveLength(200);
+		expect(framesOf(event).map((f) => f.function)).toStrictEqual(['?', 'Object.<anonymous>']);
+	});
+
+	it('does not throw on null or odd fields', () => {
+		const odd: Record<string, unknown> = { exception: { values: [null] }, tags: null };
+
+		expect(sanitizeEvent(odd)).toStrictEqual({ level: 'error', type: undefined });
 	});
 });
 
