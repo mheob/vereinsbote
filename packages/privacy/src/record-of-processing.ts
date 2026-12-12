@@ -22,10 +22,7 @@ import {
 	PROVIDERS,
 	usesOf,
 } from './processors';
-import type { PrivacyLocale, PrivacyProfile } from './profile';
-
-/** A text in both languages. */
-type Localized<T = string> = Readonly<Record<PrivacyLocale, T>>;
+import type { Localized, PrivacyLocale, PrivacyProfile } from './profile';
 
 type Retention = NonNullable<PrivacyProfile['retention']>;
 

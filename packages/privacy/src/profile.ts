@@ -6,6 +6,9 @@
 /** The languages of the templates. */
 type PrivacyLocale = 'de' | 'en';
 
+/** A text in both languages, written side by side. */
+type Localized<T = string> = Readonly<Record<PrivacyLocale, T>>;
+
 /**
  * The services and settings of an instance. Each field is `null` when unknown: the documents then
  * name every possibility, marked "falls genutzt" / "if used".
@@ -42,4 +45,4 @@ const GENERIC_PROFILE: PrivacyProfile = {
 };
 
 export { GENERIC_PROFILE };
-export type { PrivacyLocale, PrivacyProfile };
+export type { Localized, PrivacyLocale, PrivacyProfile };

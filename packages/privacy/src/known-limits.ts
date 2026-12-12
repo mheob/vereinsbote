@@ -8,10 +8,7 @@
 
 import type { Paragraph, PrivacyDocument, Section } from './document';
 import { usesOf } from './processors';
-import type { PrivacyLocale, PrivacyProfile } from './profile';
-
-/** A text in both languages. */
-type Localized = Readonly<Record<PrivacyLocale, string>>;
+import type { Localized, PrivacyLocale, PrivacyProfile } from './profile';
 
 /** A limit: its heading and its paragraphs. */
 interface Limit {

@@ -9,7 +9,7 @@
 
 import type { Inline, Paragraph, PrivacyDocument } from './document';
 import { gap } from './document';
-import type { PrivacyLocale, PrivacyProfile } from './profile';
+import type { Localized, PrivacyLocale, PrivacyProfile } from './profile';
 
 /** The day the provider facts were checked on the providers' pages. */
 const AS_OF = '2026-12-12';
@@ -113,30 +113,18 @@ const ROWS: readonly (readonly [RowId, readonly Purpose[]])[] = [
 /** Whether the instance uses a purpose; `ifUsed` when the profile does not know. */
 type Use = 'ifUsed' | 'unused' | 'used';
 
+/** What a purpose processes, its label in the purpose column and where it processes. */
 interface PurposeTexts {
-	readonly data: string;
-	readonly label: string;
-	readonly location: Paragraph;
+	readonly data: Localized;
+	readonly label: Localized;
+	readonly location: Localized<Paragraph>;
 }
 
+/** A provider row's provider, agreement and basis of a third-country transfer. */
 interface RowTexts {
-	readonly contract: Paragraph;
-	readonly provider: Paragraph;
-	readonly transfer: Paragraph;
-}
-
-interface ProcessorTexts {
-	readonly columns: readonly string[];
-	/** Starts a text that follows another one in a cell after `; `. */
-	readonly continued: (text: string) => string;
-	readonly heading: string;
-	/** Marks a purpose the profile does not know as one that applies only if used. */
-	readonly ifUsed: (label: string) => string;
-	readonly ifUsedNote: Paragraph;
-	readonly intro: readonly Paragraph[];
-	readonly purposes: Readonly<Record<Purpose, PurposeTexts>>;
-	readonly rows: Readonly<Record<RowId, RowTexts>>;
-	readonly title: string;
+	readonly contract: Localized<Paragraph>;
+	readonly provider: Localized<Paragraph>;
+	readonly transfer: Localized<Paragraph>;
 }
 
 /**
@@ -176,216 +164,84 @@ function formatDate(isoDate: string, locale: PrivacyLocale): string {
 
 const { cloudflare, microsoft, neon, resend, vercel } = PROVIDERS;
 
-function germanTexts(): ProcessorTexts {
-	const app =
-		'Alle Daten, die die App verarbeitet (Kontakte, Mails, Benutzer, Protokolle), und die technischen Daten der Aufrufe wie IP-Adressen';
-	const database =
-		'Alle gespeicherten Daten der App: Kontakte mit ihren Feldern, Sperren, Widersprüche, Rückläufer, Versand- und Aktivitätsprotokoll, Benutzer und Sitzungen';
-	const files = 'Bilder der Mails (Logos, Bildersammlung) und Anhänge der Mails, z. B. Rechnungen';
-	const mails = 'Mails mit Empfängeradressen, Inhalt und Anhängen';
-	const microsoftLocation: Paragraph = [
-		'Exchange Online und Microsoft Entra ID gehören zur EU-Datengrenze (EU Data Boundary): Für Kunden in ihrem Geltungsbereich speichert und verarbeitet Microsoft die Daten in der EU und der EFTA, mit den von Microsoft genannten Ausnahmen. Bei Microsoft 365 entscheidet das Land, in dem der Mandant angemeldet ist: ',
-		gap('Land des Mandanten im Microsoft 365 Admin Center prüfen'),
-	];
-	const sccs = `Standardvertragsklauseln der EU (Durchführungsbeschluss (EU) ${SCC_DECISION})`;
-	const sccsAndDpf = `${sccs} und Zertifizierung nach dem EU-U.S. Data Privacy Framework, beides im Vertrag genannt`;
-	const ownTransfer = [gap('Grundlage eintragen, falls Daten in ein Drittland gehen')];
-
-	return {
-		columns: ['Anbieter', 'Zweck', 'Daten', 'Ort bzw. Region', 'Vertrag', 'Drittlandübermittlung'],
-		// German nouns keep their capital letter.
-		continued: (text) => text,
-		heading: 'Dienste und Anbieter',
-		ifUsed: (label) => `${label}, falls genutzt`,
-		ifUsedNote: [
-			'Ein Zweck mit „falls genutzt“ gilt nur, wenn der Verein den Dienst nutzt; sonst entfällt er.',
-		],
-		intro: [
-			[
-				'Diese Vorlage ist keine Rechtsberatung. Der Verein prüft sie, füllt die markierten Lücken und hält sie aktuell.',
-			],
-			[
-				'Sie nennt die Dienste, die beim Betrieb des Vereinsboten personenbezogene Daten im Auftrag des Vereins verarbeiten. Die Angaben zu Anbietern, Verträgen und Drittlandübermittlungen stammen von den Seiten der Anbieter zum Stand dieser Vorlage; Anbieter ändern sie, deshalb vor der Verwendung die Links prüfen.',
-			],
-			[
-				'Der Verein prüft bei jedem Anbieter, ob der Vertrag zur Auftragsverarbeitung für seinen Tarif gilt und abgeschlossen ist.',
-			],
-		],
-		purposes: {
-			blob: {
-				data: files,
-				label: 'Dateispeicher (Vercel Blob)',
-				location: [
-					'Region des Blob-Stores, beim Anlegen gewählt und nicht änderbar: ',
-					gap(`Region eintragen (laut Anleitung ${vercel.blobRegion}, Frankfurt)`),
-				],
-			},
-			graph: {
-				data: `${mails}; Rückläufer-Berichte im Postfach des Absenders`,
-				label: 'Versand der Mails über Microsoft Graph (Exchange Online)',
-				location: microsoftLocation,
-			},
-			heartbeat: {
-				data: 'Nur der Aufruf der URL bei jedem Lauf der Zeitsteuerung (Zeitpunkt, IP-Adresse des Servers), keine Kontakt- oder Benutzerdaten',
-				label: 'Überwachung der Zeitsteuerung (Heartbeat-URL)',
-				location: [gap('Standort des Dienstes eintragen')],
-			},
-			microsoftLogin: {
-				data: 'Anmeldungen der Benutzer mit ihrem Konto im Microsoft-Mandanten des Vereins (Name, E-Mail-Adresse)',
-				label: 'Anmeldung der Benutzer über Microsoft Entra ID',
-				location: microsoftLocation,
-			},
-			neon: {
-				data: database,
-				label: 'Datenbank (Neon)',
-				location: [
-					'AWS-Region des Neon-Projekts, beim Anlegen gewählt und nicht änderbar: ',
-					gap(`Region eintragen (vorgesehen: ${neon.intendedRegion})`),
-				],
-			},
-			ownDatabase: {
-				data: database,
-				label: 'Datenbank (PostgreSQL)',
-				location: [gap('Standort der Datenbank eintragen')],
-			},
-			ownHosting: {
-				data: app,
-				label: 'Hosting der App (Node/Docker)',
-				location: [gap('Standort des Servers eintragen')],
-			},
-			r2: {
-				data: files,
-				label: 'Dateispeicher (Cloudflare R2)',
-				location: [
-					`EU: Der Bucket liegt in der R2-Gerichtsbarkeit „${cloudflare.r2Jurisdiction}“, die das Binding der App festlegt`,
-				],
-			},
-			resend: {
-				data: `${mails}; Metadaten und Logs des Versands, Rückläufer`,
-				label: 'Versand der Mails über Resend',
-				location: [
-					`Versand aus der Region der Domain bei Resend (z. B. ${resend.euRegion}, Irland): `,
-					gap('Region eintragen'),
-					'. Die Kontodaten mit Metadaten und Logs der Mails liegen laut Resend unabhängig davon in den USA',
-				],
-			},
-			s3: {
-				data: files,
-				label: 'Dateispeicher (S3)',
-				location: [gap('Ort bzw. Region des S3-Speichers eintragen')],
-			},
-			vercelHosting: {
-				data: app,
-				label: 'Hosting der App (Vercel Functions)',
-				location: [
-					'Region der Vercel Functions: ',
-					gap(
-						`Region eintragen (Standard für neue Projekte: ${vercel.defaultFunctionRegion}, Washington, D.C., USA)`,
-					),
-					'. Laut Vertrag liegen die Hauptverarbeitungsstandorte von Vercel in den USA',
-				],
-			},
-			workers: {
-				data: app,
-				label: 'Hosting der App (Cloudflare Workers)',
-				location: [
-					'Das Rechenzentrum von Cloudflare, das der Anfrage am nächsten ist (weltweites Netz)',
-				],
-			},
-		},
-		rows: {
-			cloudflare: {
-				contract: [
-					`Data Processing Addendum von Cloudflare, Version ${cloudflare.dpa.version}, gültig ab ${formatDate(cloudflare.dpa.date, 'de')}: ${cloudflare.dpa.url}`,
-				],
-				provider: [`Cloudflare – ${cloudflare.name}, ${cloudflare.address}`],
-				transfer: [
-					`Zertifizierung nach dem EU-U.S. Data Privacy Framework; für Übermittlungen, die nicht darunter fallen, ${sccs}; beides im Vertrag geregelt`,
-				],
-			},
-			heartbeat: {
-				contract: [gap('Vertrag eintragen, falls der Dienst personenbezogene Daten erhält')],
-				provider: [gap('Dienst hinter der Heartbeat-URL mit Sitz eintragen')],
-				transfer: ownTransfer,
-			},
-			microsoft: {
-				contract: [
-					`Microsoft Products and Services Data Protection Addendum (DPA), Stand ${formatDate(microsoft.dpa.date, 'de')}: ${microsoft.dpa.url}`,
-				],
-				provider: [
-					`Microsoft – ${microsoft.name}, ${microsoft.address}; Datenschutzvertreter für den EWR und die Schweiz: ${microsoft.representative.name}, ${microsoft.representative.address}, Irland`,
-				],
-				transfer: [sccsAndDpf],
-			},
-			neon: {
-				contract: [
-					`Data Processing Addendum von Databricks, Version ${neon.dpa.version} vom ${formatDate(neon.dpa.date, 'de')}, über das Master Cloud Services Agreement einbezogen: ${neon.dpa.url}; für Neon ergänzt durch den Product Specific Schedule (Neon), Stand ${formatDate(neon.schedule.date, 'de')}: ${neon.schedule.url}`,
-				],
-				provider: [
-					`Neon – ${neon.name} (Muttergesellschaft der ${neon.subsidiary}), ${neon.address}`,
-				],
-				transfer: [`${sccs}, im Vertrag vereinbart`],
-			},
-			ownDatabase: {
-				contract: [
-					gap(
-						'Vertrag zur Auftragsverarbeitung eintragen; entfällt, wenn der Verein die Datenbank selbst betreibt',
-					),
-				],
-				provider: [gap('Anbieter der Datenbank mit Sitz eintragen oder „eigener Server“')],
-				transfer: ownTransfer,
-			},
-			ownHosting: {
-				contract: [
-					gap(
-						'Vertrag zur Auftragsverarbeitung eintragen; entfällt, wenn der Verein den Server selbst betreibt',
-					),
-				],
-				provider: [gap('Hosting-Anbieter mit Sitz eintragen oder „eigener Server“')],
-				transfer: ownTransfer,
-			},
-			resend: {
-				contract: [
-					`Data Processing Addendum von Resend, Stand ${formatDate(resend.dpa.date, 'de')}, Teil der Nutzungsbedingungen: ${resend.dpa.url}`,
-				],
-				provider: [`Resend – ${resend.name}, ${resend.address}`],
-				transfer: [sccsAndDpf],
-			},
-			s3: {
-				contract: [gap('Vertrag zur Auftragsverarbeitung mit dem S3-Anbieter eintragen')],
-				provider: [gap('S3-Anbieter mit Sitz eintragen')],
-				transfer: ownTransfer,
-			},
-			vercel: {
-				contract: [
-					`Data Processing Addendum von Vercel, gültig ab ${formatDate(vercel.dpa.date, 'de')}: ${vercel.dpa.url}. Laut Vercel gilt er für Kunden in den Tarifen ${vercel.dpa.plans.join(' und ')}`,
-				],
-				provider: [`Vercel – ${vercel.name}, ${vercel.address}`],
-				transfer: [`${sccs}, im Vertrag vereinbart`],
-			},
-		},
-		title: 'Auftragsverarbeiter (Art. 28 DSGVO)',
-	};
+/**
+ * A text both languages write alike, such as a company's name and address.
+ *
+ * @param value The text.
+ * @returns The text in both languages.
+ */
+function same<T>(value: T): Localized<T> {
+	return { de: value, en: value };
 }
 
-function englishTexts(): ProcessorTexts {
-	const app =
-		'All data the app processes (contacts, mails, users, logs) and the technical data of requests such as IP addresses';
-	const database =
-		'All data the app stores: contacts with their fields, suppressions, opt-outs, bounces, the send log and the activity log, users and sessions';
-	const files =
-		'Images of the mails (logos, image library) and attachments of the mails, e.g. invoices';
-	const mails = 'Mails with recipient addresses, content and attachments';
-	const microsoftLocation: Paragraph = [
+const APP: Localized = {
+	de: 'Alle Daten, die die App verarbeitet (Kontakte, Mails, Benutzer, Protokolle), und die technischen Daten der Aufrufe wie IP-Adressen',
+	en: 'All data the app processes (contacts, mails, users, logs) and the technical data of requests such as IP addresses',
+};
+
+const DATABASE: Localized = {
+	de: 'Alle gespeicherten Daten der App: Kontakte mit ihren Feldern, Sperren, Widersprüche, Rückläufer, Versand- und Aktivitätsprotokoll, Benutzer und Sitzungen',
+	en: 'All data the app stores: contacts with their fields, suppressions, opt-outs, bounces, the send log and the activity log, users and sessions',
+};
+
+const FILES: Localized = {
+	de: 'Bilder der Mails (Logos, Bildersammlung) und Anhänge der Mails, z. B. Rechnungen',
+	en: 'Images of the mails (logos, image library) and attachments of the mails, e.g. invoices',
+};
+
+const MAILS: Localized = {
+	de: 'Mails mit Empfängeradressen, Inhalt und Anhängen',
+	en: 'Mails with recipient addresses, content and attachments',
+};
+
+const MICROSOFT_LOCATION: Localized<Paragraph> = {
+	de: [
+		'Exchange Online und Microsoft Entra ID gehören zur EU-Datengrenze (EU Data Boundary): Für Kunden in ihrem Geltungsbereich speichert und verarbeitet Microsoft die Daten in der EU und der EFTA, mit den von Microsoft genannten Ausnahmen. Bei Microsoft 365 entscheidet das Land, in dem der Mandant angemeldet ist: ',
+		gap('Land des Mandanten im Microsoft 365 Admin Center prüfen'),
+	],
+	en: [
 		'Exchange Online and Microsoft Entra ID are part of the EU Data Boundary: for customers in its scope, Microsoft stores and processes the data in the EU and EFTA, with the exceptions Microsoft names. For Microsoft 365, the country the tenant signed up in decides: ',
 		gap("check the tenant's country in the Microsoft 365 admin center"),
-	];
-	const sccs = `EU Standard Contractual Clauses (Implementing Decision (EU) ${SCC_DECISION})`;
-	const sccsAndDpf = `${sccs} and certification under the EU-U.S. Data Privacy Framework, both named in the agreement`;
-	const ownTransfer = [gap('enter the basis if data goes to a third country')];
+	],
+};
 
-	return {
-		columns: [
+const SCCS: Localized = {
+	de: `Standardvertragsklauseln der EU (Durchführungsbeschluss (EU) ${SCC_DECISION})`,
+	en: `EU Standard Contractual Clauses (Implementing Decision (EU) ${SCC_DECISION})`,
+};
+
+const SCCS_AND_DPF: Localized<Paragraph> = {
+	de: [
+		`${SCCS.de} und Zertifizierung nach dem EU-U.S. Data Privacy Framework, beides im Vertrag genannt`,
+	],
+	en: [
+		`${SCCS.en} and certification under the EU-U.S. Data Privacy Framework, both named in the agreement`,
+	],
+};
+
+const SCCS_IN_AGREEMENT: Localized<Paragraph> = {
+	de: [`${SCCS.de}, im Vertrag vereinbart`],
+	en: [`${SCCS.en}, agreed in the agreement`],
+};
+
+const OWN_TRANSFER: Localized<Paragraph> = {
+	de: [gap('Grundlage eintragen, falls Daten in ein Drittland gehen')],
+	en: [gap('enter the basis if data goes to a third country')],
+};
+
+/** The texts of the document around its table. */
+const DOCUMENT: Readonly<{
+	columns: Localized<readonly string[]>;
+	continued: Localized<(text: string) => string>;
+	heading: Localized;
+	ifUsed: Localized<(label: string) => string>;
+	ifUsedNote: Localized<Paragraph>;
+	intro: readonly Localized<Paragraph>[];
+	title: Localized;
+}> = {
+	columns: {
+		de: ['Anbieter', 'Zweck', 'Daten', 'Ort bzw. Region', 'Vertrag', 'Drittlandübermittlung'],
+		en: [
 			'Provider',
 			'Purpose',
 			'Data',
@@ -393,180 +249,349 @@ function englishTexts(): ProcessorTexts {
 			'Agreement',
 			'Third-country transfer',
 		],
-		continued: (text) =>
+	},
+	/** Starts a text that follows another one in a cell after `; `; German nouns keep their capital. */
+	continued: {
+		de: (text: string) => text,
+		en: (text: string) =>
 			ENGLISH_COMMON_START.test(text) ? text.charAt(0).toLowerCase() + text.slice(1) : text,
-		heading: 'Services and providers',
-		ifUsed: (label) => `${label}, if used`,
-		ifUsedNote: [
+	},
+	heading: { de: 'Dienste und Anbieter', en: 'Services and providers' },
+	/** Marks a purpose the profile does not know as one that applies only if used. */
+	ifUsed: {
+		de: (label: string) => `${label}, falls genutzt`,
+		en: (label: string) => `${label}, if used`,
+	},
+	ifUsedNote: {
+		de: [
+			'Ein Zweck mit „falls genutzt“ gilt nur, wenn der Verein den Dienst nutzt; sonst entfällt er.',
+		],
+		en: [
 			'A purpose marked "if used" applies only when the club uses the service; otherwise it is dropped.',
 		],
-		intro: [
-			[
+	},
+	intro: [
+		{
+			de: [
+				'Diese Vorlage ist keine Rechtsberatung. Der Verein prüft sie, füllt die markierten Lücken und hält sie aktuell.',
+			],
+			en: [
 				'This template is not legal advice. The club checks it, fills in the marked gaps and keeps it up to date.',
 			],
-			[
+		},
+		{
+			de: [
+				'Sie nennt die Dienste, die beim Betrieb des Vereinsboten personenbezogene Daten im Auftrag des Vereins verarbeiten. Die Angaben zu Anbietern, Verträgen und Drittlandübermittlungen stammen von den Seiten der Anbieter zum Stand dieser Vorlage; Anbieter ändern sie, deshalb vor der Verwendung die Links prüfen.',
+			],
+			en: [
 				"It names the services that process personal data on behalf of the club when it runs the Vereinsbote. The facts about providers, agreements and third-country transfers come from the providers' own pages as of the date of this template; providers change them, so check the links before using it.",
 			],
-			[
+		},
+		{
+			de: [
+				'Der Verein prüft bei jedem Anbieter, ob der Vertrag zur Auftragsverarbeitung für seinen Tarif gilt und abgeschlossen ist.',
+			],
+			en: [
 				'For each provider, the club checks that the data processing agreement covers its plan and has been concluded.',
 			],
-		],
-		purposes: {
-			blob: {
-				data: files,
-				label: 'File storage (Vercel Blob)',
-				location: [
-					'Region of the Blob store, chosen when it was created and fixed: ',
-					gap(`enter the region (${vercel.blobRegion}, Frankfurt, as the setup guide says)`),
-				],
-			},
-			graph: {
-				data: `${mails}; bounce reports in the sender's mailbox`,
-				label: 'Sending the mails through Microsoft Graph (Exchange Online)',
-				location: microsoftLocation,
-			},
-			heartbeat: {
-				data: 'Only the request of the URL at each run of the scheduler (time, IP address of the server), no data of contacts or users',
-				label: 'Monitoring the scheduler (heartbeat URL)',
-				location: [gap('enter the location of the service')],
-			},
-			microsoftLogin: {
-				data: "Sign-ins of the users with their account in the club's Microsoft tenant (name, e-mail address)",
-				label: 'Sign-in of the users through Microsoft Entra ID',
-				location: microsoftLocation,
-			},
-			neon: {
-				data: database,
-				label: 'Database (Neon)',
-				location: [
-					'AWS region of the Neon project, chosen when it was created and fixed: ',
-					gap(`enter the region (intended: ${neon.intendedRegion})`),
-				],
-			},
-			ownDatabase: {
-				data: database,
-				label: 'Database (PostgreSQL)',
-				location: [gap('enter the location of the database')],
-			},
-			ownHosting: {
-				data: app,
-				label: 'Hosting the app (Node/Docker)',
-				location: [gap('enter the location of the server')],
-			},
-			r2: {
-				data: files,
-				label: 'File storage (Cloudflare R2)',
-				location: [
-					`EU: the bucket is in the R2 jurisdiction "${cloudflare.r2Jurisdiction}", which the app's binding sets`,
-				],
-			},
-			resend: {
-				data: `${mails}; metadata and logs of the sending, bounces`,
-				label: 'Sending the mails through Resend',
-				location: [
-					`Sent from the region of the domain at Resend (e.g. ${resend.euRegion}, Ireland): `,
-					gap('enter the region'),
-					'. According to Resend, the account data with the metadata and logs of the mails is stored in the United States regardless',
-				],
-			},
-			s3: {
-				data: files,
-				label: 'File storage (S3)',
-				location: [gap('enter the location or region of the S3 storage')],
-			},
-			vercelHosting: {
-				data: app,
-				label: 'Hosting the app (Vercel Functions)',
-				location: [
-					'Region of the Vercel Functions: ',
-					gap(
-						`enter the region (default for new projects: ${vercel.defaultFunctionRegion}, Washington, D.C., USA)`,
-					),
-					". According to the agreement, Vercel's primary processing facilities are in the United States",
-				],
-			},
-			workers: {
-				data: app,
-				label: 'Hosting the app (Cloudflare Workers)',
-				location: ['The Cloudflare data center closest to the request (global network)'],
-			},
 		},
-		rows: {
-			cloudflare: {
-				contract: [
-					`Cloudflare's Data Processing Addendum, version ${cloudflare.dpa.version}, effective ${formatDate(cloudflare.dpa.date, 'en')}: ${cloudflare.dpa.url}`,
-				],
-				provider: [`Cloudflare – ${cloudflare.name}, ${cloudflare.address}`],
-				transfer: [
-					`Certification under the EU-U.S. Data Privacy Framework; for transfers it does not cover, ${sccs}; both set out in the agreement`,
-				],
-			},
-			heartbeat: {
-				contract: [gap('enter the agreement if the service receives personal data')],
-				provider: [gap('enter the service behind the heartbeat URL and its seat')],
-				transfer: ownTransfer,
-			},
-			microsoft: {
-				contract: [
-					`Microsoft Products and Services Data Protection Addendum (DPA), as of ${formatDate(microsoft.dpa.date, 'en')}: ${microsoft.dpa.url}`,
-				],
-				provider: [
-					`Microsoft – ${microsoft.name}, ${microsoft.address}; data protection representative for the EEA and Switzerland: ${microsoft.representative.name}, ${microsoft.representative.address}, Ireland`,
-				],
-				transfer: [sccsAndDpf],
-			},
-			neon: {
-				contract: [
-					`Databricks' Data Processing Addendum, version ${neon.dpa.version} of ${formatDate(neon.dpa.date, 'en')}, incorporated through the Master Cloud Services Agreement: ${neon.dpa.url}; for Neon amended by the Product Specific Schedule (Neon), as of ${formatDate(neon.schedule.date, 'en')}: ${neon.schedule.url}`,
-				],
-				provider: [`Neon – ${neon.name} (parent company of ${neon.subsidiary}), ${neon.address}`],
-				transfer: [`${sccs}, agreed in the agreement`],
-			},
-			ownDatabase: {
-				contract: [
-					gap(
-						'enter the data processing agreement; none is needed if the club runs the database itself',
-					),
-				],
-				provider: [gap('enter the provider of the database and its seat, or "own server"')],
-				transfer: ownTransfer,
-			},
-			ownHosting: {
-				contract: [
-					gap(
-						'enter the data processing agreement; none is needed if the club runs the server itself',
-					),
-				],
-				provider: [gap('enter the hosting provider and its seat, or "own server"')],
-				transfer: ownTransfer,
-			},
-			resend: {
-				contract: [
-					`Resend's Data Processing Addendum, as of ${formatDate(resend.dpa.date, 'en')}, part of the terms of service: ${resend.dpa.url}`,
-				],
-				provider: [`Resend – ${resend.name}, ${resend.address}`],
-				transfer: [sccsAndDpf],
-			},
-			s3: {
-				contract: [gap('enter the data processing agreement with the S3 provider')],
-				provider: [gap('enter the S3 provider and its seat')],
-				transfer: ownTransfer,
-			},
-			vercel: {
-				contract: [
-					`Vercel's Data Processing Addendum, effective ${formatDate(vercel.dpa.date, 'en')}: ${vercel.dpa.url}. According to Vercel, it applies to customers on the ${vercel.dpa.plans.join(' and ')} plans`,
-				],
-				provider: [`Vercel – ${vercel.name}, ${vercel.address}`],
-				transfer: [`${sccs}, agreed in the agreement`],
-			},
-		},
-		title: 'Processors (Art. 28 GDPR)',
-	};
-}
+	],
+	title: { de: 'Auftragsverarbeiter (Art. 28 DSGVO)', en: 'Processors (Art. 28 GDPR)' },
+};
 
-const TEXTS: Readonly<Record<PrivacyLocale, ProcessorTexts>> = {
-	de: germanTexts(),
-	en: englishTexts(),
+/** What each purpose processes, its label in the purpose column and where it processes. */
+const PURPOSE_TEXTS: Readonly<Record<Purpose, PurposeTexts>> = {
+	blob: {
+		data: FILES,
+		label: { de: 'Dateispeicher (Vercel Blob)', en: 'File storage (Vercel Blob)' },
+		location: {
+			de: [
+				'Region des Blob-Stores, beim Anlegen gewählt und nicht änderbar: ',
+				gap(`Region eintragen (laut Anleitung ${vercel.blobRegion}, Frankfurt)`),
+			],
+			en: [
+				'Region of the Blob store, chosen when it was created and fixed: ',
+				gap(`enter the region (${vercel.blobRegion}, Frankfurt, as the setup guide says)`),
+			],
+		},
+	},
+	graph: {
+		data: {
+			de: `${MAILS.de}; Rückläufer-Berichte im Postfach des Absenders`,
+			en: `${MAILS.en}; bounce reports in the sender's mailbox`,
+		},
+		label: {
+			de: 'Versand der Mails über Microsoft Graph (Exchange Online)',
+			en: 'Sending the mails through Microsoft Graph (Exchange Online)',
+		},
+		location: MICROSOFT_LOCATION,
+	},
+	heartbeat: {
+		data: {
+			de: 'Nur der Aufruf der URL bei jedem Lauf der Zeitsteuerung (Zeitpunkt, IP-Adresse des Servers), keine Kontakt- oder Benutzerdaten',
+			en: 'Only the request of the URL at each run of the scheduler (time, IP address of the server), no data of contacts or users',
+		},
+		label: {
+			de: 'Überwachung der Zeitsteuerung (Heartbeat-URL)',
+			en: 'Monitoring the scheduler (heartbeat URL)',
+		},
+		location: {
+			de: [gap('Standort des Dienstes eintragen')],
+			en: [gap('enter the location of the service')],
+		},
+	},
+	microsoftLogin: {
+		data: {
+			de: 'Anmeldungen der Benutzer mit ihrem Konto im Microsoft-Mandanten des Vereins (Name, E-Mail-Adresse)',
+			en: "Sign-ins of the users with their account in the club's Microsoft tenant (name, e-mail address)",
+		},
+		label: {
+			de: 'Anmeldung der Benutzer über Microsoft Entra ID',
+			en: 'Sign-in of the users through Microsoft Entra ID',
+		},
+		location: MICROSOFT_LOCATION,
+	},
+	neon: {
+		data: DATABASE,
+		label: { de: 'Datenbank (Neon)', en: 'Database (Neon)' },
+		location: {
+			de: [
+				'AWS-Region des Neon-Projekts, beim Anlegen gewählt und nicht änderbar: ',
+				gap(`Region eintragen (vorgesehen: ${neon.intendedRegion})`),
+			],
+			en: [
+				'AWS region of the Neon project, chosen when it was created and fixed: ',
+				gap(`enter the region (intended: ${neon.intendedRegion})`),
+			],
+		},
+	},
+	ownDatabase: {
+		data: DATABASE,
+		label: { de: 'Datenbank (PostgreSQL)', en: 'Database (PostgreSQL)' },
+		location: {
+			de: [gap('Standort der Datenbank eintragen')],
+			en: [gap('enter the location of the database')],
+		},
+	},
+	ownHosting: {
+		data: APP,
+		label: { de: 'Hosting der App (Node/Docker)', en: 'Hosting the app (Node/Docker)' },
+		location: {
+			de: [gap('Standort des Servers eintragen')],
+			en: [gap('enter the location of the server')],
+		},
+	},
+	r2: {
+		data: FILES,
+		label: { de: 'Dateispeicher (Cloudflare R2)', en: 'File storage (Cloudflare R2)' },
+		location: {
+			de: [
+				`EU: Der Bucket liegt in der R2-Gerichtsbarkeit „${cloudflare.r2Jurisdiction}“, die das Binding der App festlegt`,
+			],
+			en: [
+				`EU: the bucket is in the R2 jurisdiction "${cloudflare.r2Jurisdiction}", which the app's binding sets`,
+			],
+		},
+	},
+	resend: {
+		data: {
+			de: `${MAILS.de}; Metadaten und Logs des Versands, Rückläufer`,
+			en: `${MAILS.en}; metadata and logs of the sending, bounces`,
+		},
+		label: { de: 'Versand der Mails über Resend', en: 'Sending the mails through Resend' },
+		location: {
+			de: [
+				`Versand aus der Region der Domain bei Resend (z. B. ${resend.euRegion}, Irland): `,
+				gap('Region eintragen'),
+				'. Die Kontodaten mit Metadaten und Logs der Mails liegen laut Resend unabhängig davon in den USA',
+			],
+			en: [
+				`Sent from the region of the domain at Resend (e.g. ${resend.euRegion}, Ireland): `,
+				gap('enter the region'),
+				'. According to Resend, the account data with the metadata and logs of the mails is stored in the United States regardless',
+			],
+		},
+	},
+	s3: {
+		data: FILES,
+		label: { de: 'Dateispeicher (S3)', en: 'File storage (S3)' },
+		location: {
+			de: [gap('Ort bzw. Region des S3-Speichers eintragen')],
+			en: [gap('enter the location or region of the S3 storage')],
+		},
+	},
+	vercelHosting: {
+		data: APP,
+		label: { de: 'Hosting der App (Vercel Functions)', en: 'Hosting the app (Vercel Functions)' },
+		location: {
+			de: [
+				'Region der Vercel Functions: ',
+				gap(
+					`Region eintragen (Standard für neue Projekte: ${vercel.defaultFunctionRegion}, Washington, D.C., USA)`,
+				),
+				'. Laut Vertrag liegen die Hauptverarbeitungsstandorte von Vercel in den USA',
+			],
+			en: [
+				'Region of the Vercel Functions: ',
+				gap(
+					`enter the region (default for new projects: ${vercel.defaultFunctionRegion}, Washington, D.C., USA)`,
+				),
+				". According to the agreement, Vercel's primary processing facilities are in the United States",
+			],
+		},
+	},
+	workers: {
+		data: APP,
+		label: {
+			de: 'Hosting der App (Cloudflare Workers)',
+			en: 'Hosting the app (Cloudflare Workers)',
+		},
+		location: {
+			de: ['Das Rechenzentrum von Cloudflare, das der Anfrage am nächsten ist (weltweites Netz)'],
+			en: ['The Cloudflare data center closest to the request (global network)'],
+		},
+	},
+};
+
+/** Each provider row's provider, agreement and basis of a third-country transfer. */
+const ROW_TEXTS: Readonly<Record<RowId, RowTexts>> = {
+	cloudflare: {
+		contract: {
+			de: [
+				`Data Processing Addendum von Cloudflare, Version ${cloudflare.dpa.version}, gültig ab ${formatDate(cloudflare.dpa.date, 'de')}: ${cloudflare.dpa.url}`,
+			],
+			en: [
+				`Cloudflare's Data Processing Addendum, version ${cloudflare.dpa.version}, effective ${formatDate(cloudflare.dpa.date, 'en')}: ${cloudflare.dpa.url}`,
+			],
+		},
+		provider: same([`Cloudflare – ${cloudflare.name}, ${cloudflare.address}`]),
+		transfer: {
+			de: [
+				`Zertifizierung nach dem EU-U.S. Data Privacy Framework; für Übermittlungen, die nicht darunter fallen, ${SCCS.de}; beides im Vertrag geregelt`,
+			],
+			en: [
+				`Certification under the EU-U.S. Data Privacy Framework; for transfers it does not cover, ${SCCS.en}; both set out in the agreement`,
+			],
+		},
+	},
+	heartbeat: {
+		contract: {
+			de: [gap('Vertrag eintragen, falls der Dienst personenbezogene Daten erhält')],
+			en: [gap('enter the agreement if the service receives personal data')],
+		},
+		provider: {
+			de: [gap('Dienst hinter der Heartbeat-URL mit Sitz eintragen')],
+			en: [gap('enter the service behind the heartbeat URL and its seat')],
+		},
+		transfer: OWN_TRANSFER,
+	},
+	microsoft: {
+		contract: {
+			de: [
+				`Microsoft Products and Services Data Protection Addendum (DPA), Stand ${formatDate(microsoft.dpa.date, 'de')}: ${microsoft.dpa.url}`,
+			],
+			en: [
+				`Microsoft Products and Services Data Protection Addendum (DPA), as of ${formatDate(microsoft.dpa.date, 'en')}: ${microsoft.dpa.url}`,
+			],
+		},
+		provider: {
+			de: [
+				`Microsoft – ${microsoft.name}, ${microsoft.address}; Datenschutzvertreter für den EWR und die Schweiz: ${microsoft.representative.name}, ${microsoft.representative.address}, Irland`,
+			],
+			en: [
+				`Microsoft – ${microsoft.name}, ${microsoft.address}; data protection representative for the EEA and Switzerland: ${microsoft.representative.name}, ${microsoft.representative.address}, Ireland`,
+			],
+		},
+		transfer: SCCS_AND_DPF,
+	},
+	neon: {
+		contract: {
+			de: [
+				`Data Processing Addendum von Databricks, Version ${neon.dpa.version} vom ${formatDate(neon.dpa.date, 'de')}, über das Master Cloud Services Agreement einbezogen: ${neon.dpa.url}; für Neon ergänzt durch den Product Specific Schedule (Neon), Stand ${formatDate(neon.schedule.date, 'de')}: ${neon.schedule.url}`,
+			],
+			en: [
+				`Databricks' Data Processing Addendum, version ${neon.dpa.version} of ${formatDate(neon.dpa.date, 'en')}, incorporated through the Master Cloud Services Agreement: ${neon.dpa.url}; for Neon amended by the Product Specific Schedule (Neon), as of ${formatDate(neon.schedule.date, 'en')}: ${neon.schedule.url}`,
+			],
+		},
+		provider: {
+			de: [`Neon – ${neon.name} (Muttergesellschaft der ${neon.subsidiary}), ${neon.address}`],
+			en: [`Neon – ${neon.name} (parent company of ${neon.subsidiary}), ${neon.address}`],
+		},
+		transfer: SCCS_IN_AGREEMENT,
+	},
+	ownDatabase: {
+		contract: {
+			de: [
+				gap(
+					'Vertrag zur Auftragsverarbeitung eintragen; entfällt, wenn der Verein die Datenbank selbst betreibt',
+				),
+			],
+			en: [
+				gap(
+					'enter the data processing agreement; none is needed if the club runs the database itself',
+				),
+			],
+		},
+		provider: {
+			de: [gap('Anbieter der Datenbank mit Sitz eintragen oder „eigener Server“')],
+			en: [gap('enter the provider of the database and its seat, or "own server"')],
+		},
+		transfer: OWN_TRANSFER,
+	},
+	ownHosting: {
+		contract: {
+			de: [
+				gap(
+					'Vertrag zur Auftragsverarbeitung eintragen; entfällt, wenn der Verein den Server selbst betreibt',
+				),
+			],
+			en: [
+				gap(
+					'enter the data processing agreement; none is needed if the club runs the server itself',
+				),
+			],
+		},
+		provider: {
+			de: [gap('Hosting-Anbieter mit Sitz eintragen oder „eigener Server“')],
+			en: [gap('enter the hosting provider and its seat, or "own server"')],
+		},
+		transfer: OWN_TRANSFER,
+	},
+	resend: {
+		contract: {
+			de: [
+				`Data Processing Addendum von Resend, Stand ${formatDate(resend.dpa.date, 'de')}, Teil der Nutzungsbedingungen: ${resend.dpa.url}`,
+			],
+			en: [
+				`Resend's Data Processing Addendum, as of ${formatDate(resend.dpa.date, 'en')}, part of the terms of service: ${resend.dpa.url}`,
+			],
+		},
+		provider: same([`Resend – ${resend.name}, ${resend.address}`]),
+		transfer: SCCS_AND_DPF,
+	},
+	s3: {
+		contract: {
+			de: [gap('Vertrag zur Auftragsverarbeitung mit dem S3-Anbieter eintragen')],
+			en: [gap('enter the data processing agreement with the S3 provider')],
+		},
+		provider: {
+			de: [gap('S3-Anbieter mit Sitz eintragen')],
+			en: [gap('enter the S3 provider and its seat')],
+		},
+		transfer: OWN_TRANSFER,
+	},
+	vercel: {
+		contract: {
+			de: [
+				`Data Processing Addendum von Vercel, gültig ab ${formatDate(vercel.dpa.date, 'de')}: ${vercel.dpa.url}. Laut Vercel gilt er für Kunden in den Tarifen ${vercel.dpa.plans.join(' und ')}`,
+			],
+			en: [
+				`Vercel's Data Processing Addendum, effective ${formatDate(vercel.dpa.date, 'en')}: ${vercel.dpa.url}. According to Vercel, it applies to customers on the ${vercel.dpa.plans.join(' and ')} plans`,
+			],
+		},
+		provider: same([`Vercel – ${vercel.name}, ${vercel.address}`]),
+		transfer: SCCS_IN_AGREEMENT,
+	},
 };
 
 /**
@@ -636,28 +661,30 @@ function mergeTexts(inlines: readonly Inline[]): Paragraph {
  * A paragraph that follows another one in a cell: the separator, then the paragraph with the
  * start its language writes there.
  *
- * @param texts The texts of the document's language.
+ * @param locale The document's language.
  * @param part The paragraph.
  * @returns The separator and the paragraph.
  */
-function continuedPart(texts: ProcessorTexts, part: Paragraph): Paragraph {
+function continuedPart(locale: PrivacyLocale, part: Paragraph): Paragraph {
 	const [first, ...rest] = part;
-	return typeof first === 'string' ? ['; ', texts.continued(first), ...rest] : ['; ', ...part];
+	return typeof first === 'string'
+		? ['; ', DOCUMENT.continued[locale](first), ...rest]
+		: ['; ', ...part];
 }
 
 /**
  * Puts the texts of a row's purposes into one cell, separated by `; `, each distinct text once
  * (the purposes of a row may share one).
  *
- * @param texts The texts of the document's language.
+ * @param locale The document's language.
  * @param parts The paragraphs, one per purpose.
  * @returns One paragraph.
  */
-function joinParts(texts: ProcessorTexts, parts: readonly Paragraph[]): Paragraph {
+function joinParts(locale: PrivacyLocale, parts: readonly Paragraph[]): Paragraph {
 	const keys = parts.map((part) => paragraphKey(part));
 	const distinct = parts.filter((part, index) => keys.indexOf(paragraphKey(part)) === index);
 	return mergeTexts(
-		distinct.flatMap((part, index) => (index === 0 ? part : continuedPart(texts, part))),
+		distinct.flatMap((part, index) => (index === 0 ? part : continuedPart(locale, part))),
 	);
 }
 
@@ -678,29 +705,29 @@ interface ProcessorRow {
 }
 
 function rowCells(
-	texts: ProcessorTexts,
+	locale: PrivacyLocale,
 	row: RowId,
 	purposes: readonly (readonly [Purpose, Use])[],
 ): ProcessorCells {
-	const purposeTexts = purposes.map(([purpose]) => texts.purposes[purpose]);
+	const purposeTexts = purposes.map(([purpose]) => PURPOSE_TEXTS[purpose]);
 	const labels = purposes.map(([purpose, use]): Paragraph => {
-		const { label } = texts.purposes[purpose];
-		return [use === 'ifUsed' ? texts.ifUsed(label) : label];
+		const label = PURPOSE_TEXTS[purpose].label[locale];
+		return [use === 'ifUsed' ? DOCUMENT.ifUsed[locale](label) : label];
 	});
-	const { contract, provider, transfer } = texts.rows[row];
+	const { contract, provider, transfer } = ROW_TEXTS[row];
 	return {
-		contract,
+		contract: contract[locale],
 		data: joinParts(
-			texts,
-			purposeTexts.map(({ data }) => [data]),
+			locale,
+			purposeTexts.map(({ data }) => [data[locale]]),
 		),
 		location: joinParts(
-			texts,
-			purposeTexts.map(({ location }) => location),
+			locale,
+			purposeTexts.map(({ location }) => location[locale]),
 		),
-		provider,
-		purpose: joinParts(texts, labels),
-		transfer,
+		provider: provider[locale],
+		purpose: joinParts(locale, labels),
+		transfer: transfer[locale],
 	};
 }
 
@@ -714,13 +741,12 @@ function rowCells(
  * @returns The rows in the table's order.
  */
 function processorRows(profile: PrivacyProfile, locale: PrivacyLocale): readonly ProcessorRow[] {
-	const texts = TEXTS[locale];
 	const uses = usesOf(profile);
 	return ROWS.flatMap(([id, purposes]) => {
 		const used = purposes
 			.map((purpose): readonly [Purpose, Use] => [purpose, uses[purpose]])
 			.filter(([, use]) => use !== 'unused');
-		return used.length === 0 ? [] : [{ cells: rowCells(texts, id, used), id }];
+		return used.length === 0 ? [] : [{ cells: rowCells(locale, id, used), id }];
 	});
 }
 
@@ -774,7 +800,6 @@ function providerSeat(
  * @returns The document.
  */
 function processorsDocument(profile: PrivacyProfile, locale: PrivacyLocale): PrivacyDocument {
-	const texts = TEXTS[locale];
 	const rows = processorRows(profile, locale).map(({ cells }) => [
 		cells.provider,
 		cells.purpose,
@@ -783,12 +808,19 @@ function processorsDocument(profile: PrivacyProfile, locale: PrivacyLocale): Pri
 		cells.contract,
 		cells.transfer,
 	]);
+	const intro = DOCUMENT.intro.map((paragraph) => paragraph[locale]);
 	return {
 		asOf: AS_OF,
 		id: 'processors',
-		intro: hasUnknownService(profile) ? [...texts.intro, texts.ifUsedNote] : texts.intro,
-		sections: [{ heading: texts.heading, paragraphs: [], table: { columns: texts.columns, rows } }],
-		title: texts.title,
+		intro: hasUnknownService(profile) ? [...intro, DOCUMENT.ifUsedNote[locale]] : intro,
+		sections: [
+			{
+				heading: DOCUMENT.heading[locale],
+				paragraphs: [],
+				table: { columns: DOCUMENT.columns[locale], rows },
+			},
+		],
+		title: DOCUMENT.title[locale],
 	};
 }
 
