@@ -15,6 +15,7 @@ import { z } from 'zod';
 import { Announcements, useAnnouncer } from '@/components/announcements';
 import { ContactList } from '@/components/contacts/contact-list';
 import { clearHistoryNotice } from '@/components/contacts/history-notice';
+import { FormerExportDialog } from '@/components/privacy/former-export-dialog';
 import { linkClass } from '@/components/styles';
 import { searchContacts } from '@/functions/contacts';
 import { loadOrphanCount } from '@/functions/privacy';
@@ -69,11 +70,17 @@ export const Route = createFileRoute('/contacts/')({
 			() => ({ kind: kind === DEFAULT_KIND ? undefined : kind }),
 			[kind],
 		);
+		// The kinds whose former contacts the user may export; the dialog starts with the list's.
+		const exportKinds = useMemo(
+			() => CONTACT_KINDS.filter((choice) => access.canManage[choice]),
+			[access.canManage],
+		);
 		// Without access the layout shows "no access" instead of this page.
 		if (data === null) return null;
 		const newPartner = kind === 'partner' && access.canManage.partner;
 		// Null for users who do not keep the kind's suppressions: no link.
 		const orphans = data.orphans ?? 0;
+		const formerExport = access.canManage[kind];
 		return (
 			<>
 				<div className="flex flex-col gap-2">
@@ -106,8 +113,8 @@ export const Route = createFileRoute('/contacts/')({
 						<TabPanel className="flex flex-col gap-6 pt-6 outline-none" id={panel} key={panel}>
 							{panel === kind ? (
 								<>
-									{newPartner || orphans > 0 ? (
-										<div className="flex flex-wrap gap-x-6 gap-y-2">
+									{newPartner || orphans > 0 || formerExport ? (
+										<div className="flex flex-wrap items-center gap-x-6 gap-y-2">
 											{newPartner ? (
 												<Link className={linkClass} to="/contacts/new">
 													{t('partner.newTitle')}
@@ -117,6 +124,9 @@ export const Route = createFileRoute('/contacts/')({
 												<Link className={linkClass} search={orphansSearch} to="/contacts/orphans">
 													{t('orphans.link', { count: orphans })}
 												</Link>
+											) : null}
+											{formerExport ? (
+												<FormerExportDialog initialKind={kind} kinds={exportKinds} />
 											) : null}
 										</div>
 									) : null}

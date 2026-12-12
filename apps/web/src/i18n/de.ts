@@ -190,6 +190,36 @@ export const de = {
 	'contact.title': 'Kontakt',
 	'contact.unsuppress': 'Sperre aufheben',
 	'contact.unsuppressed': 'Die Sperre ist aufgehoben.',
+	'contactExport.close': 'Schließen',
+	'contactExport.current':
+		'Zu dieser Angabe gibt es einen Kontakt im Bestand. Lade die Auskunft auf seiner Kontaktseite herunter.',
+	'contactExport.currentLink': 'Zur Kontaktseite',
+	'contactExport.customerNumber': 'Kundennummer',
+	'contactExport.download': 'Auskunft herunterladen',
+	'contactExport.downloaded': 'Die Auskunft ist heruntergeladen: {fileName}',
+	'contactExport.email': 'E-Mail-Adresse',
+	'contactExport.emailBoth':
+		'Gib entweder die Kundennummer oder die E-Mail-Adresse ein, nicht beides.',
+	'contactExport.emailHelp': 'Nur für Partner ohne Kundennummer.',
+	'contactExport.emailInvalid': 'Gib eine gültige E-Mail-Adresse ein.',
+	'contactExport.forbidden': 'Du darfst zu dieser Kontaktart keine Auskunft herunterladen.',
+	'contactExport.former': 'Auskunft zu einem früheren Kontakt',
+	'contactExport.formerText':
+		'Für ein ausgetretenes Mitglied oder einen gelöschten Partner: Die Datei enthält, was noch zu seiner Nummer oder Adresse gespeichert ist.',
+	'contactExport.kind.member': 'Mitglied',
+	'contactExport.kind.partner': 'Partner',
+	'contactExport.kindLabel': 'Kontaktart',
+	'contactExport.memberNumber': 'Mitgliedsnummer',
+	'contactExport.nothing': 'Zu dieser Angabe liegen keine Daten vor.',
+	'contactExport.nothingAreas':
+		'Das gilt für die Bereiche, die du lesen darfst. Mails und automatische Mails aus diesen Bereichen sind nicht berücksichtigt: {areas}.',
+	'contactExport.numberMissing.member': 'Gib die Mitgliedsnummer ein.',
+	'contactExport.numberMissing.partner':
+		'Gib die Kundennummer ein oder, für Partner ohne Kundennummer, die E-Mail-Adresse.',
+	'contactExport.numberTooLong': 'Die Nummer hat höchstens {max} Zeichen.',
+	'contactExport.text':
+		'Lade alles, was der Vereinsbote zu diesem Kontakt speichert und du sehen darfst, als HTML-Datei herunter, zum Beispiel für eine Auskunft nach Art. 15 DSGVO. Das Herunterladen wird im Aktivitätsprotokoll vermerkt.',
+	'contactExport.title': 'Auskunft',
 	'contactSettings.address': 'Adresse',
 	'contactSettings.areaRequired': 'Bitte wähle einen Bereich.',
 	'contactSettings.areasHelp':

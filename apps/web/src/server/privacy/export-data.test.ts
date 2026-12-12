@@ -762,7 +762,7 @@ describe(collectContactExport, () => {
 				{ by: 'key', email: null, kind: 'member', number: '4711' },
 				NOW,
 			),
-		).resolves.toStrictEqual({ failure: 'nothing', ok: false });
+		).resolves.toStrictEqual({ areaNames: ['Finanzen'], failure: 'nothing', ok: false });
 	});
 
 	it('answers nothing when the only data lies in areas the person may not read', async () => {
@@ -783,7 +783,7 @@ describe(collectContactExport, () => {
 				{ by: 'key', email: null, kind: 'member', number: '4711' },
 				NOW,
 			),
-		).resolves.toStrictEqual({ failure: 'nothing', ok: false });
+		).resolves.toStrictEqual({ areaNames: ['Finanzen'], failure: 'nothing', ok: false });
 	});
 
 	it('finds a former partner by its normalized address and names the club', async () => {

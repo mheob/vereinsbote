@@ -138,13 +138,21 @@ interface ContactExport {
 }
 
 /**
- * The export, or why there is none: the contact is gone, nothing is known about a former contact,
- * its number or address is missing or doubled (`invalid`), or a contact of the stock has the key
- * (`current`, export that one instead).
+ * The export with how the activity log names its contact, or why there is none: the contact is
+ * gone, its number or address is missing or doubled (`invalid`), nothing the person may see is
+ * known about a former contact (`nothing`, with the areas the person does not read, which the
+ * answer does not cover), or a contact of the stock has the key (`current`, export that one
+ * instead).
  */
 type ExportResult =
-	| { readonly ok: true; readonly data: ContactExport }
-	| { readonly ok: false; readonly failure: 'gone' | 'nothing' | 'invalid' }
+	| {
+			readonly ok: true;
+			readonly data: ContactExport;
+			/** `auditTarget` of the contact, `<kind>:<number>` of a former one, null by address. */
+			readonly auditTarget: string | null;
+	  }
+	| { readonly ok: false; readonly failure: 'gone' | 'invalid' }
+	| { readonly ok: false; readonly failure: 'nothing'; readonly areaNames: readonly string[] }
 	| { readonly ok: false; readonly failure: 'current'; readonly contactId: string };
 
 type ExportRefusal = Exclude<ExportResult, { ok: true }>;
@@ -153,7 +161,6 @@ const UUID = /^[\da-f]{8}-[\da-f]{4}-[\da-f]{4}-[\da-f]{4}-[\da-f]{12}$/iu;
 
 const GONE: ExportRefusal = { failure: 'gone', ok: false };
 const INVALID: ExportRefusal = { failure: 'invalid', ok: false };
-const NOTHING: ExportRefusal = { failure: 'nothing', ok: false };
 
 /** The fields of the master data that hold lists. */
 const LIST_FIELDS = ['groups', 'tags'] as const;
@@ -198,6 +205,8 @@ interface Owner {
 	readonly key: string;
 	/** The contact of the stock; null for a former contact, found by its key only. */
 	readonly contactId: string | null;
+	/** How a new log entry names it; null for a former partner known by address. */
+	readonly auditTarget: string | null;
 	/** How the activity log names it; none for a former partner known by address. */
 	readonly auditTargets: readonly string[];
 }
@@ -273,10 +282,17 @@ async function locateContact(db: Db, access: ContactAccess, contactId: string): 
 	const [row] = await db.select().from(contacts).where(eq(contacts.id, contactId));
 	if (row === undefined) return GONE;
 	assertCanManage(access, row.kind);
-	const targets = new Set([auditTarget(row), `contact:${row.id}`]);
+	const target = auditTarget(row);
+	const targets = new Set([target, `contact:${row.id}`]);
 	return {
 		ok: true,
-		owner: { auditTargets: [...targets], contactId: row.id, key: row.contactKey, kind: row.kind },
+		owner: {
+			auditTarget: target,
+			auditTargets: [...targets],
+			contactId: row.id,
+			key: row.contactKey,
+			kind: row.kind,
+		},
 		row,
 	};
 }
@@ -301,8 +317,10 @@ function formerOwner(subject: Extract<ExportSubject, { by: 'key' }>): Owner | nu
 		memberNumber: subject.kind === 'member' ? number : null,
 	});
 	if (key === null) return null;
+	const target = number === '' ? null : `${subject.kind}:${number}`;
 	return {
-		auditTargets: number === '' ? [] : [`${subject.kind}:${number}`],
+		auditTarget: target,
+		auditTargets: target === null ? [] : [target],
 		contactId: null,
 		key,
 		kind: subject.kind,
@@ -371,6 +389,16 @@ async function fieldsOf(
 }
 
 /**
+ * The areas the person does not read, by name: their mails and logbook rows stay out.
+ *
+ * @param sight What the person sees.
+ * @returns The names, in the order of the areas.
+ */
+function unreadAreaNames(sight: Sight): string[] {
+	return sight.areas.filter(({ id }) => !sight.readable.has(id)).map(({ name }) => name);
+}
+
+/**
  * The gaps of a kind for a person: every protected field the person does not see, with the areas
  * that see it, and every area without `read`. Nothing of a contact goes into them.
  *
@@ -396,10 +424,7 @@ async function gapsOf(db: Db, sight: Sight): Promise<ContactExport['gaps']> {
 			areaNames: namesOf(customFieldKey(field.id)),
 			name: { custom: field.name },
 		}));
-	return {
-		areaNames: sight.areas.filter(({ id }) => !sight.readable.has(id)).map(({ name }) => name),
-		fields: [...builtIn, ...protectedCustom],
-	};
+	return { areaNames: unreadAreaNames(sight), fields: [...builtIn, ...protectedCustom] };
 }
 
 /**
@@ -792,7 +817,8 @@ function isEmpty(parts: OwnedParts): boolean {
  * Collects the data of a contact export (design 9.2, 9.4) as the person may see it. The access is
  * loaded first, outside any transaction; the reads need none. A former contact with nothing the
  * person may see gives `nothing`, so the answer never tells whether there is data the person may
- * not see.
+ * not see; it names the areas the person does not read (they depend on the person only), so the
+ * answer can say what it does not cover.
  *
  * @param db The database.
  * @param principal Who exports; needs `edit` in the area of the kind.
@@ -817,9 +843,12 @@ async function collectContactExport(
 	const { owner, row } = located;
 	const sight = await sightOf(db, principal, { access, kind: owner.kind });
 	const parts = await ownedParts(db, owner, sight);
-	if (row === null && isEmpty(parts)) return NOTHING;
+	if (row === null && isEmpty(parts)) {
+		return { areaNames: unreadAreaNames(sight), failure: 'nothing', ok: false };
+	}
 	const { brand, configured } = await getBrand(db);
 	return {
+		auditTarget: owner.auditTarget,
 		data: {
 			...parts,
 			clubName: configured ? brand.name : null,

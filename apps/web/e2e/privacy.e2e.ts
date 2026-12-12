@@ -1,4 +1,7 @@
-import type { Locator, Page } from '@playwright/test';
+import { readFile } from 'node:fs/promises';
+
+import { today } from '@internationalized/date';
+import type { Download, Locator, Page } from '@playwright/test';
 
 import { windows1252 } from './fixtures/partner-export';
 import { expectNoA11yViolations } from './helpers/a11y';
@@ -12,7 +15,10 @@ import { expect, test } from './helpers/test';
  * the members of `contacts` that `automatic`'s import removed left their suppression and opt-out
  * behind; the contact list links them, one is deleted, then all shown. Last, a member of
  * `automatic` gets a suppression and an import without that member leaves it orphaned; it stays
- * for later tests. Runs after the project `invoices`.
+ * for later tests. The contact export (PR 5): the admin downloads the file of a member of
+ * `automatic` who got the birthday mail, while the entry date belongs to „Veranstaltungen“ only,
+ * which the admin does not read; then the admin asks the dialog of the contact list about that
+ * removed member, a member of the stock and an unknown number. Runs after the project `invoices`.
  */
 test.describe.configure({ mode: 'serial' });
 
@@ -214,4 +220,180 @@ test('a suppressed member that an import removes shows up as an orphaned entry',
 		'Löschen',
 	]);
 	await expectNoA11yViolations(admin);
+});
+
+/** The club's today as a file name has it (`todayInClubZone`). */
+const TODAY_ISO = today('Europe/Berlin').toString();
+const MEMBER_FILE = `auskunft-mitglied-${TODAY_ISO}.html`;
+/** The member of `automatic` who got the birthday mail, still in the stock. */
+const ANTON = 'Anton Achterberg';
+/** The subject of the birthday mail as the wave stored it, the placeholder by its name. */
+const BIRTHDAY_SUBJECT = 'Alles Gute zum {{occasion.years}}. Geburtstag';
+/** Anton's entry date („Mitglied seit“ of the import), as the file writes a date. */
+const ANTON_ENTRY_DATE = '01.04.2010';
+const ENTRY_FOR_EVENTS = 'Eintrittsdatum (Mitglieder) für Veranstaltungen';
+const ENTRY_FOR_MEMBERS = 'Eintrittsdatum (Mitglieder) für Mitglieder';
+const ENTRY_IN_BOTH = 'Eintrittsdatum (Mitglieder): Mitglieder, Veranstaltungen';
+const FORMER_DIALOG = 'Auskunft zu einem früheren Kontakt';
+const NOTHING_KNOWN = 'Zu dieser Angabe liegen keine Daten vor.';
+
+/**
+ * Ticks or unticks a checkbox of the field protection by its box, as a user does, and waits for
+ * the saved state.
+ *
+ * @param page The page of the contact settings.
+ * @param name The label of the checkbox.
+ * @param saved The announcement of the saved areas.
+ */
+// oxlint-disable-next-line typescript/prefer-readonly-parameter-types -- Playwright's page is a handle on the browser, mutable by design
+async function toggleFieldArea(page: Page, name: string, saved: string): Promise<void> {
+	await page
+		.locator('label')
+		.filter({ has: page.getByRole('checkbox', { exact: true, name }) })
+		.click();
+	await expect(page.getByRole('status')).toHaveText(saved);
+}
+
+/**
+ * Opens a contact's page through a search of the contact list.
+ *
+ * @param page The page.
+ * @param name The contact's name, which the search finds once.
+ */
+// oxlint-disable-next-line typescript/prefer-readonly-parameter-types -- see toggleFieldArea
+async function openContact(page: Page, name: string): Promise<void> {
+	await page.goto('/contacts');
+	const search = page.getByRole('button', { name: 'Suchen' });
+	await expect(search).toBeEnabled();
+	await page.getByLabel('Suche', { exact: true }).fill(name);
+	await search.click();
+	await expect(page.getByRole('status')).toHaveText('1 Kontakt gefunden.');
+	await page.getByRole('link', { name }).click();
+	await expect(page.getByRole('heading', { level: 1, name })).toBeVisible();
+}
+
+/**
+ * Presses a button that saves a file and reads the file.
+ *
+ * @param page The page.
+ * @param button The button.
+ * @returns The download and the text of the file.
+ */
+async function download(
+	// oxlint-disable-next-line typescript/prefer-readonly-parameter-types -- see toggleFieldArea
+	page: Page,
+	// oxlint-disable-next-line typescript/prefer-readonly-parameter-types -- a Playwright locator
+	button: Locator,
+): Promise<Readonly<{ file: Download; html: string }>> {
+	const downloading = page.waitForEvent('download');
+	await button.click();
+	const file = await downloading;
+	return { file, html: await readFile(await file.path(), 'utf8') };
+}
+
+// oxlint-disable-next-line max-statements -- one flow, step by step, as the admin sees it
+test('the export of a member leaves out the fields the user does not see', async () => {
+	// The entry date goes to „Veranstaltungen“ only, which the admin does not read.
+	await admin.goto('/admin/contact-settings');
+	await toggleFieldArea(admin, ENTRY_FOR_EVENTS, ENTRY_IN_BOTH);
+	await toggleFieldArea(admin, ENTRY_FOR_MEMBERS, 'Eintrittsdatum (Mitglieder): Veranstaltungen');
+
+	await openContact(admin, ANTON);
+	await expect(admin.getByRole('heading', { level: 2, name: 'Auskunft' })).toBeVisible();
+	await expectNoA11yViolations(admin);
+	const { file, html } = await download(
+		admin,
+		admin.getByRole('button', { name: 'Auskunft herunterladen' }),
+	);
+	expect(file.suggestedFilename()).toBe(MEMBER_FILE);
+	await expect(admin.getByRole('status')).toHaveText(
+		`Die Auskunft ist heruntergeladen: ${MEMBER_FILE}`,
+	);
+	expect(html).toContain('<td>Anton</td>');
+	expect(html).toContain('<td>Achterberg</td>');
+	expect(html).toContain(BIRTHDAY_SUBJECT);
+	// The entry date is left out and named among the gaps, with the area that sees it.
+	expect(html).not.toContain(ANTON_ENTRY_DATE);
+	expect(html).toContain('Eintrittsdatum (Veranstaltungen)');
+	expect(html).not.toContain('<script');
+
+	// The entry date goes back to „Mitglieder“ for later tests.
+	await admin.goto('/admin/contact-settings');
+	await toggleFieldArea(admin, ENTRY_FOR_MEMBERS, ENTRY_IN_BOTH);
+	await toggleFieldArea(admin, ENTRY_FOR_EVENTS, 'Eintrittsdatum (Mitglieder): Mitglieder');
+});
+
+// oxlint-disable-next-line max-statements -- one dialog, step by step, as the admin sees it
+test('the dialog of a former contact shows its errors at the fields', async () => {
+	await admin.goto('/contacts');
+	const open = admin.getByRole('button', { name: FORMER_DIALOG });
+	await expect(open).toBeEnabled();
+	await open.click();
+	const dialog = admin.getByRole('dialog', { name: FORMER_DIALOG });
+	await expect(dialog).toBeVisible();
+	await expectNoA11yViolations(admin);
+
+	// The admin keeps both kinds: the dialog asks which; members first, by number only.
+	await expect(dialog.getByRole('radio', { name: 'Mitglied' })).toBeChecked();
+	await dialog.getByRole('button', { name: 'Auskunft herunterladen' }).click();
+	await expect(dialog.getByText('Gib die Mitgliedsnummer ein.')).toBeVisible();
+	await expect(dialog.getByLabel('Mitgliedsnummer')).toBeFocused();
+	await expect(dialog.getByLabel('E-Mail-Adresse')).toHaveCount(0);
+
+	// A partner by customer number or, without one, by address; never both.
+	await dialog.getByText('Partner', { exact: true }).click();
+	await dialog.getByLabel('Kundennummer').fill('200001');
+	await dialog.getByLabel('E-Mail-Adresse').fill('familie.vogel@example.org');
+	await dialog.getByRole('button', { name: 'Auskunft herunterladen' }).click();
+	await expect(
+		dialog.getByText('Gib entweder die Kundennummer oder die E-Mail-Adresse ein, nicht beides.'),
+	).toBeVisible();
+	await expect(dialog.getByLabel('E-Mail-Adresse')).toBeFocused();
+	await dialog.getByLabel('Kundennummer').fill('');
+	await dialog.getByLabel('E-Mail-Adresse').fill('kein-at');
+	await dialog.getByRole('button', { name: 'Auskunft herunterladen' }).click();
+	await expect(dialog.getByText('Gib eine gültige E-Mail-Adresse ein.')).toBeVisible();
+	await expectNoA11yViolations(admin);
+	await dialog.getByText('Mitglied', { exact: true }).click();
+	await expect(dialog.getByLabel('Mitgliedsnummer')).toBeVisible();
+});
+
+test('an unknown number is no data, in the areas the admin may read', async () => {
+	const dialog = admin.getByRole('dialog', { name: FORMER_DIALOG });
+	await dialog.getByLabel('Mitgliedsnummer').fill('999999');
+	await dialog.getByRole('button', { name: 'Auskunft herunterladen' }).click();
+	const result = dialog.getByRole('status');
+	await expect(result.getByText(NOTHING_KNOWN, { exact: true })).toBeVisible();
+	// The admin does not read „Veranstaltungen“: the answer says it does not cover it.
+	await expect(result).toContainText('Veranstaltungen');
+	await expectNoA11yViolations(admin);
+});
+
+test('the number of the removed member downloads her export with the suppression', async () => {
+	const dialog = admin.getByRole('dialog', { name: FORMER_DIALOG });
+	await dialog.getByLabel('Mitgliedsnummer').fill('7004');
+	const { file, html } = await download(
+		admin,
+		dialog.getByRole('button', { name: 'Auskunft herunterladen' }),
+	);
+	expect(file.suggestedFilename()).toBe(MEMBER_FILE);
+	await expect(dialog.getByRole('status')).toHaveText(
+		`Die Auskunft ist heruntergeladen: ${MEMBER_FILE}`,
+	);
+	expect(html).toContain('Dieser Kontakt ist nicht mehr im Bestand.');
+	expect(html).toMatch(/Gesperrt seit \d{2}\.\d{2}\.\d{4}\./u);
+	expect(html).not.toContain('Dammann');
+	expect(html).not.toContain('<script');
+});
+
+test('a number of the stock leads to the contact’s page', async () => {
+	const dialog = admin.getByRole('dialog', { name: FORMER_DIALOG });
+	await dialog.getByLabel('Mitgliedsnummer').fill('7001');
+	await dialog.getByRole('button', { name: 'Auskunft herunterladen' }).click();
+	await expect(dialog.getByRole('status')).toContainText(
+		'Zu dieser Angabe gibt es einen Kontakt im Bestand.',
+	);
+	await expectNoA11yViolations(admin);
+	await dialog.getByRole('link', { name: 'Zur Kontaktseite' }).click();
+	await expect(admin.getByRole('heading', { level: 1, name: ANTON })).toBeVisible();
 });

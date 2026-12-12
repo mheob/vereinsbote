@@ -190,6 +190,35 @@ export const en: Record<keyof typeof de, string> = {
 	'contact.title': 'Contact',
 	'contact.unsuppress': 'Lift the suppression',
 	'contact.unsuppressed': 'The suppression is lifted.',
+	'contactExport.close': 'Close',
+	'contactExport.current':
+		'A contact in the stock has this number or address. Download the export on its contact page.',
+	'contactExport.currentLink': 'Go to the contact page',
+	'contactExport.customerNumber': 'Customer number',
+	'contactExport.download': 'Download data export',
+	'contactExport.downloaded': 'The export is downloaded: {fileName}',
+	'contactExport.email': 'E-mail address',
+	'contactExport.emailBoth': 'Enter either the customer number or the e-mail address, not both.',
+	'contactExport.emailHelp': 'Only for partners without a customer number.',
+	'contactExport.emailInvalid': 'Enter a valid e-mail address.',
+	'contactExport.forbidden': 'You may not download exports for this kind of contact.',
+	'contactExport.former': 'Data export of a former contact',
+	'contactExport.formerText':
+		'For a member who left or a deleted partner: the file holds what is still stored under its number or address.',
+	'contactExport.kind.member': 'Member',
+	'contactExport.kind.partner': 'Partner',
+	'contactExport.kindLabel': 'Kind of contact',
+	'contactExport.memberNumber': 'Member number',
+	'contactExport.nothing': 'There is no data on this.',
+	'contactExport.nothingAreas':
+		'This covers the areas you may read. Mails and automatic mails of these areas are not included: {areas}.',
+	'contactExport.numberMissing.member': 'Enter the member number.',
+	'contactExport.numberMissing.partner':
+		'Enter the customer number or, for a partner without one, the e-mail address.',
+	'contactExport.numberTooLong': 'The number has at most {max} characters.',
+	'contactExport.text':
+		'Download everything Vereinsbote stores about this contact that you may see as an HTML file, for example to answer a request under Art. 15 GDPR. The download is recorded in the activity log.',
+	'contactExport.title': 'Data export',
 	'contactSettings.address': 'Address',
 	'contactSettings.areaRequired': 'Please choose an area.',
 	'contactSettings.areasHelp':
