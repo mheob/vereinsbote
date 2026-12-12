@@ -62,22 +62,13 @@ describe(PrivacyDocumentView, () => {
 		expect(table?.[0]).toContain(`aria-labelledby="${String(heading?.groups?.id)}"`);
 	});
 
-	it('puts the table into a scroll box that the keyboard reaches, named by the heading', () => {
+	it('puts the table into its section as it is, with no scroll box and no landmark', () => {
 		const html = renderToStaticMarkup(<PrivacyDocumentView document={DOCUMENT} locale="de" />);
 
-		const heading = /<h4[^>]*id="(?<id>[^"]+)"[^>]*>Dienste &amp; Anbieter<\/h4>/u.exec(html);
-		const box = /<section(?<attributes>[^>]*)><table/u.exec(html)?.groups?.attributes;
-
-		expect(box).toContain('tabindex="0"');
-		expect(box).toContain(`aria-labelledby="${String(heading?.groups?.id)}"`);
-		expect(box).toContain('overflow-x-auto');
-	});
-
-	it('names no section of a document as a landmark, only the scroll box of a table', () => {
-		const html = renderToStaticMarkup(<PrivacyDocumentView document={DOCUMENT} locale="de" />);
-
-		expect(html.match(/<section/gu)).toHaveLength(1);
-		expect(html).toMatch(/<section[^>]*><table/u);
+		expect(html).not.toContain('<section');
+		expect(html).not.toContain('tabindex');
+		expect(html).not.toContain('overflow-x-auto');
+		expect(html).toMatch(/<table[^>]*class="w-full table-fixed border-collapse text-sm"/u);
 	});
 
 	it('never hyphenates an address of a web page', () => {

@@ -146,34 +146,30 @@ const DESKTOP = { height: 720, width: 1280 };
 const PRINT_WIDTH = 700;
 
 /**
- * Tells whether an element's content is wider than the element.
+ * Tells whether a table sticks out of the page sideways, or a cell's content out of its cell.
  *
- * @param box The element.
- * @returns True when it overflows sideways.
+ * @param table The table.
+ * @returns True when the table or a cell overflows.
  */
 // oxlint-disable-next-line typescript/prefer-readonly-parameter-types -- a Playwright locator
-async function overflowsSideways(box: Locator): Promise<boolean> {
-	return box.evaluate((element) => element.scrollWidth > element.clientWidth);
+async function overflowsSideways(table: Locator): Promise<boolean> {
+	return table.evaluate((element) => {
+		const page = element.ownerDocument.documentElement;
+		const cells = [...element.querySelectorAll('th, td')];
+		return (
+			page.scrollWidth > page.clientWidth ||
+			element.getBoundingClientRect().right > page.clientWidth ||
+			cells.some((cell) => cell.scrollWidth > cell.clientWidth)
+		);
+	});
 }
-
-test('a narrow screen scrolls the processors table, which the keyboard reaches', async () => {
-	await admin.setViewportSize({ height: 800, width: 320 });
-	const box = admin.getByRole('region', { name: PROCESSORS_TABLE });
-	await expect(box).toBeVisible();
-	expect(await overflowsSideways(box)).toBe(true);
-	await box.focus();
-	await expect(box).toBeFocused();
-	await expectNoA11yViolations(admin);
-	await admin.setViewportSize(DESKTOP);
-});
 
 test('the print fits the processors table to the page', async () => {
 	await admin.setViewportSize({ height: 1000, width: PRINT_WIDTH });
-	const box = admin.getByRole('region', { name: PROCESSORS_TABLE });
-	// On the screen the table keeps its minimum width and scrolls; the print drops it.
-	expect(await overflowsSideways(box)).toBe(true);
 	await admin.emulateMedia({ media: 'print' });
-	expect(await overflowsSideways(box)).toBe(false);
+	const table = admin.getByRole('table', { name: PROCESSORS_TABLE });
+	await expect(table).toBeVisible();
+	expect(await overflowsSideways(table)).toBe(false);
 	await admin.emulateMedia({ media: null });
 	await admin.setViewportSize(DESKTOP);
 });

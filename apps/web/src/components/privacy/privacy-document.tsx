@@ -20,8 +20,9 @@ import { formatCalendarDate } from '@/server/contacts/calendar';
  * print. Every text, also a custom field's name, is a React text node, never markup. A gap is a
  * `<mark>` with its text as it is, marked by its border and background on screen and in print, and
  * named „Lücke:“ for screen readers. Table cells hyphenate, web addresses never: a hyphen the
- * browser inserts into an address could not be told from one of its own. The documents are block
- * layout, so a print breaks their pages the same in every browser.
+ * browser inserts into an address could not be told from one of its own. A table takes the width
+ * of the page, on the screen and on paper. The documents are block layout, so a print breaks their
+ * pages the same in every browser.
  */
 
 /** A gap: dashed border and background, on every line it wraps to and in print as well. */
@@ -97,7 +98,7 @@ function Inlines({
 
 /**
  * A section of a document: its heading, paragraphs, list and table. It is no landmark; the heading
- * names the table and its scroll box, which narrow screens scroll and the keyboard reaches.
+ * names the table.
  *
  * @param props The props.
  * @param props.locale The language of the document.
@@ -129,39 +130,28 @@ function SectionView({
 				</ul>
 			)}
 			{section.table === undefined ? null : (
-				// A table that no column fits scrolls on narrow screens; the print fits it to the page.
-				<section
-					aria-labelledby={headingId}
-					className="overflow-x-auto focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-700 print:overflow-visible"
-					// oxlint-disable-next-line jsx-a11y/no-noninteractive-tabindex -- a scroll box without a control inside must take the focus, or the keyboard cannot scroll it (WCAG 2.1.1, axe `scrollable-region-focusable`)
-					tabIndex={0}
-				>
-					<table
-						aria-labelledby={headingId}
-						className="w-full min-w-3xl table-fixed border-collapse text-sm print:min-w-0"
-					>
-						<thead>
-							<tr>
-								{keyed(section.table.columns).map(([key, column]) => (
-									<th className={`${CELL_CLASS} bg-gray-100`} key={key} scope="col">
-										{column}
-									</th>
+				<table aria-labelledby={headingId} className="w-full table-fixed border-collapse text-sm">
+					<thead>
+						<tr>
+							{keyed(section.table.columns).map(([key, column]) => (
+								<th className={`${CELL_CLASS} bg-gray-100`} key={key} scope="col">
+									{column}
+								</th>
+							))}
+						</tr>
+					</thead>
+					<tbody>
+						{keyed(section.table.rows).map(([rowKey, row]) => (
+							<tr className="break-inside-avoid" key={rowKey}>
+								{keyed(row).map(([key, cell]) => (
+									<td className={CELL_CLASS} key={key}>
+										<Inlines locale={locale} paragraph={cell} />
+									</td>
 								))}
 							</tr>
-						</thead>
-						<tbody>
-							{keyed(section.table.rows).map(([rowKey, row]) => (
-								<tr className="break-inside-avoid" key={rowKey}>
-									{keyed(row).map(([key, cell]) => (
-										<td className={CELL_CLASS} key={key}>
-											<Inlines locale={locale} paragraph={cell} />
-										</td>
-									))}
-								</tr>
-							))}
-						</tbody>
-					</table>
-				</section>
+						))}
+					</tbody>
+				</table>
 			)}
 		</div>
 	);
