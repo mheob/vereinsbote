@@ -295,6 +295,26 @@ describe('the processors document', () => {
 		]);
 	});
 
+	it('keeps acronyms and names at the start of a joined English text', () => {
+		const cells = rowsOf(GENERIC_PROFILE, 'en').flatMap(
+			({ contract, data, location, provider, purpose, transfer }) => [
+				provider,
+				purpose,
+				data,
+				location,
+				contract,
+				transfer,
+			],
+		);
+
+		expect(rowsOf(CLOUDFLARE, 'en')[0]?.location).toContain(
+			'(global network); EU: the bucket is in the R2 jurisdiction "eu"',
+		);
+		expect(cells.join('\n')).not.toMatch(
+			/; (?:\p{Ll}[\p{Lu}\d]|cloudflare|microsoft|neon|postgre|resend|vercel)/u,
+		);
+	});
+
 	it('says in its introduction that it is no legal advice', () => {
 		expect(introText('de')).toContain('keine Rechtsberatung');
 		expect(introText('en')).toContain('not legal advice');

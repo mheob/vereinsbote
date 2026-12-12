@@ -137,6 +137,13 @@ interface ProcessorTexts {
 	readonly title: string;
 }
 
+/**
+ * A first word that English writes in lowercase after `; `: a capital, then small letters only, as
+ * in "File" or "Sign-in". Acronyms and mixed case ("EU", "S3", "PostgreSQL") keep their case. A name
+ * such as "Microsoft" would not, so no joined text starts with one.
+ */
+const ENGLISH_COMMON_START = /^\p{Lu}\p{Ll}*(?![\p{L}\p{N}])/u;
+
 const ENGLISH_MONTHS = [
 	'January',
 	'February',
@@ -394,7 +401,8 @@ function englishTexts(): ProcessorTexts {
 			'Agreement',
 			'Third-country transfer',
 		],
-		continued: (text) => text.charAt(0).toLowerCase() + text.slice(1),
+		continued: (text) =>
+			ENGLISH_COMMON_START.test(text) ? text.charAt(0).toLowerCase() + text.slice(1) : text,
 		heading: 'Services and providers',
 		ifUsed: (label) => `${label}, if used`,
 		ifUsedNote: [
