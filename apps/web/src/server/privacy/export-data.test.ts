@@ -278,6 +278,12 @@ describe(collectContactExport, () => {
 				occasionId: c.membersOccasionId,
 				scope: 'occasion',
 			},
+			{
+				...key,
+				createdAt: new Date('2027-02-03T09:00:00Z'),
+				occasionId: c.financeOccasionId,
+				scope: 'occasion',
+			},
 		]);
 		await c.db.insert(contactBounces).values({
 			...key,
@@ -329,6 +335,13 @@ describe(collectContactExport, () => {
 			details: { occasionId: c.financeOccasionId, year: 2027 },
 			target,
 		});
+		await writeAudit(c.db, {
+			action: 'occasion.mail_stopped',
+			actorUserId: c.admin.userId,
+			at: new Date('2027-02-05T09:00:00Z'),
+			details: { occasionId: c.membersOccasionId, year: 2027 },
+			target,
+		});
 
 		const data = await exportOf(c.db, c.keeper, { by: 'contact', contactId: memberId });
 
@@ -336,6 +349,7 @@ describe(collectContactExport, () => {
 			audit: [
 				{ action: 'contact.suppressed', at: '2027-01-10T09:00:00.000Z' },
 				{ action: 'contact.opted_out', at: '2027-02-02T09:00:00.000Z' },
+				{ action: 'occasion.mail_stopped', at: '2027-02-05T09:00:00.000Z' },
 			],
 			bounces: [{ at: '2027-03-01T09:00:00.000Z', email: 'anna@example.org', source: 'resend' }],
 			clubName: null,
@@ -373,13 +387,21 @@ describe(collectContactExport, () => {
 			],
 			optOuts: [
 				{ areaName: 'Mitglieder', at: '2027-02-01T09:00:00.000Z', occasionName: null },
+				// Every opt-out is listed, also one of an occasion the person may not read.
+				{ areaName: 'Finanzen', at: '2027-02-03T09:00:00.000Z', occasionName: 'Beiträge' },
 				{ areaName: 'Mitglieder', at: '2027-02-02T09:00:00.000Z', occasionName: 'Einladungen' },
 			],
 			retention: { auditLogMonths: 12, orphanMonths: 12, sendLogMonths: 6 },
 			suppression: { at: '2027-01-10T09:00:00.000Z' },
 		});
-		// Nothing of "Finanzen" and nobody who acted reaches the file.
-		expect(JSON.stringify(data)).not.toMatch(/DE00|2030-12-31|Beitragsrechnung|Beiträge/u);
+
+		// Nothing of "Finanzen" reaches the mails, the logbook, the log and the fields; the opt-outs
+		// are the exception (they are listed in full), and nobody who acted reaches the file.
+		const { fields, audit, logbook: logbookOf, mails } = data;
+
+		expect(JSON.stringify({ audit, fields, logbook: logbookOf, mails })).not.toMatch(
+			/DE00|2030-12-31|Beitragsrechnung|Beiträge/u,
+		);
 		expect(JSON.stringify(data)).not.toContain(c.keeper.userId);
 	});
 
@@ -526,6 +548,15 @@ describe(collectContactExport, () => {
 			action: 'contact.unsubscribed',
 			details: { areaId: c.membersAreaId, scope: 'area' },
 		});
+		await log({
+			action: 'contact.unsubscribed',
+			details: { areaId: c.partnersAreaId, scope: 'area' },
+		});
+		await log({
+			action: 'contact.opted_out',
+			details: { areaId: c.partnersAreaId, reason: 'complaint' },
+		});
+		await log({ action: 'contact.exported', details: { former: true } });
 		await log({ action: 'contact.suppressed' });
 		await log({ action: 'contact.bounce_cleared', details: { source: 'graph' } });
 		await log({ action: 'wave.entry_resent' });
@@ -544,9 +575,12 @@ describe(collectContactExport, () => {
 			{ action: 'partner.created', at: '2027-01-01T09:01:00.000Z' },
 			{ action: 'partner.updated', at: '2027-01-01T09:02:00.000Z' },
 			{ action: 'contact.opted_out', at: '2027-01-01T09:05:00.000Z' },
-			{ action: 'contact.suppressed', at: '2027-01-01T09:08:00.000Z' },
-			{ action: 'contact.bounce_cleared', at: '2027-01-01T09:09:00.000Z' },
-			{ action: 'contact.orphan_deleted', at: '2027-01-01T09:15:00.000Z' },
+			{ action: 'contact.unsubscribed', at: '2027-01-01T09:08:00.000Z' },
+			{ action: 'contact.opted_out', at: '2027-01-01T09:09:00.000Z' },
+			{ action: 'contact.exported', at: '2027-01-01T09:10:00.000Z' },
+			{ action: 'contact.suppressed', at: '2027-01-01T09:11:00.000Z' },
+			{ action: 'contact.bounce_cleared', at: '2027-01-01T09:12:00.000Z' },
+			{ action: 'contact.orphan_deleted', at: '2027-01-01T09:18:00.000Z' },
 		]);
 	});
 
