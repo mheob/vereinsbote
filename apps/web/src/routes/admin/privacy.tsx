@@ -2,6 +2,7 @@ import { createFileRoute, useLoaderData } from '@tanstack/react-router';
 import type { ReactNode } from 'react';
 
 import { Announcements, useAnnouncer } from '@/components/announcements';
+import { PrivacyTemplates } from '@/components/privacy/privacy-document';
 import { RetentionForm } from '@/components/privacy/retention-form';
 import { loadPrivacyPage } from '@/functions/privacy';
 import type { AdminTitleContext } from '@/i18n/page-title';
@@ -17,13 +18,17 @@ export const Route = createFileRoute('/admin/privacy')({
 		const [announcement, announce] = useAnnouncer();
 		// Without the admin role the layout shows "no access" instead of this page.
 		if (data === null) return null;
+		// The print holds the templates only: the heading and the form stay on the screen.
 		return (
 			<div className="flex flex-col gap-8">
-				<div className="flex flex-col gap-2">
+				<div className="flex flex-col gap-2 print:hidden">
 					<h1 className="text-2xl font-bold">{t('privacy.title')}</h1>
 					<Announcements announcement={announcement} />
 				</div>
-				<RetentionForm announce={announce} retention={data.retention} />
+				<div className="print:hidden">
+					<RetentionForm announce={announce} retention={data.retention} />
+				</div>
+				<PrivacyTemplates locale={data.locale} profile={data.profile} />
 			</div>
 		);
 	},

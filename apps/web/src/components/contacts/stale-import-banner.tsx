@@ -24,7 +24,7 @@ export function StaleImportBanner({
 	const textId = useId();
 	const date = formatClubDate(new Date(notice.lastImportAt), locale);
 	return (
-		<div className="mx-auto max-w-6xl px-6">
+		<div className="mx-auto max-w-6xl px-6 print:hidden">
 			<section
 				aria-labelledby={textId}
 				className="flex flex-wrap items-center gap-x-4 gap-y-2 border-l-4 border-amber-600 bg-amber-50 px-4 py-3"
