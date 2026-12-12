@@ -5,6 +5,7 @@ import { Button } from 'react-aria-components';
 
 import type { Announce, Announcement } from '@/components/announcements';
 import { Announcements } from '@/components/announcements';
+import { ExportButton } from '@/components/privacy/export-button';
 import { linkClass, secondaryButtonClass } from '@/components/styles';
 import { useHydrated } from '@/components/use-hydrated';
 import type { PartnerFormPage } from '@/functions/contacts';
@@ -61,11 +62,37 @@ function ContactFields({ contact }: Readonly<{ contact: ContactDetail }>): React
 }
 
 /**
+ * „Auskunft“: what the export holds and the button that downloads it (design 9.1).
+ *
+ * @param props The props.
+ * @param props.announce Announces the result in the page's live region.
+ * @param props.contactId The contact.
+ * @returns The section.
+ */
+function ExportSection({
+	announce,
+	contactId,
+}: Readonly<{ announce: Announce; contactId: string }>): ReactNode {
+	const t = useT();
+	const headingId = useId();
+	return (
+		<section aria-labelledby={headingId} className="flex flex-col gap-3">
+			<h2 className="text-xl font-bold" id={headingId}>
+				{t('contactExport.title')}
+			</h2>
+			<p>{t('contactExport.text')}</p>
+			<ExportButton announce={announce} contactId={contactId} />
+		</section>
+	);
+}
+
+/**
  * A contact: name, the page's live region, the fields the user sees, the mark of an invalid
- * address, the suppression and the opt-outs. Members are read-only, with a hint to the member
- * administration. A partner can be edited in place and deleted by who manages partners; after
- * saving, the focus returns to „Bearbeiten“ and „Gespeichert.“ is announced. A partner just created on „Partner anlegen“
- * announces „Gespeichert.“ once and focuses its heading (history state `partnerSaved`).
+ * address, the suppression, the opt-outs and, for who keeps the kind, the export. Members are
+ * read-only, with a hint to the member administration. A partner can be edited in place and
+ * deleted by who manages partners; after saving, the focus returns to „Bearbeiten“ and
+ * „Gespeichert.“ is announced. A partner just created on „Partner anlegen“ announces
+ * „Gespeichert.“ once and focuses its heading (history state `partnerSaved`).
  *
  * @param props The props.
  * @param props.announce Announces in the page's live region.
@@ -176,6 +203,7 @@ export function ContactDetails({
 			)}
 			<BounceSection announce={announce} contact={contact} onCleared={focusHeading} />
 			<SuppressionPanel announce={announce} contact={contact} />
+			{contact.canManage ? <ExportSection announce={announce} contactId={contact.id} /> : null}
 		</>
 	);
 }

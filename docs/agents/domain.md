@@ -16,6 +16,7 @@ Domain terms are German in the spec and English in the code:
 | Postausgang, Versandwelle | `outbox`, `wave` |
 | Widerspruch, Sperre, Rückläufer | `optOut`, `suppression`, `bounce` |
 | verwaist (Sperre, Widerspruch, Rückläufer ohne Kontakt) | `orphaned` |
+| Auskunft (Art. 15 DSGVO), früherer Kontakt | `contactExport`, `former` (a contact no longer in the stock) |
 | Löschfrist | `retention` |
 | Lauf der Zeitsteuerung | `tick` |
 | Merkbuch, Anlassdatum, aktiv seit, Uhrzeit | logbook (`date_rule_mails`), `occasionDay` / `occasionDate`, `activeSince`, `sendTime` |

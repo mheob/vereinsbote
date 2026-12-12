@@ -2,15 +2,17 @@ import { createServerFn } from '@tanstack/react-start';
 import { z } from 'zod';
 
 import { CONTACT_KINDS } from '@/server/contacts/fields';
+import type { ExportDownload } from '@/server/privacy/export';
+import { contactExportRequest, formerExportRequest } from '@/server/privacy/export-request';
 import { orphanDeletionRequest, orphanPageRequest } from '@/server/privacy/orphan-request';
 import type { OrphanPage } from '@/server/privacy/orphans';
 import type { RetentionMonths, RetentionSetting } from '@/server/privacy/retention-limits';
 
 /*
- * The server functions of the privacy page and of the page of orphaned entries. Server modules
- * are imported inside the handlers, so they stay out of the client bundle. Each handler checks the
- * session itself, the domain functions check the admin role or the access to contacts: server
- * functions are reachable without their page.
+ * The server functions of the privacy page, of the page of orphaned entries and of the contact
+ * export. Server modules are imported inside the handlers, so they stay out of the client bundle.
+ * Each handler checks the session itself, the domain functions check the admin role or the access
+ * to contacts: server functions are reachable without their page.
  */
 
 /** HTTP status of the page of orphaned entries for a user without the right. */
@@ -133,5 +135,47 @@ const submitOrphanDeletion = createServerFn({ method: 'POST' })
 		return { deleted, ok: true };
 	});
 
-export { loadOrphanCount, loadOrphans, loadPrivacyPage, submitOrphanDeletion, submitRetention };
+/**
+ * The export file of a contact of the stock (design 9.1), from its page: the HTML as the result of
+ * a POST, never at a URL. Logged as `contact.exported`; a refusal (no right, contact gone) is a
+ * result.
+ */
+const downloadContactExport = createServerFn({ method: 'POST' })
+	.validator(contactExportRequest)
+	.handler(async ({ data }): Promise<ExportDownload> => {
+		const [{ requireRequestPrincipal }, { exportContact }] = await Promise.all([
+			import('@/platform/request-principal'),
+			import('@/server/privacy/export'),
+		]);
+		const { context, principal } = await requireRequestPrincipal();
+		const subject = { by: 'contact', contactId: data.contactId } as const;
+		return exportContact(context.db, principal, subject, new Date());
+	});
+
+/**
+ * The export file of a former contact (design 9.4) by its number or, for a partner without
+ * customer number, its address; both only in the POST body. A key that a contact of the stock
+ * holds answers `current`, one without data the person may see `nothing`.
+ */
+const downloadFormerContactExport = createServerFn({ method: 'POST' })
+	.validator(formerExportRequest)
+	.handler(async ({ data }): Promise<ExportDownload> => {
+		const [{ requireRequestPrincipal }, { exportContact }] = await Promise.all([
+			import('@/platform/request-principal'),
+			import('@/server/privacy/export'),
+		]);
+		const { context, principal } = await requireRequestPrincipal();
+		return exportContact(context.db, principal, { by: 'key', ...data }, new Date());
+	});
+
+export {
+	downloadContactExport,
+	downloadFormerContactExport,
+	loadOrphanCount,
+	loadOrphans,
+	loadPrivacyPage,
+	submitOrphanDeletion,
+	submitRetention,
+};
+export type { ExportDownload } from '@/server/privacy/export';
 export type { OrphanDeletionResult, PrivacyPage };
