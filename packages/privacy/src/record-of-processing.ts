@@ -253,6 +253,10 @@ const RECIPIENTS = {
 } as const satisfies Readonly<{ heading: Localized; paragraphs: readonly Localized<Paragraph>[] }>;
 
 const TRANSFERS = {
+	agreements: {
+		de: 'Die Grundlage in der Spalte „Drittlandübermittlung“ steht in den Verträgen zur Auftragsverarbeitung dieser Anbieter. Sie gilt nur, soweit der Verein den Vertrag abgeschlossen hat und der Vertrag für seinen Tarif gilt; die Verträge nennt die Liste der Auftragsverarbeiter (zum Prüfen).',
+		en: 'The basis in the column "Third-country transfer" is set out in the data processing agreements of these providers. It applies only where the club has concluded the agreement and the agreement covers its plan; the list of processors names the agreements (to check).',
+	},
 	columns: {
 		de: ['Dienst', 'Ort bzw. Region', 'Drittlandübermittlung'],
 		en: ['Service', 'Location or region', 'Third-country transfer'],
@@ -267,10 +271,13 @@ const TRANSFERS = {
 		en: 'Whether these bases suffice is for the club to assess (to check).',
 	},
 	usa: {
-		de: (providers: string) =>
-			`Anbieter mit Sitz in den USA, einem Drittland: ${providers}. Ihre Verträge regeln Übermittlungen in Drittländer.`,
+		de: (providers: string) => `Anbieter mit Sitz in den USA, einem Drittland: ${providers}.`,
 		en: (providers: string) =>
-			`Providers with their seat in the USA, a third country: ${providers}. Their agreements govern transfers to third countries.`,
+			`Providers with their seat in the USA, a third country: ${providers}.`,
+	},
+	vercelPlans: {
+		de: `Laut Vercel gilt sein Vertrag zur Auftragsverarbeitung für Kunden in den Tarifen ${PROVIDERS.vercel.dpa.plans.join(' und ')}; ob der Tarif des Vereins dazugehört, prüft der Verein (zum Prüfen).`,
+		en: `According to Vercel, its data processing agreement applies to customers on the ${PROVIDERS.vercel.dpa.plans.join(' and ')} plans; the club checks whether its plan is one of them (to check).`,
 	},
 } as const;
 
@@ -293,8 +300,8 @@ const RETENTION = {
 			en: 'Contacts: members at the next import once the file no longer contains them or their exit date is reached; partners when a user deletes them',
 		},
 		{
-			de: 'Benutzer der App: keine Frist; sie bleiben, bis ein Admin sie löscht',
-			en: 'Users of the app: no period; they stay until an admin deletes them',
+			de: 'Benutzer der App: keine Frist; die App löscht sie nicht. Ein Admin kann sie sperren; dann enden ihre Sitzungen, und ihr Eintrag bleibt gespeichert',
+			en: 'Users of the app: no period; the app does not delete them. An admin can disable them; their sessions then end, and their entry stays stored',
 		},
 		{
 			de: 'Sitzungen der Benutzer: wenn sie ablaufen',
@@ -416,10 +423,21 @@ const STORAGE = {
 			`Where the ${rest ? 'remaining ' : ''}data is stored and which services transfer data to third countries is stated per service in the section "Transfers to third countries"`,
 	},
 	r2: {
+		de: (subject: string) =>
+			`${subject} in der EU: Der Bucket liegt in der R2-Gerichtsbarkeit „${PROVIDERS.cloudflare.r2Jurisdiction}“, die das Binding der App festlegt. `,
+		en: (subject: string) =>
+			`${subject} stored in the EU: the bucket is in the R2 jurisdiction "${PROVIDERS.cloudflare.r2Jurisdiction}", which the binding of the app sets. `,
+	},
+	/** Who lies in the EU with R2: the files, or the files with R2 when the profile may use it. */
+	r2Subject: {
 		de: (ifUsed: string) =>
-			`${ifUsed === '' ? 'Bilder und Anhänge liegen' : `Mit Cloudflare R2${ifUsed}, liegen Bilder und Anhänge`} in der EU: Der Bucket liegt in der R2-Gerichtsbarkeit „${PROVIDERS.cloudflare.r2Jurisdiction}“, die das Binding der App festlegt. `,
+			ifUsed === ''
+				? 'Bilder und Anhänge liegen'
+				: `Mit Cloudflare R2${ifUsed}, liegen Bilder und Anhänge`,
 		en: (ifUsed: string) =>
-			`${ifUsed === '' ? 'Images and attachments are' : `With Cloudflare R2${ifUsed}, images and attachments are`} stored in the EU: the bucket is in the R2 jurisdiction "${PROVIDERS.cloudflare.r2Jurisdiction}", which the binding of the app sets. `,
+			ifUsed === ''
+				? 'Images and attachments are'
+				: `With Cloudflare R2${ifUsed}, images and attachments are`,
 	},
 	regions: {
 		none: { de: '.', en: '.' },
@@ -550,10 +568,16 @@ function providersInUsa(rows: readonly ProcessorRow[]): string[] {
 
 function transfersSection(rows: readonly ProcessorRow[], locale: PrivacyLocale): Section {
 	const usa = providersInUsa(rows);
-	const seats: Paragraph[] = usa.length === 0 ? [] : [[TRANSFERS.usa[locale](usa.join(', '))]];
+	const seats: Paragraph[] =
+		usa.length === 0
+			? []
+			: [[TRANSFERS.usa[locale](usa.join(', '))], [TRANSFERS.agreements[locale]]];
+	const plans: Paragraph[] = rows.some(({ id }) => id === 'vercel')
+		? [[TRANSFERS.vercelPlans[locale]]]
+		: [];
 	return {
 		heading: TRANSFERS.heading[locale],
-		paragraphs: [[TRANSFERS.source[locale]], ...seats, [TRANSFERS.toCheck[locale]]],
+		paragraphs: [[TRANSFERS.source[locale]], ...seats, ...plans, [TRANSFERS.toCheck[locale]]],
 		table: {
 			columns: TRANSFERS.columns[locale],
 			rows: rows.map(({ cells }) => [cells.purpose, cells.location, cells.transfer]),
@@ -621,7 +645,10 @@ function amountOf(count: number): 'none' | 'one' | 'several' {
  */
 function storageMeasure(profile: PrivacyProfile, locale: PrivacyLocale): Paragraph {
 	const uses = usesOf(profile);
-	const eu = uses.r2 === 'unused' ? '' : STORAGE.r2[locale](ifUsedText(uses.r2, locale));
+	const eu =
+		uses.r2 === 'unused'
+			? ''
+			: STORAGE.r2[locale](STORAGE.r2Subject[locale](ifUsedText(uses.r2, locale)));
 	const intended = intendedRegions(uses, locale);
 	const amount = amountOf(intended.length);
 	const text =

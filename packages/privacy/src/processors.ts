@@ -65,7 +65,8 @@ const PROVIDERS = {
 		blobRegion: 'fra1',
 		/** The region Vercel Functions run in for a new project. */
 		defaultFunctionRegion: 'iad1',
-		dpa: { date: '2026-03-31', url: 'https://vercel.com/legal/dpa' },
+		/** The DPA covers customers on these plans only (its section 1). */
+		dpa: { date: '2026-03-31', plans: ['Pro', 'Enterprise'], url: 'https://vercel.com/legal/dpa' },
 		name: 'Vercel Inc.',
 	},
 } as const;
@@ -357,7 +358,7 @@ function germanTexts(): ProcessorTexts {
 			},
 			vercel: {
 				contract: [
-					`Data Processing Addendum von Vercel, gültig ab ${formatDate(vercel.dpa.date, 'de')}: ${vercel.dpa.url}. Laut Vercel gilt er für Kunden in den Tarifen Pro und Enterprise`,
+					`Data Processing Addendum von Vercel, gültig ab ${formatDate(vercel.dpa.date, 'de')}: ${vercel.dpa.url}. Laut Vercel gilt er für Kunden in den Tarifen ${vercel.dpa.plans.join(' und ')}`,
 				],
 				provider: [`Vercel – ${vercel.name}, ${vercel.address}`],
 				transfer: [`${sccs}, im Vertrag vereinbart`],
@@ -553,7 +554,7 @@ function englishTexts(): ProcessorTexts {
 			},
 			vercel: {
 				contract: [
-					`Vercel's Data Processing Addendum, effective ${formatDate(vercel.dpa.date, 'en')}: ${vercel.dpa.url}. According to Vercel, it applies to customers on the Pro and Enterprise plans`,
+					`Vercel's Data Processing Addendum, effective ${formatDate(vercel.dpa.date, 'en')}: ${vercel.dpa.url}. According to Vercel, it applies to customers on the ${vercel.dpa.plans.join(' and ')} plans`,
 				],
 				provider: [`Vercel – ${vercel.name}, ${vercel.address}`],
 				transfer: [`${sccs}, agreed in the agreement`],

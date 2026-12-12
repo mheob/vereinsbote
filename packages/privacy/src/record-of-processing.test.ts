@@ -145,6 +145,21 @@ function shapesOf(section: Section): string[][] {
 	);
 }
 
+/**
+ * Reads a section of the English record as one text: its paragraphs, then its list.
+ *
+ * @param profile The profile.
+ * @param heading The section's English heading.
+ * @returns The text, one line per paragraph or item.
+ */
+function englishTextOf(profile: PrivacyProfile, heading: string): string {
+	const section = documentOf('recordOfProcessing', profile, 'en').sections.find(
+		(candidate) => candidate.heading === heading,
+	);
+	if (section === undefined) throw new Error(`No section ${heading}`);
+	return [...section.paragraphs, ...(section.list ?? [])].map((part) => text(part)).join('\n');
+}
+
 function signInMeasure(profile: PrivacyProfile): string | undefined {
 	return listOf(profile, 'Technische und organisatorische Maßnahmen').find((item) =>
 		item.includes('ohne Passwort'),
@@ -301,6 +316,40 @@ describe('the record of processing', () => {
 		);
 	});
 
+	it('holds the transfer bases of Vercel to the agreement the club concluded for its plan', () => {
+		const vercel = paragraphsOf(VERCEL, 'Übermittlung in Drittländer').join('\n');
+		const english = englishTextOf(VERCEL, 'Transfers to third countries');
+
+		expect([vercel, english].join('\n')).not.toMatch(
+			/Ihre Verträge regeln|Their agreements govern/u,
+		);
+		expect(vercel).toContain(
+			'Sie gilt nur, soweit der Verein den Vertrag abgeschlossen hat und der Vertrag für seinen Tarif gilt; die Verträge nennt die Liste der Auftragsverarbeiter (zum Prüfen).',
+		);
+		expect(vercel).toContain(
+			'Laut Vercel gilt sein Vertrag zur Auftragsverarbeitung für Kunden in den Tarifen Pro und Enterprise; ob der Tarif des Vereins dazugehört, prüft der Verein (zum Prüfen).',
+		);
+		expect(english).toContain(
+			'It applies only where the club has concluded the agreement and the agreement covers its plan; the list of processors names the agreements (to check).',
+		);
+		expect(english).toContain(
+			'According to Vercel, its data processing agreement applies to customers on the Pro and Enterprise plans; the club checks whether its plan is one of them (to check).',
+		);
+	});
+
+	it('names the plans of the Vercel agreement only where Vercel may be used', () => {
+		const cloudflare = paragraphsOf(CLOUDFLARE, 'Übermittlung in Drittländer').join('\n');
+
+		expect(cloudflare).toContain('soweit der Verein den Vertrag abgeschlossen hat');
+		expect(cloudflare).not.toContain('Pro und Enterprise');
+		expect(paragraphsOf(GENERIC_PROFILE, 'Übermittlung in Drittländer').join('\n')).toContain(
+			'Tarifen Pro und Enterprise',
+		);
+		expect(paragraphsOf(NODE, 'Übermittlung in Drittländer').join('\n')).not.toMatch(
+			/Tarif|Vertrag/u,
+		);
+	});
+
 	it('states the retention periods of the profile', () => {
 		expect(
 			listOf(
@@ -324,6 +373,20 @@ describe('the record of processing', () => {
 		]);
 		expect(listOf(GENERIC_PROFILE, 'Löschfristen').join('\n')).toMatch(
 			/Merkbuch.*Logos.*Mitglieder.*Partner.*Benutzer.*Sitzungen.*Rechnungen/su,
+		);
+	});
+
+	it('keeps the users, since the app can only disable them', () => {
+		expect(
+			listOf(GENERIC_PROFILE, 'Löschfristen').find((item) => item.startsWith('Benutzer der App')),
+		).toBe(
+			'Benutzer der App: keine Frist; die App löscht sie nicht. Ein Admin kann sie sperren; dann enden ihre Sitzungen, und ihr Eintrag bleibt gespeichert',
+		);
+		expect(englishTextOf(GENERIC_PROFILE, 'Retention periods')).toContain(
+			'Users of the app: no period; the app does not delete them. An admin can disable them; their sessions then end, and their entry stays stored',
+		);
+		expect(englishTextOf(GENERIC_PROFILE, 'Retention periods')).not.toContain(
+			'until an admin deletes',
 		);
 	});
 
