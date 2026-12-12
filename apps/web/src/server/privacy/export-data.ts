@@ -126,7 +126,7 @@ interface ContactExport {
 		state: 'mail' | 'stopped' | 'noAddress';
 	}>[];
 	/** The log entries with the contact as target, oldest first; never who acted. */
-	readonly audit: readonly Readonly<{ at: string; action: AuditAction }>[];
+	readonly audit: readonly Readonly<{ at: string; action: ShownAction }>[];
 	/**
 	 * What the file leaves out, the same for every contact of the kind: the protected fields the
 	 * person does not see with the areas that see them, and the areas without `read`.
@@ -169,7 +169,7 @@ const LIST_FIELDS = ['groups', 'tags'] as const;
  * The log actions about a contact that the export shows. Any other action with the contact as
  * target stays out: its details might name what the person may not see.
  */
-const SHOWN_ACTIONS: readonly AuditAction[] = [
+const SHOWN_ACTIONS = [
 	'contact.bounce_cleared',
 	'contact.exported',
 	'contact.opt_out_removed',
@@ -184,7 +184,10 @@ const SHOWN_ACTIONS: readonly AuditAction[] = [
 	'partner.created',
 	'partner.deleted',
 	'partner.updated',
-];
+] as const satisfies readonly AuditAction[];
+
+/** A log action the export shows. */
+type ShownAction = (typeof SHOWN_ACTIONS)[number];
 
 /**
  * Details of those actions that name no area, occasion or field. `areaId`, `occasionId` and
@@ -647,7 +650,7 @@ async function logbookOf(
  * @param action The stored action.
  * @returns True for an action of `SHOWN_ACTIONS`.
  */
-function isShownAction(action: string): action is AuditAction {
+function isShownAction(action: string): action is ShownAction {
 	return SHOWN_ACTIONS.some((shown) => shown === action);
 }
 
@@ -872,4 +875,5 @@ export type {
 	ExportMail,
 	ExportResult,
 	ExportSubject,
+	ShownAction,
 };

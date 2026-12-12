@@ -8,8 +8,17 @@ import type { MessageKey } from '@/i18n/translate';
 import { translate } from '@/i18n/translate';
 import { escapeHtml } from '@/mail/escape';
 import { CLUB_TIME_ZONE } from '@/server/contacts/calendar';
+import type { BuiltinProtectedField } from '@/server/contacts/fields';
+import { DEFAULT_CURRENCY } from '@/server/invoices/limits';
+import { formatInvoiceAmount } from '@/server/invoices/values';
 
-import type { ContactExport } from './export-data';
+import type {
+	ContactExport,
+	ExportField,
+	ExportFieldLabel,
+	ExportGapLabel,
+	ShownAction,
+} from './export-data';
 
 type Mail = ContactExport['mails'][number];
 type Field = NonNullable<ContactExport['fields']>[number];
@@ -33,7 +42,7 @@ dd { margin: 0 0 0.5rem; }
 }
 `;
 
-const FIELD_LABELS: Readonly<Record<string, MessageKey>> = {
+const FIELD_LABELS: Readonly<Record<ExportField | BuiltinProtectedField, MessageKey>> = {
 	address: 'export.field.address',
 	birthDate: 'import.field.birthDate',
 	city: 'import.field.city',
@@ -54,7 +63,7 @@ const FIELD_LABELS: Readonly<Record<string, MessageKey>> = {
 };
 
 /** The log actions of an export (`SHOWN_ACTIONS` in `export-data.ts`) by their message. */
-const ACTION_LABELS: Readonly<Record<string, MessageKey>> = {
+const ACTION_LABELS: Readonly<Record<ShownAction, MessageKey>> = {
 	'contact.bounce_cleared': 'export.action.contact.bounce_cleared',
 	'contact.exported': 'export.action.contact.exported',
 	'contact.opt_out_removed': 'export.action.contact.opt_out_removed',
@@ -201,19 +210,16 @@ function section(title: string, content: string): string {
  * @param field The field, a built-in one by its key or a custom one by its name.
  * @returns The German label.
  */
-function fieldLabel(field: Readonly<{ field: string } | { custom: string }>): string {
-	if ('custom' in field) return field.custom;
-	const key = FIELD_LABELS[field.field];
-	return key === undefined ? field.field : t(key);
+function fieldLabel(field: ExportFieldLabel | ExportGapLabel): string {
+	return 'custom' in field ? field.custom : t(FIELD_LABELS[field.field]);
 }
 
 /**
  * @param action A log action of an export.
  * @returns Its German text; the action itself for one without a text.
  */
-function actionLabel(action: string): string {
-	const key = ACTION_LABELS[action];
-	return key === undefined ? action : t(key);
+function actionLabel(action: ShownAction): string {
+	return t(ACTION_LABELS[action]);
 }
 
 /**
@@ -313,7 +319,10 @@ function renderStatus(data: ContactExport): string {
 function invoiceCells(mail: Mail): string[] {
 	const { invoice } = mail;
 	if (invoice === null) return ['', '', '', ''];
-	const amount = [invoice.amount, invoice.currency].filter((part) => part !== null).join(' ');
+	const amount =
+		invoice.amount === null
+			? ''
+			: formatInvoiceAmount(invoice.amount, invoice.currency ?? DEFAULT_CURRENCY);
 	return [
 		invoice.number,
 		amount,
@@ -383,10 +392,11 @@ function renderGaps(data: ContactExport): string {
 					.join('')}</ul>`;
 	const areaText =
 		areaNames.length === 0 ? '' : paragraph(t('export.gapsAreas', { areas: areaNames.join(', ') }));
+	const nothingLeftOut = fields.length === 0 && areaNames.length === 0;
 	return [
 		fieldList,
 		areaText,
-		paragraph(t('export.gapsOthers')),
+		paragraph(t(nothingLeftOut ? 'export.gapsNone' : 'export.gapsOthers')),
 		paragraph(t('export.gapsLimit')),
 	].join('');
 }

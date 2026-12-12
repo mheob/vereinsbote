@@ -212,7 +212,7 @@ export const de = {
 	'contactExport.memberNumber': 'Mitgliedsnummer',
 	'contactExport.nothing': 'Zu dieser Angabe liegen keine Daten vor.',
 	'contactExport.nothingAreas':
-		'Das gilt für die Bereiche, die du lesen darfst. Mails und automatische Mails aus diesen Bereichen sind nicht berücksichtigt: {areas}.',
+		'Nicht berücksichtigt sind Mails und automatische Mails aus den Bereichen, die du nicht lesen darfst: {areas}.',
 	'contactExport.numberMissing.member': 'Gib die Mitgliedsnummer ein.',
 	'contactExport.numberMissing.partner':
 		'Gib die Kundennummer ein oder, für Partner ohne Kundennummer, die E-Mail-Adresse.',
@@ -623,6 +623,8 @@ export const de = {
 		'Diese Angaben sind nicht enthalten, falls belegt (in Klammern die Bereiche, die sie sehen):',
 	'export.gapsLimit':
 		'Mails und Protokolleinträge aus der Zeit vor einer Änderung der Mitglieds- oder Kundennummer oder der Adresse, unter der der Verein Sie führt, fehlen möglicherweise. Wurde eine Nummer oder Adresse vorher von jemand anderem benutzt (zum Beispiel eine neu vergebene Mitgliedsnummer), gilt sie als dieselbe; dann können auch dessen Einträge erscheinen.',
+	'export.gapsNone':
+		'Wegen fehlender Leserechte der Person, die diese Auskunft erstellt hat, wurde nichts weggelassen.',
 	'export.gapsOthers': 'Weitere Angaben aus diesen Bereichen kann der Verein nachliefern.',
 	'export.gender.diverse': 'divers',
 	'export.gender.female': 'weiblich',

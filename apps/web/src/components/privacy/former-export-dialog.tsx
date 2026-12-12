@@ -129,8 +129,9 @@ function AnswerRegion({ answer }: Readonly<{ answer: Answer }>): ReactNode {
  * The form of the dialog: the kind (only when the user keeps both), the member or customer number
  * and, for partners without number, the address. The browser checks the fields by the server's
  * rules; a refused field shows its message at the field and gets the focus. The message stays
- * until the next check: React Aria's own server errors vanish when the field loses the focus,
- * which would move the submit button away under a click. The input goes by POST only.
+ * until the field changes (or the next check), not until it loses the focus: React Aria's own
+ * server errors vanish on blur, which would move the submit button away under a click. The input
+ * goes by POST only.
  *
  * @param props The props.
  * @param props.initialKind The kind the dialog starts with.
@@ -145,6 +146,8 @@ function FormerExportForm({
 	const download = useServerFn(downloadFormerContactExport);
 	const [kind, setKind] = useState(initialKind);
 	const [shown, setShown] = useState<ShownErrors>(null);
+	// The fields changed since the last refusal: their message is stale and goes.
+	const [changed, setChanged] = useState<Readonly<{ number?: true; email?: true }>>({});
 	const [answer, setAnswer] = useState<Answer>(null);
 	const [isPending, startPending] = useTransition();
 	const numberRef = useRef<HTMLInputElement>(null);
@@ -171,6 +174,7 @@ function FormerExportForm({
 			// A new answer replaces the last one, also when its text is the same.
 			setAnswer(null);
 			if (!check.ok) {
+				setChanged({});
 				setShown({ errors: check.errors });
 				return;
 			}
@@ -188,16 +192,27 @@ function FormerExportForm({
 					setAnswer({ contactId: result.contactId, type: 'current' });
 				} else if (result.failure === 'invalid') {
 					// The browser checks the same rules; a refusal is shown like its own.
+					setChanged({});
 					setShown({ errors: { number: 'missing' } });
 				} else setAnswer({ forbidden: result.failure === 'forbidden', type: 'failed' });
 			});
 		},
 		[download, kind],
 	);
-	const messages = useMemo(
-		(): FieldMessages => (shown === null ? {} : errorMessages(t, kind, shown.errors)),
-		[kind, shown, t],
-	);
+	const messages = useMemo((): FieldMessages => {
+		if (shown === null) return {};
+		const { number, email } = errorMessages(t, kind, shown.errors);
+		return {
+			...(number === undefined || changed.number ? {} : { number }),
+			...(email === undefined || changed.email ? {} : { email }),
+		};
+	}, [changed, kind, shown, t]);
+	const numberChanged = useCallback(() => {
+		setChanged((before) => ({ ...before, number: true }));
+	}, []);
+	const emailChanged = useCallback(() => {
+		setChanged((before) => ({ ...before, email: true }));
+	}, []);
 	useEffect(() => {
 		// The refused field gets the focus, so a screen reader reads it with its message.
 		if (shown === null) return;
@@ -224,6 +239,7 @@ function FormerExportForm({
 						key={kind}
 						maxLength={MAX_LENGTH.number}
 						name="number"
+						onChange={numberChanged}
 					>
 						<Label className="font-semibold">
 							{t(kind === 'member' ? 'contactExport.memberNumber' : 'contactExport.customerNumber')}
@@ -238,6 +254,7 @@ function FormerExportForm({
 							isInvalid={messages.email !== undefined}
 							maxLength={MAX_LENGTH.email}
 							name="email"
+							onChange={emailChanged}
 						>
 							<Label className="font-semibold">{t('contactExport.email')}</Label>
 							<Input className={inputClass} ref={emailRef} />

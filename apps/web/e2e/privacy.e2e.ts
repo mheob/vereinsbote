@@ -354,6 +354,10 @@ test('the dialog of a former contact shows its errors at the fields', async () =
 	await dialog.getByRole('button', { name: 'Auskunft herunterladen' }).click();
 	await expect(dialog.getByText('Gib eine gültige E-Mail-Adresse ein.')).toBeVisible();
 	await expectNoA11yViolations(admin);
+	// A fixed field drops its stale message at once, not only at the next check.
+	await dialog.getByLabel('E-Mail-Adresse').fill('familie.vogel@example.org');
+	await expect(dialog.getByText('Gib eine gültige E-Mail-Adresse ein.')).toHaveCount(0);
+	await expect(dialog.getByLabel('E-Mail-Adresse')).not.toHaveAttribute('aria-invalid', 'true');
 	await dialog.getByText('Mitglied', { exact: true }).click();
 	await expect(dialog.getByLabel('Mitgliedsnummer')).toBeVisible();
 });
@@ -366,6 +370,7 @@ test('an unknown number is no data, in the areas the admin may read', async () =
 	await expect(result.getByText(NOTHING_KNOWN, { exact: true })).toBeVisible();
 	// The admin does not read „Veranstaltungen“: the answer says it does not cover it.
 	await expect(result).toContainText('Veranstaltungen');
+	await expect(result).toContainText('aus den Bereichen, die du nicht lesen darfst');
 	await expectNoA11yViolations(admin);
 });
 

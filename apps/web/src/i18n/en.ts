@@ -211,7 +211,7 @@ export const en: Record<keyof typeof de, string> = {
 	'contactExport.memberNumber': 'Member number',
 	'contactExport.nothing': 'There is no data on this.',
 	'contactExport.nothingAreas':
-		'This covers the areas you may read. Mails and automatic mails of these areas are not included: {areas}.',
+		'Not included are mails and automatic mails from the areas you may not read: {areas}.',
 	'contactExport.numberMissing.member': 'Enter the member number.',
 	'contactExport.numberMissing.partner':
 		'Enter the customer number or, for a partner without one, the e-mail address.',
@@ -611,6 +611,8 @@ export const en: Record<keyof typeof de, string> = {
 		'These details are not included, if set (in brackets the areas that see them):',
 	'export.gapsLimit':
 		"Mails and log entries from before a change of the member or customer number or of the address under which the club keeps you may be missing. A number or address that someone else used before (for example a reused member number) counts as the same one; then that person's entries can appear.",
+	'export.gapsNone':
+		'Nothing was left out because the person who created this export lacks rights to read it.',
 	'export.gapsOthers': 'The club can supply further details from these areas.',
 	'export.gender.diverse': 'diverse',
 	'export.gender.female': 'female',

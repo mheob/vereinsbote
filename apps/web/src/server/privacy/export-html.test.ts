@@ -5,6 +5,7 @@ import { renderContactExport } from './export-html';
 
 const EVIL_NAME = '</td><script>alert(1)</script>';
 const EVIL_OCCASION = '"><img src=x onerror=alert(1)>';
+const NBSP = '\u00A0';
 const EVIL_SUBJECT = 'Hallo {{contact.firstName}} <b>fett</b>';
 
 function baseExport(overrides: Partial<ContactExport> = {}): ContactExport {
@@ -123,8 +124,8 @@ describe(renderContactExport, () => {
 	});
 
 	it('leaves the club out when it has no name', () => {
-		expect(renderContactExport(baseExport({ clubName: null })).html).not.toContain('Verein</th>');
-		expect(renderContactExport(baseExport({ clubName: '' })).html).not.toContain('Verein</th>');
+		expect(renderContactExport(baseExport({ clubName: null })).html).not.toContain('Verein</dt>');
+		expect(renderContactExport(baseExport({ clubName: '' })).html).not.toContain('Verein</dt>');
 	});
 
 	it('escapes every value taken from the data', () => {
@@ -150,7 +151,7 @@ describe(renderContactExport, () => {
 				'03.02.1990',
 				'Gesendet',
 				'R-1',
-				'12.50 EUR',
+				`12,50${NBSP}€`,
 				'01.07.2026',
 				'R-1.pdf',
 				'01.08.2026',
@@ -198,6 +199,15 @@ describe(renderContactExport, () => {
 				'gilt sie als dieselbe',
 			]),
 		).toStrictEqual([]);
+	});
+
+	it('says nothing was left out for lack of rights, without pointing at areas', () => {
+		const { html } = renderContactExport(baseExport({ gaps: { areaNames: [], fields: [] } }));
+
+		expect(
+			missing(html, ['wurde nichts weggelassen', 'Änderung der Mitglieds- oder Kundennummer']),
+		).toStrictEqual([]);
+		expect(found(html, ['diesen Bereichen', 'nachliefern'])).toStrictEqual([]);
 	});
 
 	it('names no personal value in the file name', () => {
