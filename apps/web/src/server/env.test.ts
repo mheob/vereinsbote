@@ -320,3 +320,81 @@ describe(parseEnv, () => {
 		expect(env.tickIntervalMs).toBe(900_000);
 	});
 });
+
+const KEY = '0123456789abcdef0123456789abcdef';
+const EU_DSN = `https://${KEY}@o4507.ingest.de.sentry.io/4508`;
+const LOCAL_DSN = `http://${KEY}@localhost:3200/sentry/1`;
+
+describe('sENTRY_DSN', () => {
+	it('is null without SENTRY_DSN', () => {
+		expect(parseEnv(valid).sentry).toBeNull();
+	});
+
+	it('accepts an EU DSN with the default environment', () => {
+		expect(parseEnv({ ...valid, SENTRY_DSN: EU_DSN }).sentry).toStrictEqual({
+			dsn: EU_DSN,
+			environment: 'production',
+		});
+	});
+
+	it.each([
+		`https://${KEY}@o1.ingest.us.sentry.io/1`,
+		`https://${KEY}@o1.ingest.sentry.io/1`,
+		`https://${KEY}@sentry.io/1`,
+		`https://${KEY}@sentry.example.org/1`,
+		`http://${KEY}@o1.ingest.de.sentry.io/1`,
+		`https://${KEY}@o1.ingest.de.sentry.io:443/1`,
+		`https://${KEY}@o1.ingest.de.sentry.io/1?x=1`,
+		`https://${KEY}@o1.ingest.de.sentry.io/1#x`,
+		`https://${KEY}:secret@o1.ingest.de.sentry.io/1`,
+		'https://@o1.ingest.de.sentry.io/1',
+		`https://${KEY}@o1.ingest.de.sentry.io/`,
+		`https://${KEY}@o1.ingest.de.sentry.io/abc`,
+		`https://${KEY.slice(1)}@o1.ingest.de.sentry.io/1`,
+		'not a url',
+	])('refuses the DSN %s without naming its value', (dsn) => {
+		const error = envErrorFor({ ...valid, SENTRY_DSN: dsn });
+
+		expect(error.variables).toStrictEqual(['SENTRY_DSN']);
+		expect(error.message).not.toContain(KEY);
+	});
+
+	it('accepts a local DSN with a local http APP_URL', () => {
+		const env = parseEnv({ ...valid, APP_URL: 'http://localhost:3000', SENTRY_DSN: LOCAL_DSN });
+
+		expect(env.sentry?.dsn).toBe(LOCAL_DSN);
+	});
+
+	it('accepts a 127.0.0.1 DSN with a local http APP_URL', () => {
+		const dsn = `http://${KEY}@127.0.0.1:3200/sentry/1`;
+
+		expect(
+			parseEnv({ ...valid, APP_URL: 'http://localhost:3000', SENTRY_DSN: dsn }).sentry?.dsn,
+		).toBe(dsn);
+	});
+
+	it('refuses a local DSN with a deployed APP_URL', () => {
+		const error = envErrorFor({ ...valid, SENTRY_DSN: LOCAL_DSN });
+
+		expect(error.variables).toStrictEqual(['SENTRY_DSN']);
+	});
+
+	it('reads SENTRY_ENVIRONMENT', () => {
+		const env = parseEnv({ ...valid, SENTRY_DSN: EU_DSN, SENTRY_ENVIRONMENT: 'preview' });
+
+		expect(env.sentry?.environment).toBe('preview');
+	});
+
+	it.each(['Preview', 'a'.repeat(65), 'with space'])(
+		'refuses the SENTRY_ENVIRONMENT %s with a DSN',
+		(environment) => {
+			const error = envErrorFor({ ...valid, SENTRY_DSN: EU_DSN, SENTRY_ENVIRONMENT: environment });
+
+			expect(error.variables).toStrictEqual(['SENTRY_ENVIRONMENT']);
+		},
+	);
+
+	it('ignores an invalid SENTRY_ENVIRONMENT without a DSN', () => {
+		expect(parseEnv({ ...valid, SENTRY_ENVIRONMENT: 'Preview' }).sentry).toBeNull();
+	});
+});

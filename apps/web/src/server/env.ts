@@ -26,6 +26,8 @@ const VARIABLE_ORDER = [
 	'DEV_NEON_WS_PROXY',
 	'DEV_PROVIDERS_URL',
 	'HEARTBEAT_URL',
+	'SENTRY_DSN',
+	'SENTRY_ENVIRONMENT',
 	'TICK_INTERVAL_MS',
 	'S3_ENDPOINT',
 	'S3_REGION',
@@ -34,6 +36,14 @@ const VARIABLE_ORDER = [
 	'S3_SECRET_ACCESS_KEY',
 	'BLOB_READ_WRITE_TOKEN',
 ] as const;
+
+const DEFAULT_SENTRY_ENVIRONMENT = 'production';
+// Sentry's EU region only: `https://<key>@o<org>.ingest.de.sentry.io/<project>`, no port, query or fragment.
+const SENTRY_EU_DSN = /^https:\/\/[0-9a-f]{32}@o\d+\.ingest\.de\.sentry\.io\/\d+$/u;
+// A local Sentry stand-in (e2e, development): plain http to this machine.
+const SENTRY_LOCAL_DSN =
+	/^http:\/\/[0-9a-f]{32}@(?:localhost|127\.0\.0\.1):\d{1,5}(?:\/[\w.-]+)*\/\d+$/u;
+const SENTRY_ENVIRONMENT_PATTERN = /^[a-z0-9_.-]{1,64}$/u;
 
 const MS_LOGIN_VARIABLES = [
 	'MS_LOGIN_CLIENT_ID',
@@ -102,6 +112,9 @@ const isS3Endpoint = (value: string): boolean => {
 	return url !== null && isAllowedScheme(url);
 };
 
+const isSentryDsn = (value: string): boolean =>
+	SENTRY_EU_DSN.test(value) || SENTRY_LOCAL_DSN.test(value);
+
 const isValidTickInterval = (value: string): boolean =>
 	Number.isSafeInteger(Number(value)) && Number(value) >= MIN_TICK_INTERVAL_MS;
 
@@ -149,6 +162,10 @@ const schema = z.object({
 	S3_ENDPOINT: z.string().refine(isS3Endpoint).optional(),
 	S3_REGION: z.string().optional(),
 	S3_SECRET_ACCESS_KEY: z.string().optional(),
+	// Sentry's EU region (or a local stand-in, see `misplacedSentryDsn`); the DSN never reaches a log.
+	SENTRY_DSN: z.string().refine(isSentryDsn).optional(),
+	// Only checked together with SENTRY_DSN, see `parseEnv`.
+	SENTRY_ENVIRONMENT: z.string().optional(),
 	SETUP_TOKEN: z.string().min(MIN_SETUP_TOKEN_LENGTH).optional(),
 	TICK_INTERVAL_MS: z.string().regex(/^\d+$/u).refine(isValidTickInterval).optional(),
 });
@@ -197,6 +214,35 @@ const misplacedProvidersUrl = (
 	return local && platform === 'node' ? [] : ['DEV_PROVIDERS_URL'];
 };
 
+/**
+ * SENTRY_DSN: a local `http://` DSN needs a local `http://` APP_URL, on every platform. The
+ * events would go unencrypted to that address, which a deployment must never do.
+ *
+ * @param source The trimmed values.
+ * @returns The variable when it is a local DSN without a local APP_URL.
+ */
+const misplacedSentryDsn = (
+	source: Readonly<Record<string, string | undefined>>,
+): readonly string[] => {
+	if (source.SENTRY_DSN === undefined || !SENTRY_LOCAL_DSN.test(source.SENTRY_DSN)) return [];
+	const appUrl = parseUrl(source.APP_URL ?? '');
+	const local = appUrl?.protocol === 'http:' && LOCAL_HOSTS.has(appUrl.hostname);
+	return local ? [] : ['SENTRY_DSN'];
+};
+
+/**
+ * SENTRY_ENVIRONMENT is validated only when a DSN is set; without one it is ignored.
+ *
+ * @param source The trimmed values.
+ * @returns The variable when a DSN is set and the environment name is invalid.
+ */
+const invalidSentryEnvironment = (
+	source: Readonly<Record<string, string | undefined>>,
+): readonly string[] => {
+	if (source.SENTRY_DSN === undefined || source.SENTRY_ENVIRONMENT === undefined) return [];
+	return SENTRY_ENVIRONMENT_PATTERN.test(source.SENTRY_ENVIRONMENT) ? [] : ['SENTRY_ENVIRONMENT'];
+};
+
 const toS3Config = (data: z.output<typeof schema>): S3Config | null => {
 	const { S3_ACCESS_KEY_ID: accessKeyId, S3_BUCKET: bucket, S3_ENDPOINT: endpoint } = data;
 	const { S3_REGION: region, S3_SECRET_ACCESS_KEY: secretAccessKey } = data;
@@ -210,6 +256,11 @@ const toS3Config = (data: z.output<typeof schema>): S3Config | null => {
 		return null;
 	return { accessKeyId, bucket, endpoint: new URL(endpoint), region, secretAccessKey };
 };
+
+export interface SentrySettings {
+	readonly dsn: string;
+	readonly environment: string;
+}
 
 export interface Env {
 	appSecret: Uint8Array; // exactly 32 bytes
@@ -227,6 +278,8 @@ export interface Env {
 	microsoftLogin: { clientId: string; clientSecret: string; tenantId: string } | null;
 	/** The S3 bucket for images (Node/Docker), or null when `S3_*` is not set. */
 	s3: S3Config | null;
+	/** Error monitoring, or null when `SENTRY_DSN` is not set. */
+	sentry: SentrySettings | null;
 	setupToken: string | null;
 	tickIntervalMs: number;
 }
@@ -250,6 +303,8 @@ export function parseEnv(source: Readonly<Record<string, string | undefined>>): 
 		...missingFromGroup(values, S3_VARIABLES),
 		...misplacedNeonProxy(values),
 		...misplacedProvidersUrl(values),
+		...misplacedSentryDsn(values),
+		...invalidSentryEnvironment(values),
 	]);
 	if (!result.success) {
 		for (const name of Object.keys(z.flattenError(result.error).fieldErrors)) offending.add(name);
@@ -275,6 +330,13 @@ export function parseEnv(source: Readonly<Record<string, string | undefined>>): 
 				? { clientId, clientSecret, tenantId }
 				: null,
 		s3: toS3Config(data),
+		sentry:
+			data.SENTRY_DSN === undefined
+				? null
+				: {
+						dsn: data.SENTRY_DSN,
+						environment: data.SENTRY_ENVIRONMENT ?? DEFAULT_SENTRY_ENVIRONMENT,
+					},
 		setupToken: data.SETUP_TOKEN ?? null,
 		tickIntervalMs:
 			data.TICK_INTERVAL_MS === undefined

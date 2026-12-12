@@ -5,6 +5,7 @@ import viteReact from '@vitejs/plugin-react';
 import { nitro } from 'nitro/vite';
 import { defineConfig, type Plugin, type UserConfig } from 'vite-plus';
 
+import { version } from './package.json' with { type: 'json' };
 import { STATIC_ASSET_ROUTE_RULES, workersAssetHeadersFile } from './src/platform/static-headers';
 
 /**
@@ -86,15 +87,22 @@ const { VITE_VB_PLATFORM, VITEST } = process.env;
 /** Resolves `@/` (→ `src/`) from the `paths` of `tsconfig.json`, in the app and in the tests. */
 const resolve: UserConfig['resolve'] = { tsconfigPaths: true };
 
+/** The release of error reports (`server/monitoring/release.ts`), in the build and in the tests. */
+const define: UserConfig['define'] = {
+	'import.meta.env.VITE_VB_VERSION': JSON.stringify(version),
+};
+
 export default defineConfig((): UserConfig => {
 	// The unit tests import plain modules, they need none of the app plugins.
 	// Every database test starts its own PGlite instance; on CI runners with coverage that takes
 	// several seconds, so the default 5 s timeout fails tests at random (seen on PR #2).
-	if (VITEST !== undefined) return { resolve, test: { hookTimeout: 30_000, testTimeout: 30_000 } };
+	if (VITEST !== undefined)
+		return { define, resolve, test: { hookTimeout: 30_000, testTimeout: 30_000 } };
 
 	const { plugins = [], ...adapterConfig } = platformConfig(VITE_VB_PLATFORM);
 	return {
 		...adapterConfig,
+		define,
 		plugins: [...plugins, tailwindcss(), tanstackStart(), viteReact()],
 		resolve,
 		server: { port: 3000 },
