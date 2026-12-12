@@ -112,6 +112,8 @@ function DeleteOrphansDialog({
 	const confirm = useCallback(() => {
 		startPending(async () => {
 			await onConfirm();
+			// The close and the focus request of the page must commit in the same render, so the
+			// focus lands on the heading and not on the trigger that React Aria restores it to.
 			setIsOpen(false);
 		});
 	}, [onConfirm]);
@@ -331,8 +333,13 @@ export function OrphanList({
 				if (last < page.page) page = await fetchPage(last);
 			}
 			if (page === undefined) return;
-			if (page === FAILED || page === null) announce(t('auth.requestFailed'), 'alert');
-			else {
+			if (page === FAILED || page === null) {
+				// The delete went through; say so with the reload error.
+				announce(
+					`${deletedMessage(t, result.deleted, refs.length)} ${t('auth.requestFailed')}`,
+					'alert',
+				);
+			} else {
 				setState({ page, pagedBy: null });
 				announce(deletedMessage(t, result.deleted, refs.length), 'status');
 				onDeleted();
@@ -352,7 +359,11 @@ export function OrphanList({
 					<DeleteOrphansDialog
 						label={t('orphans.deleteAll')}
 						onConfirm={deleteShown}
-						text={t('orphans.deleteAllText', { count: rows.length })}
+						text={
+							rows.length === 1
+								? t('orphans.deleteAllTextOne')
+								: t('orphans.deleteAllText', { count: rows.length })
+						}
 						title={t('orphans.deleteAllTitle')}
 					/>
 				</div>

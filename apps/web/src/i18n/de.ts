@@ -1460,7 +1460,9 @@ export const de = {
 	'orphans.delete': 'Löschen',
 	'orphans.deleteAll': 'Alle angezeigten löschen',
 	'orphans.deleteAllText':
-		'Die {count} Einträge dieser Seite werden endgültig gelöscht. Kommt einer der Kontakte zurück, gelten sie für ihn nicht mehr.',
+		'Die {count} Einträge dieser Seite werden endgültig gelöscht. Kommt einer der Kontakte zurück, gelten seine Einträge nicht mehr.',
+	'orphans.deleteAllTextOne':
+		'Der Eintrag dieser Seite wird endgültig gelöscht. Kommt der Kontakt zurück, gilt er für ihn nicht mehr.',
 	'orphans.deleteAllTitle': 'Alle angezeigten Einträge löschen?',
 	'orphans.deleteConfirm': 'Ja, löschen',
 	'orphans.deleteText':

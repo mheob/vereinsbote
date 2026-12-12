@@ -1419,25 +1419,27 @@ export const en: Record<keyof typeof de, string> = {
 	'occasions.yes': 'Yes',
 	'orphans.actionsColumn': 'Actions',
 	'orphans.areaOptOut': 'Opt-out for {area}',
-	'orphans.bounce': 'Bounce at {email}',
+	'orphans.bounce': 'Bounced: {email}',
 	'orphans.cancel': 'Cancel',
 	'orphans.createdColumn': 'Created on',
 	'orphans.delete': 'Delete',
 	'orphans.deleteAll': 'Delete all shown',
 	'orphans.deleteAllText':
-		'The {count} entries of this page are deleted for good. If one of the contacts comes back, they no longer apply to it.',
+		'The {count} entries of this page are deleted for good. If one of the contacts comes back, its entries no longer apply.',
+	'orphans.deleteAllTextOne':
+		'The entry of this page is deleted for good. If the contact comes back, it no longer applies to it.',
 	'orphans.deleteAllTitle': 'Delete all shown entries?',
 	'orphans.deleteConfirm': 'Yes, delete',
 	'orphans.deleteText':
 		'The entry is deleted for good. If the contact comes back, it no longer applies to it.',
-	'orphans.deleteTitle': 'Delete {entry} of {key}?',
+	'orphans.deleteTitle': 'Delete “{entry}” for {key}?',
 	'orphans.deleted': '{count} entries deleted.',
 	'orphans.deletedNone':
 		'Nothing deleted: the entries are no longer orphaned or were deleted already.',
 	'orphans.deletedOne': '1 entry deleted.',
 	'orphans.deletedPartly':
 		'{count} of {asked} entries deleted. The others are no longer orphaned or were deleted already.',
-	'orphans.deletesOnColumn': 'Deleted from',
+	'orphans.deletesOnColumn': 'To be deleted on',
 	'orphans.deletesOnOpen': 'not fixed yet',
 	'orphans.empty': 'No orphaned entries.',
 	'orphans.entryColumn': 'Entry',
