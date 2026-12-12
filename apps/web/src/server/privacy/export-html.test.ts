@@ -100,7 +100,7 @@ describe(renderContactExport, () => {
 
 		expect(headings(html)).toStrictEqual([
 			'Stammdaten',
-			'Sperre, Widersprüche und Rückläufer',
+			'Sperre, Widersprüche und unzustellbare Mails',
 			'Versandprotokoll',
 			'Automatische Mails',
 			'Protokoll',
@@ -159,6 +159,18 @@ describe(renderContactExport, () => {
 		).toStrictEqual([]);
 	});
 
+	it('shows instants in the club zone, not in UTC', () => {
+		const { html } = renderContactExport(
+			baseExport({
+				audit: [{ action: 'contact.suppressed', at: '2026-07-01T22:30:00.000Z' }],
+				suppression: { at: '2026-03-04T23:30:00.000Z' },
+			}),
+		);
+
+		expect(missing(html, ['Gesperrt seit 05.03.2026', '02.07.2026, 00:30 Uhr'])).toStrictEqual([]);
+		expect(found(html, ['UTC', '04.03.2026'])).toStrictEqual([]);
+	});
+
 	it('labels a logbook mail neutrally', () => {
 		const { html } = renderContactExport(baseExport());
 
@@ -182,8 +194,8 @@ describe(renderContactExport, () => {
 				'Bonität (Finanzen, Vorstand)',
 				'falls belegt',
 				'Finanzen',
-				'Wechsel des Kontaktschlüssels',
-				'derselbe Schlüssel',
+				'Änderung der Mitglieds- oder Kundennummer',
+				'gilt sie als dieselbe',
 			]),
 		).toStrictEqual([]);
 	});

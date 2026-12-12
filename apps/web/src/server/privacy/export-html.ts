@@ -7,6 +7,7 @@ import type { MessageKey } from '@/i18n/translate';
  */
 import { translate } from '@/i18n/translate';
 import { escapeHtml } from '@/mail/escape';
+import { CLUB_TIME_ZONE } from '@/server/contacts/calendar';
 
 import type { ContactExport } from './export-data';
 
@@ -80,7 +81,19 @@ const GENDER_LABELS: Readonly<Record<string, MessageKey>> = {
 
 const ISO_DAY = /^(?<year>\d{4})-(?<month>\d{2})-(?<day>\d{2})$/u;
 const ISO_LOCAL = /^(?<year>\d{4})-(?<month>\d{2})-(?<day>\d{2})T(?<time>\d{2}:\d{2})$/u;
-const ISO_INSTANT = /^(?<year>\d{4})-(?<month>\d{2})-(?<day>\d{2})T(?<time>\d{2}:\d{2}).*Z$/u;
+const ISO_INSTANT = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}.*Z$/u;
+const DAY_FORMAT = new Intl.DateTimeFormat('de-DE', {
+	day: '2-digit',
+	month: '2-digit',
+	timeZone: CLUB_TIME_ZONE,
+	year: 'numeric',
+});
+const TIME_FORMAT = new Intl.DateTimeFormat('de-DE', {
+	hour: '2-digit',
+	hourCycle: 'h23',
+	minute: '2-digit',
+	timeZone: CLUB_TIME_ZONE,
+});
 
 /**
  * Escapes a value for the text of the file. Besides `escapeHtml` it writes `=` as a character
@@ -105,11 +118,11 @@ function t(key: MessageKey, params?: Readonly<Record<string, string | number>>):
 }
 
 /**
- * Writes an ISO date or time for German readers. An instant is shown in UTC, marked as such,
- * because the data carries no zone; a time without a zone stays as it is. Anything else is kept.
+ * Writes an ISO date or time for German readers. An instant is shown in the club's time zone; a
+ * date and a time without a zone stay as they are. Anything else is kept.
  *
  * @param value The ISO string.
- * @returns The text, for example `11.12.2026` or `11.12.2026, 09:15 UTC`.
+ * @returns The text, for example `11.12.2026` or `11.12.2026, 09:15 Uhr`.
  */
 function formatDate(value: string): string {
 	const day = ISO_DAY.exec(value)?.groups;
@@ -118,21 +131,26 @@ function formatDate(value: string): string {
 	if (local && !value.endsWith('Z')) {
 		return `${local.day}.${local.month}.${local.year}, ${local.time}`;
 	}
-	const instant = ISO_INSTANT.exec(value)?.groups;
-	if (instant) {
-		const date = `${instant.day}.${instant.month}.${instant.year}`;
-		return t('export.dateTimeUtc', { date, time: instant.time ?? '' });
+	if (ISO_INSTANT.test(value)) {
+		const at = new Date(value);
+		if (!Number.isNaN(at.getTime())) {
+			return t('export.dateTime', { date: DAY_FORMAT.format(at), time: TIME_FORMAT.format(at) });
+		}
 	}
 	return value;
 }
 
 /**
- * Writes an ISO date or instant as a date only.
+ * Writes an ISO date or instant as a date only; an instant counts in the club's time zone.
  *
  * @param value The ISO string.
  * @returns The German date; the value itself when it is no ISO date.
  */
 function formatDay(value: string): string {
+	if (ISO_INSTANT.test(value)) {
+		const at = new Date(value);
+		if (!Number.isNaN(at.getTime())) return DAY_FORMAT.format(at);
+	}
 	return formatDate(value.slice(0, 'YYYY-MM-DD'.length));
 }
 
@@ -401,7 +419,7 @@ function renderContactExport(data: ContactExport): Readonly<{ fileName: string; 
 			tableOrEmpty(data.logbook, (rows) =>
 				table(
 					t('export.sectionLogbook'),
-					[t('export.column.occasion'), t('export.column.year'), t('export.column.state')],
+					[t('export.column.occasion'), t('export.column.year'), t('export.column.result')],
 					rows.map((row) => [
 						row.occasionName,
 						String(row.year),
