@@ -69,8 +69,16 @@ function findViolations(path: string, packageJson: JsonObject): string[] {
 	});
 }
 
-const apps = await readdir(new URL('apps/', rootUrl));
-const paths = ['package.json', ...apps.map((app) => `apps/${app}/package.json`)];
+/** The folders of the workspace packages (`packages` in pnpm-workspace.yaml). */
+const WORKSPACE_FOLDERS = ['apps', 'packages'] as const;
+
+const workspacePaths = await Promise.all(
+	WORKSPACE_FOLDERS.map(async (folder) => {
+		const names = await readdir(new URL(`${folder}/`, rootUrl));
+		return names.map((name) => `${folder}/${name}/package.json`);
+	}),
+);
+const paths = ['package.json', ...workspacePaths.flat()];
 const packageJsons = await Promise.all(paths.map(async (path) => readPackageJson(path)));
 const violations = paths.flatMap((path, index) => {
 	const packageJson = packageJsons[index];

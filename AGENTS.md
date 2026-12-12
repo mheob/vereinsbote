@@ -16,6 +16,7 @@ Vereinsbote is an open-source web app a club uses to send e-mails to its members
 - **Always the newest stable version** of Node (26), pnpm, TypeScript, every dependency and image; an older one needs a proven reason as a comment at the catalog entry.
 - A library must not need Node modules the browser or Workers lack (`nodemailer`, `pg` are the Node-only exceptions) nor `eval` or `new Function` (no `unsafe-eval` in the CSP; zod runs `jitless`).
 - App in `apps/web`: TanStack Start, React, React Aria Components, Tailwind v4, Drizzle, Better Auth, zod.
+- Workspace packages in `packages/`: `@vereinsbote/privacy` (the privacy templates for the app and the docs website). Plain TypeScript without runtime dependencies and without a build step (`exports` points at `src/index.ts`); the app takes it as `workspace:*`.
 
 ## Commands
 
@@ -44,7 +45,7 @@ A change is done when `vp check` reports 0 errors and 0 warnings and `vp test` p
 ## Golden rules
 
 - **Everything that is code is English:** identifiers, file names, URL paths, HTML ids, CSS classes, cookie names, test titles. Only visible text is translated.
-- Imports in `apps/web/src` use `@/`, never `../`. UI text lives only in `i18n/de.ts` and `i18n/en.ts` (every key in both; `useT()`, `translate()`). Paths from `paths.ts`.
+- Imports in `apps/web/src` use `@/`, never `../`. UI text lives only in `i18n/de.ts` and `i18n/en.ts` (every key in both; `useT()`, `translate()`); the one exception: the texts of the privacy templates in `packages/privacy`, which are content for the app and the website. Paths from `paths.ts`.
 - WCAG 2.2 AA: React Aria Components, errors at the field, an axe check per page in E2E. Forms use `PostForm` and `SubmitButton`.
 - Server functions validate with zod, authorize from `requireRequestPrincipal` and return expected refusals as results, never thrown. Search terms and filter values go by POST, never into a URL.
 - **No secrets, e-mail addresses or tokens** in logs, URLs or error messages; log codes only (`errorLabel`). Credentials only through `encryptSecret` with its associated data.

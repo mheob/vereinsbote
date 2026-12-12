@@ -23,6 +23,7 @@ Domain terms are German in the spec and English in the code:
 | kommende Mails, Stoppen, Freigeben | `upcoming`, `stop`, `release` |
 | bitte anders gratulieren, Nachholen, verpasst | `noAddress`, catch-up, `missed` |
 | Aktivitätsprotokoll, Versandprotokoll | `auditLog`, `sendLog` |
+| Verarbeitungsverzeichnis, Auftragsverarbeiter, Profil der Instanz, Lücke (Vorlage) | `recordOfProcessing`, `processors`, `privacyProfile` (`PrivacyProfile`), `gap` |
 | Ersteinrichtung | `setup` |
 | Zuständige | `responsibles` |
 | Firma, Geschlecht | `organization`, `gender` (`female` / `male` / `diverse` / `unspecified`) |

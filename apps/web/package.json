@@ -37,6 +37,7 @@
 		"@tiptap/pm": "catalog:",
 		"@tiptap/react": "catalog:",
 		"@vercel/blob": "catalog:",
+		"@vereinsbote/privacy": "workspace:*",
 		"better-auth": "catalog:",
 		"css-tree": "catalog:",
 		"drizzle-orm": "catalog:",
