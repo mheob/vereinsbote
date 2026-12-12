@@ -6,6 +6,7 @@ on:
     paths:
       - ".changeset/**"
       - "apps/**"
+      - "packages/**"
       - pnpm-lock.yaml
       - .github/workflows/release.yml
   workflow_dispatch:

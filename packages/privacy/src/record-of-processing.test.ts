@@ -1,0 +1,482 @@
+import { describe, expect, it } from 'vite-plus/test';
+
+import type {
+	Paragraph,
+	PrivacyDocument,
+	PrivacyDocumentId,
+	PrivacyLocale,
+	PrivacyProfile,
+	Section,
+} from './index';
+import { GENERIC_PROFILE, privacyDocuments } from './index';
+
+/** A Vercel instance with Neon, Vercel Blob and a Graph connection, nothing else. */
+const VERCEL: PrivacyProfile = {
+	database: 'neon',
+	fields: { member: ['Vorname', 'Geburtsdatum'], partner: ['Firma'] },
+	heartbeat: false,
+	mail: ['graph'],
+	microsoftLogin: false,
+	platform: 'vercel',
+	retention: { auditLogMonths: 12, orphanMonths: 12, sendLogMonths: 6 },
+	storage: 'vercelBlob',
+};
+
+const CLOUDFLARE: PrivacyProfile = {
+	...VERCEL,
+	mail: ['resend'],
+	platform: 'cloudflare',
+	storage: 'r2',
+};
+
+/** A Node instance on its own server, own PostgreSQL and S3, without any named provider. */
+const NODE: PrivacyProfile = {
+	...VERCEL,
+	database: 'postgres',
+	mail: [],
+	platform: 'node',
+	storage: 's3',
+};
+
+const PROFILES: readonly PrivacyProfile[] = [
+	GENERIC_PROFILE,
+	VERCEL,
+	CLOUDFLARE,
+	NODE,
+	{ ...VERCEL, heartbeat: true, mail: ['graph', 'resend'], microsoftLogin: true },
+	{ ...NODE, storage: null },
+];
+
+const HEADINGS = [
+	'Verantwortlicher',
+	'Bezeichnung und Zweck',
+	'Rechtsgrundlagen (Vorschlag zum Prüfen)',
+	'Betroffene Personen',
+	'Datenkategorien',
+	'Empfänger',
+	'Übermittlung in Drittländer',
+	'Löschfristen',
+	'Technische und organisatorische Maßnahmen',
+] as const;
+
+type Heading = (typeof HEADINGS)[number];
+
+function documentOf(
+	id: PrivacyDocumentId,
+	profile: PrivacyProfile,
+	locale: PrivacyLocale = 'de',
+): PrivacyDocument {
+	const document = privacyDocuments(profile, locale).find((candidate) => candidate.id === id);
+	if (document === undefined) throw new Error(`No ${id} document`);
+	return document;
+}
+
+/**
+ * Reads a paragraph as text, each gap written as `⟦…⟧`.
+ *
+ * @param paragraph The paragraph.
+ * @returns Its text.
+ */
+function text(paragraph: Paragraph): string {
+	return paragraph
+		.map((inline) => (typeof inline === 'string' ? inline : `⟦${inline.gap}⟧`))
+		.join('');
+}
+
+function sectionOf(profile: PrivacyProfile, heading: Heading): Section {
+	const section = documentOf('recordOfProcessing', profile).sections.find(
+		(candidate) => candidate.heading === heading,
+	);
+	if (section === undefined) throw new Error(`No section ${heading}`);
+	return section;
+}
+
+function listOf(profile: PrivacyProfile, heading: Heading): string[] {
+	return (sectionOf(profile, heading).list ?? []).map((item) => text(item));
+}
+
+function paragraphsOf(profile: PrivacyProfile, heading: Heading): string[] {
+	return sectionOf(profile, heading).paragraphs.map((paragraph) => text(paragraph));
+}
+
+/**
+ * Reads the table of a section.
+ *
+ * @param profile The profile.
+ * @param heading The section's heading.
+ * @returns The rows, each cell as text.
+ */
+function tableOf(profile: PrivacyProfile, heading: Heading): string[][] {
+	return (sectionOf(profile, heading).table?.rows ?? []).map((cells) =>
+		cells.map((cell) => text(cell)),
+	);
+}
+
+/**
+ * Reads the table of the processors list.
+ *
+ * @param profile The profile.
+ * @param locale The language.
+ * @returns The rows, each cell as text.
+ */
+function processorRowsOf(profile: PrivacyProfile, locale: PrivacyLocale = 'de'): string[][] {
+	const table = documentOf('processors', profile, locale).sections[0]?.table;
+	if (table === undefined) throw new Error('No processors table');
+	return table.rows.map((cells) => cells.map((cell) => text(cell)));
+}
+
+function storageMeasure(profile: PrivacyProfile): string {
+	const measure = listOf(profile, 'Technische und organisatorische Maßnahmen').find((item) =>
+		item.startsWith('Speicherort:'),
+	);
+	if (measure === undefined) throw new Error('No storage measure');
+	return measure;
+}
+
+/**
+ * Tells text from gaps in the paragraphs of a section.
+ *
+ * @param section The section.
+ * @returns Per paragraph, `text` or `gap` for each of its parts.
+ */
+function shapesOf(section: Section): string[][] {
+	return section.paragraphs.map((paragraph) =>
+		paragraph.map((inline) => (typeof inline === 'string' ? 'text' : 'gap')),
+	);
+}
+
+/**
+ * Reads a section of the English record as one text: its paragraphs, then its list.
+ *
+ * @param profile The profile.
+ * @param heading The section's English heading.
+ * @returns The text, one line per paragraph or item.
+ */
+function englishTextOf(profile: PrivacyProfile, heading: string): string {
+	const section = documentOf('recordOfProcessing', profile, 'en').sections.find(
+		(candidate) => candidate.heading === heading,
+	);
+	if (section === undefined) throw new Error(`No section ${heading}`);
+	return [...section.paragraphs, ...(section.list ?? [])].map((part) => text(part)).join('\n');
+}
+
+function signInMeasure(profile: PrivacyProfile): string | undefined {
+	return listOf(profile, 'Technische und organisatorische Maßnahmen').find((item) =>
+		item.includes('ohne Passwort'),
+	);
+}
+
+describe('the record of processing', () => {
+	it('has the sections of Art. 30 GDPR in order', () => {
+		expect(
+			documentOf('recordOfProcessing', VERCEL).sections.map(({ heading }) => heading),
+		).toStrictEqual(HEADINGS);
+		expect(
+			documentOf('recordOfProcessing', VERCEL, 'en').sections.map(({ heading }) => heading),
+		).toStrictEqual([
+			'Controller',
+			'Name and purposes',
+			'Legal bases (suggestion to check)',
+			'Data subjects',
+			'Categories of data',
+			'Recipients',
+			'Transfers to third countries',
+			'Retention periods',
+			'Technical and organisational measures',
+		]);
+	});
+
+	it('leaves the controller and its data protection officer to the club as gaps', () => {
+		const section = sectionOf(GENERIC_PROFILE, 'Verantwortlicher');
+
+		expect(
+			section.paragraphs.map((paragraph) => paragraph.some((inline) => typeof inline !== 'string')),
+		).toStrictEqual([true, true, true]);
+		expect(paragraphsOf(GENERIC_PROFILE, 'Verantwortlicher').join('\n')).toContain(
+			'Datenschutzbeauftragter',
+		);
+	});
+
+	it('names the mails to members and partners and the sign-in of users as the purposes', () => {
+		expect(listOf(VERCEL, 'Bezeichnung und Zweck')).toStrictEqual([
+			expect.stringContaining('Glückwünsche'),
+			expect.stringContaining('Einladungen'),
+			expect.stringContaining('Rundschreiben'),
+			expect.stringContaining('Rechnungen'),
+			expect.stringContaining('Sperren, Widersprüche'),
+			expect.stringContaining('Anmeldung der Benutzer'),
+			expect.stringContaining('Aktivitätsprotokoll'),
+		]);
+	});
+
+	it('suggests legal bases only to check, with a gap for the result of the check', () => {
+		const section = sectionOf(GENERIC_PROFILE, 'Rechtsgrundlagen (Vorschlag zum Prüfen)');
+
+		expect(shapesOf(section)).toStrictEqual([['text', 'gap']]);
+		expect(paragraphsOf(GENERIC_PROFILE, 'Rechtsgrundlagen (Vorschlag zum Prüfen)')).toStrictEqual([
+			expect.stringMatching(/^Ein Vorschlag, keine Bewertung\./u),
+		]);
+		expect(section.list?.length).toBeGreaterThan(0);
+		expect(
+			listOf(GENERIC_PROFILE, 'Rechtsgrundlagen (Vorschlag zum Prüfen)').every((item) =>
+				item.includes('Art. 6 Abs. 1 lit.'),
+			),
+		).toBe(true);
+	});
+
+	it('names members, partners, former contacts and users as data subjects', () => {
+		expect(listOf(GENERIC_PROFILE, 'Betroffene Personen')).toStrictEqual([
+			expect.stringMatching(/^Mitglieder/u),
+			expect.stringMatching(/^Partner/u),
+			expect.stringMatching(/^Frühere Mitglieder und Partner/u),
+			expect.stringMatching(/^Benutzer/u),
+		]);
+	});
+
+	it('takes the data categories from the fields of the profile', () => {
+		expect(listOf(VERCEL, 'Datenkategorien').slice(0, 2)).toStrictEqual([
+			'Stammdaten der Mitglieder: Vorname, Geburtsdatum',
+			'Stammdaten der Partner: Firma',
+		]);
+		expect(listOf(GENERIC_PROFILE, 'Datenkategorien').slice(0, 2)).toStrictEqual([
+			expect.stringMatching(
+				/^Stammdaten der Mitglieder: Mitgliedsnummer, .*Geburtsdatum.*Zusatzfelder, falls angelegt$/u,
+			),
+			expect.stringMatching(
+				/^Stammdaten der Partner: Kundennummer, .*Rechnungs-E-Mail.*Zusatzfelder, falls angelegt$/u,
+			),
+		]);
+		expect(listOf(VERCEL, 'Datenkategorien').join('\n')).toMatch(
+			/Versandprotokoll.*Merkbuch.*Benutzer.*Aktivitätsprotokoll.*Bilder und Anhänge/su,
+		);
+	});
+
+	it('names images and attachments only when the instance may store files', () => {
+		expect(listOf({ ...NODE, storage: 'none' }, 'Datenkategorien').join('\n')).not.toContain(
+			'Bilder',
+		);
+		expect(listOf({ ...NODE, storage: null }, 'Datenkategorien')).toContainEqual(
+			expect.stringMatching(/^Bilder und Anhänge.*, falls ein Dateispeicher eingerichtet ist$/u),
+		);
+	});
+
+	it('names the services of the processors list as recipients', () => {
+		for (const profile of PROFILES) {
+			expect(listOf(profile, 'Empfänger')).toStrictEqual(
+				processorRowsOf(profile).map(([, purpose]) => purpose),
+			);
+		}
+
+		expect(shapesOf(sectionOf(VERCEL, 'Empfänger'))).toStrictEqual([
+			['text'],
+			['text', 'gap'],
+			['text'],
+		]);
+		expect(paragraphsOf(VERCEL, 'Empfänger')).toStrictEqual([
+			expect.stringMatching(/^Im Verein: die Benutzer der App/u),
+			expect.stringMatching(/^Weitere Empfänger/u),
+			expect.stringMatching(/Liste der Auftragsverarbeiter:$/u),
+		]);
+	});
+
+	it('takes the third-country transfers from the processors list', () => {
+		for (const profile of PROFILES) {
+			expect(tableOf(profile, 'Übermittlung in Drittländer')).toStrictEqual(
+				processorRowsOf(profile).map(([, purpose, , location, , transfer]) => [
+					purpose,
+					location,
+					transfer,
+				]),
+			);
+		}
+
+		expect(sectionOf(VERCEL, 'Übermittlung in Drittländer').table?.columns).toStrictEqual([
+			'Dienst',
+			'Ort bzw. Region',
+			'Drittlandübermittlung',
+		]);
+	});
+
+	it('marks the providers in the USA as if used where the profile does not know them', () => {
+		expect(paragraphsOf(GENERIC_PROFILE, 'Übermittlung in Drittländer').join('\n')).toContain(
+			'Sitz in den USA, einem Drittland: Vercel (Vercel Inc., falls genutzt), Cloudflare (Cloudflare, Inc., falls genutzt), Neon (Databricks, Inc., falls genutzt), Microsoft (Microsoft Corporation, falls genutzt), Resend (Plus Five Five, Inc., falls genutzt).',
+		);
+		expect(englishTextOf(GENERIC_PROFILE, 'Transfers to third countries')).toContain(
+			'Vercel (Vercel Inc., if used), Cloudflare (Cloudflare, Inc., if used)',
+		);
+		expect(
+			paragraphsOf({ ...VERCEL, mail: null }, 'Übermittlung in Drittländer').join('\n'),
+		).toContain(
+			'Vercel (Vercel Inc.), Neon (Databricks, Inc.), Microsoft (Microsoft Corporation, falls genutzt), Resend (Plus Five Five, Inc., falls genutzt).',
+		);
+	});
+
+	it('names the providers with their seat in the USA that the profile uses', () => {
+		const vercel = paragraphsOf(
+			{ ...VERCEL, microsoftLogin: true },
+			'Übermittlung in Drittländer',
+		).join('\n');
+
+		expect(vercel).toContain(
+			'Sitz in den USA, einem Drittland: Vercel (Vercel Inc.), Neon (Databricks, Inc.), Microsoft (Microsoft Corporation).',
+		);
+		expect(vercel).not.toMatch(/Cloudflare|Resend/u);
+		expect(paragraphsOf(CLOUDFLARE, 'Übermittlung in Drittländer').join('\n')).toContain(
+			'Cloudflare (Cloudflare, Inc.), Neon (Databricks, Inc.), Resend (Plus Five Five, Inc.).',
+		);
+		expect(paragraphsOf(NODE, 'Übermittlung in Drittländer').join('\n')).not.toContain('USA');
+		expect(paragraphsOf(GENERIC_PROFILE, 'Übermittlung in Drittländer').join('\n')).toContain(
+			'zum Prüfen',
+		);
+	});
+
+	it('holds the transfer bases of Vercel to the agreement the club concluded for its plan', () => {
+		const vercel = paragraphsOf(VERCEL, 'Übermittlung in Drittländer').join('\n');
+		const english = englishTextOf(VERCEL, 'Transfers to third countries');
+
+		expect([vercel, english].join('\n')).not.toMatch(
+			/Ihre Verträge regeln|Their agreements govern/u,
+		);
+		expect(vercel).toContain(
+			'Sie gilt nur, soweit der Verein den Vertrag abgeschlossen hat und der Vertrag für seinen Tarif gilt; die Verträge nennt die Liste der Auftragsverarbeiter (zum Prüfen).',
+		);
+		expect(vercel).toContain(
+			'Laut Vercel gilt sein Vertrag zur Auftragsverarbeitung für Kunden in den Tarifen Pro und Enterprise; ob der Tarif des Vereins dazugehört, prüft der Verein (zum Prüfen).',
+		);
+		expect(english).toContain(
+			'It applies only where the club has concluded the agreement and the agreement covers its plan; the list of processors names the agreements (to check).',
+		);
+		expect(english).toContain(
+			'According to Vercel, its data processing agreement applies to customers on the Pro and Enterprise plans; the club checks whether its plan is one of them (to check).',
+		);
+	});
+
+	it('names the plans of the Vercel agreement only where Vercel may be used', () => {
+		const cloudflare = paragraphsOf(CLOUDFLARE, 'Übermittlung in Drittländer').join('\n');
+
+		expect(cloudflare).toContain('soweit der Verein den Vertrag abgeschlossen hat');
+		expect(cloudflare).not.toContain('Pro und Enterprise');
+		expect(paragraphsOf(GENERIC_PROFILE, 'Übermittlung in Drittländer').join('\n')).toContain(
+			'Tarifen Pro und Enterprise',
+		);
+		expect(paragraphsOf(NODE, 'Übermittlung in Drittländer').join('\n')).not.toMatch(
+			/Tarif|Vertrag/u,
+		);
+	});
+
+	it('states the retention periods of the profile', () => {
+		expect(
+			listOf(
+				{ ...VERCEL, retention: { auditLogMonths: 18, orphanMonths: 24, sendLogMonths: 3 } },
+				'Löschfristen',
+			).slice(0, 3),
+		).toStrictEqual([
+			expect.stringMatching(/^Versandprotokoll .*: 3 Monate nach /u),
+			'Aktivitätsprotokoll: 18 Monate',
+			expect.stringMatching(/^Verwaiste Sperren, .*: 24 Monate, nachdem /u),
+		]);
+	});
+
+	it('states the default retention periods as adjustable without a profile', () => {
+		expect(listOf(GENERIC_PROFILE, 'Löschfristen').slice(0, 3)).toStrictEqual([
+			expect.stringMatching(/^Versandprotokoll .*: 6 Monate \(Standard, einstellbar\) nach /u),
+			'Aktivitätsprotokoll: 12 Monate (Standard, einstellbar)',
+			expect.stringMatching(
+				/^Verwaiste Sperren, .*: 12 Monate \(Standard, einstellbar\), nachdem /u,
+			),
+		]);
+		expect(listOf(GENERIC_PROFILE, 'Löschfristen').join('\n')).toMatch(
+			/Merkbuch.*Logos.*Mitglieder.*Partner.*Benutzer.*Sitzungen.*Rechnungen/su,
+		);
+	});
+
+	it('dates the orphaned entries from the day they became orphaned', () => {
+		expect(listOf(GENERIC_PROFILE, 'Löschfristen')).toContainEqual(
+			'Verwaiste Sperren, Widersprüche und Markierungen „E-Mail ungültig“ (ihr Kontakt ist nicht mehr im Bestand; bei einer Markierung auch, wenn er die markierte Adresse nicht mehr hat): 12 Monate (Standard, einstellbar), nachdem sie verwaist sind',
+		);
+		expect(englishTextOf(VERCEL, 'Retention periods')).toContain(
+			'Orphaned suppressions, opt-outs and "invalid e-mail" marks (their contact has left the stock; for a mark also when the contact no longer has the marked address): 12 months after they became orphaned',
+		);
+	});
+
+	it('names the partner import as a source of partners', () => {
+		expect(listOf(GENERIC_PROFILE, 'Betroffene Personen')).toContainEqual(
+			'Partner des Vereins, z. B. Firmen, Sponsoren und ihre Ansprechpersonen, aus dem Partner-Import oder von Benutzern in der App angelegt',
+		);
+		expect(englishTextOf(GENERIC_PROFILE, 'Data subjects')).toContain(
+			'Partners of the club, e.g. companies, sponsors and their contact persons, from the partner import or added by users in the app',
+		);
+	});
+
+	it('keeps the users, since the app can only disable them', () => {
+		expect(
+			listOf(GENERIC_PROFILE, 'Löschfristen').find((item) => item.startsWith('Benutzer der App')),
+		).toBe(
+			'Benutzer der App: keine Frist; die App löscht sie nicht. Ein Admin kann sie sperren; dann enden ihre Sitzungen, und ihr Eintrag bleibt gespeichert',
+		);
+		expect(englishTextOf(GENERIC_PROFILE, 'Retention periods')).toContain(
+			'Users of the app: no period; the app does not delete them. An admin can disable them; their sessions then end, and their entry stays stored',
+		);
+		expect(englishTextOf(GENERIC_PROFILE, 'Retention periods')).not.toContain(
+			'until an admin deletes',
+		);
+	});
+
+	it('lists the technical and organisational measures', () => {
+		expect(listOf(VERCEL, 'Technische und organisatorische Maßnahmen')).toStrictEqual([
+			expect.stringContaining('verschlüsselt'),
+			expect.stringContaining('Rechte pro Bereich und Feld'),
+			expect.stringContaining('ohne Passwort'),
+			expect.stringMatching(/^Speicherort:/u),
+			expect.stringMatching(/^Aktivitätsprotokoll:/u),
+			expect.stringMatching(/^Löschfristen:/u),
+			expect.stringMatching(/^Weitere Maßnahmen des Vereins: ⟦/u),
+		]);
+	});
+
+	it('names the sign-in through Microsoft only when it is set up or unknown', () => {
+		expect(signInMeasure({ ...VERCEL, microsoftLogin: true })).toContain(
+			'oder über Microsoft Entra ID',
+		);
+		expect(signInMeasure(VERCEL)).not.toContain('Microsoft');
+		expect(signInMeasure(GENERIC_PROFILE)).toContain(
+			'oder, falls eingerichtet, über Microsoft Entra ID',
+		);
+	});
+
+	it('claims storage in the EU only where the facts support it', () => {
+		expect(storageMeasure(VERCEL)).toBe(
+			'Speicherort: Der Vereinsbote empfiehlt Regionen in der EU: für die Datenbank (Neon) AWS Europe (Frankfurt), aws-eu-central-1; für den Dateispeicher (Vercel Blob) fra1, Frankfurt. Wo die Daten liegen und welche Dienste Daten in Drittländer übermitteln, steht pro Dienst im Abschnitt „Übermittlung in Drittländer“; dort trägt der Verein die tatsächlich gewählten Regionen ein (zum Prüfen).',
+		);
+		expect(storageMeasure(CLOUDFLARE)).toMatch(
+			/^Speicherort: Bilder und Anhänge liegen in der EU: Der Bucket liegt in der R2-Gerichtsbarkeit „eu“, die das Binding der App festlegt\. Der Vereinsbote empfiehlt eine Region in der EU: für die Datenbank \(Neon\) .*tatsächlich gewählte Region ein \(zum Prüfen\)\.$/u,
+		);
+		expect(storageMeasure(NODE)).not.toContain('EU');
+		expect(
+			PROFILES.map((profile) => JSON.stringify(documentOf('recordOfProcessing', profile))),
+		).not.toContainEqual(
+			expect.stringMatching(/Daten (?:liegen|werden) in der EU|in der EU gespeichert|Vorgesehen/u),
+		);
+	});
+
+	it('claims storage in the EU in English only where the facts support it', () => {
+		expect(englishTextOf(VERCEL, 'Technical and organisational measures')).toContain(
+			'Storage location: the Vereinsbote recommends regions in the EU: for the database (Neon) AWS Europe (Frankfurt), aws-eu-central-1; for the file storage (Vercel Blob) fra1, Frankfurt. Where the data is stored and which services transfer data to third countries is stated per service in the section "Transfers to third countries"; there the club enters the regions it actually chose (to check).',
+		);
+		expect(englishTextOf(NODE, 'Technical and organisational measures')).not.toContain('EU');
+		expect(
+			PROFILES.map((profile) => JSON.stringify(documentOf('recordOfProcessing', profile, 'en'))),
+		).not.toContainEqual(
+			expect.stringMatching(/data (?:is|are) (?:stored|kept) in the EU|intended region/iu),
+		);
+	});
+
+	it('marks the services of an unknown profile as if used', () => {
+		expect(
+			documentOf('recordOfProcessing', GENERIC_PROFILE).intro.map((paragraph) => text(paragraph)),
+		).toContainEqual(expect.stringContaining('„falls genutzt“'));
+		expect(JSON.stringify(documentOf('recordOfProcessing', VERCEL))).not.toMatch(
+			/falls (?:genutzt|angelegt|eingerichtet)/u,
+		);
+	});
+});

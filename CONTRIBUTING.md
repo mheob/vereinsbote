@@ -22,6 +22,8 @@ vp dev                                    # http://localhost:3000
 
 `pnpm install` also installs the Git hooks. See the [README](README.md#local-development) for the details, including the end-to-end tests.
 
+The app lives in `apps/web`, internal packages in `packages/` (`packages/privacy`: the privacy templates, plain TypeScript without a build step); `vp test` runs the tests of both.
+
 ## Development workflow
 
 1. Find or open the issue for the work (in English), then create a branch from `main`.
@@ -36,7 +38,7 @@ vp dev                                    # http://localhost:3000
 
 Test data is always invented: made-up names, addresses at `example.org` (or a `.test` or `.example` domain). Never commit a club's real export, not even a shortened one. Import files for tests are built in the test, XLSX files with `write-excel-file` and CSV files as text, so the repository holds no binary fixtures. Dates that must fall on a given day (a birthday today for a date rule) are computed from today in the club's zone (`today('Europe/Berlin')` of `@internationalized/date`), never the machine's local date, and chosen so they exist on every day of the year (40 years back keeps a 29 February, 30 years back does not).
 
-Everything that is code is English: identifiers, file names, URL paths, HTML ids, CSS classes, cookie names and test titles. Imports inside `apps/web/src` use the `@/` alias, never `../`. Dependencies are `"catalog:"` in `package.json`, and versions live only in `pnpm-workspace.yaml`.
+Everything that is code is English: identifiers, file names, URL paths, HTML ids, CSS classes, cookie names and test titles. Imports inside `apps/web/src` use the `@/` alias, never `../`. Dependencies are `"catalog:"` in `package.json` (a workspace package `"workspace:*"`), and versions live only in `pnpm-workspace.yaml`.
 
 ## Commit style
 
@@ -63,7 +65,7 @@ Releases are automatic: after a merge to `main`, the Release workflow opens a pu
 
 ## Translations
 
-Every visible string goes into both `apps/web/src/i18n/de.ts` and `en.ts`, with the same key. Read it with `useT()` (components) or `translate()` (server). Never hard-code UI text. Every new page also sets its document title with `pageHead` (`apps/web/src/i18n/page-title.ts`). A new code that an outbox entry can carry (a skip reason, a failure, a provider's code) needs its text `outbox.code.<code>` for the sending overview; `apps/web/src/components/sending/overview-texts.test.ts` fails without it.
+Every visible string goes into both `apps/web/src/i18n/de.ts` and `en.ts`, with the same key. Read it with `useT()` (components) or `translate()` (server). Never hard-code UI text. The one exception are the texts of the privacy templates: they live in `packages/privacy`, in German and English side by side, because they are content for the app and the docs website, not interface; a test there keeps both languages in the same structure. Every new page also sets its document title with `pageHead` (`apps/web/src/i18n/page-title.ts`). A new code that an outbox entry can carry (a skip reason, a failure, a provider's code) needs its text `outbox.code.<code>` for the sending overview; `apps/web/src/components/sending/overview-texts.test.ts` fails without it.
 
 ## Accessibility and security
 
