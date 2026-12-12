@@ -418,6 +418,7 @@ Verbindlich im Detail: Design `2026-12-11-vereinsbote-07-datenschutz-design.md` 
 - **Mail an die Admins** bei fehlgeschlagenen Versänden oder einem bald ablaufenden Secret.
 - **Ausfall der Zeitsteuerung oder der Datenbank** (z. B. aufgebrauchtes Neon-Kontingent): Dann kann die App selbst keine Mail schicken. Das Dashboard zeigt es deutlich an. **[Claude]** Optional lässt sich eine externe Heartbeat-URL konfigurieren, die bei jedem Lauf aufgerufen wird. Sie ist die einzige Warnung von außen, deshalb empfiehlt die Doku sie ausdrücklich.
 - *(Teilplan 5: Das Dashboard ist die Startseite: Betrieb für Admins (ohne Namen) und ein Abschnitt pro Bereich mit kommenden automatischen Mails, „bitte anders gratulieren“, Verpasstem und den Zahlen zum Versand. Better Stack läuft über die Heartbeat-URL (Anleitung in Teilplan 8); Sentry kommt in einem eigenen Teilplan vor dem Release.)*
+- **Fehlerüberwachung mit Sentry (optional):** Mit `SENTRY_DSN` meldet eine Instanz unerwartete Fehler von Server und Browser an Sentry, nur in der EU-Region, auf allen drei Plattformen. Der Browser meldet über die eigene Instanz, die CSP bleibt unverändert. Jedes Event wird nach einer Positivliste ohne personenbezogene Daten neu gebaut; es gibt kein Tracing. Sentry steht als Auftragsverarbeiter in den Datenschutz-Vorlagen. *(Teilplan 7a, Design `2026-12-12-vereinsbote-07a-fehlerueberwachung-design.md`.)*
 
 ---
 
@@ -532,3 +533,4 @@ Verbindlich im Detail: Design `2026-12-11-vereinsbote-07-datenschutz-design.md` 
 26. **Tageslimit:** Für geplante Einzelmails wird Kontingent freigehalten. Der Dialog zeigt die voraussichtliche Versanddauer.
 27. **Doku-Website:** Astro mit Starlight, im Monorepo neben der App.
 28. **E2E-Tests** laufen gegen einen lokalen Mail-Fänger statt gegen echte Anbieter.
+29. **Optionale Fehlerüberwachung mit Sentry** (EU-Region, ohne personenbezogene Daten). – **Ergänzt am 2026-12-12** (Design `2026-12-12-vereinsbote-07a-fehlerueberwachung-design.md`).
