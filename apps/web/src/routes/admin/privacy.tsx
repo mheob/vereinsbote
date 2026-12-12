@@ -20,7 +20,7 @@ export const Route = createFileRoute('/admin/privacy')({
 		if (data === null) return null;
 		// The print holds the templates only: the heading and the form stay on the screen.
 		return (
-			<div className="flex flex-col gap-8">
+			<div className="flex flex-col gap-8 print:block">
 				<div className="flex flex-col gap-2 print:hidden">
 					<h1 className="text-2xl font-bold">{t('privacy.title')}</h1>
 					<Announcements announcement={announcement} />

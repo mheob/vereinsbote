@@ -20,8 +20,14 @@ const DOCUMENT: PrivacyDocument = {
 			heading: 'Dienste & Anbieter',
 			paragraphs: [],
 			table: {
-				columns: ['Anbieter', 'Ort'],
-				rows: [[['Neon'], ['Frankfurt; ', { gap: 'Region eintragen' }]]],
+				columns: ['Anbieter', 'Ort', 'Vertrag'],
+				rows: [
+					[
+						['Neon'],
+						['Frankfurt; ', { gap: 'Region eintragen' }],
+						['Vertrag: https://www.example.org/legal/data-processing-addendum (Stand 2026)'],
+					],
+				],
 			},
 		},
 	],
@@ -54,6 +60,32 @@ describe(PrivacyDocumentView, () => {
 		const table = /<table[^>]*>/u.exec(html);
 
 		expect(table?.[0]).toContain(`aria-labelledby="${String(heading?.groups?.id)}"`);
+	});
+
+	it('puts the table into a scroll box that the keyboard reaches, named by the heading', () => {
+		const html = renderToStaticMarkup(<PrivacyDocumentView document={DOCUMENT} locale="de" />);
+
+		const heading = /<h4[^>]*id="(?<id>[^"]+)"[^>]*>Dienste &amp; Anbieter<\/h4>/u.exec(html);
+		const box = /<section(?<attributes>[^>]*)><table/u.exec(html)?.groups?.attributes;
+
+		expect(box).toContain('tabindex="0"');
+		expect(box).toContain(`aria-labelledby="${String(heading?.groups?.id)}"`);
+		expect(box).toContain('overflow-x-auto');
+	});
+
+	it('names no section of a document as a landmark, only the scroll box of a table', () => {
+		const html = renderToStaticMarkup(<PrivacyDocumentView document={DOCUMENT} locale="de" />);
+
+		expect(html.match(/<section/gu)).toHaveLength(1);
+		expect(html).toMatch(/<section[^>]*><table/u);
+	});
+
+	it('never hyphenates an address of a web page', () => {
+		const html = renderToStaticMarkup(<PrivacyDocumentView document={DOCUMENT} locale="de" />);
+
+		expect(html).toContain(
+			'Vertrag: <span class="hyphens-none">https://www.example.org/legal/data-processing-addendum</span> (Stand 2026)',
+		);
 	});
 
 	it('marks every gap with its text as it is and a label for screen readers', () => {

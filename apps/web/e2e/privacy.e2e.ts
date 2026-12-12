@@ -140,6 +140,44 @@ test('the print holds the templates and their gaps only', async () => {
 	await expect(admin.getByRole('button', { name: PRINT })).toBeVisible();
 });
 
+/** The size of Playwright's „Desktop Chrome“, which the project uses. */
+const DESKTOP = { height: 720, width: 1280 };
+/** About the width of an A4 page without its margins (96 px per inch). */
+const PRINT_WIDTH = 700;
+
+/**
+ * Tells whether an element's content is wider than the element.
+ *
+ * @param box The element.
+ * @returns True when it overflows sideways.
+ */
+// oxlint-disable-next-line typescript/prefer-readonly-parameter-types -- a Playwright locator
+async function overflowsSideways(box: Locator): Promise<boolean> {
+	return box.evaluate((element) => element.scrollWidth > element.clientWidth);
+}
+
+test('a narrow screen scrolls the processors table, which the keyboard reaches', async () => {
+	await admin.setViewportSize({ height: 800, width: 320 });
+	const box = admin.getByRole('region', { name: PROCESSORS_TABLE });
+	await expect(box).toBeVisible();
+	expect(await overflowsSideways(box)).toBe(true);
+	await box.focus();
+	await expect(box).toBeFocused();
+	await expectNoA11yViolations(admin);
+	await admin.setViewportSize(DESKTOP);
+});
+
+test('the print fits the processors table to the page', async () => {
+	await admin.setViewportSize({ height: 1000, width: PRINT_WIDTH });
+	const box = admin.getByRole('region', { name: PROCESSORS_TABLE });
+	// On the screen the table keeps its minimum width and scrolls; the print drops it.
+	expect(await overflowsSideways(box)).toBe(true);
+	await admin.emulateMedia({ media: 'print' });
+	expect(await overflowsSideways(box)).toBe(false);
+	await admin.emulateMedia({ media: null });
+	await admin.setViewportSize(DESKTOP);
+});
+
 const ORPHANS_TITLE = 'Verwaiste Einträge der Mitglieder';
 /** The first member of `contacts`, suppressed and opted out of „Finanzen“ there. */
 const FIRST_MEMBER = '1001';
