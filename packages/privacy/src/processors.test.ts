@@ -115,32 +115,6 @@ function introText(locale: PrivacyLocale): string {
 		.join(' ');
 }
 
-function shapeOfParagraph(paragraph: Paragraph): readonly boolean[] {
-	return paragraph.map((inline) => typeof inline === 'string');
-}
-
-/**
- * The structure of a document without its words: ids, counts and the places of the gaps.
- *
- * @param document The document.
- * @returns Its structure.
- */
-function shapeOf(document: PrivacyDocument): unknown {
-	return {
-		asOf: document.asOf,
-		id: document.id,
-		intro: document.intro.map((paragraph) => shapeOfParagraph(paragraph)),
-		sections: document.sections.map(({ list, paragraphs, table }) => ({
-			list: list?.map((paragraph) => shapeOfParagraph(paragraph)),
-			paragraphs: paragraphs.map((paragraph) => shapeOfParagraph(paragraph)),
-			table: table && {
-				columns: table.columns.length,
-				rows: table.rows.map((cells) => cells.map((cell) => shapeOfParagraph(cell))),
-			},
-		})),
-	};
-}
-
 describe('the processors document', () => {
 	it('lists Vercel, Neon and Microsoft for Vercel with Neon, Blob, Graph and Microsoft login', () => {
 		const rows = rowsOf({ ...VERCEL, microsoftLogin: true });
@@ -318,25 +292,6 @@ describe('the processors document', () => {
 	it('says in its introduction that it is no legal advice', () => {
 		expect(introText('de')).toContain('keine Rechtsberatung');
 		expect(introText('en')).toContain('not legal advice');
-	});
-
-	it('has the same structure in German and English', () => {
-		for (const profile of [
-			GENERIC_PROFILE,
-			VERCEL,
-			CLOUDFLARE,
-			NODE,
-			{ ...VERCEL, heartbeat: true, mail: ['graph', 'resend'], microsoftLogin: true },
-			{ ...NODE, storage: null },
-		] satisfies readonly PrivacyProfile[]) {
-			const german = privacyDocuments(profile, 'de');
-			const english = privacyDocuments(profile, 'en');
-
-			expect(english.map((document) => shapeOf(document))).toStrictEqual(
-				german.map((document) => shapeOf(document)),
-			);
-			expect(english.map(({ title }) => title)).not.toStrictEqual(german.map(({ title }) => title));
-		}
 	});
 
 	it('states only facts whose sources are listed with the day they were checked', async () => {

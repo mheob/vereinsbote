@@ -32,4 +32,15 @@ interface PrivacyDocument {
 	readonly sections: readonly Section[];
 }
 
+/**
+ * Marks what the club fills in itself.
+ *
+ * @param text What belongs there.
+ * @returns The gap.
+ */
+function gap(text: string): Inline {
+	return { gap: text };
+}
+
+export { gap };
 export type { Inline, Paragraph, PrivacyDocument, PrivacyDocumentId, Section };

@@ -8,6 +8,7 @@
  */
 
 import type { Inline, Paragraph, PrivacyDocument } from './document';
+import { gap } from './document';
 import type { PrivacyLocale, PrivacyProfile } from './profile';
 
 /** The day the provider facts were checked on the providers' pages. */
@@ -170,16 +171,6 @@ function formatDate(isoDate: string, locale: PrivacyLocale): string {
 	const [year = '', month = '', day = ''] = isoDate.split('-');
 	if (locale === 'de') return `${day}.${month}.${year}`;
 	return `${Number(day)} ${ENGLISH_MONTHS[Number(month) - 1] ?? month} ${year}`;
-}
-
-/**
- * Marks what the club fills in itself.
- *
- * @param text What belongs there.
- * @returns The gap.
- */
-function gap(text: string): Inline {
-	return { gap: text };
 }
 
 const { cloudflare, microsoft, neon, resend, vercel } = PROVIDERS;
@@ -589,6 +580,12 @@ function useOf(known: unknown, chosen: boolean): Use {
 	return chosen ? 'used' : 'unused';
 }
 
+/**
+ * Tells for every purpose whether the instance uses it.
+ *
+ * @param profile The instance's profile.
+ * @returns The use of each purpose; `ifUsed` where the profile does not know.
+ */
 function usesOf(profile: PrivacyProfile): Readonly<Record<Purpose, Use>> {
 	const { database, heartbeat, mail, microsoftLogin, platform, storage } = profile;
 	return {
@@ -663,31 +660,108 @@ function joinParts(texts: ProcessorTexts, parts: readonly Paragraph[]): Paragrap
 	);
 }
 
+/** The cells of a row of the processors table. */
+interface ProcessorCells {
+	readonly provider: Paragraph;
+	readonly purpose: Paragraph;
+	readonly data: Paragraph;
+	readonly location: Paragraph;
+	readonly contract: Paragraph;
+	readonly transfer: Paragraph;
+}
+
+/** A row of the processors table: which provider row it is, and its cells. */
+interface ProcessorRow {
+	readonly id: RowId;
+	readonly cells: ProcessorCells;
+}
+
 function rowCells(
 	texts: ProcessorTexts,
 	row: RowId,
 	purposes: readonly (readonly [Purpose, Use])[],
-): readonly Paragraph[] {
+): ProcessorCells {
 	const purposeTexts = purposes.map(([purpose]) => texts.purposes[purpose]);
 	const labels = purposes.map(([purpose, use]): Paragraph => {
 		const { label } = texts.purposes[purpose];
 		return [use === 'ifUsed' ? texts.ifUsed(label) : label];
 	});
 	const { contract, provider, transfer } = texts.rows[row];
-	return [
-		provider,
-		joinParts(texts, labels),
-		joinParts(
+	return {
+		contract,
+		data: joinParts(
 			texts,
 			purposeTexts.map(({ data }) => [data]),
 		),
-		joinParts(
+		location: joinParts(
 			texts,
 			purposeTexts.map(({ location }) => location),
 		),
-		contract,
+		provider,
+		purpose: joinParts(texts, labels),
 		transfer,
-	];
+	};
+}
+
+/**
+ * Builds the rows of the processors table of an instance: a row per provider it uses, every
+ * unknown one marked as "if used". The record of processing takes its recipients and transfers
+ * from them, so both documents state the same facts.
+ *
+ * @param profile The instance's profile.
+ * @param locale The language of the texts.
+ * @returns The rows in the table's order.
+ */
+function processorRows(profile: PrivacyProfile, locale: PrivacyLocale): readonly ProcessorRow[] {
+	const texts = TEXTS[locale];
+	const uses = usesOf(profile);
+	return ROWS.flatMap(([id, purposes]) => {
+		const used = purposes
+			.map((purpose): readonly [Purpose, Use] => [purpose, uses[purpose]])
+			.filter(([, use]) => use !== 'unused');
+		return used.length === 0 ? [] : [{ cells: rowCells(texts, id, used), id }];
+	});
+}
+
+/**
+ * Tells whether the profile leaves a service unknown, so a document marks it as "if used".
+ *
+ * @param profile The instance's profile.
+ * @returns Whether any service is unknown.
+ */
+function hasUnknownService(profile: PrivacyProfile): boolean {
+	return Object.values(usesOf(profile)).includes('ifUsed');
+}
+
+/** The rows whose provider the facts name; the club fills in the others. */
+type NamedRowId = keyof typeof PROVIDERS;
+
+/** The name a provider is known by, before its company. */
+const BRANDS: Readonly<Record<NamedRowId, string>> = {
+	cloudflare: 'Cloudflare',
+	microsoft: 'Microsoft',
+	neon: 'Neon',
+	resend: 'Resend',
+	vercel: 'Vercel',
+};
+
+function isNamedRow(id: RowId): id is NamedRowId {
+	return Object.hasOwn(PROVIDERS, id);
+}
+
+/**
+ * The provider of a row as the facts name it, with the country of its seat (the last part of its
+ * address).
+ *
+ * @param id The row.
+ * @returns Brand, company and country, or null for a row the club fills in.
+ */
+function providerSeat(
+	id: RowId,
+): Readonly<{ brand: string; company: string; country: string }> | null {
+	if (!isNamedRow(id)) return null;
+	const { address, name } = PROVIDERS[id];
+	return { brand: BRANDS[id], company: name, country: address.split(', ').pop() ?? address };
 }
 
 /**
@@ -700,21 +774,30 @@ function rowCells(
  */
 function processorsDocument(profile: PrivacyProfile, locale: PrivacyLocale): PrivacyDocument {
 	const texts = TEXTS[locale];
-	const uses = usesOf(profile);
-	const rows = ROWS.flatMap(([row, purposes]) => {
-		const used = purposes
-			.map((purpose): readonly [Purpose, Use] => [purpose, uses[purpose]])
-			.filter(([, use]) => use !== 'unused');
-		return used.length === 0 ? [] : [rowCells(texts, row, used)];
-	});
-	const anyIfUsed = Object.values(uses).includes('ifUsed');
+	const rows = processorRows(profile, locale).map(({ cells }) => [
+		cells.provider,
+		cells.purpose,
+		cells.data,
+		cells.location,
+		cells.contract,
+		cells.transfer,
+	]);
 	return {
 		asOf: AS_OF,
 		id: 'processors',
-		intro: anyIfUsed ? [...texts.intro, texts.ifUsedNote] : texts.intro,
+		intro: hasUnknownService(profile) ? [...texts.intro, texts.ifUsedNote] : texts.intro,
 		sections: [{ heading: texts.heading, paragraphs: [], table: { columns: texts.columns, rows } }],
 		title: texts.title,
 	};
 }
 
-export { processorsDocument };
+export {
+	AS_OF,
+	hasUnknownService,
+	processorRows,
+	processorsDocument,
+	providerSeat,
+	PROVIDERS,
+	usesOf,
+};
+export type { ProcessorRow, Purpose, Use };
