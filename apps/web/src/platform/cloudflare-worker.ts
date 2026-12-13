@@ -1,5 +1,4 @@
-import handler from '@tanstack/react-start/server-entry';
-
+import handler from '@/server';
 import { openDb } from '@/server/db/client';
 import { parseEnv } from '@/server/env';
 import { errorLabel } from '@/server/error-label';
@@ -14,8 +13,9 @@ import { runScheduledTicks } from './cloudflare-scheduled';
 import { cloudflareBackgroundRunner } from './context';
 
 /*
- * The Worker entry of the Cloudflare build (`main` in `wrangler.jsonc`). `fetch` is TanStack
- * Start's own handler, unchanged; `scheduled` runs the ticks of the cron trigger.
+ * The Worker entry of the Cloudflare build (`main` in `wrangler.jsonc`). `fetch` is the app's
+ * server entry (`src/server.ts`, Start's handler with the report of a failed render); `scheduled`
+ * runs the ticks of the cron trigger.
  */
 
 /** The longest wait for the error reports at the end of a cron run. */
