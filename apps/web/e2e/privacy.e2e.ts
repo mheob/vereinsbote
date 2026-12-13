@@ -113,6 +113,8 @@ test('the privacy page shows the templates with the values of this instance', as
 		'Lücke: Anbieter der Datenbank mit Sitz eintragen oder „eigener Server“',
 	);
 	await expect(processors.getByRole('cell', { name: 'Datenbank (Neon)' })).toHaveCount(0);
+	// The instance reports errors to Sentry (the fake of the e2e run), so Sentry is a processor.
+	await expect(processors.getByRole('cell', { name: /^Sentry – /u })).toBeVisible();
 	await expectNoA11yViolations(admin);
 });
 

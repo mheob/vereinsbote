@@ -44,6 +44,10 @@ const E2E_SERVER_ENV = {
 	S3_ENDPOINT: 'http://localhost:8333',
 	S3_REGION: 'us-east-1',
 	S3_SECRET_ACCESS_KEY: 'vereinsbote-dev-secret',
+	// The fake Sentry of the fake providers (`e2e/fakes/providers.ts`); a local DSN is accepted
+	// because `APP_URL` is a local http address.
+	SENTRY_DSN: 'http://0123456789abcdef0123456789abcdef@localhost:3200/sentry/1',
+	SENTRY_ENVIRONMENT: 'e2e',
 	SETUP_TOKEN: E2E_SETUP_TOKEN,
 	// The default, 15 minutes: no tick runs during the tests.
 	TICK_INTERVAL_MS: '900000',

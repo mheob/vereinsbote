@@ -73,6 +73,25 @@ describe(securityHeadersFor, () => {
 		});
 	});
 
+	it('lets no policy reach Sentry: the browser reports through the server only', () => {
+		const routes: readonly HeaderRoute[] = [
+			'page',
+			'loginConfirm',
+			'unsubscribe',
+			'previewFrame',
+			'media',
+		];
+		for (const route of routes) {
+			const headers = securityHeadersFor(route, { https: true, nonce: 'abc' });
+
+			expect(JSON.stringify(headers).toLowerCase()).not.toContain('sentry');
+		}
+
+		expect(
+			securityHeadersFor('page', { https: true, nonce: 'abc' })['content-security-policy'],
+		).toContain("connect-src 'self'");
+	});
+
 	it('sandboxes images', () => {
 		const headers = securityHeadersFor('media', { https: true, nonce: 'abc' });
 

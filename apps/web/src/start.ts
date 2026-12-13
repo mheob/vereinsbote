@@ -7,7 +7,6 @@ import { cspNonceFor } from './platform/csp-nonce';
 import { createServerFnCsrfMiddleware } from './platform/csrf';
 import { releaseWhenBodyDone } from './platform/request-scope';
 import { headerRouteOf, securityHeadersFor } from './platform/security-headers';
-import { publicError } from './platform/server-fn-errors';
 
 /** Ends the request-scoped database (Cloudflare) once the response body is done. */
 const releaseDb = createMiddleware({ type: 'request' }).server(async ({ next }) => {
@@ -60,6 +59,8 @@ const hideServerFnErrors = createMiddleware({ type: 'function' }).server(async (
 		// oxlint-disable-next-line node/callback-return -- `next` continues the middleware chain, it is not a Node callback
 		return await next();
 	} catch (error) {
+		// Loaded here: it reaches the error monitoring, which must stay out of the client bundle.
+		const { publicError } = await import('./platform/server-fn-errors');
 		// oxlint-disable-next-line typescript/only-throw-error -- a redirect or not-found result passes as thrown
 		throw publicError(error);
 	}

@@ -1,5 +1,6 @@
 import type { DbHandle } from '@/server/db/client';
 import { errorLabel } from '@/server/error-label';
+import { reportError } from '@/server/monitoring/report';
 
 /** The database pool of the Node ticks: opened on the first tick, ended on shutdown. */
 interface TickPool {
@@ -26,8 +27,7 @@ function createTickPool(openPool: () => Promise<DbHandle>): TickPool {
 				const { end } = await opened;
 				await end();
 			} catch (error) {
-				// oxlint-disable-next-line no-console -- name or code only, the server shuts down anyway
-				console.error('tick pool close failed', errorLabel(error));
+				reportError('tick pool close failed', error, errorLabel(error));
 			}
 		},
 		async open() {

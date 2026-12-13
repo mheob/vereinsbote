@@ -60,6 +60,14 @@ const PROVIDERS = {
 		euRegion: 'eu-west-1',
 		name: 'Plus Five Five, Inc.',
 	},
+	sentry: {
+		address: '45 Fremont Street, 8th Floor, San Francisco, CA 94105, USA',
+		/** The version list of the agreement names 5.1.0 as the latest, effective on acceptance. */
+		dpa: { date: '2024-05-29', url: 'https://sentry.io/legal/dpa/', version: '5.1.0' },
+		/** The data region the app accepts only (Frankfurt, fixed once the organization exists). */
+		euRegion: 'Frankfurt',
+		name: 'Functional Software, Inc. d/b/a Sentry',
+	},
 	vercel: {
 		address: '440 N Barranca Ave #4133, Covina, CA 91723, USA',
 		/** The region the README tells a club to create the Blob store in. */
@@ -79,6 +87,7 @@ type Purpose =
 	| 'heartbeat'
 	| 'microsoftLogin'
 	| 'neon'
+	| 'errorMonitoring'
 	| 'ownDatabase'
 	| 'ownHosting'
 	| 'r2'
@@ -96,6 +105,7 @@ type RowId =
 	| 'ownHosting'
 	| 'resend'
 	| 's3'
+	| 'sentry'
 	| 'vercel';
 
 /** The rows of the table in their order, each with the purposes it may have. */
@@ -109,6 +119,7 @@ const ROWS: readonly (readonly [RowId, readonly Purpose[]])[] = [
 	['microsoft', ['graph', 'microsoftLogin']],
 	['resend', ['resend']],
 	['heartbeat', ['heartbeat']],
+	['sentry', ['errorMonitoring']],
 ];
 
 /** Whether the instance uses a purpose; `ifUsed` when the profile does not know. */
@@ -163,7 +174,7 @@ function formatDate(isoDate: string, locale: PrivacyLocale): string {
 	return `${Number(day)} ${ENGLISH_MONTHS[Number(month) - 1] ?? month} ${year}`;
 }
 
-const { cloudflare, microsoft, neon, resend, vercel } = PROVIDERS;
+const { cloudflare, microsoft, neon, resend, sentry, vercel } = PROVIDERS;
 
 /**
  * A text both languages write alike, such as a company's name and address.
@@ -313,6 +324,21 @@ const PURPOSE_TEXTS: Readonly<Record<Purpose, PurposeTexts>> = {
 			en: [
 				'Region of the Blob store, chosen when it was created and fixed: ',
 				gap(`enter the region (${vercel.blobRegion}, Frankfurt, as the setup guide says)`),
+			],
+		},
+	},
+	errorMonitoring: {
+		data: {
+			de: 'Fehlerberichte ohne Kontakt- und Benutzerdaten: Fehlerart, Fehlercode, Stelle im Code (Datei, Funktion, Zeile), Routenmuster, Plattform, Version und Umgebung; die IP-Adresse des Servers. Meldungen aus dem Browser laufen über den Server, Sentry erhält keine IP-Adresse eines Benutzers oder Empfängers.',
+			en: 'Error reports without data of contacts and users: kind of error, error code, place in the code (file, function, line), route pattern, platform, version and environment; the IP address of the server. Reports from the browser go through the server, so Sentry receives no IP address of a user or recipient.',
+		},
+		label: { de: 'Fehlerüberwachung (Sentry)', en: 'Error monitoring (Sentry)' },
+		location: {
+			de: [
+				`EU-Datenregion ${sentry.euRegion} (Deutschland), beim Anlegen der Organisation gewählt und nicht änderbar; die App nimmt nur DSNs dieser Region an. Laut Sentry liegen Benutzerkonten, Organisationseinstellungen, Projekt-Metadaten und DSN-Schlüssel unabhängig davon in den USA, und Sentry darf Daten in den USA verarbeiten`,
+			],
+			en: [
+				`EU data region ${sentry.euRegion} (Germany), chosen when the organization was created and fixed; the app accepts only DSNs of this region. According to Sentry, user accounts, organization settings, project metadata and DSN keys are stored in the United States regardless, and Sentry may process data in the United States`,
 			],
 		},
 	},
@@ -585,6 +611,25 @@ const ROW_TEXTS: Readonly<Record<RowId, RowTexts>> = {
 		},
 		transfer: OWN_TRANSFER,
 	},
+	sentry: {
+		contract: {
+			de: [
+				`Data Processing Addendum von Sentry, Version ${sentry.dpa.version} vom ${formatDate(sentry.dpa.date, 'de')}, gilt ab der elektronischen Annahme; anzunehmen in den Organisationseinstellungen unter „Legal & Compliance“ von einem Mitglied mit der Rolle Owner oder Billing, laut Sentry für alle Tarife: ${sentry.dpa.url}`,
+			],
+			en: [
+				`Sentry's Data Processing Addendum, version ${sentry.dpa.version} of ${formatDate(sentry.dpa.date, 'en')}, effective from the electronic acceptance; to be accepted in the organization settings under "Legal & Compliance" by a member with the role Owner or Billing, for all plans according to Sentry: ${sentry.dpa.url}`,
+			],
+		},
+		provider: same([`Sentry – ${sentry.name}, ${sentry.address}`]),
+		transfer: {
+			de: [
+				`Zertifizierung nach dem EU-U.S. Data Privacy Framework (im Vertrag genannt); für Übermittlungen, die nicht darunter fallen, ${SCCS.de}, Module 2 und 3, im Vertrag geregelt`,
+			],
+			en: [
+				`Certification under the EU-U.S. Data Privacy Framework (named in the agreement); for transfers it does not cover, ${SCCS.en}, Modules 2 and 3, set out in the agreement`,
+			],
+		},
+	},
 	vercel: {
 		contract: {
 			de: [
@@ -618,9 +663,10 @@ function useOf(known: unknown, chosen: boolean): Use {
  * @returns The use of each purpose; `ifUsed` where the profile does not know.
  */
 function usesOf(profile: PrivacyProfile): Readonly<Record<Purpose, Use>> {
-	const { database, heartbeat, mail, microsoftLogin, platform, storage } = profile;
+	const { database, errorMonitoring, heartbeat, mail, microsoftLogin, platform, storage } = profile;
 	return {
 		blob: useOf(storage, storage === 'vercelBlob'),
+		errorMonitoring: useOf(errorMonitoring, errorMonitoring === true),
 		graph: useOf(mail, mail?.includes('graph') === true),
 		heartbeat: useOf(heartbeat, heartbeat === true),
 		microsoftLogin: useOf(microsoftLogin, microsoftLogin === true),
@@ -778,6 +824,7 @@ const BRANDS: Readonly<Record<NamedRowId, string>> = {
 	microsoft: 'Microsoft',
 	neon: 'Neon',
 	resend: 'Resend',
+	sentry: 'Sentry',
 	vercel: 'Vercel',
 };
 

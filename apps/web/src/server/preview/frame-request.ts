@@ -6,6 +6,7 @@
 import { cspNonceFor } from '@/platform/csp-nonce';
 import { securityHeadersFor } from '@/platform/security-headers';
 import { errorLabelWithCause } from '@/server/error-label';
+import { reportError } from '@/server/monitoring/report';
 
 import { previewFramePage } from './frame-page';
 
@@ -51,8 +52,7 @@ async function handlePreviewFrameRequest(
 			headers: { ...headers, 'content-type': 'text/html; charset=utf-8' },
 		});
 	} catch (error) {
-		// oxlint-disable-next-line no-console -- the label only; the next request tries again
-		console.error('preview frame failed', errorLabelWithCause(error));
+		reportError('preview frame failed', error, errorLabelWithCause(error));
 		return new Response(null, { headers, status: HTTP_UNAVAILABLE });
 	}
 }

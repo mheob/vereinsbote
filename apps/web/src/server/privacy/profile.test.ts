@@ -18,6 +18,8 @@ const DATABASE_URL = 'postgres://bote:db-password-1@db.example.org:5432/bote';
 const NEON_URL =
 	'postgresql://bote:neon-password-1@ep-quiet-sky-123456.eu-central-1.aws.neon.tech/bote?sslmode=require';
 const HEARTBEAT_URL = 'https://heartbeat.example.org/ping/heartbeat-token-1';
+const SENTRY_DSN =
+	'https://0123456789abcdef0123456789abcdef@o123456.ingest.de.sentry.io/4500000001';
 const BLOB_TOKEN = 'vercel_blob_rw_blob-token-1';
 const S3 = {
 	S3_ACCESS_KEY_ID: 's3-access-key-1',
@@ -144,6 +146,21 @@ describe(instanceProfile, () => {
 
 		expect(without).toMatchObject({ heartbeat: false, microsoftLogin: false });
 		expect(withBoth).toMatchObject({ heartbeat: true, microsoftLogin: true });
+	});
+
+	it('tells whether error monitoring is set up, without the DSN', async () => {
+		const db = await createTestDb();
+
+		const without = await instanceProfile(db, envWith(), 'node', 'de');
+		const withDsn = await instanceProfile(db, envWith({ SENTRY_DSN }), 'node', 'de');
+		const json = JSON.stringify(withDsn);
+
+		expect(without.errorMonitoring).toBe(false);
+		expect(withDsn.errorMonitoring).toBe(true);
+
+		for (const value of [SENTRY_DSN, '0123456789abcdef0123456789abcdef', 'ingest.de.sentry.io']) {
+			expect(json).not.toContain(value);
+		}
 	});
 
 	it('takes the stored retention periods, the defaults without', async () => {

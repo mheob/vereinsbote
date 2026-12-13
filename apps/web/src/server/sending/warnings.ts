@@ -35,6 +35,7 @@ import { errorLabel } from '@/server/error-label';
 import type { NoticeWait, Recipient } from '@/server/mail/notice-delivery';
 import { deliverNotice, waitInMap } from '@/server/mail/notice-delivery';
 import type { SystemMail, SystemMailer } from '@/server/mail/system-mailer';
+import { reportError } from '@/server/monitoring/report';
 import type { StateKey } from '@/server/system-state';
 import { clearState, getState, setState } from '@/server/system-state';
 import type { TickContext, TickStep } from '@/server/tick/tick';
@@ -230,8 +231,7 @@ async function attempt<Result>(warning: () => Promise<Result>): Promise<Result |
 	try {
 		return await warning();
 	} catch (error) {
-		// oxlint-disable-next-line no-console -- the code only, never an address
-		console.error('sending warning not logged', errorLabel(error));
+		reportError('sending warning not logged', error, errorLabel(error));
 		return null;
 	}
 }
@@ -516,8 +516,7 @@ async function brokenWebhookSecretsSafely(
 	try {
 		return await brokenWebhookSecrets(ctx.db, await deriveSecretsKey(ctx.env.appSecret));
 	} catch (error) {
-		// oxlint-disable-next-line no-console -- the code only
-		console.error('webhook secret check failed', errorLabel(error));
+		reportError('webhook secret check failed', error, errorLabel(error));
 		return null;
 	}
 }
@@ -749,8 +748,7 @@ async function checkSystemSenderSafely(ctx: TickContext, fetchFn: typeof fetch):
 	try {
 		await checkSystemSender(ctx.db, ctx.env, { fetch: fetchFn, now: ctx.now });
 	} catch (error) {
-		// oxlint-disable-next-line no-console -- the code only
-		console.error('system sender check failed', errorLabel(error));
+		reportError('system sender check failed', error, errorLabel(error));
 	}
 }
 

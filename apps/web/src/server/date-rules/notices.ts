@@ -11,6 +11,7 @@
 import { tickMailer } from '@/server/contacts/stale-import';
 import { errorLabelWithCause } from '@/server/error-label';
 import type { SystemMailer } from '@/server/mail/system-mailer';
+import { reportError } from '@/server/monitoring/report';
 import type { TickContext, TickStep } from '@/server/tick/tick';
 
 import { warnAddressCases } from './address-cases';
@@ -53,8 +54,7 @@ async function tryPart(
 	try {
 		return await part(ctx, mailer);
 	} catch (error) {
-		// oxlint-disable-next-line no-console -- the codes only; a part names its areas' failures itself
-		console.error('date rule notice failed', errorLabelWithCause(error));
+		reportError('date rule notice failed', error, errorLabelWithCause(error));
 		return { error };
 	}
 }

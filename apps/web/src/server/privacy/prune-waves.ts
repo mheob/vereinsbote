@@ -13,6 +13,7 @@ import { attachmentStorageKey } from '@/server/attachments/attachments';
 import type { Db } from '@/server/db/client';
 import { attachments, outboxEntries, waves } from '@/server/db/schema';
 import { errorLabelWithCause } from '@/server/error-label';
+import { reportError } from '@/server/monitoring/report';
 import type { ObjectStorage } from '@/server/storage/storage';
 
 import { monthsBefore } from './retention-limits';
@@ -195,8 +196,7 @@ async function deleteOne(ctx: RetentionContext, state: RunState, waveId: string)
 			return;
 		}
 	} catch (error) {
-		// oxlint-disable-next-line no-console -- the codes only: a message may name a storage key
-		console.error('expired wave not deleted', errorLabelWithCause(error));
+		reportError('expired wave not deleted', error, errorLabelWithCause(error));
 		state.fail(error);
 	}
 	state.pass(waveId);

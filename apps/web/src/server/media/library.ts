@@ -10,6 +10,7 @@ import type { Db } from '@/server/db/client';
 import { isForeignKeyViolationOf } from '@/server/db/errors';
 import { media, templateMedia, templates } from '@/server/db/schema';
 import { errorLabelWithCause } from '@/server/error-label';
+import { reportError } from '@/server/monitoring/report';
 import type { Principal } from '@/server/permissions/principal';
 import { assertArea } from '@/server/permissions/principal';
 import type { ObjectStorage } from '@/server/storage/storage';
@@ -214,7 +215,7 @@ async function removeObject(storage: ObjectStorage, id: string): Promise<void> {
 	try {
 		await storage.delete(mediaStorageKey(id));
 	} catch (error) {
-		console.error('image object not deleted', errorLabelWithCause(error));
+		reportError('image object not deleted', error, errorLabelWithCause(error));
 	}
 }
 

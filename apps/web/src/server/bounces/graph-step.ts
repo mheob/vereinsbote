@@ -28,6 +28,7 @@ import { budgetedFetch, isSubrequestLimit, SUBREQUEST_LIMIT_CODE } from '@/platf
 import type { Db } from '@/server/db/client';
 import { mailConnections, processedReports, senders } from '@/server/db/schema';
 import { errorLabel } from '@/server/error-label';
+import { logCondition } from '@/server/monitoring/report';
 import { openSenderTransport } from '@/server/sending/open-transport';
 import type { BounceReport } from '@/server/sending/transport';
 import { getState, markerKey, setState } from '@/server/system-state';
@@ -206,8 +207,7 @@ class GraphBouncesRun {
 	 */
 	private async checkSafely(sender: Readonly<GraphSender>): Promise<SenderOutcome> {
 		if (sender.disturbedSince !== null) {
-			// oxlint-disable-next-line no-console -- a code only
-			console.error('graph bounces skipped', 'connection.disturbed');
+			logCondition('graph bounces skipped', 'connection.disturbed');
 			return 'done';
 		}
 		try {
@@ -215,8 +215,7 @@ class GraphBouncesRun {
 		} catch (error) {
 			const code = providerCode(error);
 			if (code === SUBREQUEST_LIMIT_CODE || isSubrequestLimit(error)) return 'spent';
-			// oxlint-disable-next-line no-console -- a code only, never an address
-			console.error('graph bounces skipped', code);
+			logCondition('graph bounces skipped', code);
 			return 'done';
 		}
 	}

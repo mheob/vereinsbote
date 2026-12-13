@@ -18,12 +18,14 @@ import { account, rateLimit, session, user, verification } from '@/server/db/sch
 import type { Env } from '@/server/env';
 import { errorLabel, errorLabelWithCause } from '@/server/error-label';
 import type { SystemMail, SystemMailDelivery, SystemMailer } from '@/server/mail/system-mailer';
+import { logCondition, reportError } from '@/server/monitoring/report';
 import { closeSetupRecoveryFor } from '@/server/setup/setup';
 import { findUserByEmail, findUserById, recordSignIn } from '@/server/users/repo';
 
 import { normalizeEmail } from './email';
 import { allowLoginLink } from './login-link-days';
 import { isServerOpenedSession, sessionForUser } from './session-for-user';
+// oxlint-disable-next-line import/max-dependencies -- the door for errors is one more import the auth module needs, not a reason to split it
 import { LINK_REQUEST_WINDOW_SECONDS, LINK_REQUESTS_PER_WINDOW } from './sign-in-limits';
 
 /** 15 minutes. */
@@ -110,8 +112,7 @@ class LoginLinkInvalidError extends Error {
  * @param error The error of the mailer.
  */
 function logSendFailure(error: unknown): void {
-	// oxlint-disable-next-line no-console -- the only trace of a login link that never arrives
-	console.error('login link not sent', errorLabel(error));
+	reportError('login link not sent', error, errorLabel(error));
 }
 
 type AuthLogLevel = Parameters<NonNullable<NonNullable<BetterAuthOptions['logger']>['log']>>[0];
@@ -128,9 +129,15 @@ type AuthLogLevel = Parameters<NonNullable<NonNullable<BetterAuthOptions['logger
  */
 function logAuthEvent(level: AuthLogLevel, _message: string, ...args: readonly unknown[]): void {
 	const labels = args.map((arg) => errorLabelWithCause(arg));
+	if (level === 'error') {
+		// An error among the arguments is a failure to report; without one it is a condition.
+		const thrown = args.find((arg) => arg instanceof Error);
+		if (thrown === undefined) logCondition('better auth', level, ...labels);
+		else reportError('better auth', thrown, level, ...labels);
+		return;
+	}
 	/* oxlint-disable no-console -- Better Auth's events, reduced to their codes */
-	if (level === 'error') console.error('better auth', level, ...labels);
-	else if (level === 'warn') console.warn('better auth', level, ...labels);
+	if (level === 'warn') console.warn('better auth', level, ...labels);
 	else console.info('better auth', level, ...labels);
 	/* oxlint-enable no-console */
 }
@@ -412,13 +419,11 @@ async function handleAuthRequest(auth: Pick<Auth, 'handler'>, request: Request):
 	try {
 		const response = await auth.handler(request);
 		if (response.status >= HTTP_INTERNAL_SERVER_ERROR) {
-			// oxlint-disable-next-line no-console -- the status only, the body may carry details
-			console.error(`better auth HTTP ${response.status}`);
+			logCondition('better auth HTTP', String(response.status));
 		}
 		return response;
 	} catch (error) {
-		// oxlint-disable-next-line no-console -- code or name only, see above
-		console.error('auth request failed', errorLabelWithCause(error));
+		reportError('auth request failed', error, errorLabelWithCause(error));
 		return new Response(null, { status: HTTP_INTERNAL_SERVER_ERROR });
 	}
 }

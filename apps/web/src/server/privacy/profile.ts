@@ -96,7 +96,7 @@ async function mailKinds(db: Db): Promise<NonNullable<PrivacyProfile['mail']>> {
  * Builds the profile of this instance for the privacy templates: the platform from the build, the
  * database (Neon on Vercel and Cloudflare, under Node told by the host of its address), the file
  * storage from the configuration, the mail providers of the connections, whether Microsoft
- * sign-in and a heartbeat are set up, the retention periods and the contact fields.
+ * sign-in, a heartbeat and error monitoring are set up, the retention periods and the contact fields.
  *
  * @param db The database.
  * @param env The environment; only whether a setting exists goes into the profile.
@@ -119,6 +119,7 @@ async function instanceProfile(
 	]);
 	return {
 		database: databaseOf(env, platform),
+		errorMonitoring: env.sentry !== null,
 		fields: { member, partner },
 		heartbeat: env.heartbeatUrl !== null,
 		mail,

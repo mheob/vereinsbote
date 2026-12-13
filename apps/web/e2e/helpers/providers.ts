@@ -1,6 +1,6 @@
 import { z } from 'zod';
 
-/** The control endpoints of the fake Graph and Resend server (`e2e/fakes/providers.ts`). */
+/** The control endpoints of the fake Graph, Resend and Sentry server (`e2e/fakes/providers.ts`). */
 const PROVIDERS_URL = 'http://localhost:3200';
 
 const webhookResult = z.object({ status: z.number() });
@@ -8,6 +8,7 @@ const recorded = z.array(
 	z.object({ method: z.string(), path: z.string(), savedToSentItems: z.boolean().optional() }),
 );
 const addressList = z.array(z.string());
+const envelopeTexts = z.array(z.string());
 const acceptedResend = z.array(z.object({ id: z.string(), to: addressList }));
 
 async function post(path: string, body: unknown): Promise<Response> {
@@ -86,4 +87,29 @@ async function resendMails(): Promise<z.infer<typeof acceptedResend>> {
 	return acceptedResend.parse(await response.json());
 }
 
-export { addNdr, recordedRequests, resendMails, resetProviders, sendResendWebhook, setSenders };
+/**
+ * The envelopes the fake Sentry took, as the text the app sent, oldest first. `resetProviders`
+ * keeps them: the check at the end of the run reads all of them.
+ *
+ * @returns The envelope texts.
+ */
+async function sentryEnvelopes(): Promise<string[]> {
+	const response = await fetch(`${PROVIDERS_URL}/__control/sentry/envelopes`);
+	return envelopeTexts.parse(await response.json());
+}
+
+/** Forgets the envelopes the fake Sentry took. */
+async function resetSentry(): Promise<void> {
+	await post('/sentry/reset', {});
+}
+
+export {
+	addNdr,
+	recordedRequests,
+	resendMails,
+	resetProviders,
+	resetSentry,
+	sendResendWebhook,
+	sentryEnvelopes,
+	setSenders,
+};

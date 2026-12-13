@@ -1,6 +1,6 @@
 /* oxlint-disable typescript/prefer-readonly-parameter-types, max-statements -- node:http requests and responses are mutable handles, and the route handlers are flat dispatch code of a dev fake */
 /*
- * A local stand-in for Microsoft Graph and Resend, for the sending e2e tests and for development
+ * A local stand-in for Microsoft Graph, Resend and Sentry, for the sending e2e tests and for development
  * (`vp run --filter web dev:providers`, port 3200). The app reaches it through `DEV_PROVIDERS_URL`.
  *
  * It runs as plain `node e2e/fakes/providers.ts`: only erasable TypeScript, only `node:*` modules
@@ -11,6 +11,12 @@
  * endpoints under `/__control/` reset it, set the readable senders, put a bounce report into an
  * inbox, send a signed Resend webhook and list the recorded requests and the accepted Resend mails
  * with their ids (Resend's attachments are not passed on to Mailpit).
+ *
+ * Sentry's envelope endpoint, `POST /sentry/api/<id>/envelope/` (the E2E DSN is
+ * `http://<key>@localhost:3200/sentry/1`), stores each envelope as text and answers `200 {}` like
+ * Sentry does, so the app's monitor counts no failed send. `GET /__control/sentry/envelopes` lists
+ * them, `POST /__control/sentry/reset` empties the list; `/__control/reset` leaves them alone, so
+ * the check at the end of a run sees every envelope of the run.
  */
 
 import type { IncomingMessage, ServerResponse } from 'node:http';
@@ -79,6 +85,7 @@ const ANGLE_ADDRESS = /<(?<address>[^<>]+)>/u;
 const GRAPH_ROUTE = /^\/graph\/v1\.0\/users\/(?<mailbox>[^/]+)\/(?<rest>.+)$/u;
 const TOKEN_ROUTE = /^\/login\/[^/]+\/oauth2\/v2\.0\/token$/u;
 const NON_ASCII = /[^\u0020-\u007E]/u;
+const SENTRY_ROUTE = /^\/sentry\/api\/\d+\/envelope\/$/u;
 const SINCE = /receivedDateTime ge (?<since>\S+)/u;
 
 class BodyTooLargeError extends Error {
@@ -319,6 +326,7 @@ async function startFakeProviders(
 	let ndrs: { mailbox: string; message: NdrMessage }[] = [];
 	let idempotent = new Map<string, string>();
 	let resendMails: AcceptedResendMail[] = [];
+	let sentryEnvelopes: string[] = [];
 
 	async function deliverMime(mime: string, response: ServerResponse): Promise<boolean> {
 		try {
@@ -468,6 +476,17 @@ async function startFakeProviders(
 		return true;
 	}
 
+	async function sentry(
+		request: IncomingMessage,
+		response: ServerResponse,
+		url: URL,
+	): Promise<boolean> {
+		if (request.method !== 'POST' || !SENTRY_ROUTE.test(url.pathname)) return false;
+		sentryEnvelopes.push(await readBody(request));
+		send(response, HTTP_OK, {});
+		return true;
+	}
+
 	function addNdr(input: Json): void {
 		const mailbox = asText(input.mailbox);
 		const original = asText(input.originalMessageId);
@@ -500,6 +519,10 @@ async function startFakeProviders(
 			send(response, HTTP_OK, resendMails);
 			return true;
 		}
+		if (request.method === 'GET' && path === '/sentry/envelopes') {
+			send(response, HTTP_OK, sentryEnvelopes);
+			return true;
+		}
 		if (request.method !== 'POST') return false;
 		const input = parseJson(await readBody(request));
 		switch (path) {
@@ -509,6 +532,11 @@ async function startFakeProviders(
 				ndrs = [];
 				idempotent = new Map();
 				resendMails = [];
+				send(response, HTTP_OK, {});
+				return true;
+			}
+			case '/sentry/reset': {
+				sentryEnvelopes = [];
 				send(response, HTTP_OK, {});
 				return true;
 			}
@@ -544,7 +572,9 @@ async function startFakeProviders(
 		try {
 			const handled = url.pathname.startsWith('/__control/')
 				? await control(request, response, url)
-				: (await graph(request, response, url)) || (await resend(request, response, url));
+				: (await graph(request, response, url)) ||
+					(await resend(request, response, url)) ||
+					(await sentry(request, response, url));
 			if (!handled) send(response, HTTP_NOT_FOUND, { error: 'fake.notFound' });
 		} catch (error) {
 			const status = error instanceof BodyTooLargeError ? HTTP_TOO_LARGE : HTTP_UNAVAILABLE;

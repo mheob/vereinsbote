@@ -136,8 +136,11 @@ async function afterSave<T>(check: () => Promise<T>): Promise<T | null> {
 	try {
 		return await check();
 	} catch (error) {
-		const { errorLabel } = await import('@/server/error-label');
-		console.error('check after save failed', errorLabel(error));
+		const [{ errorLabel }, { reportError }] = await Promise.all([
+			import('@/server/error-label'),
+			import('@/server/monitoring/report'),
+		]);
+		reportError('check after save failed', error, errorLabel(error));
 		return null;
 	}
 }

@@ -21,6 +21,7 @@ import type { Db } from '@/server/db/client';
 import { mailConnections, webhookEvents } from '@/server/db/schema';
 import type { Env } from '@/server/env';
 import { errorLabel } from '@/server/error-label';
+import { logCondition, reportError } from '@/server/monitoring/report';
 import type { ResendEvent } from '@/server/sending/resend-webhook';
 import {
 	readResendEvent,
@@ -165,8 +166,7 @@ async function webhookSecretOf(
 		if (!(error instanceof SecretDecryptError)) throw error;
 		// Nothing is written before a signature was checked (ruling R16): the connection is not
 		// disturbed (sending uses the API key); `sendingWarnings` tells the admins once.
-		// oxlint-disable-next-line no-console -- the label only
-		console.error('resend webhook secret does not decrypt', errorLabel(error));
+		logCondition('resend webhook secret does not decrypt', errorLabel(error));
 		return HTTP_UNAUTHORIZED;
 	}
 }
@@ -218,8 +218,7 @@ async function answerBody(
 	if (id === null) return empty(HTTP_UNAUTHORIZED);
 	const event = readResendEvent(id, body);
 	if (event === null) {
-		// oxlint-disable-next-line no-console -- a code only, never the body
-		console.error('resend webhook refused', 'webhook.unreadable');
+		logCondition('resend webhook refused', 'webhook.unreadable');
 		return empty(HTTP_BAD_REQUEST);
 	}
 	if (event.type !== 'other') await applyOnce(deps, event);
@@ -286,8 +285,7 @@ async function handleResendWebhook(
 	try {
 		return await answerVerified(request, checked.connectionId, deps);
 	} catch (error) {
-		// oxlint-disable-next-line no-console -- the label only; Resend retries the event
-		console.error('resend webhook failed', errorLabel(error));
+		reportError('resend webhook failed', error, errorLabel(error));
 		return empty(HTTP_SERVER_ERROR);
 	}
 }

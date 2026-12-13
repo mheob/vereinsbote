@@ -7,6 +7,7 @@ import type { Db } from '@/server/db/client';
 import { systemState } from '@/server/db/schema';
 import type { Env } from '@/server/env';
 import { errorLabel } from '@/server/error-label';
+import { logCondition, reportError } from '@/server/monitoring/report';
 import type { ObjectStorage } from '@/server/storage/storage';
 import { getState, setState } from '@/server/system-state';
 
@@ -135,8 +136,7 @@ async function releaseLock(db: Db, holderId: string): Promise<void> {
 				and(eq(systemState.key, 'tick_lock'), sql`${systemState.value}->>'holderId' = ${holderId}`),
 			);
 	} catch (error) {
-		// oxlint-disable-next-line no-console -- the lock expires on its own, the log explains the wait
-		console.error('tick lock release failed', errorLabel(error));
+		reportError('tick lock release failed', error, errorLabel(error));
 	}
 }
 
@@ -172,8 +172,7 @@ async function runStep(
 		const { moreWork } = await step.run(ctx);
 		return { moreWork, result: { name, outcome: 'done' } };
 	} catch (error) {
-		// oxlint-disable-next-line no-console -- name or code only, the message may carry details
-		console.error('tick step failed', name, errorLabel(error));
+		reportError('tick step failed', error, name, errorLabel(error));
 		return { moreWork: false, result: { error: reportedMessage(error), name, outcome: 'error' } };
 	}
 }
@@ -213,12 +212,10 @@ async function pingHeartbeat(url: string | null, fetchFn: typeof fetch): Promise
 		const response = await fetchFn(url, { signal: AbortSignal.timeout(HEARTBEAT_TIMEOUT_MS) });
 		await response.body?.cancel();
 		if (!response.ok) {
-			// oxlint-disable-next-line no-console -- the monitor will report the missing ping as well
-			console.error('tick heartbeat failed', `HTTP ${response.status}`);
+			logCondition('tick heartbeat failed', `HTTP ${response.status}`);
 		}
 	} catch (error) {
-		// oxlint-disable-next-line no-console -- the monitor will report the missing ping as well
-		console.error('tick heartbeat failed', errorLabel(error));
+		reportError('tick heartbeat failed', error, errorLabel(error));
 	}
 }
 

@@ -22,6 +22,8 @@
 		"@internationalized/date": "catalog:",
 		"@neondatabase/serverless": "catalog:",
 		"@react-email/render": "catalog:",
+		"@sentry/browser": "catalog:",
+		"@sentry/core": "catalog:",
 		"@tanstack/react-router": "catalog:",
 		"@tanstack/react-start": "catalog:",
 		"@tiptap/core": "catalog:",

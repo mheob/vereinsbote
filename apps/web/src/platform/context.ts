@@ -8,6 +8,7 @@ import type { Env } from '@/server/env';
 import { parseEnv } from '@/server/env';
 import type { SystemMailer } from '@/server/mail/system-mailer';
 import { createSystemMailer } from '@/server/mail/system-mailer';
+import { configureMonitoring } from '@/server/monitoring/report';
 import { openStorage } from '@/server/storage/open-storage';
 import type { ObjectStorage } from '@/server/storage/storage';
 
@@ -120,7 +121,33 @@ function requestWaitUntil(): Platform['waitUntil'] | null {
 	};
 }
 
+/** Node and Vercel: resolves the request when called, so one runner serves every request. */
 const runAfterResponse = createBackgroundRunner(platformName(), requestWaitUntil);
+
+const cloudflareRunner: { promise?: Promise<Platform['waitUntil']> } = {};
+
+async function buildCloudflareRunner(): Promise<Platform['waitUntil']> {
+	const workers = await loadWorkers();
+	return createBackgroundRunner('cloudflare', () => workers.waitUntil ?? null);
+}
+
+/**
+ * Cloudflare: the runner built from the module-level `waitUntil` of `cloudflare:workers`, which
+ * knows the running request or event itself, so it is valid in a request and in a cron run alike.
+ * Built once per isolate. Never pass a request's or a cron event's own `waitUntil` where this
+ * serves the whole isolate (the error monitoring).
+ *
+ * @returns The `waitUntil` of the Workers runtime.
+ */
+async function cloudflareBackgroundRunner(): Promise<Platform['waitUntil']> {
+	cloudflareRunner.promise ??= buildCloudflareRunner();
+	try {
+		return await cloudflareRunner.promise;
+	} catch (error) {
+		cloudflareRunner.promise = undefined;
+		throw error;
+	}
+}
 
 /**
  * Creates the mailer and the auth instance for an opened database. Ends the database when that
@@ -165,6 +192,7 @@ const cache: { promise?: Promise<AppContext> } = {};
 async function createSharedContext(): Promise<AppContext> {
 	try {
 		const env = parseEnv({ ...readProcessEnv() });
+		configureMonitoring({ env, waitUntil: runAfterResponse });
 		const storage = await openStorage(env, null);
 		const platform: Platform = { name: platformName(), waitUntil: runAfterResponse };
 		const driver = import.meta.env.VITE_VB_PLATFORM === 'vercel' ? 'neon' : 'pg';
@@ -191,7 +219,8 @@ async function createIsolateServices(): Promise<IsolateServices> {
 		const workers = await loadWorkers();
 		// Only the string bindings go to `parseEnv`; the R2 bucket goes to the storage.
 		const env = parseEnv(variablesOf(workers.env));
-		const waitUntil = createBackgroundRunner('cloudflare', () => workers.waitUntil ?? null);
+		const waitUntil = await cloudflareBackgroundRunner();
+		configureMonitoring({ env, waitUntil });
 		return {
 			env,
 			platform: { name: 'cloudflare', waitUntil },
@@ -298,6 +327,14 @@ async function openOwnDb(env: Env): Promise<DbHandle> {
 	return openAppDb(env, driver);
 }
 
-export { getAppContext, getAppEnv, getAppServices, openOwnDb, requestDbReleaser };
+export {
+	cloudflareBackgroundRunner,
+	getAppContext,
+	getAppEnv,
+	getAppServices,
+	openOwnDb,
+	requestDbReleaser,
+	runAfterResponse,
+};
 export type { AppContext };
 export type { PlatformName } from './platform';

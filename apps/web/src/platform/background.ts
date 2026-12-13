@@ -1,4 +1,5 @@
 import { errorLabelWithCause } from '@/server/error-label';
+import { reportError } from '@/server/monitoring/report';
 
 import type { Platform, PlatformName } from './platform';
 
@@ -10,8 +11,7 @@ type WaitUntil = Platform['waitUntil'];
  * @param error What the work threw.
  */
 function logBackgroundFailure(error: unknown): void {
-	// oxlint-disable-next-line no-console -- nothing else awaits the work, see above
-	console.error('background work failed', errorLabelWithCause(error));
+	reportError('background work failed', error, errorLabelWithCause(error));
 }
 
 /**

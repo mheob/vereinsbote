@@ -29,6 +29,7 @@ import { SecretDecryptError } from '@/server/crypto/secrets';
 import type { DbHandle } from '@/server/db/client';
 import type { Env } from '@/server/env';
 import { errorLabel } from '@/server/error-label';
+import { logCondition, reportError } from '@/server/monitoring/report';
 import type { ObjectStorage } from '@/server/storage/storage';
 import type { TickContext, TickReport, TickStep } from '@/server/tick/tick';
 import { runTick } from '@/server/tick/tick';
@@ -279,8 +280,7 @@ async function sendSafely(transport: Transport, mail: Readonly<OutgoingMail>): P
 		if (isSubrequestLimit(error)) {
 			return { code: SUBREQUEST_LIMIT_CODE, failure: 'transient', ok: false, retryAfterMs: null };
 		}
-		// oxlint-disable-next-line no-console -- name or code only, the message may carry the address
-		console.error('outbox send failed', errorLabel(error));
+		reportError('outbox send failed', error, errorLabel(error));
 		return { code: 'outbox.send', failure: 'uncertain', ok: false, retryAfterMs: null };
 	}
 }
@@ -295,8 +295,7 @@ async function probeSafely(probe: () => Promise<SendResult>): Promise<SendResult
 	try {
 		return await probe();
 	} catch (error) {
-		// oxlint-disable-next-line no-console -- name or code only
-		console.error('outbox probe failed', errorLabel(error));
+		logCondition('outbox probe failed', errorLabel(error));
 		return { code: 'outbox.probe', failure: 'transient', ok: false, retryAfterMs: null };
 	}
 }
@@ -529,8 +528,7 @@ class OutboxRun {
 		} catch (error) {
 			if (error instanceof SenderNotFoundError) return null;
 			if (!(error instanceof SecretDecryptError)) throw error;
-			// oxlint-disable-next-line no-console -- name or code only, the message may carry details
-			console.error('outbox transport not opened', errorLabel(error));
+			logCondition('outbox transport not opened', errorLabel(error));
 			await this.disturb(due.connectionId, 'outbox.credentials', due.disturbedSince);
 			return null;
 		}
@@ -695,8 +693,7 @@ class OutboxRun {
 		try {
 			return await prepare(db, claim.entry, { env, now: this.ctx.now(), storage });
 		} catch (error) {
-			// oxlint-disable-next-line no-console -- name or code only, the message may carry contact data
-			console.error('outbox entry not prepared', errorLabel(error));
+			reportError('outbox entry not prepared', error, errorLabel(error));
 			return null;
 		}
 	}
