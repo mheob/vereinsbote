@@ -14,7 +14,8 @@ const MAX_REPORTS = 10;
 const REPORT_PATH = '/api/errors';
 const NAME_PATTERN = /^[\w.$]{1,100}$/u;
 // V8: `    at f (file:1:2)`; Gecko and WebKit: `f@file:1:2` (the function may be empty).
-const FRAME_LINE = /^(?:\s+at |[^@\s]*@.+:\d+:\d+$)/u;
+const V8_FRAME_LINE = /^\s+at /u;
+const GECKO_FRAME_LINE = /^[^@\s]*@.+:\d+:\d+$/u;
 const LINE_BREAK = /\r?\n/u;
 const NO_FRAME = -1;
 
@@ -27,7 +28,10 @@ const NO_FRAME = -1;
  */
 function stackWithoutMessage(stack: string): string {
 	const lines = stack.split(LINE_BREAK);
-	const first = lines.findIndex((line) => FRAME_LINE.test(line));
+	// A V8 stack has `at` lines: the first one ends the message. Only a stack without any is
+	// searched for Gecko or WebKit frames, since a line of a V8 message may look like one.
+	const v8 = lines.findIndex((line) => V8_FRAME_LINE.test(line));
+	const first = v8 === NO_FRAME ? lines.findIndex((line) => GECKO_FRAME_LINE.test(line)) : v8;
 	return first === NO_FRAME ? '' : lines.slice(first).join('\n').slice(0, MAX_STACK_LENGTH);
 }
 

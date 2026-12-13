@@ -49,6 +49,7 @@ const loadFrame = createServerFn({ method: 'GET' })
 				{ loadFrameInfo },
 				{ errorLabelWithCause },
 				{ reportError },
+				{ readReportErrors },
 			] = await Promise.all([
 				import('@tanstack/react-start/server'),
 				import('@/server/i18n/request-locale'),
@@ -58,12 +59,13 @@ const loadFrame = createServerFn({ method: 'GET' })
 				import('@/server/frame'),
 				import('@/server/error-label'),
 				import('@/server/monitoring/report'),
+				import('@/server/monitoring/read-report-errors'),
 			]);
 			const { headers } = getRequest();
 			const locale = getRequestLocale(headers);
-			// A flag only, never the DSN. `getAppServices` opens no database on Cloudflare.
-			const { env } = await getAppServices();
-			const reportErrors = env.sentry !== null;
+			// A flag only, never the DSN. `getAppServices` opens storage but no database on Cloudflare;
+			// a failing read means "no", so the frame (and the login page) stays up.
+			const reportErrors = await readReportErrors(getAppServices);
 			if (!data.withSession) return { frame: null, locale, reportErrors, signedIn: false };
 			try {
 				const { auth, db } = await getAppContext();

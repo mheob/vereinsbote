@@ -80,6 +80,12 @@ describe(stackWithoutMessage, () => {
 		expect(stackWithoutMessage(V8_STACK)).toBe('    at f (http://x/a.js:1:2)');
 	});
 
+	it('drops a message line that looks like a Gecko frame from a V8 stack', () => {
+		const stack = 'Error: x\nalice@example.org:1:2\n    at f (http://x/a.js:1:2)';
+
+		expect(stackWithoutMessage(stack)).toBe('    at f (http://x/a.js:1:2)');
+	});
+
 	it('keeps a Gecko stack', () => {
 		expect(stackWithoutMessage(GECKO_STACK)).toBe(GECKO_STACK);
 	});
