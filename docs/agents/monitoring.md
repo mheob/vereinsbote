@@ -2,7 +2,7 @@
 
 Read this when you touch `apps/web/src/server/monitoring/`, add or change a `console.error` site, change how a platform sends in the background, or change what an error event may carry. Design: `docs/superpowers/specs/2026-12-12-vereinsbote-07a-fehlerueberwachung-design.md` (sections 7 and 14), plan: `docs/superpowers/plans/2026-12-12-vereinsbote-07a-fehlerueberwachung.md`.
 
-An instance with `SENTRY_DSN` reports unexpected server errors to Sentry, without personal data. Without a DSN nothing changes: the door only logs, no monitor exists. The browser side (PR 2 of sub-plan 7a) is not described here yet.
+An instance with `SENTRY_DSN` reports unexpected server errors to Sentry, without personal data. Without a DSN nothing changes: the door only logs, no monitor exists. The browser reports through the instance (see "The browser path").
 
 ## Settings
 
@@ -41,11 +41,23 @@ Built anew from the error from a positive list; whatever is not listed is absent
 - **Vercel:** `createSharedContext` configures with `runAfterResponse`; each send goes to Vercel's `waitUntil` through `createBackgroundRunner`.
 - **Cloudflare:** `createIsolateServices` and the cron handler (`handleCronEvent` in `platform/cloudflare-worker.ts`) configure with `cloudflareBackgroundRunner()` (`platform/context.ts`), the `waitUntil` from `cloudflare:workers` that knows the running request or event. The cron flushes 2000 ms in `finally`. The monitor holds no I/O object: each send is a `fetch` of its own and a subrequest, which the throttle keeps small.
 
+## The browser path
+
+The browser has no Sentry code and no DSN. A small reporter sends a JSON report to the instance, and the server turns it into an event by the same positive list.
+
+- **Reporter** (`components/monitoring/error-reporter.ts`, mounted by `error-reporter-mount.tsx` in the shell `routes/__root.tsx` only when `loadFrame` returns `reportErrors: true`, i.e. with a DSN; `readReportErrors` guards that read, so a broken configuration gives `false` and the page stays up). It listens to `error` and `unhandledrejection` and, through `defaultOnCatch: reportRouteError` in `router-defaults.ts`, to errors a route catches (`route error`). It sends at most 10 reports per document, the same error (name and first frame) once, by a same-origin `fetch` with `keepalive`; it never throws or logs. No server import, no Sentry code, no change of the CSP.
+- **What it never sends:** the message (a V8 stack is cut at its first `at` line, any other only at a Gecko `f@file:1:2` line, so a message with lines never goes along), a URL, a value of a form, a cookie, user data. It sends `kind`, the error's `name` (`^[\w.$]{1,100}$`, else `Error`), the route ID (`__root__` or `/…`, as in `/contacts/` for the list page) and the frames, at most 8192 characters. It skips a `ServerFunctionError` (by name or `SERVER_FUNCTION_ERROR_MESSAGE`, in the import-free `platform/server-fn-error-message.ts`), because the server reported that failure already, a redirect and a not-found result.
+- **Route `POST /api/errors`** (`routes/api/errors.ts`, checks in `error-report-request.ts`), in this order: `404` without a DSN, `403` for a cross-site request, `400` for a content type other than JSON, `413` above 16 384 bytes (also without a `Content-Length`), `400` for a report that fails the zod schema, then `204`. The report goes to `reportBrowserError`, which sends through the browser lane of the throttle: 30 events a minute and a key memory of its own, so anyone's reports cannot push a server key out. A report that is throttled or fails is not logged.
+- **The event** (`monitoring/browser-event.ts`): `tags.runtime` is `browser`, `tags.source` the fixed text of the kind, `tags.route` the route ID, `value` the error's name, never a message. The frames come from the stack text, parsed with `defaultStackParser` from `@sentry/browser`, at most 50. A frame keeps its path only if it matches `^/[\w./-]{1,200}$` and names a script file (`.js`, `.mjs`, `.cjs`, `.jsx`, `.ts`, `.tsx`); anything else, such as the page of an inline script, whose path can carry a token or an ID, becomes `<redacted>`. `sanitizeEvent` checks that again for `platform: 'javascript'`.
+- **Parse cost:** `compactLines` guards Sentry's stack parser against input that makes its regular expressions slow. A forged stack of 8 KB still costs about 27 ms of CPU per request in the worst case, before the throttle sees the report. That is accepted: the route is public by design, and the throttle bounds what is sent, not what is parsed.
+- **Not reported twice:** the server reports an unexpected failure of a server function (`server function failed`); the browser then gets only the generic error, which the reporter skips. Any other error of a loader or a render fails on the server and again in the browser, where `defaultOnCatch` reports it.
+
 ## Fake endpoint and E2E
 
 - The fake providers (`apps/web/e2e/fakes/providers.ts`, port 3200) also play Sentry: `POST /sentry/api/<id>/envelope/` stores the envelope as text and answers `200 {}` like Sentry, so the monitor counts no failed send. `GET /__control/sentry/envelopes` lists them, `POST /__control/sentry/reset` empties the list; `/__control/reset` leaves them alone, so the check at the end of a run sees all of them. Helpers: `sentryEnvelopes()` and `resetSentry()` in `e2e/helpers/providers.ts`.
 - `e2e/env.ts` sets `SENTRY_DSN=http://0123456789abcdef0123456789abcdef@localhost:3200/sentry/1` and `SENTRY_ENVIRONMENT=e2e`.
 - The Playwright project `monitoring` (`monitoring.e2e.ts`, serial, `dependencies: ['privacy']`, so it runs last): an area name with a NUL character makes PostgreSQL refuse the insert, so `server function failed` reports the failed query with the typed name among its parameters; the event must carry the source, `runtime: 'node'`, `environment: 'e2e'` and the release. The last test scans every envelope of the whole run: no e-mail address (`/[\w.+-]+@[\w-]+\.(?:test|org|example)\b/`), no `APP_SECRET`, `CRON_SECRET`, `SETUP_TOKEN`, no `E2E_URL`, none of the full names of the fixtures (the members of the export fixture plus a list in the file; add a full name there when a test types a new one). The throttle lets the trigger's key through once per server run, so a second test must use another trigger.
+- The browser path, in the same file before the scan: a test checks that the failed server function of the first test produces no event with `runtime: 'browser'`; a test throws `new TypeError('e2e alice@example.org')` from a `setTimeout` on `/contacts` and expects one browser event with `value: 'TypeError'`, `route: '/contacts/'` (the list page is the index route) and no `alice`; a post to `/api/errors` with `Origin: https://evil.test` must answer `403`. The scan covers these envelopes too (`alice` and the full message are in its list).
 - The Sentry row of the privacy page is checked in `privacy.e2e.ts`.
 
 ## CI check of the bundles
@@ -54,4 +66,4 @@ The `build` job of `.github/workflows/ci.yml` runs, per target, two greps (exit 
 
 ## Privacy
 
-Sentry is a row of the processors table, a measure of the record and `errorMonitoring` of the profile in `packages/privacy`, see `privacy.md`. The Sentry organization must use the EU data region (fixed at creation) and the DPA accepted; the instructions for that are part of sub-plan 8 (the guide on the docs website). The route `/api/errors` and the browser reporter are PR 2.
+Sentry is a row of the processors table, a measure of the record and `errorMonitoring` of the profile in `packages/privacy`, see `privacy.md`. The Sentry organization must use the EU data region (fixed at creation) and the DPA accepted; the instructions for that are part of sub-plan 8 (the guide on the docs website).
