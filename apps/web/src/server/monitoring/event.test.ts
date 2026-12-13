@@ -335,6 +335,11 @@ describe(trimFilename, () => {
 		['/Users/alice/x/node_modules/.pnpm/a@1/node_modules/a/b.js', 'node_modules/a/b.js'],
 		['https://example.org/assets/dist/a.js?token=1', 'dist/a.js'],
 		['/home/alice/x/y.js', 'y.js'],
+		['/home/alice/x/y.js#frag?q=1', 'y.js'],
+		['/home/alice/x/y.js?q=1#frag', 'y.js'],
+		['/home/alice/x/', '<redacted>'],
+		['#only-fragment', '<redacted>'],
+		['/home/alice/x/?q=/a/b.js', '<redacted>'],
 	])('%s -> %s', (input, expected) => {
 		expect(trimFilename(input)).toBe(expected);
 	});

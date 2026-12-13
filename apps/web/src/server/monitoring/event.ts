@@ -21,28 +21,34 @@ const RELEASE_PATTERN = /^vereinsbote@[\w.+-]{1,64}$/u;
 const EVENT_ID_PATTERN = /^[\w-]{1,64}$/u;
 const MAX_TAG_LENGTH = 200;
 const REDACTED = '<redacted>';
-const QUERY_AND_FRAGMENT = /[?#].*$/u;
+const NOT_FOUND = -1;
 const FILE_SCHEME = /^file:\/\//u;
 const ORIGIN = /^[a-z][a-z0-9+.-]*:\/\/[^/]*/iu;
 // Greedy: the last `node_modules/`. Lazy: the first `dist/` or `.vercel/output/`.
 const FROM_LAST_MODULES = /^.*(?<rest>node_modules\/.*)$/u;
 const FROM_FIRST_BUILD = /^(?:.*?\/)?(?<rest>(?:dist|\.vercel\/output)\/.*)$/u;
-const FILE_NAME = /[^/]*$/u;
 const parseStack = createStackParser(nodeStackLineParser());
 
 function safeFilename(filename: string): string {
 	return SAFE_FILENAME.test(filename) ? filename : REDACTED;
 }
 
+// Linear string operations: a regular expression with `.*` or `[^/]*` before `$` backtracks.
+function dropQueryAndFragment(filename: string): string {
+	const cut = filename.search(/[?#]/u);
+	return cut === NOT_FOUND ? filename : filename.slice(0, cut);
+}
+
+function baseName(path: string): string {
+	return path.slice(path.lastIndexOf('/') + 1);
+}
+
 function shortenFilename(filename: string): string {
 	if (filename.startsWith('node:')) return filename;
-	const path = filename
-		.replace(QUERY_AND_FRAGMENT, '')
-		.replace(FILE_SCHEME, '')
-		.replace(ORIGIN, '');
+	const path = dropQueryAndFragment(filename).replace(FILE_SCHEME, '').replace(ORIGIN, '');
 	const rest =
 		FROM_LAST_MODULES.exec(path)?.groups?.rest ?? FROM_FIRST_BUILD.exec(path)?.groups?.rest;
-	return rest ?? FILE_NAME.exec(path)?.[0] ?? path;
+	return rest ?? baseName(path);
 }
 
 /**
