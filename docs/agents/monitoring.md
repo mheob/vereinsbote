@@ -50,7 +50,7 @@ Built anew from the error from a positive list; whatever is not listed is absent
 
 ## CI check of the bundles
 
-The `build` job of `.github/workflows/ci.yml` runs, per target, two greps (exit 1 means nothing found; 0 or 2 fail the step): the server bundle must not contain `node_modules/(@sentry/node|@sentry/node-core|@opentelemetry|@sentry-internal/replay|@sentry-internal/feedback)/`, and no client asset may contain `__SENTRY__` or `ingest.de.sentry.io`. The server directory is `apps/web/dist/<target>/server` (Vercel: `apps/web/.vercel/output/functions`), the client assets are `apps/web/dist/node/public`, `apps/web/dist/cloudflare/client` and, for Vercel, `apps/web/.vercel/output/static`.
+The `build` job of `.github/workflows/ci.yml` runs, per target, two greps (exit 1 means nothing found; 0 or 2 fail the step): the server bundle must not contain `node_modules/(@sentry/node|@sentry/node-core|@opentelemetry|@sentry/replay|@sentry/replay-canvas|@sentry/feedback|@sentry-internal/replay|@sentry-internal/feedback)/`, and no client asset may contain `__SENTRY__` or `ingest.de.sentry.io`. The server directory is `apps/web/dist/<target>/server` (Vercel: `apps/web/.vercel/output/functions`), the client assets are `apps/web/dist/node/public`, `apps/web/dist/cloudflare/client` and, for Vercel, `apps/web/.vercel/output/static`.
 
 ## Privacy
 
