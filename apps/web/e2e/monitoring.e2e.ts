@@ -2,6 +2,7 @@ import type { Page } from '@playwright/test';
 import { z } from 'zod';
 
 import { E2E_SERVER_ENV, E2E_URL } from './env';
+import { memberExportRows } from './fixtures/member-export';
 import { newAdminContext } from './helpers/admin-session';
 import { sentryEnvelopes } from './helpers/providers';
 import { expect, test } from './helpers/test';
@@ -78,9 +79,25 @@ test('an unexpected failure of a server function is reported with its source', a
 	expect(reported?.release).toMatch(/^vereinsbote@\d+\.\d+\.\d+/u);
 });
 
-// Names the tests of the other files typed, read from their fixtures and forms.
+// Names the tests of the other files typed or imported: the members of the export fixture, the
+// people and organizations the tests name themselves, the club and the Graph connection. Full
+// names only: a first name alone could match code by accident.
+const EXPORT_MEMBERS = memberExportRows(new Date()).map(
+	({ firstName, lastName }) => `${firstName} ${lastName}`,
+);
 const FIXTURE_NAMES = [
+	...EXPORT_MEMBERS,
 	'Alex Admin',
+	'Alex Albers',
+	'Anton Achterberg',
+	'Berta Brinkmann',
+	'Carlo Claasen',
+	'Doro Dammann',
+	'Jonas Brandt',
+	'Jonas Jung',
+	'Lena Müller',
+	'Tom Vogel',
+	'Sportpresse Nord',
 	'Autohaus Schäfer',
 	'Bäckerei Körner',
 	'Getränke Weiß',
@@ -90,6 +107,7 @@ const FIXTURE_NAMES = [
 	'Zebrafink',
 	'Geheimbereich',
 ];
+const ADDRESS = /[\w.+-]+@[\w-]+\.(?:test|org|example)\b/u;
 
 test('no envelope of the whole run holds personal data or a secret', async () => {
 	const texts = await sentryEnvelopes();
@@ -102,7 +120,7 @@ test('no envelope of the whole run holds personal data or a secret', async () =>
 		...FIXTURE_NAMES,
 	];
 	for (const text of texts) {
-		expect(text).not.toMatch(/[\w.+-]+@[\w-]+\.(?:test|org)\b/u);
+		expect(text).not.toMatch(ADDRESS);
 		for (const value of forbidden) expect(text).not.toContain(value);
 	}
 });
