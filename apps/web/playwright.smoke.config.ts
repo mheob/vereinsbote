@@ -17,7 +17,7 @@ export default defineConfig({
 	forbidOnly: isCi,
 	fullyParallel: false,
 	projects: [
-		{ name: 'cloudflare', testMatch: 'cloudflare.smoke.ts', use: { ...devices['Desktop Chrome'] } },
+		{ name: 'cloudflare', testMatch: '*.smoke.ts', use: { ...devices['Desktop Chrome'] } },
 	],
 	reporter: isCi ? [['github'], ['list']] : 'list',
 	testDir: './e2e/smoke',
