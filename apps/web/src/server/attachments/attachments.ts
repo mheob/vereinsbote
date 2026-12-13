@@ -5,6 +5,7 @@ import { attachments, occasions } from '@/server/db/schema';
 import { errorLabel } from '@/server/error-label';
 import { INVOICE_MAX_FREE_BYTES, INVOICE_MAX_FREE_FILES } from '@/server/invoices/limits';
 import { newMediaId } from '@/server/media/ids';
+import { reportError } from '@/server/monitoring/report';
 import { OccasionInvalidError, OccasionNotFoundError } from '@/server/occasions/errors';
 import { getOccasion } from '@/server/occasions/occasions';
 import type { Principal } from '@/server/permissions/principal';
@@ -194,8 +195,7 @@ async function deleteStoredObject(storage: ObjectStorage, id: string): Promise<v
 	try {
 		await storage.delete(attachmentStorageKey(id));
 	} catch (cleanupError) {
-		// oxlint-disable-next-line no-console -- the label only: the message may name the key
-		console.error('attachment object not deleted', errorLabel(cleanupError));
+		reportError('attachment object not deleted', cleanupError, errorLabel(cleanupError));
 	}
 }
 

@@ -13,6 +13,7 @@ import { isUniqueViolation } from '@/server/db/errors';
 import { areaMemberships, user } from '@/server/db/schema';
 import { errorLabel } from '@/server/error-label';
 import type { SystemMailer } from '@/server/mail/system-mailer';
+import { reportError } from '@/server/monitoring/report';
 import type { AccessLevel } from '@/server/permissions/levels';
 import type { Principal } from '@/server/permissions/principal';
 import { assertAdmin } from '@/server/permissions/principal';
@@ -78,8 +79,7 @@ interface InviteInput {
  * @param error The error of the mailer.
  */
 function logInviteFailure(error: unknown): void {
-	// oxlint-disable-next-line no-console -- the only trace of an invitation that never arrives
-	console.error('invitation not sent', errorLabel(error));
+	reportError('invitation not sent', error, errorLabel(error));
 }
 
 /**

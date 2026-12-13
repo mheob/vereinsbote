@@ -40,6 +40,7 @@ const loadFrame = createServerFn({ method: 'GET' })
 				{ loadPrincipal },
 				{ loadFrameInfo },
 				{ errorLabelWithCause },
+				{ reportError },
 			] = await Promise.all([
 				import('@tanstack/react-start/server'),
 				import('@/server/i18n/request-locale'),
@@ -48,6 +49,7 @@ const loadFrame = createServerFn({ method: 'GET' })
 				import('@/server/permissions/principal'),
 				import('@/server/frame'),
 				import('@/server/error-label'),
+				import('@/server/monitoring/report'),
 			]);
 			const { headers } = getRequest();
 			const locale = getRequestLocale(headers);
@@ -60,8 +62,7 @@ const loadFrame = createServerFn({ method: 'GET' })
 				const frame = principal === null ? null : await loadFrameInfo(db, principal, new Date());
 				return { frame, locale, signedIn: true };
 			} catch (error) {
-				// oxlint-disable-next-line no-console -- code or name only, the message may carry details
-				console.error('frame check failed', errorLabelWithCause(error));
+				reportError('frame check failed', error, errorLabelWithCause(error));
 				return { frame: null, locale, signedIn: false };
 			}
 		},

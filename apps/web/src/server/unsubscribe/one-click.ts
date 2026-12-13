@@ -16,6 +16,7 @@ import { checkBodySize } from '@/platform/body-limit';
 import type { Db } from '@/server/db/client';
 import type { Env } from '@/server/env';
 import { errorLabel } from '@/server/error-label';
+import { reportError } from '@/server/monitoring/report';
 
 import type { UnsubscribePayload } from './token';
 import { deriveUnsubscribeKey, openUnsubscribe } from './token';
@@ -136,8 +137,7 @@ async function handleOneClick(
 		await optOutOfOccasion(services, payload);
 		return empty(HTTP_OK);
 	} catch (error) {
-		// oxlint-disable-next-line no-console -- the label only: the message may name the token
-		console.error('one-click unsubscribe failed', errorLabel(error));
+		reportError('one-click unsubscribe failed', error, errorLabel(error));
 		return empty(HTTP_SERVER_ERROR);
 	}
 }

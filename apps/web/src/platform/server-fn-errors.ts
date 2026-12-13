@@ -1,6 +1,7 @@
 import { isNotFound, isRedirect } from '@tanstack/react-router';
 
 import { errorLabelWithCause } from '@/server/error-label';
+import { reportError } from '@/server/monitoring/report';
 
 /** What the client gets for any unexpected failure of a server function. */
 class ServerFunctionError extends Error {
@@ -22,8 +23,7 @@ class ServerFunctionError extends Error {
  */
 function publicError(error: unknown): unknown {
 	if (isRedirect(error) || isNotFound(error)) return error;
-	// oxlint-disable-next-line no-console -- code or name only, see above
-	console.error('server function failed', errorLabelWithCause(error));
+	reportError('server function failed', error, errorLabelWithCause(error));
 	return new ServerFunctionError();
 }
 

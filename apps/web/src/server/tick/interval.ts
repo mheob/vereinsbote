@@ -1,4 +1,5 @@
 import { errorLabel } from '@/server/error-label';
+import { reportError } from '@/server/monitoring/report';
 
 import { runTickChain } from './chain';
 import type { TickReport } from './tick';
@@ -26,8 +27,7 @@ function startTickInterval(deps: Readonly<TickIntervalDeps>): () => void {
 		try {
 			await runTickChain({ run: deps.run });
 		} catch (error) {
-			// oxlint-disable-next-line no-console -- name or code only, the message may carry details
-			console.error('tick failed', errorLabel(error));
+			reportError('tick failed', error, errorLabel(error));
 		} finally {
 			inFlight = false;
 		}

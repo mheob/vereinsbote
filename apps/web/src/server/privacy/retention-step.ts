@@ -1,6 +1,7 @@
 import { writeAudit } from '@/server/audit/audit';
 import { todayInClubZone } from '@/server/contacts/calendar';
 import { errorLabelWithCause } from '@/server/error-label';
+import { reportError } from '@/server/monitoring/report';
 import { getState, setState } from '@/server/system-state';
 import type { TickContext, TickStep } from '@/server/tick/tick';
 
@@ -82,8 +83,7 @@ async function runTask(
 	try {
 		return { ...(await task.run(ctx)), failure: null };
 	} catch (error) {
-		// oxlint-disable-next-line no-console -- the task name and the codes only
-		console.error('retention task failed', task.name, errorLabelWithCause(error));
+		reportError('retention task failed', error, task.name, errorLabelWithCause(error));
 		return {
 			done: true,
 			failure: new Error(`retention task ${task.name} failed`, { cause: error }),

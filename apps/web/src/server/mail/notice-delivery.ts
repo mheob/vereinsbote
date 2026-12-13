@@ -14,6 +14,7 @@ import type { AuditAction } from '@/server/audit/audit';
 import { writeAudit } from '@/server/audit/audit';
 import type { Db } from '@/server/db/client';
 import { errorLabel, errorLabelWithCause } from '@/server/error-label';
+import { reportError } from '@/server/monitoring/report';
 import type { StateKey } from '@/server/system-state';
 import { getState, setState } from '@/server/system-state';
 import type { TickContext } from '@/server/tick/tick';
@@ -130,8 +131,7 @@ async function mailAll(notice: Readonly<Notice>): Promise<SendOutcome> {
 		} catch (error) {
 			outcome.failed += 1;
 			outcome.error = errorLabel(error);
-			// oxlint-disable-next-line no-console -- the code only, never the address
-			console.error(notice.logLabel, outcome.error);
+			reportError(notice.logLabel, error, outcome.error);
 		}
 	}
 	return outcome;
@@ -213,8 +213,7 @@ async function tryNotice<Item>(
 		await each.deliver(item);
 		return null;
 	} catch (error) {
-		// oxlint-disable-next-line no-console -- the id and the codes only
-		console.error(each.label, each.idOf(item), errorLabelWithCause(error));
+		reportError(each.label, error, each.idOf(item), errorLabelWithCause(error));
 		return { error };
 	}
 }

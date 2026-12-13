@@ -2,6 +2,7 @@ import type { Platform } from '@/platform/platform';
 import { secretsMatch } from '@/server/crypto/constant-time';
 import type { Env } from '@/server/env';
 import { errorLabel } from '@/server/error-label';
+import { logCondition, reportError } from '@/server/monitoring/report';
 
 import { MAX_CHAINED_TICKS, wantsMore } from './chain';
 import type { TickReport } from './tick';
@@ -64,12 +65,10 @@ async function requestTick(
 		});
 		await response.body?.cancel();
 		if (!response.ok) {
-			// oxlint-disable-next-line no-console -- the next scheduled tick follows
-			console.error('tick chain failed', `HTTP ${response.status}`);
+			logCondition('tick chain failed', `HTTP ${response.status}`);
 		}
 	} catch (error) {
-		// oxlint-disable-next-line no-console -- name or code only, the next scheduled tick follows
-		console.error('tick chain failed', errorLabel(error));
+		reportError('tick chain failed', error, errorLabel(error));
 	}
 }
 
@@ -110,8 +109,7 @@ async function runAndAnswer(
 		if (next !== null) deps.platform.waitUntil(next);
 		return Response.json(report, { headers: NO_STORE });
 	} catch (error) {
-		// oxlint-disable-next-line no-console -- name or code only, the message may carry details
-		console.error('tick failed', errorLabel(error));
+		reportError('tick failed', error, errorLabel(error));
 		return new Response(null, { headers: NO_STORE, status: 500 });
 	}
 }
@@ -130,8 +128,7 @@ async function runChained(
 		const report = await deps.run();
 		await chainAfter(deps, link, report);
 	} catch (error) {
-		// oxlint-disable-next-line no-console -- name or code only, the message may carry details
-		console.error('tick failed', errorLabel(error));
+		reportError('tick failed', error, errorLabel(error));
 	}
 }
 

@@ -6,11 +6,18 @@ import { openDb } from '@/server/db/client';
 import type { Env } from '@/server/env';
 import { EnvError, parseEnv } from '@/server/env';
 import { errorLabel, errorLabelWithCause } from '@/server/error-label';
+import {
+	configureMonitoring,
+	flushMonitoring,
+	logCondition,
+	reportError,
+} from '@/server/monitoring/report';
 import { openStorage } from '@/server/storage/open-storage';
 import { startTickInterval } from '@/server/tick/interval';
 import { tickSteps } from '@/server/tick/steps';
 import { runTick } from '@/server/tick/tick';
 
+import { runAfterResponse } from './context';
 import { createTickPool } from './tick-pool';
 
 /*
@@ -20,6 +27,9 @@ import { createTickPool } from './tick-pool';
  * is async: Nitro holds every request until it has finished, so the migrations run before the
  * server serves (Spec 8), on every Node deployment, with or without Docker.
  */
+
+/** The longest wait for the error reports on shutdown and before the exit. */
+const FLUSH_TIMEOUT_MS = 2000;
 
 /**
  * Reads the environment for the migrations and the interval.
@@ -33,8 +43,7 @@ function readEnv(): Env | null {
 	} catch (error) {
 		// EnvError names the variables only, never their values.
 		const reason = error instanceof EnvError ? error.message : errorLabel(error);
-		// oxlint-disable-next-line no-console -- without a valid environment there is nothing to run
-		console.error('migrations and tick interval not started', reason);
+		logCondition('migrations and tick interval not started', reason);
 		return null;
 	}
 }
@@ -53,6 +62,23 @@ async function migrate(databaseUrl: string): Promise<void> {
 	}
 }
 
+/**
+ * Migrates, or reports the failure and exits: a server on an outdated schema must not serve.
+ *
+ * @param databaseUrl The PostgreSQL connection string.
+ */
+async function migrateOrExit(databaseUrl: string): Promise<void> {
+	try {
+		await migrate(databaseUrl);
+	} catch (error) {
+		reportError('migrations failed, server stops', error, errorLabelWithCause(error));
+		// The event must leave before the process does.
+		await flushMonitoring(FLUSH_TIMEOUT_MS);
+		// oxlint-disable-next-line node/no-process-exit, unicorn/no-process-exit -- see above, the server must not serve without its schema
+		process.exit(1);
+	}
+}
+
 /*
  * Migrates the database, then runs a tick every `TICK_INTERVAL_MS` (and follow-up ticks right
  * away while work is left, see `startTickInterval`). On shutdown, Nitro's `close` hook stops the
@@ -63,14 +89,9 @@ async function migrate(databaseUrl: string): Promise<void> {
 export default definePlugin(async (nitroApp) => {
 	const env = readEnv();
 	if (env === null) return;
-	try {
-		await migrate(env.databaseUrl);
-	} catch (error) {
-		// oxlint-disable-next-line no-console -- names or codes only (Drizzle wraps the driver's error), the message may carry connection details
-		console.error('migrations failed, server stops', errorLabelWithCause(error));
-		// oxlint-disable-next-line node/no-process-exit, unicorn/no-process-exit -- see above, the server must not serve without its schema
-		process.exit(1);
-	}
+	// `runAfterResponse` finds the running request when called, so it serves every later request too.
+	configureMonitoring({ env, waitUntil: runAfterResponse });
+	await migrateOrExit(env.databaseUrl);
 	const pool = createTickPool(async () => openDb(env.databaseUrl, 'pg'));
 	// The S3 bucket of the attachments, as the requests open it (null when not set up).
 	const storage = await openStorage(env, null);
@@ -85,5 +106,6 @@ export default definePlugin(async (nitroApp) => {
 	nitroApp.hooks.hook('close', async () => {
 		stop();
 		await pool.close();
+		await flushMonitoring(FLUSH_TIMEOUT_MS);
 	});
 });

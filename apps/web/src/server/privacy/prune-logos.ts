@@ -13,6 +13,7 @@ import type { Db } from '@/server/db/client';
 import { brandSettings, layouts, media, waves } from '@/server/db/schema';
 import { errorLabelWithCause } from '@/server/error-label';
 import { mediaStorageKey } from '@/server/media/ids';
+import { reportError } from '@/server/monitoring/report';
 import type { ObjectStorage } from '@/server/storage/storage';
 
 import type { RetentionContext, RetentionTask } from './retention-step';
@@ -143,8 +144,7 @@ async function deleteOne(ctx: RetentionContext, state: RunState, id: string): Pr
 			return;
 		}
 	} catch (error) {
-		// oxlint-disable-next-line no-console -- the codes only: a message may name a storage key
-		console.error('unshown logo not deleted', errorLabelWithCause(error));
+		reportError('unshown logo not deleted', error, errorLabelWithCause(error));
 		state.fail(error);
 	}
 	state.pass(id);

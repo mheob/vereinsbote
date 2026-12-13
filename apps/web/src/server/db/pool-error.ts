@@ -1,4 +1,5 @@
 import { errorLabel } from '@/server/error-label';
+import { reportError } from '@/server/monitoring/report';
 
 /** What a pool of both drivers (pg-pool, Neon's) offers for its `error` events and its end. */
 interface ErrorEmittingPool {
@@ -35,8 +36,7 @@ function logPoolErrorsUntilEnd(pool: ErrorEmittingPool): () => Promise<void> {
 	let ending = false;
 	pool.on('error', (error) => {
 		if (ending) return;
-		// oxlint-disable-next-line no-console -- the only trace of a flapping database
-		console.error('db pool error', poolErrorLabel(error));
+		reportError('db pool error', error, poolErrorLabel(error));
 	});
 	return async () => {
 		ending = true;

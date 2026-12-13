@@ -1,0 +1,72 @@
+import { readdir, readFile } from 'node:fs/promises';
+import path from 'node:path';
+
+import { describe, expect, it } from 'vite-plus/test';
+
+const SRC = path.join(import.meta.dirname, '../..');
+
+/** The condition sources of plan decision 5 and the file that logs each one. */
+const CONDITION_SITES: readonly (readonly [file: string, source: string])[] = [
+	['platform/node-server.ts', 'migrations and tick interval not started'],
+	['server/auth/auth.ts', 'better auth'],
+	['server/auth/auth.ts', 'better auth HTTP'],
+	['server/bounces/resend-webhook-handler.ts', 'resend webhook secret does not decrypt'],
+	['server/bounces/resend-webhook-handler.ts', 'resend webhook refused'],
+	['server/bounces/graph-step.ts', 'graph bounces skipped'],
+	['server/sending/outbox-step.ts', 'outbox probe failed'],
+	['server/sending/outbox-step.ts', 'outbox transport not opened'],
+	['server/tick/tick.ts', 'tick heartbeat failed'],
+	['server/tick/http.ts', 'tick chain failed'],
+];
+
+/**
+ * The source files the door covers: no tests, no CLI scripts, not the door itself.
+ *
+ * @returns The paths below `apps/web/src`.
+ */
+async function sourceFiles(): Promise<string[]> {
+	const entries = await readdir(SRC, { recursive: true });
+	return entries.filter(
+		(entry) =>
+			/\.tsx?$/u.test(entry) &&
+			!/\.test\./u.test(entry) &&
+			!entry.endsWith('-cli.ts') &&
+			entry !== path.join('server', 'monitoring', 'report.ts'),
+	);
+}
+
+const read = async (file: string): Promise<string> => readFile(path.join(SRC, file), 'utf8');
+
+/**
+ * The files that still call `console.error` directly.
+ *
+ * @returns Their paths.
+ */
+async function directLoggers(): Promise<string[]> {
+	const files = await sourceFiles();
+	const texts = await Promise.all(files.map(async (file) => read(file)));
+	return files.filter((_file, index) => texts[index]?.includes('console.error(') === true);
+}
+
+describe('the door at every site', () => {
+	it('leaves no console.error outside the door', async () => {
+		await expect(directLoggers()).resolves.toStrictEqual([]);
+	});
+
+	it.each(CONDITION_SITES)('%s logs the condition %s', async (file, source) => {
+		await expect(read(file)).resolves.toContain(`logCondition('${source}'`);
+	});
+
+	it('reports a failed outbox send', async () => {
+		await expect(read('server/sending/outbox-step.ts')).resolves.toContain(
+			"reportError('outbox send failed'",
+		);
+	});
+
+	it('reports a failed heartbeat and logs a heartbeat that got an HTTP status', async () => {
+		const tick = await read('server/tick/tick.ts');
+
+		expect(tick).toContain("logCondition('tick heartbeat failed'");
+		expect(tick).toContain("reportError('tick heartbeat failed'");
+	});
+});

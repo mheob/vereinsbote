@@ -7,6 +7,7 @@ import type { PlatformName } from '@/platform/platform';
 import { securityHeadersFor } from '@/platform/security-headers';
 import type { Db } from '@/server/db/client';
 import { errorLabelWithCause } from '@/server/error-label';
+import { reportError } from '@/server/monitoring/report';
 import type { ObjectStorage } from '@/server/storage/storage';
 
 import { mediaResponse, openMedia } from './media';
@@ -57,8 +58,7 @@ async function handleMediaRequest(
 		const found = storage === null ? null : await openMedia(db, storage, file);
 		return mediaResponse(found, method, platform);
 	} catch (error) {
-		// oxlint-disable-next-line no-console -- the code only; the next request tries again
-		console.error('media request failed', errorLabelWithCause(error));
+		reportError('media request failed', error, errorLabelWithCause(error));
 		return emptyAnswer(HTTP_UNAVAILABLE);
 	}
 }
