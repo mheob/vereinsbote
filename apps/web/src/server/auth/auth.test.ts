@@ -15,6 +15,7 @@ import type { SmtpMail } from '@/server/mail/smtp-transport';
 import type { SystemMail, SystemMailer } from '@/server/mail/system-mailer';
 import { createSystemMailer, MailerNotConfiguredError } from '@/server/mail/system-mailer';
 import { CapturingMailer } from '@/server/mail/testing';
+import { logCondition, reportError } from '@/server/monitoring/report';
 import { setSystemSender } from '@/server/sending/senders';
 import { fakeProviders, graphConnection, senderOn, testEnv } from '@/server/sending/testing';
 import { findUserByEmail, insertUser, revokeSessions } from '@/server/users/repo';
@@ -44,6 +45,16 @@ vi.mock(import('@/server/mail/smtp-transport'), async (importOriginal) => ({
 		},
 	}),
 }));
+
+// The door, watched: each call still logs as in the app.
+vi.mock(import('@/server/monitoring/report'), async (importOriginal) => {
+	const original = await importOriginal();
+	return {
+		...original,
+		logCondition: vi.fn(original.logCondition),
+		reportError: vi.fn(original.reportError),
+	};
+});
 
 const FIFTEEN_MINUTES = 15 * 60_000;
 const APP_URL = 'https://bote.example.org';
@@ -1031,6 +1042,32 @@ describe('passwordless sign-in', () => {
 
 			expect(response.status).toBe(503);
 			expect(logged()).toBe('better auth HTTP 503');
+		});
+
+		it('reports an error Better Auth logs with an Error, and only logs a 5xx response', async () => {
+			const { auth } = await setup();
+			captureConsole();
+			vi.mocked(reportError).mockClear();
+			vi.mocked(logCondition).mockClear();
+			const thrown = Object.assign(new Error('lookup of anna@verein.de failed'), { code: '57P01' });
+			auth.options.logger.log('error', 'session lookup failed for anna@verein.de', thrown);
+
+			expect(vi.mocked(reportError).mock.calls).toStrictEqual([
+				['better auth', thrown, 'error', '57P01'],
+			]);
+			expect(logCondition).not.toHaveBeenCalled();
+
+			const failing = {
+				// oxlint-disable-next-line typescript/require-await -- the fake resolves immediately
+				handler: async () => new Response(null, { status: 503 }),
+			};
+			await handleAuthRequest(
+				failing,
+				new Request(`${APP_URL}/api/auth/sign-out`, { method: 'POST' }),
+			);
+
+			expect(vi.mocked(logCondition).mock.calls).toStrictEqual([['better auth HTTP', '503']]);
+			expect(reportError).toHaveBeenCalledOnce();
 		});
 
 		it('does not log a 4xx response of Better Auth', async () => {
