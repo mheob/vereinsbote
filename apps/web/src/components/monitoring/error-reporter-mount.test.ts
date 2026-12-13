@@ -17,10 +17,10 @@ describe(startErrorReporter, () => {
 		const remove = vi.spyOn(target, 'removeEventListener');
 		const cleanup = startErrorReporter(true, target, () => '/');
 
-		expect(add).toHaveBeenCalledTimes(2);
+		expect(add).toHaveBeenCalledTimes(4);
 
 		cleanup();
 
-		expect(remove).toHaveBeenCalledTimes(2);
+		expect(remove).toHaveBeenCalledTimes(4);
 	});
 });

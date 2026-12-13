@@ -101,20 +101,23 @@ function ignore(): void {
  * @param options.send Sends a report; must not throw.
  * @param options.route Returns the route ID of the active match.
  * @param options.maxReports How many reports to send, 10 by default.
+ * @param options.paused Tells whether to send nothing for now; a report made meanwhile is dropped
+ * and uses up no slot.
  * @returns The reporter.
  */
 function createErrorReporter(
 	options: Readonly<{
 		maxReports?: number;
+		paused?: () => boolean;
 		route: () => string;
 		send: (report: ErrorReport) => void;
 	}>,
 ): ErrorReporter {
-	const { maxReports = MAX_REPORTS, route, send } = options;
+	const { maxReports = MAX_REPORTS, paused = () => false, route, send } = options;
 	const seen = new Set<string>();
 	return {
 		report(kind, error) {
-			if (seen.size >= maxReports) return;
+			if (paused() || seen.size >= maxReports) return;
 			const report = toErrorReport(kind, error, route());
 			if (report === null) return;
 			const key = `${report.name}\n${report.stack.split(LINE_BREAK)[0] ?? ''}`;
@@ -148,8 +151,50 @@ function postReport(report: ErrorReport): void {
 let installed: { detach: () => void; reporter: ErrorReporter } | null = null;
 
 /**
- * Attaches the reporter to the window's `error` and `unhandledrejection` events and to
- * `reportRouteError`. Once per document: a second call attaches nothing more.
+ * Listens to the window for the reporter and returns the function that stops it.
+ *
+ * @param target The window.
+ * @param report Reports an error of a kind.
+ * @param setHidden Tells the reporter whether the page is being left.
+ * @returns A function that removes the listeners.
+ */
+function listen(
+	target: ReporterTarget,
+	report: ErrorReporter['report'],
+	setHidden: (hidden: boolean) => void,
+): () => void {
+	// A window `error` without an error (a ResizeObserver notice, "Script error.") has no type and
+	// no frames to report.
+	const onError = (event: ReporterEvent): void => {
+		if (event.error !== null && event.error !== undefined) report('error', event.error);
+	};
+	const onRejection = (event: ReporterEvent): void => {
+		report('rejection', event.reason);
+	};
+	const onPageHide = (): void => {
+		setHidden(true);
+	};
+	const onPageShow = (): void => {
+		setHidden(false);
+	};
+	const listeners = {
+		error: onError,
+		pagehide: onPageHide,
+		pageshow: onPageShow,
+		unhandledrejection: onRejection,
+	};
+	for (const [type, listener] of Object.entries(listeners)) target.addEventListener(type, listener);
+	return () => {
+		for (const [type, listener] of Object.entries(listeners))
+			target.removeEventListener(type, listener);
+	};
+}
+
+/**
+ * Attaches the reporter to the window's `error`, `unhandledrejection`, `pagehide` and `pageshow`
+ * events and to `reportRouteError`. Once per document: a second call attaches nothing more.
+ * Between `pagehide` and the next `pageshow` the page is being left (or sits in the bfcache): the
+ * browser cancels its requests then, and what fails is no fault of the app, so nothing is sent.
  *
  * @param target The window.
  * @param route Returns the route ID of the active match.
@@ -157,19 +202,14 @@ let installed: { detach: () => void; reporter: ErrorReporter } | null = null;
  */
 function installErrorReporter(target: ReporterTarget, route: () => string): () => void {
 	if (installed !== null) return ignore;
-	const reporter = createErrorReporter({ route, send: postReport });
-	const onError = (event: ReporterEvent): void => {
-		reporter.report('error', event.error);
-	};
-	const onRejection = (event: ReporterEvent): void => {
-		reporter.report('rejection', event.reason);
-	};
-	target.addEventListener('error', onError);
-	target.addEventListener('unhandledrejection', onRejection);
+	let hidden = false;
+	const reporter = createErrorReporter({ paused: () => hidden, route, send: postReport });
+	const stop = listen(target, reporter.report, (value) => {
+		hidden = value;
+	});
 	const current = {
 		detach: () => {
-			target.removeEventListener('error', onError);
-			target.removeEventListener('unhandledrejection', onRejection);
+			stop();
 			if (installed === current) installed = null;
 		},
 		reporter,

@@ -224,6 +224,67 @@ describe(installErrorReporter, () => {
 		detach();
 	});
 
+	it('sends nothing for an error event without an error', () => {
+		const fetchMock = vi.fn<typeof fetch>().mockResolvedValue(new Response(null, { status: 204 }));
+		vi.stubGlobal('fetch', fetchMock);
+		const target = fakeWindow();
+		const detach = installErrorReporter(target, () => '/');
+		target.dispatchEvent(errorEvent(null));
+		// oxlint-disable-next-line unicorn/no-useless-undefined -- an event whose `error` is undefined
+		target.dispatchEvent(errorEvent(undefined));
+
+		expect(fetchMock).not.toHaveBeenCalled();
+
+		detach();
+	});
+
+	it('sends nothing between pagehide and pageshow', () => {
+		const fetchMock = vi.fn<typeof fetch>().mockResolvedValue(new Response(null, { status: 204 }));
+		vi.stubGlobal('fetch', fetchMock);
+		const target = fakeWindow();
+		const detach = installErrorReporter(target, () => '/');
+		target.dispatchEvent(new Event('pagehide'));
+		target.dispatchEvent(errorEvent(errorWith('E', 'm', 'E: m\n    at f (http://x/a.js:1:2)')));
+		target.dispatchEvent(rejectionEvent(errorWith('F', 'm', 'E: m\n    at g (http://x/a.js:1:2)')));
+		reportRouteError(errorWith('G', 'm', 'E: m\n    at h (http://x/a.js:1:2)'));
+
+		expect(fetchMock).not.toHaveBeenCalled();
+
+		// After a restore from the bfcache the reporter works again, also for the dropped errors.
+		target.dispatchEvent(new Event('pageshow'));
+		target.dispatchEvent(errorEvent(errorWith('E', 'm', 'E: m\n    at f (http://x/a.js:1:2)')));
+
+		expect(fetchMock).toHaveBeenCalledOnce();
+
+		detach();
+	});
+
+	it('removes the page listeners when it is detached and does not double them', () => {
+		const fetchMock = vi.fn<typeof fetch>().mockResolvedValue(new Response(null, { status: 204 }));
+		vi.stubGlobal('fetch', fetchMock);
+		const target = fakeWindow();
+		const add = vi.spyOn(target, 'addEventListener');
+		const remove = vi.spyOn(target, 'removeEventListener');
+		const detach = installErrorReporter(target, () => '/');
+		installErrorReporter(target, () => '/')();
+		const pageTypes = new Set(['pagehide', 'pageshow']);
+
+		expect(add.mock.calls.filter(([type]) => pageTypes.has(type))).toHaveLength(2);
+
+		detach();
+
+		expect(remove.mock.calls.filter(([type]) => pageTypes.has(type))).toHaveLength(2);
+
+		// A detached reporter no longer hides on pagehide: nothing is listening.
+		target.dispatchEvent(new Event('pagehide'));
+		const again = installErrorReporter(target, () => '/');
+		target.dispatchEvent(errorEvent(errorWith('E', 'm', 'E: m\n    at f (http://x/a.js:1:2)')));
+
+		expect(fetchMock).toHaveBeenCalledOnce();
+
+		again();
+	});
+
 	it('sends nothing after it is detached', () => {
 		const fetchMock = vi.fn<typeof fetch>().mockResolvedValue(new Response(null, { status: 204 }));
 		vi.stubGlobal('fetch', fetchMock);
