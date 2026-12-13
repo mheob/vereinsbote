@@ -16,7 +16,8 @@
 		"dev:providers": "node e2e/fakes/providers.ts",
 		"e2e": "playwright test",
 		"icons:social": "tsx scripts/build-social-icons.ts",
-		"mail:sample": "tsx src/server/mail/sample-cli.ts"
+		"mail:sample": "tsx src/server/mail/sample-cli.ts",
+		"smoke:cloudflare": "playwright test --config playwright.smoke.config.ts"
 	},
 	"dependencies": {
 		"@internationalized/date": "catalog:",

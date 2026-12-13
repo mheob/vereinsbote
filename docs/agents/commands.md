@@ -15,7 +15,8 @@ Run them from the repository root.
 | Rebuild the social icons | `vp run --filter web icons:social` (by hand, when the set changes) |
 | Unit tests with coverage (`coverage/lcov.info`, read by SonarQube Cloud) | `vp test --coverage` |
 | E2E (Playwright) | `docker compose -f docker/compose.dev.yml up -d`, then `vp run --filter web e2e` |
-| Local smoke test of the Cloudflare build (workerd) | see README, "Local smoke test of the Cloudflare build" (Compose profile `cloudflare`, `wrangler dev`) |
+| Local smoke test of the Cloudflare build (workerd) | `vp run --filter web smoke:cloudflare`, against a running `wrangler dev` and the fake providers; setup in README, "Local smoke test of the Cloudflare build" (Compose profile `cloudflare`, database `vereinsbote_smoke`, `SMOKE_URL` for a port other than 8787). CI job `cloudflare-smoke` |
 | Changeset status | `pnpm exec changeset status --since=origin/main` |
 
 - The first E2E run needs `pnpm --filter web exec playwright install chromium`. E2E empties the database `vereinsbote_e2e` and the Mailpit inbox. Details are in the README.
+- The smoke test (`apps/web/playwright.smoke.config.ts`, files `apps/web/e2e/smoke/*.smoke.ts`) has no `webServer`. It runs once per database and per start of `wrangler dev`: its setup creates the first admin, and the throttle reports the same error once an hour per isolate.

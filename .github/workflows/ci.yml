@@ -274,3 +274,115 @@ jobs:
           name: playwright-test-results
           path: apps/web/test-results
           retention-days: 7
+
+  # The Cloudflare build in workerd, as in the README's local smoke test: `wrangler dev` with the
+  # built Worker against PostgreSQL through Neon's WebSocket proxy, the fake providers beside it as
+  # Sentry. The services come from docker/compose.dev.yml (profile `cloudflare`), so they keep the
+  # digests pinned there and the proxy reaches PostgreSQL by its Compose name `postgres`. The values
+  # of the Worker are throwaway test values; `SETUP_TOKEN` is the one `apps/web/e2e/smoke/env.ts`
+  # types into the setup form.
+  cloudflare-smoke:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      # No usage metrics from wrangler.
+      WRANGLER_SEND_METRICS: "false"
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: voidzero-dev/setup-vp@cab1ab9eaff52d4857875f4f2c016e36af8f2c76 # v1.22.0
+        with:
+          node-version-file: .node-version
+          cache: true
+          run-install: |
+            - args: ['--frozen-lockfile']
+      - name: Start PostgreSQL and Neon's WebSocket proxy
+        run: docker compose -f docker/compose.dev.yml --profile cloudflare up --detach --wait postgres wsproxy
+      - name: Create and migrate the smoke database
+        env:
+          DATABASE_URL: postgres://vereinsbote:vereinsbote@localhost:5432/vereinsbote_smoke
+        run: |
+          docker compose -f docker/compose.dev.yml exec -T postgres createdb --username=vereinsbote vereinsbote_smoke
+          vp run --filter web db:migrate
+      - name: Build for Cloudflare
+        run: vp run --filter web build:cloudflare
+      - name: Install Chromium for Playwright
+        run: pnpm --filter web exec playwright install --with-deps chromium
+      # Both run in the background until the last step stops them by their process IDs (pnpm ends
+      # wrangler and workerd with it); their output goes to log files, kept with the traces when the
+      # job fails. `DATABASE_URL` names the host as the proxy sees it.
+      - name: Start the fake providers and the Worker
+        run: |
+          logs="$RUNNER_TEMP/smoke-logs"
+          mkdir -p "$logs"
+          nohup node apps/web/e2e/fakes/providers.ts > "$logs/providers.log" 2>&1 &
+          echo $! >> "$RUNNER_TEMP/smoke-pids"
+          cd apps/web
+          nohup pnpm exec wrangler dev --config dist/cloudflare/server/wrangler.json --port 8787 \
+            --var APP_URL:http://localhost:8787 --var DEV_NEON_WS_PROXY:localhost:4444/v1 \
+            --var DATABASE_URL:postgres://vereinsbote:vereinsbote@postgres:5432/vereinsbote_smoke \
+            --var APP_SECRET:"$(openssl rand -base64 32)" --var CRON_SECRET:"$(openssl rand -hex 32)" \
+            --var SETUP_TOKEN:smoke-only-setup-token-0001 \
+            --var SENTRY_DSN:http://0123456789abcdef0123456789abcdef@localhost:3200/sentry/1 \
+            > "$logs/wrangler.log" 2>&1 &
+          echo $! >> "$RUNNER_TEMP/smoke-pids"
+          for attempt in $(seq 1 90); do
+            if curl -sf http://localhost:3200/__control/requests > /dev/null && curl -sf http://localhost:8787/api/health > /dev/null; then
+              exit 0
+            fi
+            sleep 1
+          done
+          echo "::error::The fake providers or the Worker did not answer within 90 seconds."
+          exit 1
+      - name: Smoke test of the Worker
+        run: vp run --filter web smoke:cloudflare
+      # A cron run without its database: with the proxy stopped, the Neon driver cannot connect and
+      # the tick fails. The run must not end `ok`, and the fake Sentry must hold the event of the
+      # failed run from the Worker (source `scheduled tick failed`, `runtime: cloudflare`), and no
+      # envelope may hold the database URL. The run flushes its report before it ends; the loop
+      # covers a slow send. The throttle sends that event once an hour per isolate, so this step
+      # works once per start of the Worker.
+      - name: A failing cron reaches the fake Sentry
+        run: |
+          docker compose -f docker/compose.dev.yml --profile cloudflare stop wsproxy
+          answer=$(curl -s -X POST -H 'content-type: application/json' -d '{"cron":"*/15 * * * *"}' \
+            'http://localhost:8787/cdn-cgi/local/explorer/api/local/scheduled?worker=vereinsbote')
+          outcome=$(jq -r '.result.outcome' <<< "$answer")
+          echo "Outcome of the cron without its database: $outcome"
+          if [ "$outcome" = ok ]; then
+            echo "::error::The cron ran although its database was out of reach."
+            exit 1
+          fi
+          failed='[.[] | split("\n")[1:][] | fromjson? | select(.tags.source? == "scheduled tick failed" and .tags.runtime? == "cloudflare")] | length > 0'
+          for attempt in $(seq 1 10); do
+            envelopes=$(curl -s http://localhost:3200/__control/sentry/envelopes)
+            if jq -e "$failed" <<< "$envelopes" > /dev/null; then
+              break
+            fi
+            if [ "$attempt" -eq 10 ]; then
+              echo "::error::The fake Sentry got no event of the failed cron from the Worker."
+              exit 1
+            fi
+            sleep 1
+          done
+          if jq -e 'any(.[]; contains("postgres://"))' <<< "$envelopes" > /dev/null; then
+            echo "::error::An envelope holds the database URL."
+            exit 1
+          fi
+      - name: Keep the traces and logs of a failed run
+        if: failure()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: cloudflare-smoke-results
+          path: |
+            apps/web/test-results
+            ${{ runner.temp }}/smoke-logs
+          retention-days: 7
+      - name: Stop the Worker, the fake providers and the services
+        if: always()
+        run: |
+          if [ -f "$RUNNER_TEMP/smoke-pids" ]; then
+            xargs kill < "$RUNNER_TEMP/smoke-pids" || true
+          fi
+          docker compose -f docker/compose.dev.yml --profile cloudflare down
