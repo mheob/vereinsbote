@@ -114,30 +114,45 @@ The image (`docker/Dockerfile`) builds in a separate stage. At runtime it contai
 
 ### Local smoke test of the Cloudflare build
 
-The built Worker runs locally in workerd (`wrangler dev`) against the development PostgreSQL. The Worker's Neon driver speaks WebSocket, so Neon's own proxy (`wsproxy`, a service of `compose.dev.yml` behind the profile `cloudflare`) passes its connections on to PostgreSQL. `DEV_NEON_WS_PROXY` makes the driver use it, without TLS; the app accepts it only with an `http://localhost` `APP_URL`.
+The built Worker runs locally in workerd (`wrangler dev`) against the development PostgreSQL. The Worker's Neon driver speaks WebSocket, so Neon's own proxy (`wsproxy`, a service of `compose.dev.yml` behind the profile `cloudflare`) passes its connections on to PostgreSQL. `DEV_NEON_WS_PROXY` makes the driver use it, without TLS; the app accepts it only with an `http://localhost` `APP_URL`. The fake providers play Sentry (see [Fake providers](#fake-providers-for-development-and-tests)), so the Worker's error reports can be checked too. The CI job `cloudflare-smoke` runs the same steps (see [CI](#ci)).
 
 ```sh
 docker compose -f docker/compose.dev.yml --profile cloudflare up -d   # adds wsproxy on 127.0.0.1:4444
 docker compose -f docker/compose.dev.yml exec postgres createdb --username=vereinsbote vereinsbote_smoke
 DATABASE_URL=postgres://vereinsbote:vereinsbote@localhost:5432/vereinsbote_smoke vp run --filter web db:migrate
 vp run --filter web build:cloudflare
+vp run --filter web dev:providers   # in a shell of its own: the fake Sentry on port 3200
 cd apps/web && pnpm exec wrangler dev --config dist/cloudflare/server/wrangler.json --port 8787 \
   --var APP_URL:http://localhost:8787 --var DEV_NEON_WS_PROXY:localhost:4444/v1 \
   --var DATABASE_URL:postgres://vereinsbote:vereinsbote@postgres:5432/vereinsbote_smoke \
   --var APP_SECRET:"$(openssl rand -base64 32)" --var CRON_SECRET:"$(openssl rand -hex 32)" \
-  --var SETUP_TOKEN:"$(openssl rand -hex 16)"
+  --var SETUP_TOKEN:smoke-only-setup-token-0001 \
+  --var SENTRY_DSN:http://0123456789abcdef0123456789abcdef@localhost:3200/sentry/1
+vp run --filter web smoke:cloudflare   # in a third shell, from the repository root
 ```
 
-`DATABASE_URL` names the host `postgres` as the proxy sees it, inside the Compose network. Then check:
+`DATABASE_URL` names the host `postgres` as the proxy sees it, inside the Compose network. `SETUP_TOKEN` is the fixed test value the smoke test types (`apps/web/e2e/smoke/env.ts`). If port 8787 is taken, use another one for `--port` and `APP_URL` and give the same address to the smoke test as `SMOKE_URL` (`SMOKE_URL=http://localhost:8788 vp run --filter web smoke:cloudflare`).
 
-- `curl -s localhost:8787/api/health` returns `{"ok":true}` (database through the Neon driver).
-- Signed out, `curl -s -o /dev/null -D - localhost:8787/admin/users` answers `307` with `Location: /login`: a page's redirect survives the request middleware that ends the request's database.
-- `curl -s -o /dev/null -w '%{http_code}\n' localhost:8787/does-not-exist` answers `404`, and `curl -s localhost:8787/does-not-exist | grep '<h1'` shows the translated not-found page („Seite nicht gefunden“; with `-H 'Cookie: locale=en'`, "Page not found").
-- `/login` renders; `/setup` with the `SETUP_TOKEN` creates the first admin and leads to `/admin/users` (a POST server function, a transaction and a session on workerd); the header's Sign out button (de: „Abmelden“) leads back to `/login`.
-- `/media` from the local R2 (the generated config keeps the `MEDIA_BUCKET` binding, and `wrangler dev` simulates the bucket on disk): sign in as the admin (the sign-in link of the first admin comes from `/setup`), upload a logo on `/admin/brand` and save, then `curl -s -o /dev/null -D - localhost:8787/media/<id>.png` (the address is the `src` of the logo in the preview) answers `200` with `Content-Type: image/png`, `Cache-Control: public, max-age=86400` and `Content-Security-Policy: default-src 'none'; sandbox`. An unknown id answers `404`.
-- The cron handler: `curl -s -X POST -H 'content-type: application/json' -d '{"cron":"*/15 * * * *"}' 'localhost:8787/cdn-cgi/local/explorer/api/local/scheduled?worker=vereinsbote'` answers `"outcome":"ok"`, and an expired row in `verification` is gone afterwards. (`wrangler dev --test-scheduled` and `/__scheduled` do not reach this build: its generated config sets `no_bundle`, so wrangler injects no test middleware.)
+`smoke:cloudflare` runs Playwright with `apps/web/playwright.smoke.config.ts` (the files `apps/web/e2e/smoke/*.smoke.ts`, no `webServer`: the Worker and the fake providers must be running). It checks:
 
-Afterwards: stop `wrangler dev`, drop the database (`dropdb --username=vereinsbote vereinsbote_smoke` in the `postgres` container) and run `docker compose -f docker/compose.dev.yml --profile cloudflare stop wsproxy`. This covers the Worker's code paths, not Cloudflare's network, Hyperdrive or Neon itself; see the checklist below.
+- `/api/health` returns `{"ok":true}` (database through the Neon driver).
+- Signed out, `/admin/users` answers `307` with `Location: /login`: a page's redirect survives the request middleware that ends the request's database.
+- `/does-not-exist` answers `404` with the translated not-found page („Seite nicht gefunden“; with the cookie `locale=en`, "Page not found").
+- `/login` renders; `/setup` with the `SETUP_TOKEN` creates the first admin and leads to `/admin/users` (a POST server function, a transaction and a session on workerd); the header's Sign out button („Abmelden“) leads back to `/login`.
+- An unknown `/media/<id>.png` answers `404`.
+- The cron handler: a `POST` of `{"cron":"*/15 * * * *"}` to `/cdn-cgi/local/explorer/api/local/scheduled?worker=vereinsbote` answers `"outcome":"ok"`. (`wrangler dev --test-scheduled` and `/__scheduled` do not reach this build: its generated config sets `no_bundle`, so wrangler injects no test middleware.)
+- A `TypeError` thrown on `/login` reaches the fake Sentry through `/api/errors` as an event with `runtime: 'browser'` and the route `/login`, without its message.
+
+The suite runs once per database and per start of `wrangler dev`: its setup creates the first admin, and the Worker reports the same error once an hour per isolate. To run it again, stop `wrangler dev`, drop and create the database, migrate and start `wrangler dev` again.
+
+After the suite, the CI job also checks a failing cron run. By hand: `docker compose -f docker/compose.dev.yml --profile cloudflare stop wsproxy`, then the cron `POST` above answers an outcome other than `ok`, and `curl -s localhost:3200/__control/sentry/envelopes` holds an event with the source `scheduled tick failed` and `runtime: 'cloudflare'`, without the database URL.
+
+Still by hand, on a fresh database (the suite signs its admin out, and the Worker sends no sign-in link without a system sender):
+
+- `/media` from the local R2 (the generated config keeps the `MEDIA_BUCKET` binding, and `wrangler dev` simulates the bucket on disk): `/setup` signs the first admin in; upload a logo on `/admin/brand` and save, then `curl -s -o /dev/null -D - localhost:8787/media/<id>.png` (the address is the `src` of the logo in the preview) answers `200` with `Content-Type: image/png`, `Cache-Control: public, max-age=86400` and `Content-Security-Policy: default-src 'none'; sandbox`.
+- After a cron run, an expired row in `verification` is gone.
+
+Afterwards: stop `wrangler dev` and the fake providers, drop the database (`dropdb --username=vereinsbote vereinsbote_smoke` in the `postgres` container) and run `docker compose -f docker/compose.dev.yml --profile cloudflare stop wsproxy`. This covers the Worker's code paths, not Cloudflare's network, Hyperdrive or Neon itself; see the checklist below.
 
 ### Manual smoke test before the first deploy
 
@@ -293,6 +308,7 @@ With `SENTRY_DSN` set, the server and the browser report unexpected errors (a fa
 - `build`: the three targets. The job also checks that Tiptap, `read-excel-file`, `papaparse`, `fflate` and `unpdf` (pdf.js) are in no server bundle (the editor, the import reader and the invoice reader load them by dynamic `import()` in the browser only; the check looks for a chunk named after them or their `node_modules/` path), and that `nodemailer`, `pg` (with `pg-pool` and `pg-protocol`), `s3mini` and `@vercel/blob` do not end up in the Cloudflare bundle: it fails on their module paths (`node_modules/pg-pool/…`), which the bundle keeps in comments and source maps, but not on the copy of pg's `package.json` that Neon's driver carries as text. It also checks that no server bundle holds `@sentry/node`, `@sentry/node-core`, `@opentelemetry` or Sentry's replay and feedback code (`@sentry/replay`, `@sentry/replay-canvas`, `@sentry/feedback`, and the older `@sentry-internal/replay` and `@sentry-internal/feedback`), and that no client asset contains `__SENTRY__` or `ingest.de.sentry.io` (the browser has no Sentry code).
 - `docker`: builds `docker/Dockerfile` (without pushing)
 - `e2e`: the end-to-end tests, against PostgreSQL, Mailpit and SeaweedFS as service containers
+- `cloudflare-smoke`: the [local smoke test of the Cloudflare build](#local-smoke-test-of-the-cloudflare-build) in workerd: PostgreSQL and `wsproxy` from `docker/compose.dev.yml` (profile `cloudflare`, so the images keep their digests), the build, the fake providers and `wrangler dev` in the background, then `smoke:cloudflare`; last a cron run with `wsproxy` stopped, which must not end `ok` and must reach the fake Sentry as an event with the source `scheduled tick failed`, `runtime: 'cloudflare'` and no database URL. A failed run keeps the Playwright traces and the logs of the Worker and the fake providers as an artifact
 
 `voidzero-dev/setup-vp` sets up Vite+, Node (from `.node-version`) and pnpm (from `packageManager`), and installs the dependencies with `--frozen-lockfile`. A newer push cancels the running checks of the same pull request; on `main`, every commit keeps its run.
 
