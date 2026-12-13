@@ -37,7 +37,8 @@ interface Harness {
 	readonly failures: string[];
 }
 
-type Answer = () => Promise<Response> | Response;
+// oxlint-disable-next-line typescript/prefer-readonly-parameter-types -- the options of fetch
+type Answer = (init?: RequestInit) => Promise<Response> | Response;
 
 function ok(): Response {
 	return new Response('{}', { status: 200 });
@@ -55,6 +56,41 @@ const NEVER = new Promise<Response>(() => {
 // oxlint-disable-next-line typescript/promise-function-async -- hands out the request that never answers
 function hang(): Promise<Response> {
 	return NEVER;
+}
+
+/**
+ * A request that answers only when its signal aborts it, with the signal's reason.
+ *
+ * @param init The options of the request.
+ * @returns A promise that rejects on abort.
+ */
+// oxlint-disable-next-line typescript/prefer-readonly-parameter-types, typescript/promise-function-async -- the options of fetch; hands out the pending request
+function hangUntilAborted(init?: RequestInit): Promise<Response> {
+	const { promise, reject } = Promise.withResolvers<Response>();
+	const signal = init?.signal;
+	signal?.addEventListener('abort', () => {
+		reject(signal.reason);
+	});
+	return promise;
+}
+
+/**
+ * A response whose body tells when it is cancelled.
+ *
+ * @param status The status.
+ * @param onCancel Called when the body is cancelled; may throw.
+ * @returns The response.
+ */
+function trackedResponse(status: number, onCancel: () => void): Response {
+	return new Response(
+		new ReadableStream({
+			cancel: onCancel,
+			pull(controller) {
+				controller.enqueue(new TextEncoder().encode('{}'));
+			},
+		}),
+		{ status },
+	);
 }
 
 function urlOf(input: unknown): string {
@@ -76,7 +112,7 @@ function harness(answer: Answer = ok): Harness {
 				method: init?.method,
 				url: urlOf(input),
 			});
-			return answer();
+			return answer(init);
 		},
 		onSendFailure: (label) => {
 			failures.push(label);
@@ -163,6 +199,7 @@ function breakPipeline(event: Event): Event {
 describe(createMonitor, () => {
 	afterEach(() => {
 		vi.useRealTimers();
+		vi.restoreAllMocks();
 	});
 
 	it('posts a report to the envelope endpoint, without extra headers', async () => {
@@ -298,6 +335,52 @@ describe(createMonitor, () => {
 		await watching;
 
 		expect(done).toBe(true);
+	});
+
+	it('aborts a send after 10 seconds and tells it as a failure', async () => {
+		const timeout = new AbortController();
+		const timer = vi.spyOn(AbortSignal, 'timeout').mockReturnValue(timeout.signal);
+		const { failures, handed, monitor, sent } = harness(hangUntilAborted);
+		monitor.report('s', errorAt('one'));
+		await Promise.resolve();
+
+		expect(sent).toHaveLength(1);
+		expect(timer).toHaveBeenCalledWith(10_000);
+
+		timeout.abort(new DOMException('The operation timed out.', 'TimeoutError'));
+		await monitor.flush(100);
+
+		expect(failures).toHaveLength(1);
+		await expect(Promise.allSettled(handed)).resolves.toStrictEqual([
+			{ status: 'fulfilled', value: {} },
+		]);
+	});
+
+	it.each([200, 403, 429])('cancels the body of a %i response', async (status) => {
+		let cancelled = false;
+		const { monitor } = harness(() =>
+			trackedResponse(status, () => {
+				cancelled = true;
+			}),
+		);
+		monitor.report('s', errorAt('one'));
+		await monitor.flush(1000);
+
+		expect(cancelled).toBe(true);
+	});
+
+	it('neither rejects nor tells a failure when cancelling the body fails', async () => {
+		const { failures, handed, monitor } = harness(() =>
+			trackedResponse(200, () => {
+				throw new Error('cancel of alice@example.org');
+			}),
+		);
+		monitor.report('s', errorAt('one'));
+		await monitor.flush(1000);
+		const outcomes = await Promise.allSettled(handed);
+
+		expect(outcomes.map((outcome) => outcome.status)).toStrictEqual(['fulfilled']);
+		expect(failures).toStrictEqual([]);
 	});
 
 	it('sends the same error once', async () => {

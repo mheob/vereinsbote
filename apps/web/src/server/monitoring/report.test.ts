@@ -187,6 +187,34 @@ describe('the door', () => {
 		expect(url.searchParams.get('sentry_key')).toBe(KEY);
 	});
 
+	it('never throws when the setup fails, logs it once by code and stays off', async () => {
+		const logged = quietLog();
+		vi.doMock(import('@/server/monitoring/monitor'), () => ({
+			createMonitor: (): never => {
+				throw new TypeError('setup of alice@example.org');
+			},
+		}));
+		try {
+			const { configureMonitoring, flushMonitoring, reportError } = await freshDoor();
+
+			expect(() => {
+				configureMonitoring({ env: envWith(DSN), waitUntil: noWait });
+				configureMonitoring({ env: envWith(DSN), waitUntil: noWait });
+			}).not.toThrow();
+
+			reportError('tick failed', failure(), 'ECONNRESET');
+			await flushMonitoring(1000);
+
+			expect(logged.mock.calls).toStrictEqual([
+				['monitoring setup failed', 'TypeError'],
+				['tick failed', 'ECONNRESET'],
+			]);
+			expect(fetchMock).not.toHaveBeenCalled();
+		} finally {
+			vi.doUnmock(import('@/server/monitoring/monitor'));
+		}
+	});
+
 	it('logs a failed send once by its label', async () => {
 		const logged = quietLog();
 		const { configureMonitoring, flushMonitoring, reportError } = await freshDoor();

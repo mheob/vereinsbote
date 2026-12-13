@@ -1,6 +1,7 @@
 import type { Platform } from '@/platform/platform';
 import { platformName } from '@/platform/platform';
 import type { Env } from '@/server/env';
+import { errorLabelWithCause } from '@/server/error-label';
 import type { ErrorReport } from '@/server/monitoring/browser-event';
 import type { Monitor } from '@/server/monitoring/monitor';
 import { createMonitor } from '@/server/monitoring/monitor';
@@ -63,9 +64,20 @@ function log(source: string, logValues: readonly LogValue[]): void {
 	console.error(source, ...logValues);
 }
 
+// The label of a failed setup, never its message; `unknown` when even reading it throws.
+function setupFailureLabel(error: unknown): string {
+	try {
+		return errorLabelWithCause(error);
+	} catch {
+		return 'unknown';
+	}
+}
+
 /**
  * Sets up the error monitoring of the isolate on the first call; later calls change nothing.
- * Without `env.sentry` there is no monitor, and the door only logs.
+ * Without `env.sentry` there is no monitor, and the door only logs. Never throws: it runs while a
+ * request or a cron run sets up its context. A failed setup is logged once by its label
+ * (`monitoring setup failed`) and leaves monitoring off for the isolate.
  *
  * @param setup The checked environment and the platform's `waitUntil`.
  */
@@ -74,15 +86,19 @@ function configureMonitoring(setup: MonitoringSetup): void {
 	if (current.configured) return;
 	current.configured = true;
 	if (setup.env.sentry === null) return;
-	current.monitor = createMonitor({
-		onSendFailure: (label) => {
-			log('monitoring send failed', [label]);
-		},
-		release: release(),
-		runtime: platformName(),
-		sentry: setup.env.sentry,
-		waitUntil: setup.waitUntil,
-	});
+	try {
+		current.monitor = createMonitor({
+			onSendFailure: (label) => {
+				log('monitoring send failed', [label]);
+			},
+			release: release(),
+			runtime: platformName(),
+			sentry: setup.env.sentry,
+			waitUntil: setup.waitUntil,
+		});
+	} catch (error) {
+		log('monitoring setup failed', [setupFailureLabel(error)]);
+	}
 }
 
 /**

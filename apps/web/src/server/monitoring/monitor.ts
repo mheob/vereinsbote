@@ -55,6 +55,8 @@ type Post = (
 
 const RATE_LIMITED = 429;
 const FIRST_ERROR_STATUS = 400;
+/** The longest a send may take, like the heartbeat and the chained tick. */
+const SEND_TIMEOUT_MS = 10_000;
 
 // A failed `fetch` keeps its telling code in `cause` (`ECONNREFUSED`, `ENOTFOUND`).
 function labelOf(error: unknown): string {
@@ -62,6 +64,22 @@ function labelOf(error: unknown): string {
 		return errorLabelWithCause(error);
 	} catch {
 		return 'unknown';
+	}
+}
+
+/**
+ * Cancels the body of a response that nobody reads, so the connection is free again at once (on
+ * Workers an unread body holds one of the six connections, on Node the socket until the garbage
+ * collector runs). Never rejects: the send itself is done.
+ *
+ * @param response The response.
+ */
+// oxlint-disable-next-line typescript/prefer-readonly-parameter-types -- a Response is a mutable built-in
+async function discardBody(response: Response): Promise<void> {
+	try {
+		await response.body?.cancel();
+	} catch {
+		// The status is read; a body that cannot be cancelled changes nothing about the send.
 	}
 }
 
@@ -75,8 +93,9 @@ function once(tell: (label: string) => void): (label: string) => void {
 }
 
 /**
- * Sends one envelope with `fetch`. Never rejects: a failure is told and answered like a lost
- * request; an error status other than Sentry's 429 counts as a failure too.
+ * Sends one envelope with `fetch`, at most 10 seconds, and cancels the body of the answer. Never
+ * rejects: a failure (a timeout too) is told and answered like a lost request; an error status
+ * other than Sentry's 429 counts as a failure too.
  *
  * @param send The `fetch` to use.
  * @param fail Tells a failure by its label.
@@ -90,17 +109,20 @@ function createPost(send: typeof fetch, fail: (label: string) => void): Post {
 				body: typeof body === 'string' ? body : new Uint8Array(body),
 				headers,
 				method: 'POST',
+				signal: AbortSignal.timeout(SEND_TIMEOUT_MS),
 			});
 			if (response.status >= FIRST_ERROR_STATUS && response.status !== RATE_LIMITED) {
 				fail(`HTTP ${response.status}`);
 			}
-			return {
+			const answer: TransportMakeRequestResponse = {
 				headers: {
 					'retry-after': response.headers.get('Retry-After'),
 					'x-sentry-rate-limits': response.headers.get('X-Sentry-Rate-Limits'),
 				},
 				statusCode: response.status,
 			};
+			await discardBody(response);
+			return answer;
 		} catch (error) {
 			fail(labelOf(error));
 			return {};
