@@ -1,6 +1,8 @@
 import type { Page } from '@playwright/test';
 import { z } from 'zod';
 
+import { SERVER_FUNCTION_ERROR_MESSAGE } from '@/platform/server-fn-error-message';
+
 import { E2E_SERVER_ENV, E2E_URL } from './env';
 import { memberExportRows } from './fixtures/member-export';
 import { newAdminContext } from './helpers/admin-session';
@@ -19,12 +21,15 @@ test.describe.configure({ mode: 'serial' });
 // oxlint-disable-next-line init-declarations -- signed in once in `beforeAll`, shared by the serial tests
 let admin: Page;
 
-// The browser events earlier projects left behind: their pages reported errors of their own.
-let browserEventsBefore = 0;
+/** What the admin's page posted to `/api/errors`, in order. */
+const reporterPosts: string[] = [];
 
 test.beforeAll(async ({ browser }, testInfo) => {
 	const context = await newAdminContext(browser, testInfo);
 	admin = await context.newPage();
+	admin.on('request', (request) => {
+		if (new URL(request.url()).pathname === '/api/errors') reporterPosts.push(request.method());
+	});
 });
 
 test.afterAll(async () => {
@@ -34,8 +39,8 @@ test.afterAll(async () => {
 /** Typed into the area form; the NUL makes the insert fail, the rest must never reach Sentry. */
 const SECRET_AREA_NAME = 'Geheimbereich\u0000Zebrafink';
 const SOURCE = 'server function failed';
-/** How long the reporter gets to send, before the absence of a browser event counts. */
-const REPORTER_GRACE_MS = 1000;
+/** The route ID of the areas page, where the failure happens. */
+const AREAS_ROUTE = '/admin/areas';
 const FORBIDDEN = 403;
 
 const exceptionValue = z.object({ type: z.string().optional(), value: z.string().optional() });
@@ -75,14 +80,7 @@ async function browserEvents(): Promise<ReportedEvent[]> {
 	return events.filter((reported) => reported.tags.runtime === 'browser');
 }
 
-/** Notes how many browser events earlier projects left, to tell later ones apart. */
-async function rememberBrowserEvents(): Promise<void> {
-	const earlier = await browserEvents();
-	browserEventsBefore = earlier.length;
-}
-
 test('an unexpected failure of a server function is reported with its source', async () => {
-	await rememberBrowserEvents();
 	await admin.goto('/admin/areas');
 	await admin.getByLabel('Name', { exact: true }).fill(SECRET_AREA_NAME);
 	await admin.getByRole('button', { name: 'Anlegen' }).click();
@@ -104,12 +102,39 @@ async function contactListEvents(): Promise<ReportedEvent[]> {
 	return events.filter((reported) => reported.tags.route === '/contacts/');
 }
 
+/** @returns The browser events of the areas page. */
+async function areasPageEvents(): Promise<ReportedEvent[]> {
+	const events = await browserEvents();
+	return events.filter((reported) => reported.tags.route === AREAS_ROUTE);
+}
+
 test('a failed server function reaches Sentry once, not again from the browser', async () => {
-	// The first test failed a server function in this browser; its server event is there. The
-	// reporter skips the `ServerFunctionError`, so no event of the browser may come from it.
+	// The first test failed a server function in this page and the error UI showed the generic
+	// message, so the page did get the failure: nothing was posted to `/api/errors` for it, and the
+	// fake Sentry holds the server event only.
+	await expect(admin.getByRole('alert')).toBeVisible();
+	await admin.waitForLoadState('networkidle');
 	expect(await reportedEvents()).toHaveLength(1);
-	await admin.waitForTimeout(REPORTER_GRACE_MS);
-	expect(await browserEvents()).toHaveLength(browserEventsBefore);
+	expect(reporterPosts).toStrictEqual([]);
+	// The reporter's skip itself: the browser gets a failed server function as a plain `Error` with
+	// the fixed message (the class does not survive the wire). Rejected unhandled (the event is dispatched, as the browser would), it must stay
+	// unreported; the control rejection after it must be, which shows the reporter is alive here.
+	await admin.evaluate((message) => {
+		for (const reason of [new Error(message), new RangeError('control')]) {
+			globalThis.dispatchEvent(
+				new PromiseRejectionEvent('unhandledrejection', { promise: Promise.resolve(), reason }),
+			);
+		}
+	}, SERVER_FUNCTION_ERROR_MESSAGE);
+	await expect
+		.poll(areasPageEvents, { message: 'the control rejection is reported' })
+		.toHaveLength(1);
+	await admin.waitForLoadState('networkidle');
+	const events = await areasPageEvents();
+	expect(events.map((reported) => reported.exception.values[0]?.type)).toStrictEqual([
+		'RangeError',
+	]);
+	expect(reporterPosts).toHaveLength(1);
 });
 
 test('an uncaught error of the browser is reported with its type and route, without its message', async () => {
