@@ -1,23 +1,33 @@
 /*
- * The error reporter of the browser (design 8.2). It sends the type and the frames of an
- * unexpected error to `/api/errors`, never its message, a URL or a value of a form. No server
- * import and no Sentry code: the server cuts the report into an event. Sending never throws and
- * never logs.
+ * The error reporter of the browser (design 8.2). It sends the type and the frames of script
+ * files of an unexpected error to `/api/errors`, never its message, a URL or a value of a form. No
+ * server import and no Sentry code: the server cuts the report into an event. Sending never throws
+ * and never logs.
  */
 import { isNotFound, isRedirect } from '@tanstack/react-router';
 
+import { browserScriptPath } from '@/platform/script-path';
 import { SERVER_FUNCTION_ERROR_MESSAGE } from '@/platform/server-fn-error-message';
 import type { ErrorReport } from '@/server/monitoring/browser-event';
 
 const MAX_STACK_LENGTH = 8192;
 const MAX_REPORTS = 10;
 const REPORT_PATH = '/api/errors';
+const ROOT_ROUTE_ID = '__root__';
+const LAST_MATCH = -1;
+const WITHOUT_LAST = -1;
 const NAME_PATTERN = /^[\w.$]{1,100}$/u;
 // V8: `    at f (file:1:2)`; Gecko and WebKit: `f@file:1:2` (the function may be empty).
-const V8_FRAME_LINE = /^\s+at /u;
+const V8_FRAME_LINE = /^\s+at (?<rest>.+)$/u;
 const GECKO_FRAME_LINE = /^[^@\s]*@.+:\d+:\d+$/u;
+// Gecko and WebKit, with the function as WebKit writes it too (`global code@…`).
+const GECKO_LINE = /^[^@]*@(?<location>.+)$/u;
+const LINE_AND_COLUMN = /:\d+(?::\d+)?$/u;
+// Where a frame of the engine's own code is: no address at all.
+const NO_ADDRESS: ReadonlySet<string> = new Set(['<anonymous>', '[native code]', 'native']);
 const LINE_BREAK = /\r?\n/u;
 const NO_FRAME = -1;
+const NOT_FOUND = -1;
 // What `fetch` rejects with at the network level: Chrome, Firefox, Safari.
 const FETCH_FAILURE_MESSAGES: ReadonlySet<string> = new Set([
 	'Failed to fetch',
@@ -26,19 +36,83 @@ const FETCH_FAILURE_MESSAGES: ReadonlySet<string> = new Set([
 ]);
 
 /**
- * Cuts the message off a stack: V8 starts its stack with the message, which may span lines and
- * carry personal data. Only the lines from the first frame on stay.
+ * The text of a V8 stack after its header (`${name}: ${message}`), which V8 writes when the error
+ * is made: the message may span lines that look like frames (`    at Erika Musterfrau (…)`). The
+ * header ends after the whole message, also when the error got another name since. A message
+ * that is empty, no string or not in the stack leaves the stack as it is: then the first frame
+ * line ends the header.
+ *
+ * @param stack A V8 stack.
+ * @param message The message of the error.
+ * @param name The name of the error.
+ * @returns The text after the message, or the whole stack.
+ */
+function afterMessage(stack: string, message: unknown, name: unknown): string {
+	if (typeof message !== 'string' || message === '') return stack;
+	const header = `${typeof name === 'string' ? name : ''}: ${message}`;
+	if (stack.startsWith(header)) return stack.slice(header.length);
+	const start = stack.indexOf(message);
+	return start === NOT_FOUND ? stack : stack.slice(start + message.length);
+}
+
+/**
+ * Where a frame line says its code is, without line and column: the URL or path of its file, or
+ * `<anonymous>`, `[native code]` or `native` for the engine's own code.
+ *
+ * @param line A frame line.
+ * @param v8 Whether it is a line of a V8 stack.
+ * @returns The location, or null for a line that is no frame.
+ */
+function locationOf(line: string, v8: boolean): string | null {
+	const rest = v8
+		? V8_FRAME_LINE.exec(line)?.groups?.rest
+		: GECKO_LINE.exec(line)?.groups?.location;
+	if (rest === undefined) return null;
+	// V8: `f (location)`, `f [as g] (location)`, or the location alone.
+	const location =
+		v8 && rest.endsWith(')')
+			? rest.slice(rest.lastIndexOf('(') + 1, WITHOUT_LAST)
+			: rest.replace(/^async /u, '');
+	return location.replace(LINE_AND_COLUMN, '');
+}
+
+/**
+ * Whether a frame line may leave the browser: it names a script file (`browserScriptPath`, the
+ * server's rule) or the engine's own code. A frame of an inline script names the page, whose
+ * address may hold a token or an ID, so its line stays here (design 8.2: never the URL).
+ *
+ * @param line A frame line.
+ * @param v8 Whether it is a line of a V8 stack.
+ * @returns True for a line to send.
+ */
+function isScriptFrame(line: string, v8: boolean): boolean {
+	const location = locationOf(line, v8);
+	if (location === null) return false;
+	return NO_ADDRESS.has(location) || browserScriptPath(location) !== null;
+}
+
+/**
+ * Cuts the message off a stack and keeps only the frames of script files. V8 starts its stack with
+ * the message, which may span lines and carry personal data; Gecko and WebKit write no message.
  *
  * @param stack The stack text of an error.
- * @returns The stack from its first frame line, at most 8192 characters; empty without a frame.
+ * @param message The message of the error, to find the end of V8's header.
+ * @param name The name of the error, to find V8's header.
+ * @returns The frame lines that name a script file or the engine, from the first frame on, at most
+ *   8192 characters; empty without such a frame.
  */
-function stackWithoutMessage(stack: string): string {
-	const lines = stack.split(LINE_BREAK);
+function stackWithoutMessage(stack: string, message: unknown = '', name: unknown = ''): string {
+	const v8 = stack.split(LINE_BREAK).some((line) => V8_FRAME_LINE.test(line));
+	const lines = (v8 ? afterMessage(stack, message, name) : stack).split(LINE_BREAK);
 	// A V8 stack has `at` lines: the first one ends the message. Only a stack without any is
 	// searched for Gecko or WebKit frames, since a line of a V8 message may look like one.
-	const v8 = lines.findIndex((line) => V8_FRAME_LINE.test(line));
-	const first = v8 === NO_FRAME ? lines.findIndex((line) => GECKO_FRAME_LINE.test(line)) : v8;
-	return first === NO_FRAME ? '' : lines.slice(first).join('\n').slice(0, MAX_STACK_LENGTH);
+	const first = lines.findIndex((line) => (v8 ? V8_FRAME_LINE : GECKO_FRAME_LINE).test(line));
+	if (first === NO_FRAME) return '';
+	return lines
+		.slice(first)
+		.filter((line) => isScriptFrame(line, v8))
+		.join('\n')
+		.slice(0, MAX_STACK_LENGTH);
 }
 
 /**
@@ -76,17 +150,25 @@ function toErrorReport(
 ): ErrorReport | null {
 	if (isExpected(error)) return null;
 	if (!(error instanceof Error)) return { kind, name: 'NonError', route, stack: '' };
+	const { message, name, stack }: Readonly<Partial<Record<'message' | 'name' | 'stack', unknown>>> =
+		error;
 	return {
 		kind,
-		name: NAME_PATTERN.test(error.name) ? error.name : 'Error',
+		name: typeof name === 'string' && NAME_PATTERN.test(name) ? name : 'Error',
 		route,
-		stack: stackWithoutMessage(typeof error.stack === 'string' ? error.stack : ''),
+		stack: typeof stack === 'string' ? stackWithoutMessage(stack, message, name) : '',
 	};
 }
 
 interface ErrorReporter {
-	report: (kind: ErrorReport['kind'], error: unknown) => void;
+	/** Reports an error; the route ID is the one of the moment unless `route` names another. */
+	report: (kind: ErrorReport['kind'], error: unknown, route?: string) => void;
 }
+
+/** What the reporter reads of the router: the route ID of each match, the deepest last. */
+type RouterMatches = Readonly<{
+	state: Readonly<{ matches: readonly Readonly<{ routeId: string }>[] }>;
+}>;
 
 /** What the reporter needs of the window: its listeners. */
 interface ReporterTarget {
@@ -127,9 +209,9 @@ function createErrorReporter(
 	const { maxReports = MAX_REPORTS, paused = () => false, route, send } = options;
 	const seen = new Set<string>();
 	return {
-		report(kind, error) {
+		report(kind, error, at) {
 			if (paused() || seen.size >= maxReports) return;
-			const report = toErrorReport(kind, error, route());
+			const report = toErrorReport(kind, error, at ?? route());
 			if (report === null) return;
 			const key = `${report.name}\n${report.stack.split(LINE_BREAK)[0] ?? ''}`;
 			if (seen.has(key)) return;
@@ -160,6 +242,34 @@ function postReport(report: ErrorReport): void {
 }
 
 let installed: { detach: () => void; reporter: ErrorReporter } | null = null;
+
+/** A route error the router caught before the reporter was installed, with its route of then. */
+interface PendingRouteError {
+	readonly error: unknown;
+	readonly route: string;
+}
+
+/*
+ * The route errors caught before the reporter is installed, at most 10: the router catches an
+ * error of the first render or hydration in the commit that shows the error page, before the
+ * mount's effect installs the reporter. Kept only in the browser and only until it is known
+ * whether the instance reports (`discardRouteErrors` drops them and keeps no more).
+ */
+let pendingRouteErrors: PendingRouteError[] = [];
+let keepingRouteErrors = true;
+
+/**
+ * Hands the route errors kept before the installation to the reporter, through its own limit and
+ * duplicate check, and empties the list.
+ *
+ * @param reporter The reporter just installed.
+ */
+function replayRouteErrors(reporter: Readonly<ErrorReporter>): void {
+	const pending = pendingRouteErrors;
+	pendingRouteErrors = [];
+	keepingRouteErrors = true;
+	for (const { error, route } of pending) reporter.report('route', error, route);
+}
 
 /**
  * Listens to the window for the reporter and returns the function that stops it.
@@ -203,7 +313,8 @@ function listen(
 
 /**
  * Attaches the reporter to the window's `error`, `unhandledrejection`, `pagehide` and `pageshow`
- * events and to `reportRouteError`. Once per document: a second call attaches nothing more.
+ * events and to `reportRouteError`, and sends the route errors kept before (`reportRouteError`).
+ * Once per document: a second call attaches nothing more.
  * Between `pagehide` and the next `pageshow` the page is being left (or sits in the bfcache): the
  * browser cancels its requests then, and what fails is no fault of the app, so nothing is sent.
  *
@@ -226,41 +337,55 @@ function installErrorReporter(target: ReporterTarget, route: () => string): () =
 		reporter,
 	};
 	installed = current;
+	replayRouteErrors(reporter);
 	return current.detach;
 }
 
 /**
- * Attaches the reporter when the instance has error monitoring.
- *
- * @param enabled Whether the instance reports errors (`reportErrors`).
- * @param target The window.
- * @param route Returns the route ID of the active match.
- * @returns A function that detaches the reporter again.
+ * Drops the route errors caught before the reporter was installed and keeps no more: the instance
+ * does not report errors (`reportErrors` is false).
  */
-function startErrorReporter(
-	enabled: boolean,
-	target: ReporterTarget,
-	route: () => string,
-): () => void {
-	return enabled ? installErrorReporter(target, route) : ignore;
+function discardRouteErrors(): void {
+	pendingRouteErrors = [];
+	keepingRouteErrors = false;
 }
 
 /**
- * Reports an error the router caught (its `defaultOnCatch`). Without an installed reporter, which
- * is on the server, on an instance without a DSN and before mounting, it does nothing.
+ * The route ID of the deepest match of the router, the route the visitor is on.
+ *
+ * @param router The router.
+ * @returns The route ID, `__root__` without a match.
+ */
+function activeRouteId(router: RouterMatches): string {
+	return router.state.matches.at(LAST_MATCH)?.routeId ?? ROOT_ROUTE_ID;
+}
+
+/**
+ * Reports an error the router caught (its `defaultOnCatch`) with the route it was caught on.
+ * While no reporter is installed, in the browser, it keeps the error until one is (at most 10,
+ * see `pendingRouteErrors`); on the server and once the instance turned out to report nothing
+ * (`discardRouteErrors`) it does nothing.
  *
  * @param error What the router caught.
+ * @param route The route ID of the moment it was caught.
  */
-function reportRouteError(error: unknown): void {
-	installed?.reporter.report('route', error);
+function reportRouteError(error: unknown, route: string): void {
+	if (installed !== null) {
+		installed.reporter.report('route', error, route);
+		return;
+	}
+	// On the server, a module outlives the request: nothing may stay behind there.
+	if (!keepingRouteErrors || !('window' in globalThis) || isExpected(error)) return;
+	if (pendingRouteErrors.length < MAX_REPORTS) pendingRouteErrors.push({ error, route });
 }
 
 export {
+	activeRouteId,
 	createErrorReporter,
+	discardRouteErrors,
 	installErrorReporter,
 	reportRouteError,
 	stackWithoutMessage,
-	startErrorReporter,
 	toErrorReport,
 };
 export type { ErrorReporter, ReporterTarget };

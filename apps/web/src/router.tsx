@@ -4,6 +4,7 @@ import { createRouter } from '@tanstack/react-router';
 import { createIsomorphicFn } from '@tanstack/react-start';
 import { getRequest } from '@tanstack/react-start/server';
 
+import { activeRouteId, reportRouteError } from './components/monitoring/error-reporter';
 import { cspNonceFor } from './platform/csp-nonce';
 import { routerDefaults } from './router-defaults';
 import { routeTree } from './routeTree.gen';
@@ -49,7 +50,17 @@ declare module '@tanstack/react-router' {
 const serverNonce = createIsomorphicFn().server(() => cspNonceFor(getRequest()));
 
 export function getRouter() {
-	// The nonce goes in when the router is made (TanStack/router issue #8789); Start puts it on
-	// its scripts and React Aria reads it from the `csp-nonce` meta tag.
-	return createRouter({ ...routerDefaults, routeTree, ssr: { nonce: serverNonce() } });
+	const router = createRouter({
+		...routerDefaults,
+		// What a route's error boundary catches goes to the error reporter with the route of that
+		// moment: it may be caught before the reporter is installed (the first render), and kept.
+		defaultOnCatch: (error: unknown): void => {
+			reportRouteError(error, activeRouteId(router));
+		},
+		routeTree,
+		// The nonce goes in when the router is made (TanStack/router issue #8789); Start puts it on
+		// its scripts and React Aria reads it from the `csp-nonce` meta tag.
+		ssr: { nonce: serverNonce() },
+	});
+	return router;
 }

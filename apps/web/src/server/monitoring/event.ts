@@ -3,6 +3,7 @@ import { createStackParser } from '@sentry/core';
 import { nodeStackLineParser } from '@sentry/core/server';
 
 import type { PlatformName } from '@/platform/platform';
+import { dropQueryAndFragment, isBrowserScriptPath } from '@/platform/script-path';
 
 type MonitoringRuntime = PlatformName | 'browser';
 
@@ -39,8 +40,6 @@ const RUNTIMES: ReadonlySet<string> = new Set<MonitoringRuntime>([
 ]);
 const REDACTED = '<redacted>';
 const NOT_FOUND = -1;
-const BROWSER_PATH = /^\/[\w./-]{1,200}$/u;
-const SCRIPT_EXTENSIONS = ['.js', '.mjs', '.cjs', '.jsx', '.ts', '.tsx'] as const;
 const FILE_SCHEME = /^file:\/\//u;
 const ORIGIN = /^[a-z][a-z0-9+.-]*:\/\/[^/]*/iu;
 // Greedy: the last `node_modules/`. Lazy: the first `dist/` or `.vercel/output/`.
@@ -50,18 +49,6 @@ const parseStack = createStackParser(nodeStackLineParser());
 
 function safeFilename(filename: string): string {
 	return SAFE_FILENAME.test(filename) ? filename : REDACTED;
-}
-
-/**
- * Cuts a file name at its query or fragment. Linear string operations: a regular expression
- * with `.*` or `[^/]*` before `$` backtracks.
- *
- * @param filename A file name or URL.
- * @returns The part before the first `?` or `#`.
- */
-function dropQueryAndFragment(filename: string): string {
-	const cut = filename.search(/[?#]/u);
-	return cut === NOT_FOUND ? filename : filename.slice(0, cut);
 }
 
 function baseName(path: string): string {
@@ -87,19 +74,6 @@ function shortenFilename(filename: string): string {
  */
 function trimFilename(filename: string): string {
 	return safeFilename(shortenFilename(filename));
-}
-
-/**
- * Whether the path of a browser frame names a script file: a plain path of at most 200
- * characters after the slash that ends in `.js`, `.mjs`, `.cjs`, `.jsx`, `.ts` or `.tsx`.
- * Chrome and Firefox name a frame of an inline script after the page, and the path of a page may
- * hold a token (`/unsubscribe/…`) or an ID (`/contacts/…`): design 7.2 never sends the real path.
- *
- * @param path The path of a frame, without origin, query and fragment.
- * @returns True for the path of a script file.
- */
-function isBrowserScriptPath(path: string): boolean {
-	return BROWSER_PATH.test(path) && SCRIPT_EXTENSIONS.some((extension) => path.endsWith(extension));
 }
 
 function isInApp(filename: string | undefined): boolean {
@@ -338,14 +312,5 @@ function throttleKey(event: ErrorEvent): string {
 	);
 }
 
-export {
-	dropQueryAndFragment,
-	isBrowserScriptPath,
-	REDACTED,
-	sanitizeEvent,
-	serverEvent,
-	throttleKey,
-	toFrames,
-	trimFilename,
-};
+export { REDACTED, ROUTE_PATTERN, sanitizeEvent, serverEvent, throttleKey, toFrames, trimFilename };
 export type { MonitoringRuntime };

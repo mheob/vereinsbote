@@ -10,12 +10,8 @@ import { defaultStackParser } from '@sentry/browser';
 import type { ErrorEvent } from '@sentry/core';
 import { z } from 'zod';
 
-import {
-	dropQueryAndFragment,
-	isBrowserScriptPath,
-	REDACTED,
-	toFrames,
-} from '@/server/monitoring/event';
+import { browserScriptPath } from '@/platform/script-path';
+import { REDACTED, ROUTE_PATTERN, toFrames } from '@/server/monitoring/event';
 
 /** What the reporter in the browser sends: never the message, the URL or a value of a form. */
 interface ErrorReport {
@@ -30,10 +26,6 @@ interface ErrorReport {
 
 const MAX_STACK_LENGTH = 8192;
 const NAME_PATTERN = /^[\w.$]{1,100}$/u;
-const ROUTE_PATTERN = /^(?:__root__|\/[\w$./-]{0,199})$/u;
-// Only an HTTP(S) origin falls away: `file:` would leave a local path (a home directory),
-// and the app's own scripts never come from an extension, a `blob:` or a `data:` URL.
-const HTTP_ORIGIN = /^https?:\/\/[^/]*/iu;
 const WHITESPACE_RUN = /\s+/gu;
 const LONG_DIGIT_RUN = /(?<digits>\d{10})\d+/gu;
 const MAX_LINE_LENGTH = 512;
@@ -55,15 +47,14 @@ const BROWSER_SOURCES: Readonly<Record<ErrorReport['kind'], string>> = {
 /**
  * Shortens the file name of a browser frame to the path of its URL (plan decision 8, narrowed by
  * design 7.2): query, fragment and an HTTP(S) origin fall away, and only the path of a script
- * file stays (`isBrowserScriptPath`). A page's path, which may hold a token or an ID, and
- * anything else become `<redacted>`.
+ * file stays (`browserScriptPath`, the rule the reporter in the browser applies too). A page's
+ * path, which may hold a token or an ID, and anything else become `<redacted>`.
  *
  * @param filename The file name of a frame as the stack parser found it.
  * @returns The path, or `<redacted>`.
  */
 function trimBrowserFilename(filename: string): string {
-	const path = dropQueryAndFragment(filename).replace(HTTP_ORIGIN, '');
-	return isBrowserScriptPath(path) ? path : REDACTED;
+	return browserScriptPath(filename) ?? REDACTED;
 }
 
 /**

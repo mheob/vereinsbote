@@ -3,8 +3,11 @@ import { afterEach, describe, expect, it, vi } from 'vite-plus/test';
 
 import { SERVER_FUNCTION_ERROR_MESSAGE } from '@/platform/server-fn-errors';
 import type { ErrorReport } from '@/server/monitoring/browser-event';
+import { browserEvent } from '@/server/monitoring/browser-event';
 
+import type * as Reporter from './error-reporter';
 import {
+	activeRouteId,
 	createErrorReporter,
 	installErrorReporter,
 	reportRouteError,
@@ -14,6 +17,13 @@ import {
 
 const V8_STACK = 'TypeError: a\nmehrzeilig alice@example.org\n    at f (http://x/a.js:1:2)';
 const GECKO_STACK = 'f@http://x.test/a.js:1:2\ng@http://x.test/b.js:3:4';
+const ORIGIN = 'https://bote.example.org';
+// A V8 message whose second line looks like a frame of a script file; the name is invented.
+const FAKE_FRAME = `    at Erika Musterfrau (${ORIGIN}/assets/index-Abc.js:1:1)`;
+const MESSAGE = `Kontakt fehlt\n${FAKE_FRAME}`;
+const REAL_FRAME = `    at render (${ORIGIN}/assets/a.js:1:2)`;
+// An invented unsubscribe token of 180 base64url characters.
+const TOKEN = 'eyJ2IjoxLCJjIjoiNmYxYzJiOWUifQ'.repeat(6);
 
 /**
  * An error with a fixed stack.
@@ -101,6 +111,99 @@ describe(stackWithoutMessage, () => {
 		expect(stackWithoutMessage('Error: only a message alice@example.org')).toBe('');
 		expect(stackWithoutMessage('')).toBe('');
 	});
+
+	it('cuts a V8 header of a message with a line that looks like a frame', () => {
+		const stack = `Error: ${MESSAGE}\n${REAL_FRAME}`;
+
+		expect(stackWithoutMessage(stack, MESSAGE, 'Error')).toBe(REAL_FRAME);
+	});
+
+	it('cuts after the message when the header names another type than the error now has', () => {
+		// V8 writes the header when the error is made; a subclass may set its name after that.
+		const stack = `Error: ${MESSAGE}\n${REAL_FRAME}`;
+
+		expect(stackWithoutMessage(stack, MESSAGE, 'ContactError')).toBe(REAL_FRAME);
+	});
+
+	it.each<[string, unknown]>([
+		['empty', ''],
+		['no string', { toString: () => MESSAGE }],
+		['not in the stack', 'another message'],
+	])('keeps the frames from the first one when the message is %s', (_case, message) => {
+		const stack = `Error: header\n${REAL_FRAME}`;
+
+		expect(stackWithoutMessage(stack, message, 'Error')).toBe(REAL_FRAME);
+	});
+
+	it('keeps a Gecko stack that holds the message by chance', () => {
+		const stack = `render@${ORIGIN}/assets/a.js:1:2\nload@${ORIGIN}/assets/b.js:3:4`;
+
+		expect(stackWithoutMessage(stack, 'a', 'Error')).toBe(stack);
+	});
+
+	it.each([
+		['without a query', `    at Object.p (${ORIGIN}/unsubscribe/${TOKEN}:1:234)`],
+		['without a function', `    at ${ORIGIN}/unsubscribe/${TOKEN}:1:234`],
+		['with a query', `    at Object.p (${ORIGIN}/contacts/42?tab=a.js:1:234)`],
+	])('drops a Chrome frame line of a page %s, whose address may hold a token', (_case, line) => {
+		const kept = stackWithoutMessage(`Error: m\n${line}\n${REAL_FRAME}`, 'm', 'Error');
+
+		expect(kept).toBe(REAL_FRAME);
+		expect(kept).not.toContain(ORIGIN.concat('/unsubscribe'));
+	});
+
+	it.each([
+		['without a fragment', `p@${ORIGIN}/unsubscribe/${TOKEN}:1:234`],
+		['with a fragment', `p@${ORIGIN}/unsubscribe/${TOKEN}#a.js:1:234`],
+	])('drops a Firefox frame line of a page %s, whose address may hold a token', (_case, line) => {
+		const script = `render@${ORIGIN}/assets/a.js:1:2`;
+
+		expect(stackWithoutMessage(`${line}\n${script}`, 'm', 'Error')).toBe(script);
+	});
+
+	it.each([
+		`    at f (file:///Users/alice/app/x.js:1:1)`,
+		`    at f (chrome-extension://abcdef/x.js:1:1)`,
+		`    at f (data:text/javascript,alice@example.org:1:1)`,
+		`    at f (blob:${ORIGIN}/6f1c2b9e:1:1)`,
+		`    at f (alice/x.js:1:1)`,
+		`    at f (${ORIGIN}/assets/a.css:1:1)`,
+		`    at eval (eval at f (${ORIGIN}/assets/a.js:1:2), <anonymous>:1:5)`,
+	])('drops the frame line %s, which names no script file of the app', (line) => {
+		expect(stackWithoutMessage(`Error: m\n${line}\n${REAL_FRAME}`, 'm', 'Error')).toBe(REAL_FRAME);
+	});
+
+	it('keeps frames of script files, with a query or a fragment, and native frames', () => {
+		const frames = [
+			`    at render (${ORIGIN}/assets/index-Abc.js?v=1:1:2000)`,
+			`    at load (http://localhost:3000/src/a-b_c.tsx#x:3:4)`,
+			'    at Array.forEach (<anonymous>)',
+			`    at async ${ORIGIN}/assets/b.mjs:5:6`,
+		];
+		const gecko = [`render@${ORIGIN}/assets/a.js:1:2`, 'forEach@[native code]'];
+
+		expect(stackWithoutMessage(`Error: m\n${frames.join('\n')}`, 'm', 'Error')).toBe(
+			frames.join('\n'),
+		);
+		expect(stackWithoutMessage(gecko.join('\n'))).toBe(gecko.join('\n'));
+	});
+
+	it('hands the server lines it still parses', () => {
+		const stack = stackWithoutMessage(
+			[
+				`Error: ${MESSAGE}`,
+				`    at Object.p (${ORIGIN}/unsubscribe/${TOKEN}:1:234)`,
+				REAL_FRAME,
+			].join('\n'),
+			MESSAGE,
+			'Error',
+		);
+		const event = browserEvent({ kind: 'route', name: 'Error', route: '/', stack });
+
+		expect(event.exception?.values?.[0]?.stacktrace?.frames).toStrictEqual([
+			{ colno: 2, filename: '/assets/a.js', function: 'render', in_app: true, lineno: 1 },
+		]);
+	});
 });
 
 describe(toErrorReport, () => {
@@ -164,6 +267,24 @@ describe(toErrorReport, () => {
 		const error = errorWith('bad name with spaces alice@example.org', 'm', 'x');
 
 		expect(toErrorReport('error', error, '/')?.name).toBe('Error');
+	});
+
+	it('falls back to Error for a type name that is no string', () => {
+		const error = errorWith('E', 'm', 'x');
+		Object.defineProperty(error, 'name', { value: { toString: () => 'TypeError' } });
+
+		expect(toErrorReport('error', error, '/')?.name).toBe('Error');
+	});
+
+	it('keeps a line of the message that looks like a frame out of the report', () => {
+		const report = toErrorReport(
+			'route',
+			errorWith('Error', MESSAGE, `Error: ${MESSAGE}\n${REAL_FRAME}`),
+			'/',
+		);
+
+		expect(report?.stack).toBe(REAL_FRAME);
+		expect(JSON.stringify(report)).not.toContain('Musterfrau');
 	});
 });
 
@@ -269,7 +390,7 @@ describe(installErrorReporter, () => {
 		target.dispatchEvent(new Event('pagehide'));
 		target.dispatchEvent(errorEvent(errorWith('E', 'm', 'E: m\n    at f (http://x/a.js:1:2)')));
 		target.dispatchEvent(rejectionEvent(errorWith('F', 'm', 'E: m\n    at g (http://x/a.js:1:2)')));
-		reportRouteError(errorWith('G', 'm', 'E: m\n    at h (http://x/a.js:1:2)'));
+		reportRouteError(errorWith('G', 'm', 'E: m\n    at h (http://x/a.js:1:2)'), '/');
 
 		expect(fetchMock).not.toHaveBeenCalled();
 
@@ -314,7 +435,7 @@ describe(installErrorReporter, () => {
 		const target = fakeWindow();
 		installErrorReporter(target, () => '/')();
 		target.dispatchEvent(errorEvent(new TypeError('x')));
-		reportRouteError(new TypeError('x'));
+		reportRouteError(new TypeError('x'), '/');
 
 		expect(fetchMock).not.toHaveBeenCalled();
 	});
@@ -341,15 +462,15 @@ describe(installErrorReporter, () => {
 		expect(fetchMock).toHaveBeenCalledTimes(2);
 	});
 
-	it('reports a route error through reportRouteError', () => {
+	it('reports a route error through reportRouteError, with the route it was caught on', () => {
 		const fetchMock = vi.fn<typeof fetch>().mockResolvedValue(new Response(null, { status: 204 }));
 		vi.stubGlobal('fetch', fetchMock);
 		const detach = installErrorReporter(fakeWindow(), () => '/admin/users');
-		reportRouteError(errorWith('TypeError', 'm', 'E: m\n    at f (http://x/a.js:1:2)'));
+		reportRouteError(errorWith('TypeError', 'm', 'E: m\n    at f (http://x/a.js:1:2)'), '/admin/');
 
 		expect(sentBody(fetchMock, 0)).toMatchObject({
 			kind: 'route',
-			route: '/admin/users',
+			route: '/admin/',
 		});
 
 		detach();
@@ -385,5 +506,118 @@ describe(installErrorReporter, () => {
 		expect(() => target.dispatchEvent(errorEvent(new TypeError('x')))).not.toThrow();
 
 		detach();
+	});
+});
+
+describe(activeRouteId, () => {
+	it('names the deepest match, else the root', () => {
+		const matches = [{ routeId: '__root__' }, { routeId: '/contacts/$contactId' }];
+
+		expect(activeRouteId({ state: { matches } })).toBe('/contacts/$contactId');
+		expect(activeRouteId({ state: { matches: [] } })).toBe('__root__');
+	});
+});
+
+/**
+ * The reporter module anew: what it kept lives in the module, as long as the document.
+ *
+ * @returns The fresh module.
+ */
+async function freshReporter(): Promise<typeof Reporter> {
+	vi.resetModules();
+	return import('./error-reporter');
+}
+
+/**
+ * Stubs `fetch` with a mock that answers 204.
+ *
+ * @returns The mock.
+ */
+function stubFetch(): ReturnType<typeof vi.fn<typeof fetch>> {
+	const fetchMock = vi.fn<typeof fetch>().mockResolvedValue(new Response(null, { status: 204 }));
+	vi.stubGlobal('fetch', fetchMock);
+	return fetchMock;
+}
+
+/**
+ * A route error with its own first frame.
+ *
+ * @param index The number in the frame's function.
+ * @returns The error.
+ */
+function routeError(index: number): Error {
+	return errorWith('TypeError', 'm', `TypeError: m\n    at f${index} (http://x/a.js:1:2)`);
+}
+
+describe('route errors caught before the reporter is installed', () => {
+	afterEach(() => {
+		vi.unstubAllGlobals();
+	});
+
+	it('sends one kept in the browser once the reporter is installed, with the route of the catch', async () => {
+		const fetchMock = stubFetch();
+		vi.stubGlobal('window', fakeWindow());
+		const reporter = await freshReporter();
+		reporter.reportRouteError(routeError(1), '/contacts/$contactId');
+
+		expect(fetchMock).not.toHaveBeenCalled();
+
+		const detach = reporter.installErrorReporter(fakeWindow(), () => '/later');
+
+		expect(fetchMock).toHaveBeenCalledOnce();
+		expect(sentBody(fetchMock, 0)).toStrictEqual({
+			kind: 'route',
+			name: 'TypeError',
+			route: '/contacts/$contactId',
+			stack: '    at f1 (http://x/a.js:1:2)',
+		});
+
+		detach();
+		reporter.installErrorReporter(fakeWindow(), () => '/')();
+
+		expect(fetchMock).toHaveBeenCalledOnce();
+	});
+
+	it('keeps at most 10, and sends the same error once', async () => {
+		const fetchMock = stubFetch();
+		vi.stubGlobal('window', fakeWindow());
+		const reporter = await freshReporter();
+		reporter.reportRouteError(routeError(0), '/');
+		for (let index = 0; index < 12; index += 1) reporter.reportRouteError(routeError(index), '/');
+		reporter.installErrorReporter(fakeWindow(), () => '/')();
+
+		expect(fetchMock).toHaveBeenCalledTimes(9);
+	});
+
+	it('keeps no error the reporter skips', async () => {
+		const fetchMock = stubFetch();
+		vi.stubGlobal('window', fakeWindow());
+		const reporter = await freshReporter();
+		for (let index = 0; index < 10; index += 1) reporter.reportRouteError(notFound(), '/');
+		reporter.reportRouteError(routeError(1), '/');
+		reporter.installErrorReporter(fakeWindow(), () => '/')();
+
+		expect(fetchMock).toHaveBeenCalledOnce();
+	});
+
+	it('drops what it kept and keeps nothing more when reporting is off', async () => {
+		const fetchMock = stubFetch();
+		vi.stubGlobal('window', fakeWindow());
+		const reporter = await freshReporter();
+		reporter.reportRouteError(routeError(1), '/');
+		reporter.discardRouteErrors();
+		reporter.reportRouteError(routeError(2), '/');
+		reporter.installErrorReporter(fakeWindow(), () => '/')();
+
+		expect(fetchMock).not.toHaveBeenCalled();
+	});
+
+	it('keeps nothing on the server, where there is no window', async () => {
+		const fetchMock = stubFetch();
+		const reporter = await freshReporter();
+		reporter.reportRouteError(routeError(1), '/');
+		reporter.installErrorReporter(fakeWindow(), () => '/')();
+
+		expect(fetchMock).not.toHaveBeenCalled();
 	});
 });
