@@ -13,6 +13,7 @@ import { GENERIC_PROFILE, privacyDocuments } from './index';
 /** A Vercel instance with Neon, Vercel Blob and a Graph connection, nothing else. */
 const VERCEL: PrivacyProfile = {
 	database: 'neon',
+	errorMonitoring: false,
 	fields: { member: ['Vorname', 'Geburtsdatum'], partner: ['Firma'] },
 	heartbeat: false,
 	mail: ['graph'],
@@ -43,7 +44,13 @@ const PROFILES: readonly PrivacyProfile[] = [
 	VERCEL,
 	CLOUDFLARE,
 	NODE,
-	{ ...VERCEL, heartbeat: true, mail: ['graph', 'resend'], microsoftLogin: true },
+	{
+		...VERCEL,
+		errorMonitoring: true,
+		heartbeat: true,
+		mail: ['graph', 'resend'],
+		microsoftLogin: true,
+	},
 	{ ...NODE, storage: null },
 ];
 
@@ -81,6 +88,31 @@ function text(paragraph: Paragraph): string {
 	return paragraph
 		.map((inline) => (typeof inline === 'string' ? inline : `⟦${inline.gap}⟧`))
 		.join('');
+}
+
+/**
+ * The measure on error monitoring, the last of the measures but the club's own.
+ *
+ * @param profile The profile.
+ * @param locale The language.
+ * @returns Its text, or undefined without the measure.
+ */
+function measureOf(profile: PrivacyProfile, locale: PrivacyLocale = 'de'): string | undefined {
+	const measures = documentOf('recordOfProcessing', profile, locale).sections.at(-1)?.list ?? [];
+	return measures
+		.map((item) => text(item))
+		.find((item) => /^(?:Fehlerüberwachung|Error monitoring)/u.test(item));
+}
+
+/**
+ * A cell of the Sentry row of the processors table.
+ *
+ * @param rows The rows.
+ * @param column The index of the column.
+ * @returns The cell's text.
+ */
+function sentryCell(rows: readonly (readonly string[])[], column: number): string | undefined {
+	return rows.find((cells) => cells[1] === 'Fehlerüberwachung (Sentry)')?.[column];
 }
 
 function sectionOf(profile: PrivacyProfile, heading: Heading): Section {
@@ -299,7 +331,7 @@ describe('the record of processing', () => {
 
 	it('marks the providers in the USA as if used where the profile does not know them', () => {
 		expect(paragraphsOf(GENERIC_PROFILE, 'Übermittlung in Drittländer').join('\n')).toContain(
-			'Sitz in den USA, einem Drittland: Vercel (Vercel Inc., falls genutzt), Cloudflare (Cloudflare, Inc., falls genutzt), Neon (Databricks, Inc., falls genutzt), Microsoft (Microsoft Corporation, falls genutzt), Resend (Plus Five Five, Inc., falls genutzt).',
+			'Sitz in den USA, einem Drittland: Vercel (Vercel Inc., falls genutzt), Cloudflare (Cloudflare, Inc., falls genutzt), Neon (Databricks, Inc., falls genutzt), Microsoft (Microsoft Corporation, falls genutzt), Resend (Plus Five Five, Inc., falls genutzt), Sentry (Functional Software, Inc. d/b/a Sentry, falls genutzt).',
 		);
 		expect(englishTextOf(GENERIC_PROFILE, 'Transfers to third countries')).toContain(
 			'Vercel (Vercel Inc., if used), Cloudflare (Cloudflare, Inc., if used)',
@@ -432,6 +464,53 @@ describe('the record of processing', () => {
 			expect.stringMatching(/^Löschfristen:/u),
 			expect.stringMatching(/^Weitere Maßnahmen des Vereins: ⟦/u),
 		]);
+	});
+
+	it('names Sentry among the recipients only when error monitoring is set up', () => {
+		expect(listOf({ ...VERCEL, errorMonitoring: true }, 'Empfänger')).toContain(
+			'Fehlerüberwachung (Sentry)',
+		);
+		expect(listOf(VERCEL, 'Empfänger').join('\n')).not.toContain('Sentry');
+	});
+
+	it('names Sentry among the providers with a seat in the USA', () => {
+		const heading = 'Übermittlung in Drittländer';
+
+		expect(paragraphsOf({ ...VERCEL, errorMonitoring: true }, heading).join('\n')).toContain(
+			'Neon (Databricks, Inc.), Microsoft (Microsoft Corporation), Sentry (Functional Software, Inc. d/b/a Sentry).',
+		);
+		expect(paragraphsOf(VERCEL, heading).join('\n')).not.toContain('Sentry');
+		expect(paragraphsOf(GENERIC_PROFILE, heading).join('\n')).toContain(
+			'Sentry (Functional Software, Inc. d/b/a Sentry, falls genutzt)',
+		);
+	});
+
+	it('takes the Sentry location and transfer from the processors list', () => {
+		const heading = 'Übermittlung in Drittländer';
+		const profile = { ...VERCEL, errorMonitoring: true };
+		const row = tableOf(profile, heading).find(
+			(cells) => cells[0] === 'Fehlerüberwachung (Sentry)',
+		);
+
+		expect(row?.[1]).toBe(sentryCell(processorRowsOf(profile), 3));
+		expect(row?.[2]).toBe(sentryCell(processorRowsOf(profile), 5));
+		expect(row?.[1]).toContain('Frankfurt');
+	});
+
+	it('lists the measure on error monitoring without personal data', () => {
+		expect(measureOf({ ...VERCEL, errorMonitoring: true })).toMatch(
+			/^Fehlerüberwachung ohne personenbezogene Daten: .*Positivliste.*Meldungstexte.*Browser.*Server.*EU-Region/u,
+		);
+		expect(measureOf(VERCEL)).toBeUndefined();
+	});
+
+	it('marks the measure on error monitoring as if used when the profile does not know', () => {
+		expect(measureOf({ ...VERCEL, errorMonitoring: null })).toMatch(
+			/^Fehlerüberwachung ohne personenbezogene Daten \(falls genutzt\): /u,
+		);
+		expect(measureOf({ ...VERCEL, errorMonitoring: null }, 'en')).toMatch(
+			/^Error monitoring without personal data \(if used\): /u,
+		);
 	});
 
 	it('names the sign-in through Microsoft only when it is set up or unknown', () => {

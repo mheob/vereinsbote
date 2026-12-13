@@ -58,8 +58,22 @@ The Vereinsbote's own setup is the source of what the app does: the R2 binding w
 | Location | "Company's primary processing operations take place in the United States" | <https://resend.com/legal/dpa> (section 6.1) |
 | Sending region | The region is chosen per domain (`us-east-1`, `eu-west-1` Ireland, `sa-east-1`, `ap-northeast-1`); "Region selection controls where your emails are routed and sent from. It does not control where customer data is stored. All account data, including email metadata, logs, and API records, is stored in the United States regardless of the sending region you select." | <https://resend.com/docs/dashboard/domains/regions> |
 
+## Sentry (error monitoring)
+
+| Fact | Value | Source |
+| --- | --- | --- |
+| Company and seat | Functional Software, Inc. d/b/a Sentry, 45 Fremont Street, 8th Floor, San Francisco, CA 94105, USA | <https://sentry.io/legal/dpa/> (preamble; schedule 1, "Data importer(s)") |
+| Data processing agreement | Data Processing Addendum; the version list names "5.1.0 (Latest version - May 29, 2024)"; "effective as of the date electronically agreed and accepted by you" | <https://sentry.io/legal/dpa/>, <https://sentry.io/legal/dpa/5.0.0/> |
+| Acceptance | "Legal & Compliance section of your organization's navigation menu"; only an Owner or Billing member accepts it; "Applies To: All Plans" (article of 16 September 2026) | <https://www.sentry.help/en/articles/13965008-how-do-i-sign-your-data-processing-addendum>, <https://docs.sentry.io/security-legal-pii/security/terms/> |
+| Without the agreement | "Unless Customer and Sentry have entered into a DPA, Customer will not submit any Personal Data to the Service." | <https://sentry.io/terms/> (4.4) |
+| Third-country transfer | "Sentry complies with the Data Privacy Framework …"; the EU Standard Contractual Clauses (2021/914), Modules 2 and 3, where the Data Privacy Framework does not apply | <https://sentry.io/legal/dpa/> (schedule 3, 1 and 2) |
+| EU region | "European Union (EU) \| EU \| Frankfurt, Germany"; not changeable once chosen; error events stay in the chosen region; among others user accounts, organization settings, project metadata and DSN keys are stored in the United States | <https://docs.sentry.io/organization/data-storage-location/> |
+| Processing | Sentry "may process Service Data in the United States or in countries where its Affiliates and third-party sub-processors are located" | <https://sentry.io/terms/> (4.6) |
+| Ingest host of the EU | "You must use `o<number>.ingest.de.sentry.io` instead." | <https://docs.sentry.io/security-legal-pii/security/ip-ranges/> ("Event Ingestion") |
+
 ## Gaps by design
 
 - **Node/Docker hosting, own PostgreSQL, the S3 provider, the service behind the heartbeat URL:** the club chooses them, so company, location, agreement and transfer are gaps.
 - **Regions a club chooses** (Vercel Functions and Blob store, Neon project, Resend domain, Microsoft tenant): gaps with the default or the recommended value as a hint.
+- **Sentry:** the pages state no EU representative under Art. 27 GDPR and do not list the sub-processors for the EU region one by one, so the documents state neither.
 - The heartbeat is a plain `GET` of the URL without a body (`pingHeartbeat` in `apps/web/src/server/tick/tick.ts`), which is what the documents say it sends.

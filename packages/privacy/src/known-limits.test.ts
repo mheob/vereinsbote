@@ -6,6 +6,7 @@ import { GENERIC_PROFILE, privacyDocuments } from './index';
 /** A Vercel instance with Neon, Vercel Blob and a Graph connection, nothing else. */
 const VERCEL: PrivacyProfile = {
 	database: 'neon',
+	errorMonitoring: false,
 	fields: { member: ['Vorname'], partner: ['Firma'] },
 	heartbeat: false,
 	mail: ['graph'],

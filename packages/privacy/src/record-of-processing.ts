@@ -350,6 +350,12 @@ const MEASURES = {
 		de: 'Die Zugangsdaten der Anbindungen (Client-Secret, API-Schlüssel, Webhook-Secret) speichert die App verschlüsselt (AES-GCM).',
 		en: 'The app stores the credentials of the mail connections (client secret, API key, webhook secret) encrypted (AES-GCM).',
 	},
+	errorMonitoring: {
+		de: (ifUsed: boolean) =>
+			`Fehlerüberwachung ohne personenbezogene Daten${ifUsed ? ' (falls genutzt)' : ''}: Fehlerberichte entstehen aus einer Positivliste, enthalten keine Meldungstexte, Meldungen aus dem Browser laufen über den Server, und die App nimmt nur die EU-Region von Sentry an.`,
+		en: (ifUsed: boolean) =>
+			`Error monitoring without personal data${ifUsed ? ' (if used)' : ''}: error reports are built from a positive list, carry no message texts, reports from the browser go through the server, and the app accepts only Sentry's EU region.`,
+	},
 	further: {
 		de: [
 			'Weitere Maßnahmen des Vereins: ',
@@ -669,6 +675,11 @@ function measuresSection(profile: PrivacyProfile, locale: PrivacyLocale): Sectio
 	let microsoft = '';
 	if (profile.microsoftLogin === null) microsoft = MEASURES.signInMicrosoft.ifUsed[locale];
 	else if (profile.microsoftLogin) microsoft = MEASURES.signInMicrosoft.used[locale];
+	const { errorMonitoring } = usesOf(profile);
+	const monitoring: Paragraph[] =
+		errorMonitoring === 'unused'
+			? []
+			: [[MEASURES.errorMonitoring[locale](errorMonitoring === 'ifUsed')]];
 	return {
 		heading: MEASURES.heading[locale],
 		list: [
@@ -678,6 +689,7 @@ function measuresSection(profile: PrivacyProfile, locale: PrivacyLocale): Sectio
 			storageMeasure(profile, locale),
 			[MEASURES.activityLog[locale]],
 			[MEASURES.retention[locale]],
+			...monitoring,
 			MEASURES.further[locale],
 		],
 		paragraphs: [],

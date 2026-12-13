@@ -6,6 +6,7 @@ import { GENERIC_PROFILE, privacyDocuments } from './index';
 /** A Vercel instance with Neon, Vercel Blob and a Graph connection, nothing else. */
 const VERCEL: PrivacyProfile = {
 	database: 'neon',
+	errorMonitoring: false,
 	fields: { member: ['Vorname', 'Geburtsdatum'], partner: ['Firma'] },
 	heartbeat: false,
 	mail: ['graph'],
@@ -35,7 +36,13 @@ const PROFILES: readonly PrivacyProfile[] = [
 	VERCEL,
 	CLOUDFLARE,
 	NODE,
-	{ ...VERCEL, heartbeat: true, mail: ['graph', 'resend'], microsoftLogin: true },
+	{
+		...VERCEL,
+		errorMonitoring: true,
+		heartbeat: true,
+		mail: ['graph', 'resend'],
+		microsoftLogin: true,
+	},
 	{ ...NODE, microsoftLogin: null, storage: null },
 	{ ...NODE, fields: { member: [], partner: [] }, storage: 'none' },
 ];

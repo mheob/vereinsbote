@@ -16,6 +16,8 @@ type Localized<T = string> = Readonly<Record<PrivacyLocale, T>>;
 interface PrivacyProfile {
 	readonly platform: 'cloudflare' | 'node' | 'vercel' | null;
 	readonly database: 'neon' | 'postgres' | null;
+	/** Whether error monitoring with Sentry is set up (`SENTRY_DSN`), never the DSN. */
+	readonly errorMonitoring: boolean | null;
 	readonly storage: 'none' | 'r2' | 's3' | 'vercelBlob' | null;
 	/** The mail providers of the instance's connections. */
 	readonly mail: readonly ('graph' | 'resend')[] | null;
@@ -35,6 +37,7 @@ interface PrivacyProfile {
 /** The profile of no instance in particular: everything unknown. The website shows it. */
 const GENERIC_PROFILE: PrivacyProfile = {
 	database: null,
+	errorMonitoring: null,
 	fields: null,
 	heartbeat: null,
 	mail: null,

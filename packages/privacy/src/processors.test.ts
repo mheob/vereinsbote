@@ -18,6 +18,7 @@ interface Row {
 /** A Vercel instance with Neon, Vercel Blob and a Graph connection, nothing else. */
 const VERCEL: PrivacyProfile = {
 	database: 'neon',
+	errorMonitoring: false,
 	fields: { member: ['Vorname', 'Geburtsdatum'], partner: ['Firma'] },
 	heartbeat: false,
 	mail: ['graph'],
@@ -107,6 +108,20 @@ function tableText(rows: readonly Row[]): string {
 			[provider, purpose, location, contract, transfer].join(' '),
 		)
 		.join('\n');
+}
+
+/**
+ * The Sentry row of an instance that has error monitoring.
+ *
+ * @param locale The language.
+ * @returns The row.
+ */
+function sentryRow(locale: PrivacyLocale): Row {
+	const row = rowsOf({ ...VERCEL, errorMonitoring: true }, locale).find(({ provider }) =>
+		provider.startsWith('Sentry'),
+	);
+	if (row === undefined) throw new Error('No Sentry row');
+	return row;
 }
 
 function introText(locale: PrivacyLocale): string {
@@ -216,6 +231,64 @@ describe('the processors document', () => {
 		expect(purposesOf(VERCEL).join('\n')).not.toContain('Heartbeat');
 	});
 
+	it('adds the Sentry row after the heartbeat row only when error monitoring is set up', () => {
+		const purposes = purposesOf({ ...VERCEL, errorMonitoring: true, heartbeat: true });
+
+		expect(purposes.slice(-2)).toStrictEqual([
+			'Überwachung der Zeitsteuerung (Heartbeat-URL)',
+			'Fehlerüberwachung (Sentry)',
+		]);
+		expect(purposesOf({ ...VERCEL, errorMonitoring: true }).slice(-1)).toStrictEqual([
+			'Fehlerüberwachung (Sentry)',
+		]);
+	});
+
+	it('states the Sentry facts in German', () => {
+		const row = sentryRow('de');
+
+		expect(row.provider).toBe(
+			'Sentry – Functional Software, Inc. d/b/a Sentry, 45 Fremont Street, 8th Floor, San Francisco, CA 94105, USA',
+		);
+		expect(row.data).toBe(
+			'Fehlerberichte ohne Kontakt- und Benutzerdaten: Fehlerart, Fehlercode, Stelle im Code (Datei, Funktion, Zeile), Routenmuster, Plattform, Version und Umgebung; die IP-Adresse des Servers. Meldungen aus dem Browser laufen über den Server, Sentry erhält keine IP-Adresse eines Benutzers oder Empfängers.',
+		);
+		expect(row.location).toBe(
+			'EU-Datenregion Frankfurt (Deutschland), beim Anlegen der Organisation gewählt und nicht änderbar; die App nimmt nur DSNs dieser Region an. Laut Sentry liegen Benutzerkonten, Organisationseinstellungen, Projekt-Metadaten und DSN-Schlüssel unabhängig davon in den USA, und Sentry darf Daten in den USA verarbeiten',
+		);
+		expect(row.contract).toBe(
+			'Data Processing Addendum von Sentry, Version 5.1.0 vom 29.05.2024, gilt ab der elektronischen Annahme; anzunehmen in den Organisationseinstellungen unter „Legal & Compliance“ von einem Mitglied mit der Rolle Owner oder Billing, laut Sentry für alle Tarife: https://sentry.io/legal/dpa/',
+		);
+		expect(row.transfer).toBe(
+			'Zertifizierung nach dem EU-U.S. Data Privacy Framework (im Vertrag genannt); für Übermittlungen, die nicht darunter fallen, Standardvertragsklauseln der EU (Durchführungsbeschluss (EU) 2021/914), Module 2 und 3, im Vertrag geregelt',
+		);
+	});
+
+	it('states the Sentry facts in English', () => {
+		const row = sentryRow('en');
+
+		expect(row.purpose).toBe('Error monitoring (Sentry)');
+		expect(row.location).toBe(
+			'EU data region Frankfurt (Germany), chosen when the organization was created and fixed; the app accepts only DSNs of this region. According to Sentry, user accounts, organization settings, project metadata and DSN keys are stored in the United States regardless, and Sentry may process data in the United States',
+		);
+		expect(row.contract).toBe(
+			'Sentry\'s Data Processing Addendum, version 5.1.0 of 29 May 2024, effective from the electronic acceptance; to be accepted in the organization settings under "Legal & Compliance" by a member with the role Owner or Billing, for all plans according to Sentry: https://sentry.io/legal/dpa/',
+		);
+		expect(row.transfer).toBe(
+			'Certification under the EU-U.S. Data Privacy Framework (named in the agreement); for transfers it does not cover, EU Standard Contractual Clauses (Implementing Decision (EU) 2021/914), Modules 2 and 3, set out in the agreement',
+		);
+		expect(row.provider).toBe(sentryRow('de').provider);
+	});
+
+	it('has no Sentry row without error monitoring and marks it as if used when unknown', () => {
+		expect(purposesOf(VERCEL).join('\n')).not.toContain('Sentry');
+		expect(purposesOf({ ...VERCEL, errorMonitoring: null })).toContain(
+			'Fehlerüberwachung (Sentry), falls genutzt',
+		);
+		expect(purposesOf({ ...VERCEL, errorMonitoring: null }, 'en')).toContain(
+			'Error monitoring (Sentry), if used',
+		);
+	});
+
 	it('names every possible provider as if used in the generic profile', () => {
 		const rows = rowsOf(GENERIC_PROFILE);
 
@@ -229,6 +302,7 @@ describe('the processors document', () => {
 			expect.stringContaining('Microsoft Corporation'),
 			expect.stringContaining('Plus Five Five, Inc.'),
 			expect.stringMatching(/^⟦/u),
+			expect.stringContaining('Functional Software, Inc.'),
 		]);
 		expect(rows.map(({ purpose }) => purpose)).toStrictEqual([
 			'Hosting der App (Vercel Functions), falls genutzt; Dateispeicher (Vercel Blob), falls genutzt',
@@ -240,6 +314,7 @@ describe('the processors document', () => {
 			'Versand der Mails über Microsoft Graph (Exchange Online), falls genutzt; Anmeldung der Benutzer über Microsoft Entra ID, falls genutzt',
 			'Versand der Mails über Resend, falls genutzt',
 			'Überwachung der Zeitsteuerung (Heartbeat-URL), falls genutzt',
+			'Fehlerüberwachung (Sentry), falls genutzt',
 		]);
 		expect(
 			purposesOf(GENERIC_PROFILE, 'en').every((purpose) => purpose.endsWith(', if used')),
@@ -333,7 +408,7 @@ describe('the processors document', () => {
 
 		expect(documents.map(({ asOf }) => asOf)).toStrictEqual(['2026-12-12', '2026-12-12']);
 		expect(sources).toContain('retrieved on **2026-12-12**');
-		expect(urls).toHaveLength(12);
+		expect(urls).toHaveLength(14);
 		expect(urls?.filter((url) => !sources.includes(`<${url}>`))).toStrictEqual([]);
 	});
 });
