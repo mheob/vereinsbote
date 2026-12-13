@@ -1,9 +1,10 @@
 /*
- * The checks of `POST /api/errors` (design 8.3), in this order: without a DSN 404, like an
- * unknown address; a request from another origin 403; a body that is no JSON 400, one above
- * 16 384 bytes 413 (counted on the stream, not only by `Content-Length`); a report the schema
- * refuses 400. Only a report that passed every check reaches `report`. The route is public and
- * reads no session; every answer is empty, and nothing is logged, neither a refusal nor a report.
+ * The checks of `/api/errors` (design 8.3), in this order: without a DSN 404 for every method,
+ * like an unknown address; another method than POST 405; a request from another origin 403; a
+ * body that is no JSON 400, one that breaks off 400, one above 16 384 bytes 413 (counted on the
+ * stream, not only by `Content-Length`); a report the schema refuses 400. Only a report that passed
+ * every check reaches `report`. The route is public and reads no session; every answer is empty,
+ * and nothing is logged, neither a refusal nor a report.
  */
 import { checkBodySize } from '@/platform/body-limit';
 import type { ErrorReport } from '@/server/monitoring/browser-event';
@@ -26,16 +27,18 @@ const HTTP_NO_CONTENT = 204;
 const HTTP_BAD_REQUEST = 400;
 const HTTP_FORBIDDEN = 403;
 const HTTP_NOT_FOUND = 404;
+const HTTP_METHOD_NOT_ALLOWED = 405;
 const HTTP_PAYLOAD_TOO_LARGE = 413;
 
 /**
  * An empty answer.
  *
  * @param status The status.
+ * @param headers Headers of the answer.
  * @returns The response.
  */
-function empty(status: number): Response {
-	return new Response(null, { status });
+function empty(status: number, headers: Readonly<Record<string, string>> = {}): Response {
+	return new Response(null, { headers, status });
 }
 
 /**
@@ -80,17 +83,32 @@ async function readReport(request: Request): Promise<ErrorReport | undefined> {
 }
 
 /**
- * Answers an error report of the browser: an empty 204 after a report passed every check,
- * otherwise an empty 404, 403, 400 or 413. Never throws for anything the request holds.
+ * The checks that need no body: the DSN, the method, the origin and the content type.
+ *
+ * @param request The incoming request.
+ * @param deps The app's origin and whether a DSN is set.
+ * @returns The refusal, or null when the body is to be read.
+ */
+function refusalBeforeBody(request: Request, deps: ErrorReportDeps): Response | null {
+	if (!deps.enabled) return empty(HTTP_NOT_FOUND);
+	if (request.method !== 'POST') return empty(HTTP_METHOD_NOT_ALLOWED, { allow: 'POST' });
+	if (!isSameOrigin(request, deps.appOrigin)) return empty(HTTP_FORBIDDEN);
+	if (!isJson(request)) return empty(HTTP_BAD_REQUEST);
+	return null;
+}
+
+/**
+ * Answers a request to `/api/errors`, of any method: an empty 204 after a report passed every
+ * check, otherwise an empty 404, 405 (with `Allow: POST`), 403, 400 or 413. Never throws for
+ * anything the request holds.
  *
  * @param request The incoming request.
  * @param deps The app's origin, whether a DSN is set and where a checked report goes.
  * @returns The response.
  */
 async function handleErrorReport(request: Request, deps: ErrorReportDeps): Promise<Response> {
-	if (!deps.enabled) return empty(HTTP_NOT_FOUND);
-	if (!isSameOrigin(request, deps.appOrigin)) return empty(HTTP_FORBIDDEN);
-	if (!isJson(request)) return empty(HTTP_BAD_REQUEST);
+	const refusal = refusalBeforeBody(request, deps);
+	if (refusal !== null) return refusal;
 	const size = await checkBodySize(request, MAX_REPORT_BYTES);
 	if (size === 'tooLarge') return empty(HTTP_PAYLOAD_TOO_LARGE);
 	if (size === 'unreadable') return empty(HTTP_BAD_REQUEST);

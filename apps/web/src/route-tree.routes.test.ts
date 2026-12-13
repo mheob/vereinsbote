@@ -2,6 +2,8 @@ import { readFile } from 'node:fs/promises';
 
 import { describe, expect, it } from 'vite-plus/test';
 
+import { Route as ErrorsRoute } from '@/routes/api/errors';
+import { Route as TickRoute } from '@/routes/api/tick';
 import { errorReportSchema } from '@/server/monitoring/browser-event';
 
 /**
@@ -30,5 +32,25 @@ describe('the route IDs of the app', () => {
 		);
 
 		expect(refused).toStrictEqual([]);
+	});
+});
+
+/**
+ * The methods a route registers a server handler for.
+ *
+ * @param handlers The `server.handlers` of the route.
+ * @returns The methods, e.g. `['ANY']`.
+ */
+function methodsOf(handlers: unknown): string[] {
+	return typeof handlers === 'object' && handlers !== null ? Object.keys(handlers) : [];
+}
+
+describe('the API routes that check the method themselves', () => {
+	// A method a route does not register falls through to the app, which renders a page with 200.
+	it.each([
+		['/api/errors', ErrorsRoute.options.server?.handlers],
+		['/api/tick', TickRoute.options.server?.handlers],
+	])('%s takes every method', (_path, handlers) => {
+		expect(methodsOf(handlers)).toStrictEqual(['ANY']);
 	});
 });

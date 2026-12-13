@@ -3,12 +3,21 @@ import { createStackParser } from '@sentry/core';
 import { nodeStackLineParser } from '@sentry/core/server';
 
 import type { PlatformName } from '@/platform/platform';
+import { dropQueryAndFragment, isBrowserScriptPath } from '@/platform/script-path';
 
 type MonitoringRuntime = PlatformName | 'browser';
 
 const MAX_FRAMES = 50;
 const NAME_PATTERN = /^[\w.$]{1,100}$/u;
-const FUNCTION_PATTERN = /^[\w$.<>[\] /-]{1,100}$/u;
+/*
+ * A function name as V8, Gecko and WebKit write it: one word (`Object.<anonymous>`, `foo/<`,
+ * `[Symbol.iterator]`, `#priv`), perhaps after `async `, `new `, `get ` or `set ` and before V8's
+ * ` [as alias]`, or WebKit's `global code`, `module code` and `eval code`. No other space: a line
+ * of a message that looks like a frame (`    at Erika Musterfrau (a.js:1:1)`) keeps no name.
+ */
+const FUNCTION_PATTERN =
+	/^(?:(?:(?:async|new|get|set) )?[\w$.<>#[\]/-]+(?: \[as [\w$.<>#-]+\])?|(?:global|module|eval) code)$/u;
+const MAX_FUNCTION_LENGTH = 100;
 const CODE_PATTERN = /^[\w.$:-]{1,64}$/u;
 const STRING_CODE_PATTERN = /^[\w.$:-]{1,64}(?: \d{1,5})?$/u;
 const VALUE_PATTERN =
@@ -19,11 +28,18 @@ const FRAME_LINE = /^\s+at /u;
 const ENVIRONMENT_PATTERN = /^[a-z0-9_.-]{1,64}$/u;
 const RELEASE_PATTERN = /^vereinsbote@[\w.+-]{1,64}$/u;
 const EVENT_ID_PATTERN = /^[\w-]{1,64}$/u;
-const MAX_TAG_LENGTH = 200;
+/** The fixed texts of the sources, e.g. `server function failed`: never an ID, an address or a name. */
+const SOURCE_PATTERN = /^[a-z][a-z ,-]{0,99}$/u;
+/** A route ID (design 8.3), e.g. `/contacts/$contactId`, never a real path. */
+const ROUTE_PATTERN = /^(?:__root__|\/[\w$./-]{0,199})$/u;
+const RUNTIMES: ReadonlySet<string> = new Set<MonitoringRuntime>([
+	'browser',
+	'cloudflare',
+	'node',
+	'vercel',
+]);
 const REDACTED = '<redacted>';
 const NOT_FOUND = -1;
-const BROWSER_PATH = /^\/[\w./-]{1,200}$/u;
-const SCRIPT_EXTENSIONS = ['.js', '.mjs', '.cjs', '.jsx', '.ts', '.tsx'] as const;
 const FILE_SCHEME = /^file:\/\//u;
 const ORIGIN = /^[a-z][a-z0-9+.-]*:\/\/[^/]*/iu;
 // Greedy: the last `node_modules/`. Lazy: the first `dist/` or `.vercel/output/`.
@@ -33,18 +49,6 @@ const parseStack = createStackParser(nodeStackLineParser());
 
 function safeFilename(filename: string): string {
 	return SAFE_FILENAME.test(filename) ? filename : REDACTED;
-}
-
-/**
- * Cuts a file name at its query or fragment. Linear string operations: a regular expression
- * with `.*` or `[^/]*` before `$` backtracks.
- *
- * @param filename A file name or URL.
- * @returns The part before the first `?` or `#`.
- */
-function dropQueryAndFragment(filename: string): string {
-	const cut = filename.search(/[?#]/u);
-	return cut === NOT_FOUND ? filename : filename.slice(0, cut);
 }
 
 function baseName(path: string): string {
@@ -72,27 +76,19 @@ function trimFilename(filename: string): string {
 	return safeFilename(shortenFilename(filename));
 }
 
-/**
- * Whether the path of a browser frame names a script file: a plain path of at most 200
- * characters after the slash that ends in `.js`, `.mjs`, `.cjs`, `.jsx`, `.ts` or `.tsx`.
- * Chrome and Firefox name a frame of an inline script after the page, and the path of a page may
- * hold a token (`/unsubscribe/…`) or an ID (`/contacts/…`): design 7.2 never sends the real path.
- *
- * @param path The path of a frame, without origin, query and fragment.
- * @returns True for the path of a script file.
- */
-function isBrowserScriptPath(path: string): boolean {
-	return BROWSER_PATH.test(path) && SCRIPT_EXTENSIONS.some((extension) => path.endsWith(extension));
-}
-
 function isInApp(filename: string | undefined): boolean {
 	return (
 		filename !== undefined && !filename.startsWith('node:') && !filename.includes('node_modules/')
 	);
 }
 
-function frameFunction(name: string | undefined): string {
-	return name !== undefined && FUNCTION_PATTERN.test(name) ? name : '?';
+// `unknown`: the frames of an incoming event may hold anything; `test` would turn it into text.
+function frameFunction(name: unknown): string {
+	return typeof name === 'string' &&
+		name.length <= MAX_FUNCTION_LENGTH &&
+		FUNCTION_PATTERN.test(name)
+		? name
+		: '?';
 }
 
 /**
@@ -122,7 +118,8 @@ function toFrames(frames: readonly StackFrame[], trim: (filename: string) => str
 
 function errorType(error: unknown): string {
 	if (!(error instanceof Error)) return 'Report';
-	return NAME_PATTERN.test(error.name) ? error.name : 'Error';
+	const { name }: { name: unknown } = error;
+	return typeof name === 'string' && NAME_PATTERN.test(name) ? name : 'Error';
 }
 
 // The label of an error like `errorLabel`, but every part is checked: never free text.
@@ -144,11 +141,13 @@ function errorValue(error: unknown): string {
 }
 
 // The stack without the header V8 builds from the name and the message (the message may
-// span lines and look like frames); undefined when the end of the message is not found.
-function afterMessage(stack: string, message: string): string | undefined {
+// span lines and look like frames); undefined when the end of the message is not found, also
+// for a message that is no string (set after the error was made), whose end cannot be known.
+function afterMessage(stack: string, message: unknown): string | undefined {
+	if (typeof message !== 'string') return undefined;
 	if (message === '') return stack.slice(stack.indexOf('\n') + 1);
-	if (!stack.includes(message)) return undefined;
-	return stack.slice(stack.indexOf(message) + message.length);
+	const start = stack.indexOf(message);
+	return start === NOT_FOUND ? undefined : stack.slice(start + message.length);
 }
 
 // oxlint-disable-next-line typescript/prefer-readonly-parameter-types -- Error is a mutable built-in
@@ -199,11 +198,22 @@ function matching(value: unknown, pattern: Readonly<RegExp>): string | undefined
 	return typeof value === 'string' && pattern.test(value) ? value : undefined;
 }
 
+/** The check of each tag: a tag of another shape becomes `<redacted>`. */
+const TAG_CHECKS: Readonly<Record<'route' | 'runtime' | 'source', (tag: string) => boolean>> = {
+	route: (tag) => ROUTE_PATTERN.test(tag),
+	runtime: (tag) => RUNTIMES.has(tag),
+	source: (tag) => SOURCE_PATTERN.test(tag),
+};
+
+/*
+ * A tag that fails its check is redacted, not the event dropped: the error still arrives, and a
+ * `<redacted>` source in Sentry shows the call that passed a text of its own.
+ */
 function sanitizeTags(tags: Readonly<Record<string, unknown>>): Record<string, string> {
 	const out: Record<string, string> = {};
-	for (const key of ['source', 'runtime', 'route']) {
+	for (const [key, check] of Object.entries(TAG_CHECKS)) {
 		const tag = tags[key];
-		if (typeof tag === 'string') out[key] = tag.slice(0, MAX_TAG_LENGTH);
+		if (typeof tag === 'string') out[key] = check(tag) ? tag : REDACTED;
 	}
 	return out;
 }
@@ -302,14 +312,5 @@ function throttleKey(event: ErrorEvent): string {
 	);
 }
 
-export {
-	dropQueryAndFragment,
-	isBrowserScriptPath,
-	REDACTED,
-	sanitizeEvent,
-	serverEvent,
-	throttleKey,
-	toFrames,
-	trimFilename,
-};
+export { REDACTED, ROUTE_PATTERN, sanitizeEvent, serverEvent, throttleKey, toFrames, trimFilename };
 export type { MonitoringRuntime };

@@ -151,6 +151,17 @@ describe(browserEvent, () => {
 		expectClean(line);
 	});
 
+	// A V8 message whose second line looks like a frame of a script file, e.g.
+	// `new Error('Kontakt fehlt\n    at Erika Musterfrau (…)')`, cut by an older reporter.
+	it('keeps no name of two words of a fake frame line', () => {
+		const event = browserEvent(
+			reportOf('    at Erika Musterfrau (https://bote.example.org/assets/index-Abc.js:1:1)'),
+		);
+
+		expect(framesOf(event)).toMatchObject([{ filename: '/assets/index-Abc.js', function: '?' }]);
+		expect(JSON.stringify(event)).not.toContain('Musterfrau');
+	});
+
 	it.each([
 		['Chrome', '    at f (file:///Users/alice/app/x.js:1:1)'],
 		['Chrome, without a function', '    at file:///Users/alice/app/x.js:1:1'],

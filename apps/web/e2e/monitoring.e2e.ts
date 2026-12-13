@@ -39,9 +39,15 @@ test.afterAll(async () => {
 /** Typed into the area form; the NUL makes the insert fail, the rest must never reach Sentry. */
 const SECRET_AREA_NAME = 'Geheimbereich\u0000Zebrafink';
 const SOURCE = 'server function failed';
+/**
+ * PostgreSQL's code for the NUL (`character_not_in_repertoire`), in the event's value as the
+ * cause's label: another test's failed server function cannot pass for this one.
+ */
+const NUL_CODE = /\b22021\b/u;
 /** The route ID of the areas page, where the failure happens. */
 const AREAS_ROUTE = '/admin/areas';
 const FORBIDDEN = 403;
+const METHOD_NOT_ALLOWED = 405;
 
 const exceptionValue = z.object({ type: z.string().optional(), value: z.string().optional() });
 const event = z.object({
@@ -68,10 +74,13 @@ function eventsOf(texts: readonly string[]): ReportedEvent[] {
 	});
 }
 
-/** @returns The events with the source `SOURCE` that the fake Sentry has taken so far. */
+/** @returns The events of the NUL failure (`SOURCE`, `NUL_CODE`) the fake Sentry has taken so far. */
 async function reportedEvents(): Promise<ReportedEvent[]> {
 	const events = eventsOf(await sentryEnvelopes());
-	return events.filter((reported) => reported.tags.source === SOURCE);
+	return events.filter(
+		(reported) =>
+			reported.tags.source === SOURCE && NUL_CODE.test(reported.exception.values[0]?.value ?? ''),
+	);
 }
 
 /** @returns The events the browser reporter sent that the fake Sentry has taken so far. */
@@ -157,12 +166,45 @@ test('an uncaught error of the browser is reported with its type and route, with
 	expect(JSON.stringify(reported)).not.toContain('alice');
 });
 
+/** @returns The browser events of the login page. */
+async function loginPageEvents(): Promise<ReportedEvent[]> {
+	const events = await browserEvents();
+	return events.filter((reported) => reported.tags.route === '/login');
+}
+
+test('a route error of the first render reaches Sentry once, with its route', async ({ page }) => {
+	// A search parameter of the wrong type (`error` must be a text, `1` is read as a number) fails
+	// the login route on the server and again when the page hydrates. The router catches it in the
+	// commit that shows the error page, before the reporter is attached (the reporter keeps it), and
+	// once more after that; the duplicate check sends it once. The second catch means this test
+	// passes without the kept errors too: those are covered by the unit tests.
+	await page.goto('/login?error=1');
+	await expect
+		.poll(loginPageEvents, { message: 'the route error of the hydration is reported' })
+		.toHaveLength(1);
+	await page.waitForLoadState('networkidle');
+	const reported = await loginPageEvents();
+	expect(reported).toHaveLength(1);
+	expect(reported[0]?.tags.source).toBe('route error');
+});
+
 test('a report from another origin is refused', async () => {
 	const response = await admin.request.post('/api/errors', {
 		data: { kind: 'error', name: 'TypeError', route: '/contacts/', stack: '' },
 		headers: { Origin: 'https://evil.test' },
 	});
 	expect(response.status()).toBe(FORBIDDEN);
+});
+
+test('another method than POST gets an empty 405 with the security headers, never a page', async () => {
+	const response = await admin.request.get('/api/errors');
+	expect(response.status()).toBe(METHOD_NOT_ALLOWED);
+	expect(response.headers()).toMatchObject({
+		allow: 'POST',
+		'x-content-type-options': 'nosniff',
+		'x-frame-options': 'DENY',
+	});
+	expect(await response.text()).toBe('');
 });
 
 // Names the tests of the other files typed or imported: the members of the export fixture, the
