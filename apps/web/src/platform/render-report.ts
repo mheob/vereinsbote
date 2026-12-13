@@ -6,7 +6,7 @@
  * browser is reported there and not here: an error page of a failed loader and a part React renders
  * again in the browser fail there once more (`defaultOnCatch`).
  */
-import type { AnyRouter } from '@tanstack/react-router';
+import { type AnyRouter, isNotFound, isRedirect } from '@tanstack/react-router';
 import type { HandlerCallback } from '@tanstack/react-start/server';
 
 import { errorLabelWithCause } from '@/server/error-label';
@@ -26,8 +26,9 @@ function reportingRenderFailures<TRouter extends AnyRouter>(
 		try {
 			return await render(context);
 		} catch (error) {
-			// A request the visitor cancelled ends its render too: no fault of the page.
-			if (!context.request.signal.aborted) {
+			// A request the visitor cancelled ends its render too: no fault of the page. A redirect or a
+			// not-found thrown while rendering is no error either; Start answers it as such.
+			if (!context.request.signal.aborted && !isRedirect(error) && !isNotFound(error)) {
 				reportError('page render failed', error, errorLabelWithCause(error));
 			}
 			throw error;

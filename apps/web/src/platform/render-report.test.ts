@@ -1,4 +1,4 @@
-import type { AnyRouter } from '@tanstack/react-router';
+import { type AnyRouter, notFound, redirect } from '@tanstack/react-router';
 import type { HandlerCallback } from '@tanstack/react-start/server';
 import { afterEach, describe, expect, it, vi } from 'vite-plus/test';
 
@@ -65,6 +65,20 @@ describe(reportingRenderFailures, () => {
 		});
 
 		await expect(render(renderContext(request))).rejects.toBe(reason);
+		expect(reportError).not.toHaveBeenCalled();
+	});
+
+	it.each([
+		['a redirect', () => redirect({ to: '/login' })],
+		['a not-found', () => notFound()],
+	])('reports nothing for %s thrown while rendering', async (_kind, make) => {
+		const thrown = make();
+		const render = reportingRenderFailures(() => {
+			// oxlint-disable-next-line typescript/only-throw-error -- redirects and not-found results are thrown too
+			throw thrown;
+		});
+
+		await expect(render(renderContext())).rejects.toBe(thrown);
 		expect(reportError).not.toHaveBeenCalled();
 	});
 });
