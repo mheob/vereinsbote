@@ -31,7 +31,7 @@ Built anew from the error from a positive list; whatever is not listed is absent
 
 ## Throttle and sending
 
-- `throttle.ts`: the same key (`source`, label, first frame of the app's code) goes out once an hour per process; at most 30 events a minute per lane (`server`; the browser lane comes with PR 2); at most 500 keys in memory. What exceeds a limit is only logged. So an error that repeats is reported once: a test must not rely on the same error being reported twice in one run.
+- `throttle.ts`: the same key (`source`, label, first frame of the app's code) goes out once an hour per process; at most 30 events a minute per lane (`server`, `browser`); at most 500 keys in memory per lane, so browser reports, which anyone can send, never push a server key out. What exceeds a limit is only logged (a browser report is never logged). So an error that repeats is reported once: a test must not rely on the same error being reported twice in one run.
 - `monitor.ts` (`createMonitor`, testable with an injected `fetch`): a `ServerRuntimeClient` from `@sentry/core` alone, `traceLifecycle: 'static'`, an own transport over `fetch`. Every send is a promise handed to `waitUntil` that is never rejected, so `createBackgroundRunner` cannot log `background work failed` for it and no loop arises. HTTP 429 and `Retry-After` are respected, a status of 400 or more counts as a failed send.
 - `@sentry/core` is imported only in `server/monitoring/**`, never in `components/`, `routes/`, `mail/` or `i18n/`, and the modules there import no `node:*`. The Worker bundle holds no `@sentry/node`, `@opentelemetry`, replay or feedback code (CI checks it, see below).
 

@@ -3,6 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vite-plus/test'
 
 import type { Env } from '@/server/env';
 import { parseEnv } from '@/server/env';
+import type { ErrorReport } from '@/server/monitoring/browser-event';
 import type * as Door from '@/server/monitoring/report';
 
 const KEY = '0123456789abcdef0123456789abcdef';
@@ -20,6 +21,13 @@ function envWith(dsn?: string): Env {
 		SENTRY_DSN: dsn,
 	});
 }
+
+const BROWSER_REPORT: ErrorReport = {
+	kind: 'error',
+	name: 'TypeError',
+	route: '/contacts',
+	stack: '    at render (https://bote.example.org/assets/index-Abc.js:1:2000)',
+};
 
 function failure(): Error {
 	return Object.assign(new Error('connection reset for alice@example.org'), {
@@ -222,6 +230,51 @@ describe('the door', () => {
 			['tick failed', 'Error'],
 			['monitoring send failed', 'Error'],
 		]);
+	});
+
+	it('does nothing with a browser report without configureMonitoring, and logs nothing', async () => {
+		const logged = quietLog();
+		const { flushMonitoring, reportBrowserError } = await freshDoor();
+
+		expect(() => {
+			reportBrowserError(BROWSER_REPORT);
+		}).not.toThrow();
+
+		await flushMonitoring(1000);
+
+		expect(logged).not.toHaveBeenCalled();
+		expect(fetchMock).not.toHaveBeenCalled();
+	});
+
+	it('does nothing with a browser report with an env without sentry, and logs nothing', async () => {
+		const logged = quietLog();
+		const { configureMonitoring, flushMonitoring, reportBrowserError } = await freshDoor();
+		configureMonitoring({ env: envWith(), waitUntil: noWait });
+
+		expect(() => {
+			reportBrowserError(BROWSER_REPORT);
+		}).not.toThrow();
+
+		await flushMonitoring(1000);
+
+		expect(logged).not.toHaveBeenCalled();
+		expect(fetchMock).not.toHaveBeenCalled();
+	});
+
+	it('sends a browser report with a DSN and logs nothing', async () => {
+		const logged = quietLog();
+		const { configureMonitoring, flushMonitoring, reportBrowserError } = await freshDoor();
+		configureMonitoring({ env: envWith(DSN), waitUntil: noWait });
+		reportBrowserError(BROWSER_REPORT);
+		await flushMonitoring(1000);
+
+		expect(logged).not.toHaveBeenCalled();
+		expect(fetchMock).toHaveBeenCalledOnce();
+
+		const [body] = sentBodies();
+
+		expect(body).toContain('"runtime":"browser"');
+		expect(body).toContain('"source":"browser error"');
 	});
 
 	it('flushes at once without a monitor', async () => {
