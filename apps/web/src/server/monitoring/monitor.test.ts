@@ -1,0 +1,331 @@
+import type { Event } from '@sentry/core';
+import { getGlobalScope } from '@sentry/core';
+import { afterEach, describe, expect, it, vi } from 'vite-plus/test';
+
+import type { Monitor } from '@/server/monitoring/monitor';
+import { createMonitor } from '@/server/monitoring/monitor';
+
+const KEY = '0123456789abcdef0123456789abcdef';
+const ENDPOINT = 'http://localhost:3200/sentry/api/1/envelope/';
+const RELEASE = 'vereinsbote@1.2.3';
+const SECRETS = ['alice', 'example.org', 'abc123', '/home/', 'processor of'];
+// The fields of design 7.2 that reach Sentry, `event_id` and `timestamp` included.
+const EVENT_FIELDS = [
+	'environment',
+	'event_id',
+	'exception',
+	'fingerprint',
+	'level',
+	'platform',
+	'release',
+	'tags',
+	'timestamp',
+];
+
+interface Sent {
+	readonly url: string;
+	readonly method: string | undefined;
+	readonly headers: unknown;
+	readonly body: unknown;
+}
+
+interface Harness {
+	readonly monitor: Monitor;
+	readonly sent: Sent[];
+	readonly handed: Promise<unknown>[];
+	readonly failures: string[];
+}
+
+type Answer = () => Promise<Response> | Response;
+
+function ok(): Response {
+	return new Response('{}', { status: 200 });
+}
+
+function unreachable(): never {
+	throw new TypeError('fetch failed for alice@example.org');
+}
+
+// oxlint-disable-next-line promise/avoid-new -- a request that never answers
+const NEVER = new Promise<Response>(() => {
+	// Never settles.
+});
+
+// oxlint-disable-next-line typescript/promise-function-async -- hands out the request that never answers
+function hang(): Promise<Response> {
+	return NEVER;
+}
+
+function urlOf(input: unknown): string {
+	if (typeof input === 'string') return input;
+	if (input instanceof URL) return input.href;
+	return input instanceof Request ? input.url : '';
+}
+
+function harness(answer: Answer = ok): Harness {
+	const sent: Sent[] = [];
+	const handed: Promise<unknown>[] = [];
+	const failures: string[] = [];
+	const monitor = createMonitor({
+		// oxlint-disable-next-line typescript/prefer-readonly-parameter-types -- the signature of fetch
+		fetch: async (input: RequestInfo | URL, init?: RequestInit) => {
+			sent.push({
+				body: init?.body,
+				headers: init?.headers,
+				method: init?.method,
+				url: urlOf(input),
+			});
+			return answer();
+		},
+		onSendFailure: (label) => {
+			failures.push(label);
+		},
+		release: RELEASE,
+		runtime: 'node',
+		sentry: { dsn: `http://${KEY}@localhost:3200/sentry/1`, environment: 'test' },
+		waitUntil: (promise) => {
+			handed.push(promise);
+		},
+	});
+	return { failures, handed, monitor, sent };
+}
+
+// An error that carries personal data everywhere: message, cause, own fields, stack.
+function leakyError(): Error {
+	const cause = Object.assign(new Error('x alice@example.org'), { code: '23505' });
+	const error = Object.assign(new TypeError('kontakt alice@example.org token=abc123', { cause }), {
+		email: 'alice@example.org',
+	});
+	error.stack = [
+		'TypeError: kontakt alice@example.org token=abc123',
+		'    at run (/home/alice/vb/apps/web/dist/node/server/_chunks/x.mjs:10:5)',
+	].join('\n');
+	return error;
+}
+
+function errorAt(fn: string): Error {
+	const error = new Error('x');
+	error.stack = `Error: x\n    at ${fn} (/app/dist/a.mjs:1:1)`;
+	return error;
+}
+
+function hostileStack(): Error {
+	const error = new Error('x');
+	Object.defineProperty(error, 'stack', {
+		get: (): never => {
+			throw new Error('stack of alice@example.org');
+		},
+	});
+	return error;
+}
+
+function bodiesOf(sent: readonly Sent[]): string[] {
+	return sent.map(({ body }) => {
+		if (typeof body !== 'string') throw new TypeError('expected a string body');
+		return body;
+	});
+}
+
+function linesOf(sent: readonly Sent[]): unknown[] {
+	const [body = ''] = bodiesOf(sent);
+	return body.split('\n').map((line): unknown => JSON.parse(line));
+}
+
+function keysOf(value: unknown): string[] {
+	return typeof value === 'object' && value !== null ? Object.keys(value).toSorted() : [];
+}
+
+// While switched on, the processor breaks Sentry's pipeline: Sentry then captures its own error
+// as an internal event, which skips `beforeSend`.
+const pipeline = { broken: false };
+
+// oxlint-disable-next-line typescript/prefer-readonly-parameter-types -- Sentry's Event is a mutable interface
+function breakPipeline(event: Event): Event {
+	if (!pipeline.broken) return event;
+	return {
+		...event,
+		get exception(): never {
+			throw new Error('processor of alice@example.org');
+		},
+	};
+}
+
+describe(createMonitor, () => {
+	afterEach(() => {
+		vi.useRealTimers();
+	});
+
+	it('posts a report to the envelope endpoint, without extra headers', async () => {
+		const { monitor, sent } = harness();
+		monitor.report('server function failed', leakyError());
+		await monitor.flush(1000);
+		const url = new URL(sent.map((request) => request.url).join(' '));
+
+		expect(`${url.origin}${url.pathname}`).toBe(ENDPOINT);
+		expect([...url.searchParams.keys()].toSorted()).toStrictEqual(['sentry_key', 'sentry_version']);
+		expect(sent.map(({ headers, method }) => ({ headers, method }))).toStrictEqual([
+			{ headers: {}, method: 'POST' },
+		]);
+	});
+
+	it('sends an envelope of one event of the positive list', async () => {
+		const { monitor, sent } = harness();
+		monitor.report('server function failed', leakyError());
+		await monitor.flush(1000);
+		const [header, itemHeader, event, ...rest] = linesOf(sent);
+
+		// No sdk, trace or dsn header: nothing that names a host, a user or a transaction.
+		expect(keysOf(header)).toStrictEqual(['event_id', 'sent_at']);
+		expect([itemHeader, ...rest]).toStrictEqual([{ type: 'event' }]);
+		expect(keysOf(event)).toStrictEqual(EVENT_FIELDS);
+		expect(event).toMatchObject({
+			environment: 'test',
+			exception: { values: [{ type: 'TypeError', value: 'TypeError (cause: 23505)' }] },
+			fingerprint: ['{{ default }}', 'server function failed'],
+			level: 'error',
+			platform: 'node',
+			release: RELEASE,
+			tags: { runtime: 'node', source: 'server function failed' },
+		});
+	});
+
+	it('sends no value of the error, no other item and no client report', async () => {
+		const { monitor, sent } = harness();
+		monitor.report('server function failed', leakyError());
+		monitor.report('tick step failed', errorAt('other'));
+		await monitor.flush(1000);
+		const bodies = bodiesOf(sent);
+
+		expect(bodies).toHaveLength(2);
+
+		for (const body of bodies) {
+			for (const banned of [...SECRETS, 'client_report', 'server_name', 'contexts'])
+				expect(body).not.toContain(banned);
+		}
+	});
+
+	it('hands each send to waitUntil as a promise that never rejects', async () => {
+		const { failures, handed, monitor } = harness(unreachable);
+		monitor.report('s', errorAt('one'));
+		await monitor.flush(1000);
+
+		expect(handed).toHaveLength(1);
+
+		const outcomes = await Promise.allSettled(handed);
+
+		expect(outcomes.map((outcome) => outcome.status)).toStrictEqual(['fulfilled']);
+		expect(failures).toStrictEqual(['TypeError']);
+	});
+
+	it('never throws and tells a failure once, even after three', async () => {
+		const { failures, monitor, sent } = harness(unreachable);
+
+		expect(() => {
+			monitor.report('s', errorAt('one'));
+			monitor.report('s', errorAt('two'));
+			monitor.report('s', errorAt('three'));
+		}).not.toThrow();
+
+		await monitor.flush(1000);
+
+		expect(sent).toHaveLength(3);
+		expect(failures).toStrictEqual(['TypeError']);
+	});
+
+	it('tells an error status as a failure, once', async () => {
+		const { failures, monitor } = harness(() => new Response('', { status: 403 }));
+		monitor.report('s', errorAt('one'));
+		monitor.report('s', errorAt('two'));
+		await monitor.flush(1000);
+
+		expect(failures).toStrictEqual(['HTTP 403']);
+	});
+
+	// 60 s is also Sentry's default after a 429; 120 s shows the header is read.
+	it.each([60, 120])('keeps to Retry-After: %i of a 429', async (seconds) => {
+		vi.useFakeTimers({ toFake: ['Date'] });
+		vi.setSystemTime(0);
+		let status = 429;
+		const { failures, monitor, sent } = harness(
+			() => new Response('', { headers: { 'Retry-After': String(seconds) }, status }),
+		);
+		monitor.report('s', errorAt('one'));
+		await monitor.flush(1000);
+
+		expect(sent).toHaveLength(1);
+
+		status = 200;
+		vi.setSystemTime(seconds * 1000 - 1000);
+		// A different error, so the throttle cannot be what holds it back.
+		monitor.report('s', errorAt('two'));
+		await monitor.flush(1000);
+
+		expect(sent).toHaveLength(1);
+
+		vi.setSystemTime(seconds * 1000 + 1);
+		monitor.report('s', errorAt('three'));
+		await monitor.flush(1000);
+
+		expect(sent).toHaveLength(2);
+		expect(failures).toStrictEqual([]);
+	});
+
+	it('ends flush after the timeout when fetch never answers', async () => {
+		vi.useFakeTimers();
+		const { monitor, sent } = harness(hang);
+		monitor.report('s', errorAt('one'));
+		let done = false;
+		const watching = (async (): Promise<void> => {
+			await monitor.flush(2000);
+			done = true;
+		})();
+		await vi.advanceTimersByTimeAsync(1999);
+
+		expect(sent).toHaveLength(1);
+		expect(done).toBe(false);
+
+		await vi.advanceTimersByTimeAsync(1);
+		await watching;
+
+		expect(done).toBe(true);
+	});
+
+	it('sends the same error once', async () => {
+		const { monitor, sent } = harness();
+		const error = errorAt('one');
+		monitor.report('s', error);
+		monitor.report('s', error);
+		await monitor.flush(1000);
+
+		expect(sent).toHaveLength(1);
+	});
+
+	it('swallows an error whose stack getter throws and tells it once by code', async () => {
+		const { failures, monitor, sent } = harness();
+		const error = hostileStack();
+
+		expect(() => {
+			monitor.report('s', error);
+			monitor.report('s', error);
+		}).not.toThrow();
+
+		await monitor.flush(1000);
+
+		expect(sent).toStrictEqual([]);
+		expect(failures).toStrictEqual(['Error']);
+	});
+
+	it('sends nothing that bypassed the positive list', async () => {
+		getGlobalScope().addEventProcessor(breakPipeline);
+		const { monitor, sent } = harness();
+		pipeline.broken = true;
+		try {
+			monitor.report('s', errorAt('one'));
+			await monitor.flush(1000);
+		} finally {
+			pipeline.broken = false;
+		}
+
+		expect(sent).toStrictEqual([]);
+	});
+});

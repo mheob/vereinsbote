@@ -1,0 +1,100 @@
+import type { Platform } from '@/platform/platform';
+import { platformName } from '@/platform/platform';
+import type { Env } from '@/server/env';
+import type { Monitor } from '@/server/monitoring/monitor';
+import { createMonitor } from '@/server/monitoring/monitor';
+import { RELEASE } from '@/server/monitoring/release';
+
+/** A value of a log line: a label, a step name, an ID. It goes to the log only, never to Sentry. */
+type LogValue = number | string;
+
+/**
+ * The known operating conditions (plan decision 5): the start page or a warning mail already
+ * shows them, so they are logged and never sent.
+ */
+const CONDITION_SOURCES = [
+	'migrations and tick interval not started',
+	'better auth',
+	'better auth HTTP',
+	'resend webhook secret does not decrypt',
+	'resend webhook refused',
+	'graph bounces skipped',
+	'outbox probe failed',
+	'outbox transport not opened',
+	'tick heartbeat failed',
+	'tick chain failed',
+] as const;
+
+type ConditionSource = (typeof CONDITION_SOURCES)[number];
+
+interface MonitoringSetup {
+	readonly env: Env;
+	/** Valid without a request context: it serves every later request of the isolate. */
+	readonly waitUntil: Platform['waitUntil'];
+}
+
+// One monitor per isolate (plan decision 2): the first configuration wins.
+let configured = false;
+let monitor: Monitor | null = null;
+
+function log(source: string, logValues: readonly LogValue[]): void {
+	// oxlint-disable-next-line no-console -- the door is the one place that logs errors
+	console.error(source, ...logValues);
+}
+
+/**
+ * Sets up the error monitoring of the isolate on the first call; later calls change nothing.
+ * Without `env.sentry` there is no monitor, and the door only logs.
+ *
+ * @param setup The checked environment and the platform's `waitUntil`.
+ */
+function configureMonitoring(setup: MonitoringSetup): void {
+	if (configured) return;
+	configured = true;
+	if (setup.env.sentry === null) return;
+	monitor = createMonitor({
+		onSendFailure: (label) => {
+			log('monitoring send failed', [label]);
+		},
+		release: RELEASE,
+		runtime: platformName(),
+		sentry: setup.env.sentry,
+		waitUntil: setup.waitUntil,
+	});
+}
+
+/**
+ * The door for a caught error (design 7.1): logs `source` with the log values, exactly the line
+ * of before, and with a monitor sends an event built from `error` alone. Never throws, never
+ * waits.
+ *
+ * @param source The fixed text of the log line, the event's `source` tag.
+ * @param error What was thrown, or a code as a string.
+ * @param logValues The rest of the log line (the label, a step name, an ID); log only.
+ */
+function reportError(source: string, error: unknown, ...logValues: readonly LogValue[]): void {
+	log(source, logValues);
+	monitor?.report(source, error);
+}
+
+/**
+ * The door for a known operating condition: logs the line and never sends.
+ *
+ * @param source One of `CONDITION_SOURCES`.
+ * @param logValues The rest of the log line.
+ */
+function logCondition(source: ConditionSource, ...logValues: readonly LogValue[]): void {
+	log(source, logValues);
+}
+
+/**
+ * Waits for the sends under way, at most `timeoutMs`; at once without a monitor.
+ *
+ * @param timeoutMs The longest wait.
+ */
+async function flushMonitoring(timeoutMs: number): Promise<void> {
+	await monitor?.flush(timeoutMs);
+}
+
+export { CONDITION_SOURCES, configureMonitoring, flushMonitoring, logCondition, reportError };
+export type { ConditionSource, LogValue, MonitoringSetup };
