@@ -25,6 +25,7 @@ import { Route as AdminBrandRouteImport } from './routes/admin/brand'
 import { Route as AdminContactSettingsRouteImport } from './routes/admin/contact-settings'
 import { Route as AdminPrivacyRouteImport } from './routes/admin/privacy'
 import { Route as AdminUsersRouteImport } from './routes/admin/users'
+import { Route as ApiErrorsRouteImport } from './routes/api/errors'
 import { Route as ApiHealthRouteImport } from './routes/api/health'
 import { Route as ApiTickRouteImport } from './routes/api/tick'
 import { Route as ContactsIndexRouteImport } from './routes/contacts/index'
@@ -135,6 +136,11 @@ const AdminUsersRoute = AdminUsersRouteImport.update({
   id: '/users',
   path: '/users',
   getParentRoute: () => AdminRouteRoute,
+} as any)
+const ApiErrorsRoute = ApiErrorsRouteImport.update({
+  id: '/api/errors',
+  path: '/api/errors',
+  getParentRoute: () => rootRouteImport,
 } as any)
 const ApiHealthRoute = ApiHealthRouteImport.update({
   id: '/api/health',
@@ -308,6 +314,7 @@ export interface FileRoutesByFullPath {
   '/admin/contact-settings': typeof AdminContactSettingsRoute
   '/admin/privacy': typeof AdminPrivacyRoute
   '/admin/users': typeof AdminUsersRoute
+  '/api/errors': typeof ApiErrorsRoute
   '/api/health': typeof ApiHealthRoute
   '/api/tick': typeof ApiTickRoute
   '/contacts/$contactId': typeof ContactsContactIdRoute
@@ -351,6 +358,7 @@ export interface FileRoutesByTo {
   '/admin/contact-settings': typeof AdminContactSettingsRoute
   '/admin/privacy': typeof AdminPrivacyRoute
   '/admin/users': typeof AdminUsersRoute
+  '/api/errors': typeof ApiErrorsRoute
   '/api/health': typeof ApiHealthRoute
   '/api/tick': typeof ApiTickRoute
   '/contacts/$contactId': typeof ContactsContactIdRoute
@@ -400,6 +408,7 @@ export interface FileRoutesById {
   '/admin/contact-settings': typeof AdminContactSettingsRoute
   '/admin/privacy': typeof AdminPrivacyRoute
   '/admin/users': typeof AdminUsersRoute
+  '/api/errors': typeof ApiErrorsRoute
   '/api/health': typeof ApiHealthRoute
   '/api/tick': typeof ApiTickRoute
   '/contacts/$contactId': typeof ContactsContactIdRoute
@@ -450,6 +459,7 @@ export interface FileRouteTypes {
     | '/admin/contact-settings'
     | '/admin/privacy'
     | '/admin/users'
+    | '/api/errors'
     | '/api/health'
     | '/api/tick'
     | '/contacts/$contactId'
@@ -493,6 +503,7 @@ export interface FileRouteTypes {
     | '/admin/contact-settings'
     | '/admin/privacy'
     | '/admin/users'
+    | '/api/errors'
     | '/api/health'
     | '/api/tick'
     | '/contacts/$contactId'
@@ -541,6 +552,7 @@ export interface FileRouteTypes {
     | '/admin/contact-settings'
     | '/admin/privacy'
     | '/admin/users'
+    | '/api/errors'
     | '/api/health'
     | '/api/tick'
     | '/contacts/$contactId'
@@ -585,6 +597,7 @@ export interface RootRouteChildren {
   LoginRoute: typeof LoginRoute
   PreviewFrameRoute: typeof PreviewFrameRoute
   SetupRoute: typeof SetupRoute
+  ApiErrorsRoute: typeof ApiErrorsRoute
   ApiHealthRoute: typeof ApiHealthRoute
   ApiTickRoute: typeof ApiTickRoute
   LoginConfirmRoute: typeof LoginConfirmRoute
@@ -707,6 +720,13 @@ declare module '@tanstack/react-router' {
       fullPath: '/admin/users'
       preLoaderRoute: typeof AdminUsersRouteImport
       parentRoute: typeof AdminRouteRoute
+    }
+    '/api/errors': {
+      id: '/api/errors'
+      path: '/api/errors'
+      fullPath: '/api/errors'
+      preLoaderRoute: typeof ApiErrorsRouteImport
+      parentRoute: typeof rootRouteImport
     }
     '/api/health': {
       id: '/api/health'
@@ -1041,6 +1061,7 @@ const rootRouteChildren: RootRouteChildren = {
   LoginRoute: LoginRoute,
   PreviewFrameRoute: PreviewFrameRoute,
   SetupRoute: SetupRoute,
+  ApiErrorsRoute: ApiErrorsRoute,
   ApiHealthRoute: ApiHealthRoute,
   ApiTickRoute: ApiTickRoute,
   LoginConfirmRoute: LoginConfirmRoute,

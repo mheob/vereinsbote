@@ -12,7 +12,10 @@ import { ServerRuntimeClient } from '@sentry/core/server';
 import type { PlatformName } from '@/platform/platform';
 import type { SentrySettings } from '@/server/env';
 import { errorLabelWithCause } from '@/server/error-label';
+import type { ErrorReport } from '@/server/monitoring/browser-event';
+import { browserEvent } from '@/server/monitoring/browser-event';
 import { sanitizeEvent, serverEvent, throttleKey } from '@/server/monitoring/event';
+import type { Lane } from '@/server/monitoring/throttle';
 import { createThrottle } from '@/server/monitoring/throttle';
 
 interface MonitorSetup {
@@ -35,6 +38,11 @@ interface Monitor {
 	 * lane. Never throws and never waits.
 	 */
 	readonly report: (source: string, error: unknown) => void;
+	/**
+	 * Builds the event of a checked browser report and sends it in the background, throttled on
+	 * the `browser` lane, apart from the server's limits. Never throws and never waits.
+	 */
+	readonly reportBrowser: (report: ErrorReport) => void;
 	/** Waits for the sends under way, at most `timeoutMs`; never rejects. */
 	readonly flush: (timeoutMs: number) => Promise<void>;
 }
@@ -204,8 +212,8 @@ async function waitAtMost(promise: PromiseLike<unknown>, timeoutMs: number): Pro
 
 /**
  * The monitor of the isolate (design 7.3): one Sentry client without integrations and tracing,
- * and the throttle of the `server` lane. It holds no I/O object: each send is its own `fetch`,
- * handed to `waitUntil`.
+ * and the throttle with its `server` and `browser` lanes. It holds no I/O object: each send is
+ * its own `fetch`, handed to `waitUntil`.
  *
  * @param setup The settings, the runtime and how a send stays alive.
  * @returns The monitor.
@@ -214,16 +222,24 @@ function createMonitor(setup: MonitorSetup): Monitor {
 	const fail = once(setup.onSendFailure);
 	const client = createClient(setup, fail);
 	const throttle = createThrottle({ now: setup.now ?? Date.now });
+
+	function send(lane: Lane, build: () => ErrorEvent): void {
+		try {
+			const event = build();
+			if (!throttle.allow(lane, throttleKey(event))) return;
+			client.captureEvent(event, {}, new Scope());
+		} catch (error) {
+			fail(labelOf(error));
+		}
+	}
+
 	return {
 		flush: async (timeoutMs) => waitAtMost(client.flush(timeoutMs), timeoutMs),
 		report: (source, error) => {
-			try {
-				const event = serverEvent(source, error, setup.runtime);
-				if (!throttle.allow('server', throttleKey(event))) return;
-				client.captureEvent(event, {}, new Scope());
-			} catch (error_) {
-				fail(labelOf(error_));
-			}
+			send('server', () => serverEvent(source, error, setup.runtime));
+		},
+		reportBrowser: (report) => {
+			send('browser', () => browserEvent(report));
 		},
 	};
 }

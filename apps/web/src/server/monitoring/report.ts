@@ -1,6 +1,7 @@
 import type { Platform } from '@/platform/platform';
 import { platformName } from '@/platform/platform';
 import type { Env } from '@/server/env';
+import type { ErrorReport } from '@/server/monitoring/browser-event';
 import type { Monitor } from '@/server/monitoring/monitor';
 import { createMonitor } from '@/server/monitoring/monitor';
 import { release } from '@/server/monitoring/release';
@@ -99,6 +100,17 @@ function reportError(source: string, error: unknown, ...logValues: readonly LogV
 }
 
 /**
+ * The door for a checked error report of the browser (design 8.3): with a monitor it sends an
+ * event built from the report, throttled on the `browser` lane. It never logs: anyone can send a
+ * report, and the log stays the server's. Without a monitor it does nothing.
+ *
+ * @param report A report that passed `errorReportSchema`.
+ */
+function reportBrowserError(report: ErrorReport): void {
+	state().monitor?.reportBrowser(report);
+}
+
+/**
  * The door for a known operating condition: logs the line and never sends.
  *
  * @param source One of `CONDITION_SOURCES`.
@@ -117,5 +129,12 @@ async function flushMonitoring(timeoutMs: number): Promise<void> {
 	await state().monitor?.flush(timeoutMs);
 }
 
-export { CONDITION_SOURCES, configureMonitoring, flushMonitoring, logCondition, reportError };
+export {
+	CONDITION_SOURCES,
+	configureMonitoring,
+	flushMonitoring,
+	logCondition,
+	reportBrowserError,
+	reportError,
+};
 export type { ConditionSource, LogValue, MonitoringSetup };

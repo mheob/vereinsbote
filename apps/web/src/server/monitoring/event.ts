@@ -21,28 +21,42 @@ const RELEASE_PATTERN = /^vereinsbote@[\w.+-]{1,64}$/u;
 const EVENT_ID_PATTERN = /^[\w-]{1,64}$/u;
 const MAX_TAG_LENGTH = 200;
 const REDACTED = '<redacted>';
-const QUERY_AND_FRAGMENT = /[?#].*$/u;
+const NOT_FOUND = -1;
+const BROWSER_PATH = /^\/[\w./-]{1,200}$/u;
+const SCRIPT_EXTENSIONS = ['.js', '.mjs', '.cjs', '.jsx', '.ts', '.tsx'] as const;
 const FILE_SCHEME = /^file:\/\//u;
 const ORIGIN = /^[a-z][a-z0-9+.-]*:\/\/[^/]*/iu;
 // Greedy: the last `node_modules/`. Lazy: the first `dist/` or `.vercel/output/`.
 const FROM_LAST_MODULES = /^.*(?<rest>node_modules\/.*)$/u;
 const FROM_FIRST_BUILD = /^(?:.*?\/)?(?<rest>(?:dist|\.vercel\/output)\/.*)$/u;
-const FILE_NAME = /[^/]*$/u;
 const parseStack = createStackParser(nodeStackLineParser());
 
 function safeFilename(filename: string): string {
 	return SAFE_FILENAME.test(filename) ? filename : REDACTED;
 }
 
+/**
+ * Cuts a file name at its query or fragment. Linear string operations: a regular expression
+ * with `.*` or `[^/]*` before `$` backtracks.
+ *
+ * @param filename A file name or URL.
+ * @returns The part before the first `?` or `#`.
+ */
+function dropQueryAndFragment(filename: string): string {
+	const cut = filename.search(/[?#]/u);
+	return cut === NOT_FOUND ? filename : filename.slice(0, cut);
+}
+
+function baseName(path: string): string {
+	return path.slice(path.lastIndexOf('/') + 1);
+}
+
 function shortenFilename(filename: string): string {
 	if (filename.startsWith('node:')) return filename;
-	const path = filename
-		.replace(QUERY_AND_FRAGMENT, '')
-		.replace(FILE_SCHEME, '')
-		.replace(ORIGIN, '');
+	const path = dropQueryAndFragment(filename).replace(FILE_SCHEME, '').replace(ORIGIN, '');
 	const rest =
 		FROM_LAST_MODULES.exec(path)?.groups?.rest ?? FROM_FIRST_BUILD.exec(path)?.groups?.rest;
-	return rest ?? FILE_NAME.exec(path)?.[0] ?? path;
+	return rest ?? baseName(path);
 }
 
 /**
@@ -56,6 +70,19 @@ function shortenFilename(filename: string): string {
  */
 function trimFilename(filename: string): string {
 	return safeFilename(shortenFilename(filename));
+}
+
+/**
+ * Whether the path of a browser frame names a script file: a plain path of at most 200
+ * characters after the slash that ends in `.js`, `.mjs`, `.cjs`, `.jsx`, `.ts` or `.tsx`.
+ * Chrome and Firefox name a frame of an inline script after the page, and the path of a page may
+ * hold a token (`/unsubscribe/…`) or an ID (`/contacts/…`): design 7.2 never sends the real path.
+ *
+ * @param path The path of a frame, without origin, query and fragment.
+ * @returns True for the path of a script file.
+ */
+function isBrowserScriptPath(path: string): boolean {
+	return BROWSER_PATH.test(path) && SCRIPT_EXTENSIONS.some((extension) => path.endsWith(extension));
 }
 
 function isInApp(filename: string | undefined): boolean {
@@ -181,15 +208,24 @@ function sanitizeTags(tags: Readonly<Record<string, unknown>>): Record<string, s
 	return out;
 }
 
-function sanitizeFrames(frames: readonly unknown[]): StackFrame[] {
+function keepScriptPath(filename: string): string {
+	return isBrowserScriptPath(filename) ? filename : REDACTED;
+}
+
+function keepFilename(filename: string): string {
+	return filename;
+}
+
+// A browser event keeps only the paths of script files; `toFrames` checks every name again.
+function sanitizeFrames(frames: readonly unknown[], browser: boolean): StackFrame[] {
 	// oxlint-disable-next-line typescript/no-unsafe-type-assertion -- checked by isRecord; toFrames reads each field's type itself
 	return toFrames(
 		frames.filter((frame) => isRecord(frame)) as StackFrame[],
-		(filename) => filename,
+		browser ? keepScriptPath : keepFilename,
 	);
 }
 
-function sanitizeException(first: Readonly<Record<string, unknown>>): Exception {
+function sanitizeException(first: Readonly<Record<string, unknown>>, browser: boolean): Exception {
 	const out: Exception = {};
 	if (typeof first.type === 'string') out.type = matching(first.type, NAME_PATTERN) ?? 'Error';
 	if (typeof first.value === 'string')
@@ -198,7 +234,7 @@ function sanitizeException(first: Readonly<Record<string, unknown>>): Exception 
 		out.mechanism = { handled: first.mechanism.handled !== false, type: 'generic' };
 	}
 	const frames = isRecord(first.stacktrace) ? first.stacktrace.frames : undefined;
-	if (Array.isArray(frames)) out.stacktrace = { frames: sanitizeFrames(frames) };
+	if (Array.isArray(frames)) out.stacktrace = { frames: sanitizeFrames(frames, browser) };
 	return out;
 }
 
@@ -242,7 +278,9 @@ function sanitizeEvent(event: Event): ErrorEvent {
 	}
 	const values: unknown = event.exception?.values;
 	const first: unknown = Array.isArray(values) ? values[0] : undefined;
-	if (isRecord(first)) out.exception = { values: [sanitizeException(first)] };
+	if (isRecord(first)) {
+		out.exception = { values: [sanitizeException(first, event.platform === 'javascript')] };
+	}
 	return out;
 }
 
@@ -264,5 +302,14 @@ function throttleKey(event: ErrorEvent): string {
 	);
 }
 
-export { sanitizeEvent, serverEvent, throttleKey, toFrames, trimFilename };
+export {
+	dropQueryAndFragment,
+	isBrowserScriptPath,
+	REDACTED,
+	sanitizeEvent,
+	serverEvent,
+	throttleKey,
+	toFrames,
+	trimFilename,
+};
 export type { MonitoringRuntime };

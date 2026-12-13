@@ -111,7 +111,7 @@ Was das Design dem Builder überlässt (Design 15), hier festgelegt:
    - Query und Fragment fallen weg, ebenso `file://` und eine Origin.
    - Enthält der Pfad `node_modules/`, bleibt er ab dem letzten `node_modules/`.
    - Sonst bleibt er ab dem ersten `dist/` oder `.vercel/output/`; ohne beide bleibt nur der Dateiname.
-   - Browser-Pfade (PR 2) bleiben nur, wenn sie `^/[\w./-]{1,200}$` treffen, sonst werden sie `<redacted>`.
+   - Browser-Pfade (PR 2) bleiben nur, wenn sie `^/[\w./-]{1,200}$` treffen und eine Skriptdatei nennen (Endung `.js`, `.mjs`, `.cjs`, `.jsx`, `.ts` oder `.tsx`), sonst werden sie `<redacted>`. Chrome und Firefox benennen den Frame eines Inline-Skripts nach der Seite, deren Pfad ein Token oder eine ID tragen kann (Design 7.2: nie der echte Pfad). `sanitizeEvent` prüft das für `platform: 'javascript'` erneut.
    - `in_app` ist falsch für `node_modules/` und `node:`.
    - Funktionsnamen, die `^[\w$.<>\[\] /-]{1,100}$` nicht treffen, werden `?`.
 9. **Fake-Endpunkt:**

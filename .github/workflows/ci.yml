@@ -180,8 +180,9 @@ jobs:
           fi
       # The error monitoring uses @sentry/core only, in the server code (apps/web/src/server/monitoring).
       # No server bundle may hold @sentry/node, @sentry/node-core, @opentelemetry or Sentry's replay and
-      # feedback code (matched by their module path, which the bundle keeps in comments and source
-      # maps), and no client asset may hold Sentry code (`__SENTRY__`, the global of its SDK) or the
+      # feedback code (@sentry/replay, @sentry/replay-canvas, @sentry/feedback and, in older layouts,
+      # @sentry-internal/replay and @sentry-internal/feedback; matched by their module path, which the
+      # bundle keeps in comments and source maps), and no client asset may hold Sentry code (`__SENTRY__`, the global of its SDK) or the
       # ingest host: the browser reports to the server, never to Sentry. The client assets are
       # `dist/node/public`, `dist/cloudflare/client` and, for Vercel, `.vercel/output/static`.
       # grep exits with 1 when nothing matches; 0 (a match) and 2 (an error) fail the step.
@@ -193,7 +194,7 @@ jobs:
             *) server=apps/web/dist/${{ matrix.target }}/server; client=apps/web/dist/${{ matrix.target }}/client ;;
           esac
           status=0
-          grep -rlE 'node_modules/(@sentry/node|@sentry/node-core|@opentelemetry|@sentry-internal/replay|@sentry-internal/feedback)/' "$server" || status=$?
+          grep -rlE 'node_modules/(@sentry/node|@sentry/node-core|@opentelemetry|@sentry/replay|@sentry/replay-canvas|@sentry/feedback|@sentry-internal/replay|@sentry-internal/feedback)/' "$server" || status=$?
           if [ "$status" -ne 1 ]; then
             echo "::error::The ${{ matrix.target }} server bundle contains @sentry/node, @sentry/node-core, @opentelemetry, Sentry replay or Sentry feedback code (grep exit code $status)."
             exit 1

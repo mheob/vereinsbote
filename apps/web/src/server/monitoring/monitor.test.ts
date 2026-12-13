@@ -2,6 +2,7 @@ import type { Event } from '@sentry/core';
 import { getGlobalScope } from '@sentry/core';
 import { afterEach, describe, expect, it, vi } from 'vite-plus/test';
 
+import type { ErrorReport } from '@/server/monitoring/browser-event';
 import type { Monitor } from '@/server/monitoring/monitor';
 import { createMonitor } from '@/server/monitoring/monitor';
 
@@ -107,6 +108,15 @@ function errorAt(fn: string): Error {
 	const error = new Error('x');
 	error.stack = `Error: x\n    at ${fn} (/app/dist/a.mjs:1:1)`;
 	return error;
+}
+
+function browserReport(index: number): ErrorReport {
+	return {
+		kind: 'error',
+		name: 'TypeError',
+		route: '/contacts',
+		stack: `    at f${index} (https://bote.example.org/assets/index-Abc.js:1:${index})`,
+	};
 }
 
 function hostileStack(): Error {
@@ -313,6 +323,79 @@ describe(createMonitor, () => {
 
 		expect(sent).toStrictEqual([]);
 		expect(failures).toStrictEqual(['Error']);
+	});
+
+	it('sends a browser report as an event of the positive list, without what the stack holds', async () => {
+		const { monitor, sent } = harness();
+		monitor.reportBrowser({
+			kind: 'rejection',
+			name: 'TypeError',
+			route: '/contacts/$contactId',
+			stack: [
+				'TypeError: kontakt alice@example.org token=abc123',
+				'    at alice@example.org (https://evil.test/a.js?token=abc123:1:2)',
+				'    at render (file:///home/alice/a.js:3:4)',
+			].join('\n'),
+		});
+		await monitor.flush(1000);
+		const event = linesOf(sent).at(2);
+
+		expect(keysOf(event)).toStrictEqual(EVENT_FIELDS);
+		expect(event).toMatchObject({
+			exception: {
+				values: [
+					{
+						mechanism: { handled: false, type: 'generic' },
+						stacktrace: {
+							frames: [
+								{ filename: '<redacted>', function: 'render' },
+								{ filename: '/a.js', function: '?' },
+							],
+						},
+						type: 'TypeError',
+						value: 'TypeError',
+					},
+				],
+			},
+			fingerprint: ['{{ default }}', 'browser rejection'],
+			platform: 'javascript',
+			release: RELEASE,
+			tags: { route: '/contacts/$contactId', runtime: 'browser', source: 'browser rejection' },
+		});
+
+		const [body = ''] = bodiesOf(sent);
+		for (const banned of [...SECRETS, 'evil.test', 'kontakt', 'contexts']) {
+			expect(body).not.toContain(banned);
+		}
+	});
+
+	// 1000: a flood of forged reports (review focus 3) changes nothing for the server.
+	it.each([31, 1000])(
+		'sends %i browser reports of one minute as 30, and a server report after them',
+		async (count) => {
+			vi.useFakeTimers({ toFake: ['Date'] });
+			vi.setSystemTime(0);
+			const { monitor, sent } = harness();
+			for (let index = 0; index < count; index += 1) monitor.reportBrowser(browserReport(index));
+			await monitor.flush(1000);
+
+			expect(sent).toHaveLength(30);
+
+			monitor.report('s', errorAt('one'));
+			await monitor.flush(1000);
+
+			expect(sent).toHaveLength(31);
+			expect(bodiesOf(sent).at(-1)).toContain('"runtime":"node"');
+		},
+	);
+
+	it('sends the same browser report once', async () => {
+		const { monitor, sent } = harness();
+		monitor.reportBrowser(browserReport(1));
+		monitor.reportBrowser(browserReport(1));
+		await monitor.flush(1000);
+
+		expect(sent).toHaveLength(1);
 	});
 
 	it('sends nothing that bypassed the positive list', async () => {

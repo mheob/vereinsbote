@@ -1,6 +1,8 @@
 import type { Page } from '@playwright/test';
 import { z } from 'zod';
 
+import { SERVER_FUNCTION_ERROR_MESSAGE } from '@/platform/server-fn-error-message';
+
 import { E2E_SERVER_ENV, E2E_URL } from './env';
 import { memberExportRows } from './fixtures/member-export';
 import { newAdminContext } from './helpers/admin-session';
@@ -19,9 +21,15 @@ test.describe.configure({ mode: 'serial' });
 // oxlint-disable-next-line init-declarations -- signed in once in `beforeAll`, shared by the serial tests
 let admin: Page;
 
+/** What the admin's page posted to `/api/errors`, in order. */
+const reporterPosts: string[] = [];
+
 test.beforeAll(async ({ browser }, testInfo) => {
 	const context = await newAdminContext(browser, testInfo);
 	admin = await context.newPage();
+	admin.on('request', (request) => {
+		if (new URL(request.url()).pathname === '/api/errors') reporterPosts.push(request.method());
+	});
 });
 
 test.afterAll(async () => {
@@ -31,6 +39,9 @@ test.afterAll(async () => {
 /** Typed into the area form; the NUL makes the insert fail, the rest must never reach Sentry. */
 const SECRET_AREA_NAME = 'Geheimbereich\u0000Zebrafink';
 const SOURCE = 'server function failed';
+/** The route ID of the areas page, where the failure happens. */
+const AREAS_ROUTE = '/admin/areas';
+const FORBIDDEN = 403;
 
 const exceptionValue = z.object({ type: z.string().optional(), value: z.string().optional() });
 const event = z.object({
@@ -63,6 +74,12 @@ async function reportedEvents(): Promise<ReportedEvent[]> {
 	return events.filter((reported) => reported.tags.source === SOURCE);
 }
 
+/** @returns The events the browser reporter sent that the fake Sentry has taken so far. */
+async function browserEvents(): Promise<ReportedEvent[]> {
+	const events = eventsOf(await sentryEnvelopes());
+	return events.filter((reported) => reported.tags.runtime === 'browser');
+}
+
 test('an unexpected failure of a server function is reported with its source', async () => {
 	await admin.goto('/admin/areas');
 	await admin.getByLabel('Name', { exact: true }).fill(SECRET_AREA_NAME);
@@ -77,6 +94,75 @@ test('an unexpected failure of a server function is reported with its source', a
 	expect(reported?.tags.runtime).toBe('node');
 	expect(reported?.environment).toBe('e2e');
 	expect(reported?.release).toMatch(/^vereinsbote@\d+\.\d+\.\d+/u);
+});
+
+/** @returns The browser events of the contact list page. */
+async function contactListEvents(): Promise<ReportedEvent[]> {
+	const events = await browserEvents();
+	return events.filter((reported) => reported.tags.route === '/contacts/');
+}
+
+/** @returns The browser events of the areas page. */
+async function areasPageEvents(): Promise<ReportedEvent[]> {
+	const events = await browserEvents();
+	return events.filter((reported) => reported.tags.route === AREAS_ROUTE);
+}
+
+test('a failed server function reaches Sentry once, not again from the browser', async () => {
+	// The first test failed a server function in this page and the error UI showed the generic
+	// message, so the page did get the failure: nothing was posted to `/api/errors` for it, and the
+	// fake Sentry holds the server event only.
+	await expect(admin.getByRole('alert')).toBeVisible();
+	await admin.waitForLoadState('networkidle');
+	expect(await reportedEvents()).toHaveLength(1);
+	expect(reporterPosts).toStrictEqual([]);
+	// The reporter's skip itself: the browser gets a failed server function as a plain `Error` with
+	// the fixed message (the class does not survive the wire). Rejected unhandled (the event is
+	// dispatched, as the browser would), it must stay unreported; the control rejection after it
+	// must be, which shows the reporter is alive here.
+	await admin.evaluate((message) => {
+		for (const reason of [new Error(message), new RangeError('control')]) {
+			globalThis.dispatchEvent(
+				new PromiseRejectionEvent('unhandledrejection', { promise: Promise.resolve(), reason }),
+			);
+		}
+	}, SERVER_FUNCTION_ERROR_MESSAGE);
+	await expect
+		.poll(areasPageEvents, { message: 'the control rejection is reported' })
+		.toHaveLength(1);
+	await admin.waitForLoadState('networkidle');
+	const events = await areasPageEvents();
+	expect(events.map((reported) => reported.exception.values[0]?.type)).toStrictEqual([
+		'RangeError',
+	]);
+	expect(reporterPosts).toHaveLength(1);
+});
+
+test('an uncaught error of the browser is reported with its type and route, without its message', async () => {
+	await admin.goto('/contacts');
+	await expect(admin.getByRole('heading', { level: 1 })).toBeVisible();
+	await admin.evaluate(() => {
+		setTimeout(() => {
+			throw new TypeError('e2e alice@example.org');
+		}, 0);
+	});
+	await expect
+		.poll(contactListEvents, { message: 'the fake Sentry got the browser event' })
+		.toHaveLength(1);
+	const [reported] = await contactListEvents();
+	expect(reported?.exception.values[0]?.type).toBe('TypeError');
+	expect(reported?.exception.values[0]?.value).toBe('TypeError');
+	// The list page is the index route of `/contacts`.
+	expect(reported?.tags.route).toBe('/contacts/');
+	expect(JSON.stringify(reported)).not.toContain('alice');
+});
+
+test('a report from another origin is refused', async () => {
+	const response = await admin.request.post('/api/errors', {
+		data: { kind: 'error', name: 'TypeError', route: '/contacts/', stack: '' },
+		headers: { Origin: 'https://evil.test' },
+	});
+	expect(response.status()).toBe(FORBIDDEN);
 });
 
 // Names the tests of the other files typed or imported: the members of the export fixture, the
@@ -109,6 +195,8 @@ const FIXTURE_NAMES = [
 	'Vereins-Graph',
 	'Zebrafink',
 	'Geheimbereich',
+	'alice',
+	'e2e alice@example.org',
 ];
 const ADDRESS = /[\w.+-]+@[\w-]+\.(?:test|org|example)\b/u;
 

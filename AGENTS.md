@@ -82,7 +82,7 @@ Read the file when you touch the area. All in `docs/agents/`.
 - [unsubscribe-bounces.md](docs/agents/unsubscribe-bounces.md): unsubscribe, one-click, bounces, Resend's webhook.
 - [occasions-waves.md](docs/agents/occasions-waves.md): occasions, waves, events and the `.ics` file.
 - [invoices.md](docs/agents/invoices.md): invoice occasions and their flow.
-- [monitoring.md](docs/agents/monitoring.md): the door for errors, `reportError` and `logCondition`, the event's positive list, the throttle, sending per platform, the fake Sentry and the bundle check.
+- [monitoring.md](docs/agents/monitoring.md): the door for errors, `reportError` and `logCondition`, the event's positive list, the throttle, sending per platform, the browser reporter and `POST /api/errors`, the fake Sentry and the bundle check.
 - [privacy.md](docs/agents/privacy.md): retention periods, the privacy page, the `retention` tick step, orphaned entries, the contact export, the privacy templates (`packages/privacy`).
 - [date-rules.md](docs/agents/date-rules.md): date rules, logbook, Sunday preview, warnings.
 - [dashboard-overview.md](docs/agents/dashboard-overview.md): the start page and the sending overview.

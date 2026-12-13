@@ -48,6 +48,22 @@ describe(createThrottle, () => {
 		expect(throttle.allow('server', 'k599')).toBe(false);
 	});
 
+	it('keeps the keys of each lane apart, so browser reports never push out a server key', () => {
+		let now = 0;
+		const throttle = createThrottle({ now: () => now, perMinute: 10_000 });
+
+		expect(throttle.allow('server', 's')).toBe(true);
+
+		for (let i = 0; i < 600; i += 1) {
+			now += 10;
+
+			expect(throttle.allow('browser', `b${i}`)).toBe(true);
+		}
+		now += 10;
+
+		expect(throttle.allow('server', 's')).toBe(false);
+	});
+
 	it('allows an expired key again and drops it', () => {
 		let now = 0;
 		const throttle = createThrottle({ now: () => now, windowMs: 1000 });
