@@ -297,11 +297,19 @@ jobs:
           cache: true
           run-install: |
             - args: ['--frozen-lockfile']
+      # Like the PostgreSQL of the `test` job, the throwaway PostgreSQL trusts every connection, so the
+      # workflow holds no password: an override on stdin sets the auth method for this run only.
       - name: Start PostgreSQL and Neon's WebSocket proxy
-        run: docker compose -f docker/compose.dev.yml --profile cloudflare up --detach --wait postgres wsproxy
+        run: |
+          docker compose -f docker/compose.dev.yml -f - --profile cloudflare up --detach --wait postgres wsproxy <<'YAML'
+          services:
+            postgres:
+              environment:
+                POSTGRES_HOST_AUTH_METHOD: trust
+          YAML
       - name: Create and migrate the smoke database
         env:
-          DATABASE_URL: postgres://vereinsbote:vereinsbote@localhost:5432/vereinsbote_smoke
+          DATABASE_URL: postgres://vereinsbote@localhost:5432/vereinsbote_smoke
         run: |
           docker compose -f docker/compose.dev.yml exec -T postgres createdb --username=vereinsbote vereinsbote_smoke
           vp run --filter web db:migrate
@@ -321,7 +329,7 @@ jobs:
           cd apps/web
           nohup pnpm exec wrangler dev --config dist/cloudflare/server/wrangler.json --port 8787 \
             --var APP_URL:http://localhost:8787 --var DEV_NEON_WS_PROXY:localhost:4444/v1 \
-            --var DATABASE_URL:postgres://vereinsbote:vereinsbote@postgres:5432/vereinsbote_smoke \
+            --var DATABASE_URL:postgres://vereinsbote@postgres:5432/vereinsbote_smoke \
             --var APP_SECRET:"$(openssl rand -base64 32)" --var CRON_SECRET:"$(openssl rand -hex 32)" \
             --var SETUP_TOKEN:smoke-only-setup-token-0001 \
             --var SENTRY_DSN:http://0123456789abcdef0123456789abcdef@localhost:3200/sentry/1 \
