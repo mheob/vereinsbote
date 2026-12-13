@@ -5,6 +5,7 @@ import { useCallback } from 'react';
 import { I18nProvider, RouterProvider } from 'react-aria-components';
 import { z } from 'zod';
 
+import { ErrorReporterMount } from '@/components/monitoring/error-reporter-mount';
 import { PageFrame } from '@/components/page-frame';
 import type { Locale } from '@/i18n/locale';
 import { DEFAULT_LOCALE, intlLocale } from '@/i18n/locale';
@@ -31,11 +32,18 @@ const frameRequest = z.object({ withSession: z.boolean() });
 const loadFrame = createServerFn({ method: 'GET' })
 	.validator(frameRequest)
 	.handler(
-		async ({ data }): Promise<{ frame: FrameInfo | null; locale: Locale; signedIn: boolean }> => {
+		async ({
+			data,
+		}): Promise<{
+			frame: FrameInfo | null;
+			locale: Locale;
+			reportErrors: boolean;
+			signedIn: boolean;
+		}> => {
 			const [
 				{ getRequest },
 				{ getRequestLocale },
-				{ getAppContext },
+				{ getAppContext, getAppServices },
 				{ getSessionUser },
 				{ loadPrincipal },
 				{ loadFrameInfo },
@@ -53,17 +61,20 @@ const loadFrame = createServerFn({ method: 'GET' })
 			]);
 			const { headers } = getRequest();
 			const locale = getRequestLocale(headers);
-			if (!data.withSession) return { frame: null, locale, signedIn: false };
+			// A flag only, never the DSN. `getAppServices` opens no database on Cloudflare.
+			const { env } = await getAppServices();
+			const reportErrors = env.sentry !== null;
+			if (!data.withSession) return { frame: null, locale, reportErrors, signedIn: false };
 			try {
 				const { auth, db } = await getAppContext();
 				const user = await getSessionUser(auth, db, headers);
-				if (user === null) return { frame: null, locale, signedIn: false };
+				if (user === null) return { frame: null, locale, reportErrors, signedIn: false };
 				const principal = await loadPrincipal(db, user.id);
 				const frame = principal === null ? null : await loadFrameInfo(db, principal, new Date());
-				return { frame, locale, signedIn: true };
+				return { frame, locale, reportErrors, signedIn: true };
 			} catch (error) {
 				reportError('frame check failed', error, errorLabelWithCause(error));
-				return { frame: null, locale, signedIn: false };
+				return { frame: null, locale, reportErrors, signedIn: false };
 			}
 		},
 	);
@@ -117,6 +128,7 @@ export const Route = createRootRoute({
 							</RouterProvider>
 						</I18nProvider>
 					</LocaleProvider>
+					<ErrorReporterMount enabled={data?.reportErrors ?? false} />
 					<Scripts />
 				</body>
 			</html>

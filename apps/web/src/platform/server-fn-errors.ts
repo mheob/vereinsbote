@@ -1,12 +1,13 @@
 import { isNotFound, isRedirect } from '@tanstack/react-router';
 
+import { SERVER_FUNCTION_ERROR_MESSAGE } from '@/platform/server-fn-error-message';
 import { errorLabelWithCause } from '@/server/error-label';
 import { reportError } from '@/server/monitoring/report';
 
 /** What the client gets for any unexpected failure of a server function. */
 class ServerFunctionError extends Error {
 	public constructor() {
-		super('The server could not complete the request.');
+		super(SERVER_FUNCTION_ERROR_MESSAGE);
 		this.name = 'ServerFunctionError';
 	}
 }
@@ -27,4 +28,5 @@ function publicError(error: unknown): unknown {
 	return new ServerFunctionError();
 }
 
+export { SERVER_FUNCTION_ERROR_MESSAGE } from '@/platform/server-fn-error-message';
 export { ServerFunctionError, publicError };
