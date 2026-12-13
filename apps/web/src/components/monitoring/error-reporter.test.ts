@@ -104,6 +104,29 @@ describe(stackWithoutMessage, () => {
 });
 
 describe(toErrorReport, () => {
+	it.each(['Failed to fetch', 'NetworkError when attempting to fetch resource.', 'Load failed'])(
+		'skips a TypeError of a failed fetch (%s), of every kind',
+		(message) => {
+			const error = new TypeError(message);
+			error.stack = `TypeError: ${message}\n    at f (http://x/a.js:1:2)`;
+
+			expect(toErrorReport('error', error, '/')).toBeNull();
+			expect(toErrorReport('rejection', error, '/')).toBeNull();
+			expect(toErrorReport('route', error, '/')).toBeNull();
+		},
+	);
+
+	it('still reports a TypeError of another message and a RangeError of that message', () => {
+		const stack = 'E: m\n    at f (http://x/a.js:1:2)';
+		const other = new TypeError('Failed to fetch something else');
+		other.stack = stack;
+		const range = new RangeError('Failed to fetch');
+		range.stack = stack;
+
+		expect(toErrorReport('route', other, '/')).toMatchObject({ name: 'TypeError' });
+		expect(toErrorReport('route', range, '/')).toMatchObject({ name: 'RangeError' });
+	});
+
 	it('reports the type and the frames, never the message', () => {
 		const report = toErrorReport('error', new TypeError('x'), '/contacts');
 

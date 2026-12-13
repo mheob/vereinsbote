@@ -117,8 +117,9 @@ test('a failed server function reaches Sentry once, not again from the browser',
 	expect(await reportedEvents()).toHaveLength(1);
 	expect(reporterPosts).toStrictEqual([]);
 	// The reporter's skip itself: the browser gets a failed server function as a plain `Error` with
-	// the fixed message (the class does not survive the wire). Rejected unhandled (the event is dispatched, as the browser would), it must stay
-	// unreported; the control rejection after it must be, which shows the reporter is alive here.
+	// the fixed message (the class does not survive the wire). Rejected unhandled (the event is
+	// dispatched, as the browser would), it must stay unreported; the control rejection after it
+	// must be, which shows the reporter is alive here.
 	await admin.evaluate((message) => {
 		for (const reason of [new Error(message), new RangeError('control')]) {
 			globalThis.dispatchEvent(

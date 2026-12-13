@@ -18,6 +18,12 @@ const V8_FRAME_LINE = /^\s+at /u;
 const GECKO_FRAME_LINE = /^[^@\s]*@.+:\d+:\d+$/u;
 const LINE_BREAK = /\r?\n/u;
 const NO_FRAME = -1;
+// What `fetch` rejects with at the network level: Chrome, Firefox, Safari.
+const FETCH_FAILURE_MESSAGES: ReadonlySet<string> = new Set([
+	'Failed to fetch',
+	'NetworkError when attempting to fetch resource.',
+	'Load failed',
+]);
 
 /**
  * Cuts the message off a stack: V8 starts its stack with the message, which may span lines and
@@ -37,13 +43,18 @@ function stackWithoutMessage(stack: string): string {
 
 /**
  * Tells an error the app expects from one it should hear about: a failed server function (the
- * server reported it already), a redirect and a not-found result.
+ * server reported it already), a redirect, a not-found result and a fetch that failed at the
+ * network level. The last is a condition of the visitor, not a fault of the code: offline, or a
+ * request the browser cancelled because the page was left. The app fetches same-origin only, so a
+ * CSP or CORS block, which has the same message, cannot hide a bug here. The message is compared
+ * here, in the browser, and is never sent.
  *
  * @param error What was thrown.
  * @returns Whether the error is an answer, not a fault.
  */
 function isExpected(error: unknown): boolean {
 	if (isRedirect(error) || isNotFound(error)) return true;
+	if (error instanceof TypeError && FETCH_FAILURE_MESSAGES.has(error.message)) return true;
 	return (
 		error instanceof Error &&
 		(error.name === 'ServerFunctionError' || error.message === SERVER_FUNCTION_ERROR_MESSAGE)
