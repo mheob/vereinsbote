@@ -3,12 +3,13 @@ import { createFileRoute } from '@tanstack/react-router';
 /*
  * The error reports of the browser (design 8.3), a public route without a session: errors on the
  * login and logout pages count too. `handleErrorReport` checks the request (404 without a DSN,
- * then the origin, the content type and size, the schema); only a checked report reaches the door.
- * The server modules are imported inside the handler, so they stay out of the client bundle.
+ * then 405 for another method than POST, the origin, the content type and size, the schema); only
+ * a checked report reaches the door. Every method lands here (`ANY`), so none renders a page. The
+ * server modules are imported inside the handler, so they stay out of the client bundle.
  */
 
 /**
- * Answers an error report of the browser.
+ * Answers a request of any method; only a POST can carry an error report of the browser.
  *
  * @param context The route handler context.
  * @param context.request The incoming request.
@@ -29,5 +30,5 @@ async function handleErrors({ request }: Readonly<{ request: Request }>): Promis
 }
 
 export const Route = createFileRoute('/api/errors')({
-	server: { handlers: { POST: handleErrors } },
+	server: { handlers: { ANY: handleErrors } },
 });

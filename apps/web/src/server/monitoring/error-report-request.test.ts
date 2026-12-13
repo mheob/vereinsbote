@@ -11,7 +11,9 @@ const OK = 204;
 const BAD_REQUEST = 400;
 const FORBIDDEN = 403;
 const NOT_FOUND = 404;
+const METHOD_NOT_ALLOWED = 405;
 const PAYLOAD_TOO_LARGE = 413;
+const OTHER_METHODS = ['GET', 'HEAD', 'PUT', 'PATCH', 'DELETE', 'OPTIONS'];
 
 const VALID: ErrorReport = {
 	kind: 'error',
@@ -121,6 +123,28 @@ describe(handleErrorReport, () => {
 		expect(status).toBe(NOT_FOUND);
 		expect(report).not.toHaveBeenCalled();
 	});
+
+	it.each(OTHER_METHODS)('answers %s without a DSN with 404, like POST', async (method) => {
+		const { deps, report } = harness(false);
+		const response = await handleErrorReport(new Request(ENDPOINT, { method }), deps);
+
+		expect(response.status).toBe(NOT_FOUND);
+		expect(report).not.toHaveBeenCalled();
+	});
+
+	it.each(OTHER_METHODS)(
+		'answers %s with a DSN with an empty 405 that allows POST',
+		async (method) => {
+			const { deps, report } = harness();
+			const request = new Request(ENDPOINT, { headers: { origin: APP_ORIGIN }, method });
+			const response = await handleErrorReport(request, deps);
+
+			expect(response.status).toBe(METHOD_NOT_ALLOWED);
+			expect(response.headers.get('allow')).toBe('POST');
+			await expect(response.text()).resolves.toBe('');
+			expect(report).not.toHaveBeenCalled();
+		},
+	);
 
 	it.each<[string, Readonly<Record<string, string | null>>]>([
 		['a foreign Origin without Sec-Fetch-Site', { origin: 'https://evil.test' }],

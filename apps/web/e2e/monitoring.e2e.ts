@@ -42,6 +42,7 @@ const SOURCE = 'server function failed';
 /** The route ID of the areas page, where the failure happens. */
 const AREAS_ROUTE = '/admin/areas';
 const FORBIDDEN = 403;
+const METHOD_NOT_ALLOWED = 405;
 
 const exceptionValue = z.object({ type: z.string().optional(), value: z.string().optional() });
 const event = z.object({
@@ -163,6 +164,17 @@ test('a report from another origin is refused', async () => {
 		headers: { Origin: 'https://evil.test' },
 	});
 	expect(response.status()).toBe(FORBIDDEN);
+});
+
+test('another method than POST gets an empty 405 with the security headers, never a page', async () => {
+	const response = await admin.request.get('/api/errors');
+	expect(response.status()).toBe(METHOD_NOT_ALLOWED);
+	expect(response.headers()).toMatchObject({
+		allow: 'POST',
+		'x-content-type-options': 'nosniff',
+		'x-frame-options': 'DENY',
+	});
+	expect(await response.text()).toBe('');
 });
 
 // Names the tests of the other files typed or imported: the members of the export fixture, the
