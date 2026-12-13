@@ -160,7 +160,7 @@ Das Event wird aus dem Fehler neu gebaut; was nicht in dieser Liste steht, fehlt
 - **Gesendet** mit `fetch(…, { method: 'POST', keepalive: true, credentials: 'same-origin' })` an die Route aus 8.3; eine fehlgeschlagene Sendung wird verworfen, nie wiederholt, nie geloggt.
 - **[Claude]** Pro Dokument höchstens 10 Berichte, derselbe (`name` + erste Frame-Zeile) nur einmal.
 - **Kein Doppelbericht:** Ein `ServerFunctionError` im Browser hat der Server schon gemeldet (`publicError`); der Melder lässt ihn aus. Ebenso Weiterleitungen und Not-Found.
-- Fehler beim Laden der Seite, bevor der Melder läuft, gehen verloren (bewusst: kein Inline-Skript vor React).
+- Fehler beim Laden der Seite, bevor React läuft, gehen verloren (bewusst: kein Inline-Skript vor React). Fehler, die der Router abfängt, bevor der Melder läuft (erstes Rendern, Hydration), hält der Client fest (höchstens 10, mit der Routen-ID von damals) und meldet sie, sobald der Melder läuft; ohne DSN verwirft er sie (Nacharbeit #104).
 
 ### 8.3 Die Route
 
