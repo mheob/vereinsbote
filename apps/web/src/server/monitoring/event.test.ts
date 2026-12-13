@@ -280,6 +280,45 @@ describe('personal data in errors', () => {
 		expect(trimFilename('/a/node_modules/@scope/pkg/i.js')).toBe('node_modules/@scope/pkg/i.js');
 	});
 
+	it('redacts in a browser event every path that names no script file (the second gate)', () => {
+		const token = 'eyJ2IjoxLCJjIjoiNmYxYzJiOWUifQ'.repeat(6);
+		const contactId = '6f1c2b9e-3d4a-4c5b-8e7f-0a1b2c3d4e5f';
+		const filenames = [
+			`/unsubscribe/${token}`,
+			`/contacts/${contactId}`,
+			'/login',
+			'dist/a.mjs',
+			'<redacted>',
+			'/assets/index-Abc.js',
+		];
+		const event = sanitizeEvent({
+			exception: {
+				values: [
+					{
+						stacktrace: { frames: filenames.map((filename) => ({ filename, function: 'p' })) },
+						type: 'TypeError',
+						value: 'TypeError',
+					},
+				],
+			},
+			platform: 'javascript',
+		});
+
+		expect(framesOf(event).map((frame) => frame.filename)).toStrictEqual([
+			'<redacted>',
+			'<redacted>',
+			'<redacted>',
+			'<redacted>',
+			'<redacted>',
+			'/assets/index-Abc.js',
+		]);
+
+		const text = JSON.stringify(event);
+
+		expect(text).not.toContain(token);
+		expect(text).not.toContain(contactId);
+	});
+
 	it('re-checks hostile content in sanitizeEvent', () => {
 		const event = sanitizeEvent({
 			environment: 'Alice Mueller',

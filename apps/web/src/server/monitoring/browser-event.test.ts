@@ -38,6 +38,9 @@ function expectClean(stack: string): void {
 }
 
 const VALID: ErrorReport = reportOf('    at f (https://bote.example.org/assets/a.js:1:2)');
+// An invented unsubscribe token of 180 base64url characters, as long as one for one contact.
+const TOKEN = 'eyJ2IjoxLCJjIjoiNmYxYzJiOWUifQ'.repeat(6);
+const CONTACT_ID = '6f1c2b9e-3d4a-4c5b-8e7f-0a1b2c3d4e5f';
 
 describe('the schema of an error report', () => {
 	it('accepts a report of the reporter', () => {
@@ -164,6 +167,58 @@ describe(browserEvent, () => {
 
 		expectClean(line);
 	});
+
+	// Chrome and Firefox name a frame of an inline script (TanStack Start's `$_TSR.p(…)`) after
+	// the page: its path may hold a token or an ID.
+	it.each([
+		{
+			browser: 'Chrome',
+			line: `    at Object.p (https://bote.example.org/unsubscribe/${TOKEN}:1:234)`,
+			page: 'the unsubscribe page',
+			secret: TOKEN,
+		},
+		{
+			browser: 'Firefox',
+			line: `p@https://bote.example.org/unsubscribe/${TOKEN}:1:234`,
+			page: 'the unsubscribe page',
+			secret: TOKEN,
+		},
+		{
+			browser: 'Chrome',
+			line: `    at Object.p (https://bote.example.org/contacts/${CONTACT_ID}?tab=x:1:234)`,
+			page: 'a contact page',
+			secret: CONTACT_ID,
+		},
+		{
+			browser: 'Firefox',
+			line: `p@https://bote.example.org/contacts/${CONTACT_ID}#top:1:234`,
+			page: 'a contact page',
+			secret: CONTACT_ID,
+		},
+	])('redacts the page path of an inline script in $browser on $page', ({ line, secret }) => {
+		const event = browserEvent(reportOf(line));
+
+		expect(framesOf(event)).toMatchObject([{ filename: '<redacted>', lineno: 1 }]);
+		expect(JSON.stringify(event)).not.toContain(secret);
+	});
+
+	it.each(['.js', '.mjs', '.cjs', '.jsx', '.ts', '.tsx'])(
+		'keeps the path of a %s file',
+		(extension) => {
+			expect(
+				filenamesOf(`    at f (https://bote.example.org/src/a-b_c${extension}?t=1:1:2)`),
+			).toStrictEqual([`/src/a-b_c${extension}`]);
+		},
+	);
+
+	it.each(['/login', '/assets/a.css', '/assets/a.js.map', '/assets/js', '/contacts/js'])(
+		'redacts the path %s, which names no script file',
+		(path) => {
+			expect(filenamesOf(`    at f (https://bote.example.org${path}:1:2)`)).toStrictEqual([
+				'<redacted>',
+			]);
+		},
+	);
 
 	it('redacts a path longer than 200 characters', () => {
 		expect(
