@@ -69,4 +69,10 @@ describe('the door at every site', () => {
 		expect(tick).toContain("logCondition('tick heartbeat failed'");
 		expect(tick).toContain("reportError('tick heartbeat failed'");
 	});
+
+	it('keeps the Node plugin out of platform/context, which would bundle the whole app into it', async () => {
+		const plugin = await read('platform/node-server.ts');
+
+		expect(plugin).not.toMatch(/from '(?:\.\/context|@\/platform\/context)'/u);
+	});
 });

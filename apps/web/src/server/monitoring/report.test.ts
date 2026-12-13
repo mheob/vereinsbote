@@ -51,6 +51,7 @@ describe('the door', () => {
 	const fetchMock = vi.fn<(input: RequestInfo | URL, init?: RequestInit) => Promise<Response>>();
 
 	beforeEach(() => {
+		Reflect.deleteProperty(globalThis, Symbol.for('vereinsbote.monitoring'));
 		fetchMock.mockReset();
 		fetchMock.mockResolvedValue(new Response('{}', { status: 200 }));
 		vi.stubGlobal('fetch', fetchMock);
@@ -227,5 +228,25 @@ describe('the door', () => {
 		const { flushMonitoring } = await freshDoor();
 
 		await expect(flushMonitoring(2000)).resolves.toBeUndefined();
+	});
+
+	it('shares one monitor between module copies of the door in a process', async () => {
+		quietLog();
+		const doorA = await freshDoor();
+		const doorB = await freshDoor();
+		const pending: Promise<unknown>[] = [];
+		doorA.configureMonitoring({
+			env: envWith(DSN),
+			waitUntil: (promise) => {
+				pending.push(promise);
+			},
+		});
+		doorB.configureMonitoring({ env: envWith(OTHER_DSN), waitUntil: noWait });
+		doorB.reportError('outbox send failed', failure(), 'ECONNRESET');
+		await doorB.flushMonitoring(1000);
+
+		expect(fetchMock).toHaveBeenCalledOnce();
+		expect(urlOf(fetchMock.mock.calls[0]?.[0]).toString()).toContain(ENDPOINT);
+		expect(pending).toHaveLength(1);
 	});
 });

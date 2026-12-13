@@ -17,7 +17,7 @@ import { startTickInterval } from '@/server/tick/interval';
 import { tickSteps } from '@/server/tick/steps';
 import { runTick } from '@/server/tick/tick';
 
-import { runAfterResponse } from './context';
+import { createBackgroundRunner } from './background';
 import { createTickPool } from './tick-pool';
 
 /*
@@ -27,6 +27,12 @@ import { createTickPool } from './tick-pool';
  * is async: Nitro holds every request until it has finished, so the migrations run before the
  * server serves (Spec 8), on every Node deployment, with or without Docker.
  */
+
+/*
+ * The plugin never sends from inside a request (migrations, tick interval), so its runner needs
+ * no request. It must not import `./context`: Nitro would bundle the whole app into the plugin.
+ */
+const runInBackground = createBackgroundRunner('node', () => null);
 
 /** The longest wait for the error reports on shutdown and before the exit. */
 const FLUSH_TIMEOUT_MS = 2000;
@@ -89,8 +95,7 @@ async function migrateOrExit(databaseUrl: string): Promise<void> {
 export default definePlugin(async (nitroApp) => {
 	const env = readEnv();
 	if (env === null) return;
-	// `runAfterResponse` finds the running request when called, so it serves every later request too.
-	configureMonitoring({ env, waitUntil: runAfterResponse });
+	configureMonitoring({ env, waitUntil: runInBackground });
 	await migrateOrExit(env.databaseUrl);
 	const pool = createTickPool(async () => openDb(env.databaseUrl, 'pg'));
 	// The S3 bucket of the attachments, as the requests open it (null when not set up).

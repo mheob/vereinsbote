@@ -33,9 +33,29 @@ interface MonitoringSetup {
 	readonly waitUntil: Platform['waitUntil'];
 }
 
-// One monitor per isolate (plan decision 2): the first configuration wins.
-let configured = false;
-let monitor: Monitor | null = null;
+/*
+ * One monitor per isolate (plan decision 2): the first configuration wins. The state lives in a
+ * slot on `globalThis`, so every bundle copy of this module in one process (on Node the Nitro
+ * plugin and the server render each carry their own) shares one monitor and its limits.
+ */
+interface MonitoringState {
+	configured: boolean;
+	monitor: Monitor | null;
+}
+
+const SLOT = Symbol.for('vereinsbote.monitoring');
+
+function isState(value: unknown): value is MonitoringState {
+	return typeof value === 'object' && value !== null && 'configured' in value && 'monitor' in value;
+}
+
+function state(): MonitoringState {
+	const existing: unknown = Reflect.get(globalThis, SLOT);
+	if (isState(existing)) return existing;
+	const created: MonitoringState = { configured: false, monitor: null };
+	Reflect.set(globalThis, SLOT, created);
+	return created;
+}
 
 function log(source: string, logValues: readonly LogValue[]): void {
 	// oxlint-disable-next-line no-console -- the door is the one place that logs errors
@@ -49,10 +69,11 @@ function log(source: string, logValues: readonly LogValue[]): void {
  * @param setup The checked environment and the platform's `waitUntil`.
  */
 function configureMonitoring(setup: MonitoringSetup): void {
-	if (configured) return;
-	configured = true;
+	const current = state();
+	if (current.configured) return;
+	current.configured = true;
 	if (setup.env.sentry === null) return;
-	monitor = createMonitor({
+	current.monitor = createMonitor({
 		onSendFailure: (label) => {
 			log('monitoring send failed', [label]);
 		},
@@ -74,7 +95,7 @@ function configureMonitoring(setup: MonitoringSetup): void {
  */
 function reportError(source: string, error: unknown, ...logValues: readonly LogValue[]): void {
 	log(source, logValues);
-	monitor?.report(source, error);
+	state().monitor?.report(source, error);
 }
 
 /**
@@ -93,7 +114,7 @@ function logCondition(source: ConditionSource, ...logValues: readonly LogValue[]
  * @param timeoutMs The longest wait.
  */
 async function flushMonitoring(timeoutMs: number): Promise<void> {
-	await monitor?.flush(timeoutMs);
+	await state().monitor?.flush(timeoutMs);
 }
 
 export { CONDITION_SOURCES, configureMonitoring, flushMonitoring, logCondition, reportError };
