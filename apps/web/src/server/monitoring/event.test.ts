@@ -165,7 +165,7 @@ describe(sanitizeEvent, () => {
 			tags: { num: 1, other: 'x', route: '/a', runtime: 'node', source: 's' },
 			timestamp: 1,
 			transaction: 't',
-			user: { ip_address: '1.2.3.4' },
+			user: { ip_address: '192.0.2.1' },
 		};
 		const output = sanitizeEvent(input);
 
@@ -224,10 +224,53 @@ describe('personal data in errors', () => {
 	});
 
 	it('ignores a fake frame line inside the message', () => {
-		const error = new Error('    at Alice Mueller (alice@example.org:1:1)');
+		// On the second line of the message: the first one starts with the header `Error: `.
+		const error = new Error('Kontakt fehlt\n    at Mueller (alice@example.org:1:1)');
 		error.stack = `${error.name}: ${error.message}\n    at run (/app/dist/a.mjs:1:1)`;
+		const event = serverEvent('s', error, 'node');
 
-		expect(leaks(serverEvent('s', error, 'node'))).toStrictEqual([]);
+		expect(leaks(event)).toStrictEqual([]);
+		expect(framesOf(event).map((frame) => frame.function)).toStrictEqual(['run']);
+	});
+
+	it('takes the frames after the header of an empty message', () => {
+		const error = new Error('x');
+		error.message = '';
+		error.stack = 'Error\n    at run (/app/dist/a.mjs:1:1)';
+
+		expect(framesOf(serverEvent('s', error, 'node'))).toStrictEqual([
+			{ colno: 1, filename: 'dist/a.mjs', function: 'run', in_app: true, lineno: 1 },
+		]);
+	});
+
+	it('parses nothing when the message is no string', () => {
+		const error = new Error('Kontakt fehlt\n    at Mueller (alice@example.org:1:1)');
+		error.stack = `${error.name}: ${error.message}\n    at run (/app/dist/a.mjs:1:1)`;
+		// Found in the stack as text, but without a length: `slice(NaN)` would keep the whole stack.
+		Object.defineProperty(error, 'message', { value: { toString: () => 'Kontakt fehlt' } });
+		const event = serverEvent('s', error, 'node');
+
+		expect(leaks(event)).toStrictEqual([]);
+		expect(framesOf(event)).toStrictEqual([]);
+	});
+
+	it('names an error whose name is no string Error', () => {
+		const error = new Error('x');
+		Object.defineProperty(error, 'name', { value: { toString: () => 'Mueller' } });
+		const event = serverEvent('s', error, 'node');
+
+		expect(event.exception?.values?.[0]).toMatchObject({ type: 'Error', value: 'Error' });
+		expect(leaks(event)).toStrictEqual([]);
+	});
+
+	it('replaces a function name that is no string', () => {
+		const odd: Record<string, unknown> = {
+			exception: {
+				values: [{ stacktrace: { frames: [{ filename: 'dist/a.mjs', function: 42 }] } }],
+			},
+		};
+
+		expect(framesOf(sanitizeEvent(odd)).map((frame) => frame.function)).toStrictEqual(['?']);
 	});
 
 	it('ignores a message of a name without Error', () => {
@@ -341,7 +384,7 @@ describe('personal data in errors', () => {
 			level: 'fatal',
 			platform: 'beat@example.org',
 			release: 'beat@example.org',
-			tags: { route: 'a'.repeat(1000), source: 's' },
+			tags: { route: `/${'a'.repeat(1000)}`, source: 's' },
 		});
 
 		expect(leaks(event)).toStrictEqual([]);
@@ -351,8 +394,39 @@ describe('personal data in errors', () => {
 			fingerprint: ['{{ default }}', 's'],
 			level: 'error',
 		});
-		expect(event.tags?.route).toHaveLength(200);
+		expect(event.tags?.route).toBe('<redacted>');
 		expect(framesOf(event).map((f) => f.function)).toStrictEqual(['?', 'Object.<anonymous>']);
+	});
+
+	it('redacts a tag of another shape than its pattern, also in the fingerprint', () => {
+		const event = sanitizeEvent({
+			tags: {
+				route: '/contacts/Beat Mueller',
+				runtime: 'alice@example.org',
+				source: 'outbox send failed for beat@example.org',
+			},
+		});
+
+		expect(event.tags).toStrictEqual({
+			route: '<redacted>',
+			runtime: '<redacted>',
+			source: '<redacted>',
+		});
+		expect(event.fingerprint).toStrictEqual(['{{ default }}', '<redacted>']);
+		expect(leaks(event)).toStrictEqual([]);
+	});
+
+	it.each([
+		{ route: '__root__', runtime: 'browser', source: 'route error' },
+		{ route: '/contacts/$contactId', runtime: 'cloudflare', source: 'scheduled tick failed' },
+		{
+			route: '/admin/users.edit/_tab-1',
+			runtime: 'vercel',
+			source: 'one-click unsubscribe failed',
+		},
+		{ runtime: 'node', source: 'migrations failed, server stops' },
+	])('keeps the tags $source, $runtime and $route', (tags) => {
+		expect(sanitizeEvent({ tags }).tags).toStrictEqual(tags);
 	});
 
 	it('does not throw on null or odd fields', () => {
@@ -403,6 +477,81 @@ describe(toFrames, () => {
 		expect(frames).toStrictEqual([
 			{ colno: 2, filename: 'node_modules/x/y.js', function: '?', in_app: false, lineno: 1 },
 		]);
+	});
+});
+
+function functionOf(name: string): string | undefined {
+	return toFrames([{ filename: 'dist/a.mjs', function: name }], trimFilename)[0]?.function;
+}
+
+describe('the function name of a frame', () => {
+	// What V8 (Chrome, Node), Gecko (Firefox) and WebKit (Safari) put in a frame, as Sentry's
+	// parsers read it.
+	it.each([
+		'run',
+		'async foo',
+		'new Foo',
+		'get bar',
+		'set baz',
+		'Object.foo [as bar]',
+		'Foo.prototype.bar',
+		'Object.<anonymous>',
+		'Array.forEach',
+		'Module.default',
+		'[Symbol.iterator]',
+		'#priv',
+		'Foo.#priv',
+		'foo/<',
+		'foo/bar/<',
+		'global code',
+		'module code',
+		'eval code',
+		`f${'a'.repeat(99)}`,
+	])('keeps %s', (name) => {
+		expect(functionOf(name)).toBe(name);
+	});
+
+	// A line of a message that looks like a frame: `    at Erika Musterfrau (a.js:1:1)`.
+	it.each([
+		'Erika Musterfrau',
+		'new Erika Musterfrau',
+		'async Erika Musterfrau',
+		'Object.foo [as Erika Musterfrau]',
+		'Erika  Musterfrau',
+		' run',
+		'run ',
+		'global code Erika',
+		'bad name!',
+		'erika@example.org',
+		`f${'a'.repeat(100)}`,
+	])('replaces %s by ?', (name) => {
+		expect(functionOf(name)).toBe('?');
+	});
+
+	it('keeps a name of two words out of a server event', () => {
+		const error = new Error('x');
+		error.stack = 'Error: x\n    at Erika Musterfrau (/app/dist/a.mjs:1:1)';
+		const event = serverEvent('s', error, 'node');
+
+		expect(framesOf(event).map((frame) => frame.function)).toStrictEqual(['?']);
+		expect(JSON.stringify(event)).not.toContain('Musterfrau');
+	});
+
+	it('keeps a name of two words out of a browser event (the second gate)', () => {
+		const event = sanitizeEvent({
+			exception: {
+				values: [
+					{
+						stacktrace: {
+							frames: [{ filename: '/assets/a.js', function: 'Erika Musterfrau' }],
+						},
+					},
+				],
+			},
+			platform: 'javascript',
+		});
+
+		expect(framesOf(event).map((frame) => frame.function)).toStrictEqual(['?']);
 	});
 });
 
