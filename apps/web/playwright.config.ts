@@ -19,6 +19,7 @@ export default defineConfig({
 	// `sending` sets the system sender, so from then on the app's mails go through the fake provider; `automatic` runs after it and uses its Graph sender.
 	// `invoices` runs after `automatic` and sends invoices to the partners of `contacts` through the same Graph sender.
 	// `privacy` runs after `invoices` and sets the retention periods, which it restores to the defaults.
+	// `monitoring` runs last, so its check of the fake Sentry's envelopes sees the whole run.
 	projects: [
 		{ name: 'fundament', testMatch: 'fundament.e2e.ts', use: { ...devices['Desktop Chrome'] } },
 		{
@@ -61,6 +62,12 @@ export default defineConfig({
 			dependencies: ['invoices'],
 			name: 'privacy',
 			testMatch: 'privacy.e2e.ts',
+			use: { ...devices['Desktop Chrome'] },
+		},
+		{
+			dependencies: ['privacy'],
+			name: 'monitoring',
+			testMatch: 'monitoring.e2e.ts',
 			use: { ...devices['Desktop Chrome'] },
 		},
 	],

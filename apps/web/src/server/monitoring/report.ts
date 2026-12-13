@@ -3,7 +3,7 @@ import { platformName } from '@/platform/platform';
 import type { Env } from '@/server/env';
 import type { Monitor } from '@/server/monitoring/monitor';
 import { createMonitor } from '@/server/monitoring/monitor';
-import { RELEASE } from '@/server/monitoring/release';
+import { release } from '@/server/monitoring/release';
 
 /** A value of a log line: a label, a step name, an ID. It goes to the log only, never to Sentry. */
 type LogValue = number | string;
@@ -77,7 +77,7 @@ function configureMonitoring(setup: MonitoringSetup): void {
 		onSendFailure: (label) => {
 			log('monitoring send failed', [label]);
 		},
-		release: RELEASE,
+		release: release(),
 		runtime: platformName(),
 		sentry: setup.env.sentry,
 		waitUntil: setup.waitUntil,

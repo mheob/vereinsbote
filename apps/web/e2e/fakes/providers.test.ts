@@ -358,4 +358,23 @@ describe('fake providers', () => {
 			'restricted',
 		);
 	});
+
+	it('takes Sentry envelopes, answers 200 {}, keeps them over a reset and empties them on request', async () => {
+		const { url } = await start();
+		const envelope = '{"event_id":"abc"}\n{"type":"event"}\n{"level":"error"}';
+		const answer = await fetch(`${url}/sentry/api/1/envelope/`, { body: envelope, method: 'POST' });
+		await control(url, '/reset', {});
+		const list = async (): Promise<string[]> => {
+			const response = await fetch(`${url}/__control/sentry/envelopes`);
+			return z.array(z.string()).parse(await response.json());
+		};
+
+		expect(answer.status).toBe(HTTP_OK);
+		await expect(answer.json()).resolves.toStrictEqual({});
+		await expect(list()).resolves.toStrictEqual([envelope]);
+
+		await control(url, '/sentry/reset', {});
+
+		await expect(list()).resolves.toStrictEqual([]);
+	});
 });

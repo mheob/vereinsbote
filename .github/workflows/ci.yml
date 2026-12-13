@@ -178,6 +178,32 @@ jobs:
             echo "::error::The ${{ matrix.target }} server bundle contains @tiptap, read-excel-file, papaparse, fflate or unpdf (pdf.js) (grep exit code $status)."
             exit 1
           fi
+      # The error monitoring uses @sentry/core only, in the server code (apps/web/src/server/monitoring).
+      # No server bundle may hold @sentry/node, @sentry/node-core, @opentelemetry or Sentry's replay and
+      # feedback code (matched by their module path, which the bundle keeps in comments and source
+      # maps), and no client asset may hold Sentry code (`__SENTRY__`, the global of its SDK) or the
+      # ingest host: the browser reports to the server, never to Sentry. The client assets are
+      # `dist/node/public`, `dist/cloudflare/client` and, for Vercel, `.vercel/output/static`.
+      # grep exits with 1 when nothing matches; 0 (a match) and 2 (an error) fail the step.
+      - name: Check the bundles for Sentry code
+        run: |
+          case "${{ matrix.target }}" in
+            vercel) server=apps/web/.vercel/output/functions; client=apps/web/.vercel/output/static ;;
+            node) server=apps/web/dist/node/server; client=apps/web/dist/node/public ;;
+            *) server=apps/web/dist/${{ matrix.target }}/server; client=apps/web/dist/${{ matrix.target }}/client ;;
+          esac
+          status=0
+          grep -rlE 'node_modules/(@sentry/node|@sentry/node-core|@opentelemetry|@sentry-internal/replay|@sentry-internal/feedback)/' "$server" || status=$?
+          if [ "$status" -ne 1 ]; then
+            echo "::error::The ${{ matrix.target }} server bundle contains @sentry/node, @sentry/node-core, @opentelemetry, Sentry replay or Sentry feedback code (grep exit code $status)."
+            exit 1
+          fi
+          status=0
+          grep -rlE '__SENTRY__|ingest\.de\.sentry\.io' "$client" || status=$?
+          if [ "$status" -ne 1 ]; then
+            echo "::error::A ${{ matrix.target }} client asset contains Sentry code or the Sentry ingest host (grep exit code $status)."
+            exit 1
+          fi
 
   # The production image (docker/Dockerfile), built only, never pushed.
   docker:
