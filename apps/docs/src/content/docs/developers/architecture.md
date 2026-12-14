@@ -28,7 +28,7 @@ Dieselbe App läuft auf Node (mit Docker), auf Vercel und auf Cloudflare Workers
 
 Für jede heikle Aufgabe gibt es genau einen Weg durch den Code. Wer etwas davon braucht, geht durch diese Tür:
 
-- Mails an einen Anbieter nur über einen `Transport` (`openSenderTransport`), immer über den Postausgang. Ein Eintrag mit dem Stand „unklar“ wird nie von selbst erneut gesendet.
+- Mails an einen Anbieter nur über einen `Transport` (`openSenderTransport`). Die Mails an Kontakte gehen über den Postausgang, und ein Eintrag mit dem Stand „unklar“ wird nie von selbst erneut gesendet; Systemmails wie Anmeldelinks gehen über `createSystemMailer`, Testmails direkt.
 - HTML nur über `importHtml`, Vorlagen über `saveTemplate`, Bilder über `storeImage`, Anhänge über `storeAttachment`.
 - Kontaktdaten verlassen den Server nur gefiltert durch `loadContactAccess`, nach den Stufen `read`, `edit` und `send` je Bereich.
 - Zugangsdaten werden nur mit `encryptSecret` gespeichert.

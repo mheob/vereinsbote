@@ -8,7 +8,7 @@ Only the app (`apps/web`, package `web`) has a version. It follows Semantic Vers
 ## From a change to a version
 
 1. **Changeset:** a pull request with a change users notice brings a file in `.changeset/` that names the bump and the text for the changelog (`pnpm changeset`).
-2. **Release pull request:** after every merge to `main`, the "Release" workflow opens or updates the pull request "chore(release): version packages". It raises the version in `apps/web/package.json` and writes `apps/web/CHANGELOG.md`. Nobody edits either by hand.
+2. **Release pull request:** after every merge to `main` that changes `apps/`, `packages/`, `.changeset/` or `pnpm-lock.yaml`, the "Release" workflow opens or updates the pull request "chore(release): version packages". It raises the version in `apps/web/package.json` and writes `apps/web/CHANGELOG.md`. Nobody edits either by hand.
 3. **Screenshots:** before the approval, the images of the [handbook](/en/handbook/sign-in/) are taken again (`vp run --filter web screenshots` with the dev services running). Changed images come in a pull request of their own, so the handbook shows the version that is released.
 4. **Approval:** the GitHub App `mheob-helper` opens the release pull request. It needs the code owner's approval; that approval is the deliberate step to a new version. Kodiak merges it after that.
 5. **Tag and release:** the workflow's next run creates the tag `web@<version>` and the [release on GitHub](https://github.com/mheob/vereinsbote/releases) with the changelog entry.

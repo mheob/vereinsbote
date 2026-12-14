@@ -170,13 +170,16 @@ In der Vorlage änderst du danach Name, Betreff, Vorschautext und Anrede wie bei
 Im HTML schreibst du Platzhalter in doppelte geschweifte Klammern, zum Beispiel `{{contact.firstName}}`. Ohne Ersatztext ist der Wert Pflicht; `{{contact.firstName | "Mitglied"}}` setzt „Mitglied“ ein, wenn der Vorname fehlt, und `{{contact.firstName | ""}}` lässt die Stelle leer.
 
 - Kontakt: `contact.firstName` (Vorname), `contact.lastName` (Nachname), `contact.organization` (Firma), `contact.displayName` (Anzeigename), `contact.email` (E-Mail), `contact.memberNumber` (Mitgliedsnummer), `contact.customerNumber` (Kundennummer), `contact.groups` (Gruppen), `contact.tags` (Schlagworte).
+- Geschützte Kontaktfelder, wenn der Bereich sie sieht: `contact.birthDate` (Geburtsdatum), `contact.entryDate` (Eintrittsdatum), `contact.exitDate` (Austrittsdatum), `contact.street` (Straße), `contact.postalCode` (PLZ), `contact.city` (Ort).
 - Anrede: `salutation` (Briefanrede).
 - Verein: `brand.name` (Vereinsname), `brand.address` (Anschrift des Vereins), `brand.register` (Vereinsregister), `brand.website`, `brand.imprintUrl` und `brand.privacyUrl` (die Links aus dem CD).
+- Farben und Schriften des CD, etwa für das CSS: `brand.primaryColor` (Hauptfarbe), `brand.secondaryColor` (Zweitfarbe), `brand.textColor` (Textfarbe), `brand.backgroundColor` (Hintergrundfarbe), `brand.linkColor` (Linkfarbe), `brand.fontFamily` (Schrift), `brand.headingFontFamily` (Schrift der Überschriften). Die Logos als Bildadresse: `brand.logoUrl` (Logo), `brand.footerLogoUrl` (Logo der Fußzeile).
 - Anlass mit Datumsregel: `occasion.years` (Jahre), `occasion.date` (Datum des Anlasses).
+- Rechnung und Gutschrift: `invoice.number` (Belegnummer), `invoice.date` (Belegdatum), `invoice.dueDate` (Fälligkeit), `invoice.amount` (Betrag), `invoice.note` (Persönlicher Satz). Der persönliche Satz darf fehlen; ein Absatz, der nur ihn enthält, entfällt dann.
 - Termin: `event.title`, `event.location`, `event.start`, `event.end`.
 - Abmeldelink: `unsubscribe.url`. Verschickt der Anlass einen Abmeldelink und fehlt er im HTML, setzt die App eine Zeile mit dem Link ans Ende der Mail.
 
-Werte von Kontakten stehen nur im Text, nie in einer Link- oder Bildadresse und nie im CSS. In einer Link- oder Bildadresse dürfen nur die Adressen aus dem CD und der Abmeldelink stehen, und zwar als ganze Adresse ohne Ersatztext, etwa `href="{{brand.website}}"`.
+Werte von Kontakten stehen nur im Text, nie in einer Link- oder Bildadresse und nie im CSS. In einer Link- oder Bildadresse dürfen nur die Adressen aus dem CD und der Abmeldelink stehen, und zwar als ganze Adresse ohne Ersatztext, etwa `href="{{brand.website}}"`. Im CSS stehen nur die Farben und Schriften des CD, ebenfalls ohne Ersatztext.
 
 ## Grenzen
 

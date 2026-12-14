@@ -28,7 +28,7 @@ The same app runs on Node (with Docker), on Vercel and on Cloudflare Workers; th
 
 Every delicate task has exactly one way through the code. Whatever needs it goes through that door:
 
-- Mail to a provider only through a `Transport` (`openSenderTransport`), always through the outbox. An entry in the state "uncertain" is never resent automatically.
+- Mail to a provider only through a `Transport` (`openSenderTransport`). Mails to contacts go through the outbox, and an entry in the state "uncertain" is never resent automatically; system mails such as sign-in links go through `createSystemMailer`, test mails directly.
 - HTML only through `importHtml`, templates through `saveTemplate`, images through `storeImage`, attachments through `storeAttachment`.
 - Contact data leaves the server only filtered by `loadContactAccess`, by the levels `read`, `edit` and `send` per area.
 - Credentials are stored only through `encryptSecret`.
