@@ -76,6 +76,22 @@ describe(headersFile, () => {
 		expect(file).toContain('  Cross-Origin-Opener-Policy: same-origin\n');
 		expect(file).toContain('  Permissions-Policy: camera=(), microphone=(), geolocation=()\n');
 	});
+
+	it('takes a line of exactly 2,000 characters, the most Cloudflare allows', () => {
+		const prefix = '  Content-Security-Policy: ';
+		const policy = 'x'.repeat(2000 - prefix.length);
+
+		expect(headersFile(policy)).toContain(`${prefix}${policy}\n`);
+	});
+
+	it('refuses a line longer than Cloudflare allows', () => {
+		const prefix = '  Content-Security-Policy: ';
+		const policy = 'x'.repeat(2001 - prefix.length);
+
+		expect(() => headersFile(policy)).toThrow(
+			'_headers: the line of Content-Security-Policy has 2001 characters; Cloudflare allows 2000.',
+		);
+	});
 });
 
 describe(writeHeaders, () => {
