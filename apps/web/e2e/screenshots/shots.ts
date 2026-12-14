@@ -36,9 +36,6 @@ type Shot = Readonly<{
 /** A list of the app (React Aria's tables are grids) or a plain table. */
 const TABLE = 'main table';
 
-/** The first link of the first table: an entry of a list, whatever its name. */
-const FIRST_IN_TABLE = 'main table >> role=link >> nth=0';
-
 /** A section heading of the page's main content. */
 const SECTION = 'role=main >> role=heading[level=2]';
 
@@ -54,6 +51,17 @@ function mainLink(name: string): string {
 	return `role=main >> role=link[name="${name}" s]`;
 }
 
+/**
+ * The link to a wave of the flow's data in the sending overview: its name is the occasion and
+ * the start, which changes with every run.
+ *
+ * @param occasion The wave's occasion, which has only this one wave in the flow's data.
+ * @returns The selector.
+ */
+function waveLink(occasion: string): string {
+	return `role=main >> role=link[name=/^${occasion}, /]`;
+}
+
 const SHOTS: readonly Shot[] = [
 	{ name: 'sign-in', path: '/login', ready: 'role=textbox', signedOut: true },
 	{ name: 'start-page', path: '/', ready: SECTION },
@@ -61,7 +69,7 @@ const SHOTS: readonly Shot[] = [
 	{ name: 'contacts', path: '/contacts', ready: TABLE },
 	{
 		name: 'contact',
-		open: FIRST_IN_TABLE,
+		open: mainLink('Anton Achterberg'),
 		path: '/contacts',
 		ready: SECTION,
 	},
@@ -122,7 +130,7 @@ const SHOTS: readonly Shot[] = [
 		area: EVENTS,
 		editor: true,
 		name: 'wave',
-		open: 'a[href^="/sending/waves/"] >> nth=0',
+		open: waveLink('Herbsteinladung'),
 		path: '/sending',
 		ready: SECTION,
 	},

@@ -35,7 +35,7 @@ Gut zu wissen:
 
 ## Einschalten und ausschalten
 
-![Die Seite des Anlasses Geburtstagsgruß: die Datumsregel „Geburtstag: ab 30 alle 10 Jahre“, „Um 00:00 Uhr an alle Mitglieder.“, „Eingeschaltet seit 14.12.2026.“, der eingeschaltete Schalter „Automatisch versenden“, die leere Liste „Kommende Mails“ und der Beginn von „Vorschau und Testmail“.](../../../assets/screenshots/de/date-rule.png)
+![Die Seite des Anlasses Geburtstagsgruß: die Datumsregel „Geburtstag: ab 30 alle 10 Jahre“, „Um 00:00 Uhr an alle Mitglieder.“, „Eingeschaltet seit“ mit dem Tag des Einschaltens, der eingeschaltete Schalter „Automatisch versenden“, die leere Liste „Kommende Mails“ und der Beginn von „Vorschau und Testmail“.](../../../assets/screenshots/de/date-rule.png)
 
 1. Öffne den Anlass. Unter „Datumsregel“ steht die Regel in Worten, zum Beispiel „Geburtstag: ab 30 alle 10 Jahre“ und „Um 08:00 Uhr an alle Mitglieder.“
 2. Schalte „Automatisch versenden“ ein. Die Seite meldet „Der Anlass ist eingeschaltet.“ und zeigt „Eingeschaltet seit …“.

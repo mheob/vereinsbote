@@ -88,7 +88,7 @@ You can stop a wave only while it is "Planned" or "Running".
 
 ## The sending overview
 
-![The sending overview for the area "Veranstaltungen": the table "Waves" with occasion, event, start, state and entries, such as "Kurzmeldung" with "Running" and a stopped "Sommerfest-Einladung", and below it the section "Bounces"](../../../../assets/screenshots/en/sending-overview.png)
+![The sending overview for the area "Veranstaltungen": the table "Waves" with occasion, event, start, state and entries, such as "Kurzmeldung" and a stopped "Sommerfest-Einladung", and below it the section "Bounces"](../../../../assets/screenshots/en/sending-overview.png)
 
 1. Choose "Sending" in the navigation and, under "Area", an area in which you have at least "Read".
 2. "Waves" lists the area's waves, newest first: "Occasion", "Event" (only when a wave has one), "Start", "State" and, under "Entries", the number of mails per status.

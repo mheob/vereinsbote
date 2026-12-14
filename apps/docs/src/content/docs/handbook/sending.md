@@ -88,7 +88,7 @@ Stoppen kannst du eine Welle nur, solange sie „Geplant“ ist oder „Läuft�
 
 ## Die Versandübersicht
 
-![Die Versandübersicht für den Bereich „Veranstaltungen“: die Tabelle „Wellen“ mit Anlass, Termin, Zeitpunkt, Stand und Einträgen, etwa „Kurzmeldung“ mit „Läuft“ und eine gestoppte „Sommerfest-Einladung“, darunter der Abschnitt „Rückläufer“](../../../assets/screenshots/de/sending-overview.png)
+![Die Versandübersicht für den Bereich „Veranstaltungen“: die Tabelle „Wellen“ mit Anlass, Termin, Zeitpunkt, Stand und Einträgen, etwa „Kurzmeldung“ und eine gestoppte „Sommerfest-Einladung“, darunter der Abschnitt „Rückläufer“](../../../assets/screenshots/de/sending-overview.png)
 
 1. Wähle in der Navigation „Versand“ und unter „Bereich“ einen Bereich, in dem du mindestens „Lesen“ hast.
 2. Unter „Wellen“ stehen die Wellen des Bereichs, die neueste zuerst: „Anlass“, „Termin“ (nur, wenn eine Welle einen hat), „Zeitpunkt“, „Stand“ und unter „Einträge“ die Zahl der Mails je Zustand.

@@ -26,7 +26,7 @@ To the right of it, you switch the language and sign out, see [Signing in](/en/h
 
 ## A section per area
 
-![The start page "Your areas" of a volunteer with the sections "Finanzen – Edit", with the numbers under "Sending", and "Mitglieder – Send" with "Coming automatic mails" (nothing today) and "Please congratulate another way"](../../../../assets/screenshots/en/start-page-areas.png)
+![The start page "Your areas" of a volunteer with the sections "Finanzen – Edit", with the numbers under "Sending", and "Mitglieder – Send" with "Coming automatic mails" and "Please congratulate another way"](../../../../assets/screenshots/en/start-page-areas.png)
 
 Each section names the area and your level in it, for example "Veranstaltungen – Send". If you have no level in any area, it says "You do not have access to any area yet." Then ask an admin for a level.
 

@@ -35,7 +35,7 @@ Good to know:
 
 ## Switch on and off
 
-![The page of the occasion Geburtstagsgruß: the date rule "Birthday: from 30 every 10 years", "At 00:00 to all members.", "Switched on since Dec 14, 2026.", the switched-on toggle "Send automatically", the empty list "Coming mails" and the start of "Preview and test mail".](../../../../assets/screenshots/en/date-rule.png)
+![The page of the occasion Geburtstagsgruß: the date rule "Birthday: from 30 every 10 years", "At 00:00 to all members.", "Switched on since" with the day it was switched on, the switched-on toggle "Send automatically", the empty list "Coming mails" and the start of "Preview and test mail".](../../../../assets/screenshots/en/date-rule.png)
 
 1. Open the occasion. Under "Date rule" the rule stands in words, for example "Birthday: from 30 every 10 years" and "At 08:00 to all members."
 2. Switch on "Send automatically". The page reports "The occasion is switched on." and shows "Switched on since …".
