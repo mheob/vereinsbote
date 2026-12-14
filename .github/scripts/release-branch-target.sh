@@ -7,17 +7,17 @@
 set -euo pipefail
 
 tag="$(git tag --list 'web@*' --sort=-version:refname | head -n 1)"
-if [ -z "$tag" ]; then
+if [[ -z "$tag" ]]; then
   echo "No release yet, nothing to do."
   exit 0
 fi
 sha="$(git rev-list -n 1 "$tag")"
 current="$(git rev-parse -q --verify refs/remotes/origin/release || true)"
-if [ "$current" = "$sha" ]; then
+if [[ "$current" == "$sha" ]]; then
   echo "The branch release is up to date ($tag)."
   exit 0
 fi
-if [ -n "$current" ] && ! git merge-base --is-ancestor "$current" "$sha"; then
+if [[ -n "$current" ]] && ! git merge-base --is-ancestor "$current" "$sha"; then
   if git merge-base --is-ancestor "$sha" "$current"; then
     echo "::error::The branch release is ahead of $tag, the newest release tag: it was moved by hand, or the tag points at an older commit. Fix it by hand, never by force, then run this workflow again."
   else
@@ -25,7 +25,7 @@ if [ -n "$current" ] && ! git merge-base --is-ancestor "$current" "$sha"; then
   fi
   exit 1
 fi
-if [ -z "$current" ]; then create=true; else create=false; fi
+if [[ -z "$current" ]]; then create=true; else create=false; fi
 echo "Moving release -> $tag ($sha)."
 {
   echo "sha=$sha"
