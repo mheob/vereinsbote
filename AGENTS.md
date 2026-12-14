@@ -4,7 +4,7 @@ Instructions for coding agents (Claude Code, Codex and others). Humans: see [CON
 
 ## Project
 
-Vereinsbote is an open-source web app a club uses to send e-mails to its members and partners. The interface is German (default) and English. One instance serves one club, and it runs on Vercel, Cloudflare Workers or Node/Docker.
+Vereinsbote is an open-source web app a club uses to send e-mails to its members and partners. The interface is German (default) and English. One instance serves one club, and it runs on Vercel, Cloudflare Workers or Node/Docker. The docs website `vereinsbote.de` (German and English) lives in `apps/docs`.
 
 - Spec: `docs/superpowers/specs/2026-11-23-vereinsbote-design.md` (a sub-plan's design next to it wins where it differs). Roadmap and plans: `docs/superpowers/plans/` (`…-00-fahrplan.md` is the roadmap).
 - Domain terms are German in the spec and English in the code (glossary: `docs/agents/domain.md`). Access levels are cumulative (`read` < `edit` < `send`); the admin role gives no area access; there are no passwords and no self-registration (admins invite users).
@@ -16,6 +16,7 @@ Vereinsbote is an open-source web app a club uses to send e-mails to its members
 - **Always the newest stable version** of Node (26), pnpm, TypeScript, every dependency and image; an older one needs a proven reason as a comment at the catalog entry.
 - A library must not need Node modules the browser or Workers lack (`nodemailer`, `pg` are the Node-only exceptions) nor `eval` or `new Function` (no `unsafe-eval` in the CSP; zod runs `jitless`).
 - App in `apps/web`: TanStack Start, React, React Aria Components, Tailwind v4, Drizzle, Better Auth, zod.
+- Docs website in `apps/docs` (package `docs`, private, no version): Astro with Starlight, static, German at `/` and English at `/en/`, served by a Cloudflare Worker with static assets only.
 - Workspace packages in `packages/`: `@vereinsbote/privacy` (the privacy templates for the app and the docs website: record of processing, processors, known limits). Plain TypeScript without runtime dependencies and without a build step (`exports` points at `src/index.ts`); the app takes it as `workspace:*`. Its facts come from the providers' own pages and, for the Vereinsbote's own setup (the R2 binding, the Blob and Neon regions it recommends), from the repository; `packages/privacy/src/sources.md` lists each with its source and the day the pages were read.
 
 ## Commands
@@ -34,6 +35,8 @@ Run them from the repository root.
 | Catalog and Vite+ version checks | `pnpm check:catalog`, `pnpm check:vite-plus` |
 | Dependency advisories | `pnpm cve` |
 | Build per target | `vp run --filter web build:node`, `build:vercel`, `build:cloudflare` |
+| Docs website: dev server (http://localhost:4321), build | `vp run --filter docs dev`, `vp run --filter docs build` |
+| Check the built docs website (axe, CSP, headers) | `vp run --filter web docs:check` |
 | Generate a migration | `vp run --filter web db:generate` |
 | Commit (czg) | `pnpm commit` |
 | Add a changeset | `pnpm changeset` (`pnpm changeset --empty` for a change without a user-facing effect) |
@@ -58,6 +61,7 @@ A change is done when `vp check` reports 0 errors and 0 warnings and `vp test` p
 - GitHub Actions are pinned by commit SHA, container images by digest. Do not weaken `minimumReleaseAge`, `trustPolicy`, `strictDepBuilds` or `blockExoticSubdeps` in `pnpm-workspace.yaml`.
 - **Every user-facing change gets a changeset** (English, `patch` fix, `minor` feature, `major` breaking). Never edit `apps/web/package.json`'s `version` or `apps/web/CHANGELOG.md`.
 - A change to commands, setup, conventions, architecture or operations updates `README.md`, `AGENTS.md` and `CONTRIBUTING.md` in the same change.
+- A change to behavior, settings or flows updates the docs website (`apps/docs`) in the same change, in both languages.
 
 ## Commits
 
@@ -89,3 +93,4 @@ Read the file when you touch the area. All in `docs/agents/`.
 - [contacts.md](docs/agents/contacts.md): contacts, import, suppressions, opt-outs, invoice e-mail.
 - [testing.md](docs/agents/testing.md): PGlite, PostgreSQL tests, Playwright projects.
 - [supply-chain-releases.md](docs/agents/supply-chain-releases.md): CI, pins, advisories, changesets, releases, the branch `release`.
+- [docs-website.md](docs/agents/docs-website.md): the docs website (`apps/docs`): languages, commands, its checks, headers and CSP, gaps, sources of provider facts, deployment through Workers Builds.
