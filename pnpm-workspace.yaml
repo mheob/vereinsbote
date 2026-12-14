@@ -52,11 +52,15 @@ catalog:
   # Unit tests only: the DOMParser of `readInvoiceXml` (`components/invoices/read/invoice-xml.ts`),
   # which takes the browser's own DOMParser in the app.
   "@xmldom/xmldom": ^0.9.12
+  # Only for the override below, no package depends on it directly.
+  archiver-node: ^9.0.0
   astro: ^7.5.1
   better-auth: ^1.7.30
   # Parses and cleans the CSS of an imported mail (`server/html-import/css.ts`). Imported through its ESM
   # dist (`css-tree/dist/csstree.esm`), so the Workers bundle has no `createRequire`.
   css-tree: ^3.2.1
+  # Only for the override below, no package depends on it directly.
+  css-what: ^8.1.0
   cve-lite-cli: ^1.47.0
   czg: ^1.14.1
   # Only for the override below, no package depends on it directly.
@@ -135,6 +139,18 @@ overrides:
   # and others). htmlparser2 only re-exports domutils (DomUtils, getFeed); html-to-text calls
   # parseDocument only, so the mail render never runs domutils' code. Lifts only htmlparser2's domutils.
   "htmlparser2>domutils": "catalog:"
+  # svgo 4.1.0 (the newest, through astro) asks for css-what ^7, itself and through css-select 6, and
+  # css-what below 8.1.0 can overflow the stack on nested selectors and re-emits CSS delimiters
+  # (GHSA-2xp8-p559-r942, GHSA-9j36-46c5-8qff, GHSA-4x64-245j-54h4). 8.0 only became ESM-only, which
+  # Node 26 also loads through `require`. Only the docs website's build runs it. Lifts only these two;
+  # drop them once svgo takes css-what 8.1 (#135).
+  "svgo>css-what": "catalog:"
+  "css-select>css-what": "catalog:"
+  # write-excel-file 4.1.17 (the newest, unit tests only) asks for archiver-node ^8.0.9, which reaches
+  # minimatch 10 directly and through readdir-glob 3 (GHSA-g3hv-75wg-m249, GHSA-c859-jr93-m5j4, fixed
+  # in 11.0.8). archiver-node 9.0 only lifts readdir-glob to 4 (minimatch 11, Node 20 and later) and
+  # drops its unused minimatch. Lifts only that archiver-node; drop it once write-excel-file takes 9 (#135).
+  "write-excel-file>archiver-node": "catalog:"
 
 # Supply-chain protection, all supported by pnpm 12:
 # A dependency's install script runs only when `allowBuilds` lists it; any other fails the install.
