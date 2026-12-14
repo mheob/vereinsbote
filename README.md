@@ -2,6 +2,8 @@
 
 Vereinsbote is an open-source web app a club uses to send e-mails to its members and partners. The interface is available in German (default) and English.
 
+The guides for operators, the handbook for volunteers and the docs for contributors are on [vereinsbote.de](https://vereinsbote.de), in German and English.
+
 ## Requirements
 
 - Node.js 26 (see `.node-version`)
@@ -23,7 +25,7 @@ vp dev                                           # http://localhost:3000
 - Generate the secrets in `apps/web/.env` (the commands are in the file) and set `DEV_SMTP_URL=smtp://localhost:1025`. All mails then end up in Mailpit at <http://localhost:8025>.
 - Images need a storage. Set the `S3_*` variables to the SeaweedFS of `compose.dev.yml` (the values are in `apps/web/.env.example`); without storage `/admin/brand` shows the upload as unavailable and `/media` answers 404. See [Image storage](#image-storage).
 - On first start, `/setup` walks you through creating the first admin with the `SETUP_TOKEN`.
-- The repository is a pnpm workspace: the app in `apps/web` and internal packages in `packages/` (`packages/privacy`: the privacy templates, plain TypeScript without a build step). `vp test` runs the tests of all of them.
+- The repository is a pnpm workspace: the app in `apps/web`, the docs website in `apps/docs` (see [Docs website](#docs-website)) and internal packages in `packages/` (`packages/privacy`: the privacy templates, plain TypeScript without a build step). `vp test` runs the tests of all of them.
 - Checks: `vp check` (format, lint, types), `vp test`, `pnpm check:catalog`, `pnpm check:vite-plus` and `pnpm cve`.
 - Tests that need real PostgreSQL concurrency (`*.postgres.test.ts`) run only when `TEST_POSTGRES_URL` is set; otherwise `vp test` counts them as skipped, and `vp test --reporter=verbose` shows why (the reason is in the test's title). With the dev services running: `TEST_POSTGRES_URL=postgres://vereinsbote:vereinsbote@localhost:5432/vereinsbote vp test`. Each such test creates a database of its own and drops it again. CI sets the variable.
 - The S3 storage test (`s3.seaweedfs.test.ts`) runs only when `TEST_S3_URL` is set, like the PostgreSQL tests: `TEST_S3_URL=http://vereinsbote:vereinsbote-dev-secret@localhost:8333/vereinsbote vp test` (user, secret, host and bucket of the SeaweedFS in `compose.dev.yml`; CI sets it).
@@ -48,6 +50,19 @@ Each test file is a Playwright project of its own in `apps/web/playwright.config
 ```sh
 docker compose -f docker/compose.dev.yml exec postgres createdb --username=vereinsbote vereinsbote_e2e
 ```
+
+## Docs website
+
+The website [vereinsbote.de](https://vereinsbote.de) lives in `apps/docs`: Astro with Starlight, static, German at `/` and English at `/en/`, search with Pagefind in the browser, no cookies and nothing from other origins. Cloudflare Workers Builds deploys it as the Worker `vereinsbote-docs` (static assets only); until 1.0.0 it shows `main`, from then on the branch `release`.
+
+```sh
+vp run --filter docs dev            # http://localhost:4321 (no search: Pagefind indexes only the build)
+vp run --filter docs build          # apps/docs/dist; checks the internal links and writes _headers
+vp run --filter docs preview        # the build under wrangler dev on :4321, with the headers as on Cloudflare
+vp run --filter web docs:check      # builds, starts the preview and checks it with Playwright and axe
+```
+
+Every page exists in German (`apps/docs/src/content/docs/<slug>.md(x)`) and English (`…/docs/en/<slug>.md(x)`) under the same English slug; `vp test` fails on a missing one. A change to behavior, settings or flows updates the website in the same pull request. The details (checks, headers and CSP, sources of provider facts, deployment) are in [docs/agents/docs-website.md](docs/agents/docs-website.md).
 
 ## Environment variables
 
@@ -308,6 +323,7 @@ With `SENTRY_DSN` set, the server and the browser report unexpected errors (a fa
 - `build`: the three targets. The job also checks that Tiptap, `read-excel-file`, `papaparse`, `fflate` and `unpdf` (pdf.js) are in no server bundle (the editor, the import reader and the invoice reader load them by dynamic `import()` in the browser only; the check looks for a chunk named after them or their `node_modules/` path), and that `nodemailer`, `pg` (with `pg-pool` and `pg-protocol`), `s3mini` and `@vercel/blob` do not end up in the Cloudflare bundle: it fails on their module paths (`node_modules/pg-pool/…`), which the bundle keeps in comments and source maps, but not on the copy of pg's `package.json` that Neon's driver carries as text. It also checks that no server bundle holds `@sentry/node`, `@sentry/node-core`, `@opentelemetry` or Sentry's replay and feedback code (`@sentry/replay`, `@sentry/replay-canvas`, `@sentry/feedback`, and the older `@sentry-internal/replay` and `@sentry-internal/feedback`), and that no client asset contains `__SENTRY__` or `ingest.de.sentry.io` (the browser has no Sentry code).
 - `docker`: builds `docker/Dockerfile` (without pushing)
 - `e2e`: the end-to-end tests, against PostgreSQL, Mailpit and SeaweedFS as service containers
+- `docs`: builds the [docs website](#docs-website) and checks it under `wrangler dev` (`docs:check`): axe on each kind of page in the light and the dark color scheme, the Content Security Policy and the other headers, no request to another origin, the search, the menu on a narrow screen and the language switch. A failed run keeps the Playwright traces as an artifact
 - `cloudflare-smoke`: the [local smoke test of the Cloudflare build](#local-smoke-test-of-the-cloudflare-build) in workerd: PostgreSQL and `wsproxy` from `docker/compose.dev.yml` (profile `cloudflare`, so the images keep their digests), the build, the fake providers and `wrangler dev` in the background, then `smoke:cloudflare`; last a cron run with `wsproxy` stopped, which must not end `ok` and must reach the fake Sentry as an event with the source `scheduled tick failed`, `runtime: 'cloudflare'` and no database URL. A failed run keeps the Playwright traces and the logs of the Worker and the fake providers as an artifact
 
 `voidzero-dev/setup-vp` sets up Vite+, Node (from `.node-version`) and pnpm (from `packageManager`), and installs the dependencies with `--frozen-lockfile`. A newer push cancels the running checks of the same pull request; on `main`, every commit keeps its run.

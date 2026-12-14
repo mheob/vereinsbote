@@ -1,0 +1,19 @@
+{
+	"$schema": "node_modules/wrangler/config-schema.json",
+	// The docs website vereinsbote.de. Only static assets: no code, no bindings, no secrets.
+	"name": "vereinsbote-docs",
+	"compatibility_date": "2026-12-01",
+	// No Workers Logs: the website keeps no request logs of its own (see the privacy policy).
+	"observability": { "enabled": false },
+	"assets": {
+		// The output of `astro build`. `public/_headers` sets the security headers of every page.
+		"directory": "./dist",
+		// An unknown path gets `404.html` with the status 404.
+		"not_found_handling": "404-page",
+	},
+	// The domain is a custom domain of the Worker; the zone `vereinsbote.de` must already be active
+	// in the Cloudflare account. `www.vereinsbote.de` redirects here through a redirect rule of the zone.
+	"routes": [{ "pattern": "vereinsbote.de", "custom_domain": true }],
+	// Workers Builds builds and deploys this Worker from the repository (no Cloudflare token in
+	// GitHub); `vp run --filter docs deploy` deploys by hand. See docs/agents/docs-website.md.
+}

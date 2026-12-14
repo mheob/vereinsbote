@@ -1,0 +1,14 @@
+---
+// A gap the operator of the website fills in (imprint, privacy policy, privacy templates). Like the
+// app's privacy page: marked visibly, also in print, and named for screen readers.
+import { gapLabel } from '@/lib/gap';
+
+interface Props {
+	/** What belongs into the gap, e.g. "Anschrift". */
+	text: string;
+}
+
+const { text } = Astro.props;
+---
+
+<mark class="gap"><span class="sr-only">{gapLabel(Astro.currentLocale ?? 'de')} </span>{text}</mark>

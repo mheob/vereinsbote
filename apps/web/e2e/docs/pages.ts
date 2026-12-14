@@ -1,0 +1,22 @@
+/*
+ * The pages of the docs website (`apps/docs`) that `site.docs.ts` checks: one per kind of page, in
+ * both languages between them. A later kind of page (a guide with code and a table, a handbook
+ * page with a screenshot, the privacy templates) adds its paths here.
+ */
+
+/** The docs website under `wrangler dev` (`vp run --filter docs preview`). */
+const DOCS_URL = 'http://localhost:4321';
+
+/** A page to check and what kind of page it stands for. */
+type DocsPage = Readonly<{ kind: string; path: string }>;
+
+const DOCS_PAGES: readonly DocsPage[] = [
+	{ kind: 'start page', path: '/' },
+	{ kind: 'start page', path: '/en/' },
+	{ kind: 'legal page with gaps', path: '/legal/imprint/' },
+	{ kind: 'legal page with gaps', path: '/en/legal/privacy-policy/' },
+	{ kind: 'page not found', path: '/does-not-exist/' },
+];
+
+export { DOCS_PAGES, DOCS_URL };
+export type { DocsPage };
