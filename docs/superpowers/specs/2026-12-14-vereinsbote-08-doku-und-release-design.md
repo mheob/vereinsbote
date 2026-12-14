@@ -209,7 +209,7 @@ Teilplan 8 bringt:
 
 Die Gliederung, auf beiden Sprachen gleich **[Claude]**:
 
-- **Start:** was der Vereinsbote ist, für wen, was er kann und was nicht; Link zum Repo.
+- **Start:** was der Vereinsbote ist, für wen, was er kann und was nicht; Link zum Repo. Die Startseite hat als `splash` keine Seitenleiste, deshalb verlinken der Hero die Installation und das Handbuch und Karten am Ende die erste Seite jedes Abschnitts (#138).
 - **Installation:**
   - Überblick: was man braucht (PostgreSQL, Mail-Anbieter, eine Domain), welche Plattform wofür.
   - Fork (6.1).

@@ -9,13 +9,20 @@ hero:
     E-Mails an die Mitglieder und Partner deines Vereins, automatisch oder von Hand, im Design
     deines Vereins.
   actions:
+    - text: Installieren
+      link: /install/overview/
+      icon: right-arrow
+    - text: Handbuch lesen
+      link: /handbook/sign-in/
+      icon: open-book
+      variant: secondary
     - text: Quellcode auf GitHub
       link: https://github.com/mheob/vereinsbote
       icon: github
       variant: minimal
 ---
 
-import { Card, CardGrid } from '@astrojs/starlight/components';
+import { Card, CardGrid, LinkCard } from '@astrojs/starlight/components';
 
 ## Für wen
 
@@ -65,3 +72,38 @@ brauchst du nicht.
 Jeder Verein betreibt seine eigene Instanz mit eigener Domain: auf Vercel, auf Cloudflare Workers
 oder mit Docker auf einem eigenen Server. Die Oberfläche gibt es auf Deutsch und Englisch. Der
 Vereinsbote ist Open Source unter der MIT-Lizenz.
+
+## Weiterlesen
+
+<CardGrid>
+	<LinkCard
+		title="Installation"
+		description="Was du für einen eigenen Vereinsboten brauchst, vom Fork bis zur ersten Anmeldung."
+		href="/install/overview/"
+	/>
+	<LinkCard
+		title="Anbieter"
+		description="Microsoft Entra, Resend, die Datenbank, Sentry und Better Stack einrichten."
+		href="/providers/entra/"
+	/>
+	<LinkCard
+		title="Betrieb"
+		description="Woran du siehst, dass er läuft, was die Admins erfahren und wie du ihn absicherst."
+		href="/operations/running/"
+	/>
+	<LinkCard
+		title="Datenschutz"
+		description="Das Verzeichnis von Verarbeitungstätigkeiten, die Auftragsverarbeiter und die bekannten Grenzen als Vorlagen."
+		href="/privacy/templates/"
+	/>
+	<LinkCard
+		title="Handbuch"
+		description="Für Ehrenamtliche: Kontakte, Vorlagen, Anlässe und Versand, Schritt für Schritt mit Bildern."
+		href="/handbook/sign-in/"
+	/>
+	<LinkCard
+		title="Entwickler"
+		description="Wie der Vereinsbote aufgebaut ist, wie du mitwirkst und wie ein Release entsteht."
+		href="/developers/architecture/"
+	/>
+</CardGrid>

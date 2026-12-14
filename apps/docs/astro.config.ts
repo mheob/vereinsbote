@@ -45,6 +45,8 @@ export default defineConfig({
 			plugins: [starlightLinksValidator()],
 			// The sidebar grows with the pages: a section appears with its first page. A `slug` item
 			// takes its label from the page's title in each language.
+			// The start page has no sidebar: a new group also gets its card in `index.mdx`, in both
+			// languages.
 			sidebar: [
 				group('install', { de: 'Installation', en: 'Installation' }, [
 					'overview',
