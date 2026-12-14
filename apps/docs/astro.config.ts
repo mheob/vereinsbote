@@ -62,6 +62,23 @@ export default defineConfig({
 					translations: { en: 'Privacy' },
 				},
 				{
+					items: [
+						{ slug: 'handbook/sign-in' },
+						{ slug: 'handbook/start-page' },
+						{ slug: 'handbook/contacts' },
+						{ slug: 'handbook/imports' },
+						{ slug: 'handbook/design' },
+						{ slug: 'handbook/templates' },
+						{ slug: 'handbook/occasions' },
+						{ slug: 'handbook/date-rules' },
+						{ slug: 'handbook/invoices' },
+						{ slug: 'handbook/sending' },
+						{ slug: 'handbook/administration' },
+					],
+					label: 'Handbuch',
+					translations: { en: 'Handbook' },
+				},
+				{
 					items: [{ slug: 'legal/imprint' }, { slug: 'legal/privacy-policy' }],
 					label: 'Rechtliches',
 					translations: { en: 'Legal' },

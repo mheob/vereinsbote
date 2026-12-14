@@ -62,7 +62,7 @@ vp run --filter docs preview        # the build under wrangler dev on :4321, wit
 vp run --filter web docs:check      # builds, starts the preview and checks it with Playwright and axe
 ```
 
-Every page exists in German (`apps/docs/src/content/docs/<slug>.md(x)`) and English (`…/docs/en/<slug>.md(x)`) under the same English slug; `vp test` fails on a missing one. A change to behavior, settings or flows updates the website in the same pull request. The details (checks, headers and CSP, sources of provider facts, deployment) are in [docs/agents/docs-website.md](docs/agents/docs-website.md).
+The handbook's screenshots come from the app (`vp run --filter web screenshots`, see "Releases"). Every page exists in German (`apps/docs/src/content/docs/<slug>.md(x)`) and English (`…/docs/en/<slug>.md(x)`) under the same English slug; `vp test` fails on a missing one. A change to behavior, settings or flows updates the website in the same pull request. The details (checks, headers and CSP, sources of provider facts, deployment) are in [docs/agents/docs-website.md](docs/agents/docs-website.md).
 
 ## Environment variables
 
@@ -116,11 +116,11 @@ Afterwards: stop `wrangler dev` and the fake providers, drop the database (`drop
 
 ## Brand and mails
 
-Admins set the corporate design on `/admin/brand`; every mail is built from blocks in one standard layout, with placeholders and social icons. How the code does it: [docs/agents/mail-templates.md](docs/agents/mail-templates.md). What users see and do: the handbook on [vereinsbote.de](https://vereinsbote.de).
+Admins set the corporate design on `/admin/brand`; every mail is built from blocks in one standard layout, with placeholders and social icons. How the code does it: [docs/agents/mail-templates.md](docs/agents/mail-templates.md). What users see and do: the handbook, [Design](https://vereinsbote.de/en/handbook/design/).
 
 ## Templates and layouts
 
-A template is a mail's content, kept per area (`/templates`); admins keep the global layouts. The editor, the preview, the image library, the HTML import and the starter templates in code: [docs/agents/mail-templates.md](docs/agents/mail-templates.md) and [docs/agents/media.md](docs/agents/media.md). What users see and do: the handbook on [vereinsbote.de](https://vereinsbote.de).
+A template is a mail's content, kept per area (`/templates`); admins keep the global layouts. The editor, the preview, the image library, the HTML import and the starter templates in code: [docs/agents/mail-templates.md](docs/agents/mail-templates.md) and [docs/agents/media.md](docs/agents/media.md). What users see and do: the handbook, [Templates](https://vereinsbote.de/en/handbook/templates/).
 
 ### Sample mails and the Mailpit relay
 
@@ -138,11 +138,11 @@ Then open a mail in Mailpit, press "Release" and enter the address of a mailbox 
 
 ## Contacts and imports
 
-Contacts are the club's members and partners (`/contacts`): imported from CSV or XLSX in the browser, partners also entered in the app, with suppressions and opt-outs kept apart from the contact. In code: [docs/agents/contacts.md](docs/agents/contacts.md). What users see and do: the handbook on [vereinsbote.de](https://vereinsbote.de).
+Contacts are the club's members and partners (`/contacts`): imported from CSV or XLSX in the browser, partners also entered in the app, with suppressions and opt-outs kept apart from the contact. In code: [docs/agents/contacts.md](docs/agents/contacts.md). What users see and do: the handbook, [Contacts](https://vereinsbote.de/en/handbook/contacts/) and [Imports](https://vereinsbote.de/en/handbook/imports/).
 
 ## Sending
 
-Mails leave the app through a connection to a provider (Microsoft Graph or Resend) and a sender on it: as waves of an occasion, by date rule or as invoices, always through the outbox. In code: [sending.md](docs/agents/sending.md), [send-flow.md](docs/agents/send-flow.md), [occasions-waves.md](docs/agents/occasions-waves.md), [invoices.md](docs/agents/invoices.md), [date-rules.md](docs/agents/date-rules.md), [unsubscribe-bounces.md](docs/agents/unsubscribe-bounces.md) and [dashboard-overview.md](docs/agents/dashboard-overview.md) in `docs/agents/`. Setting up the providers: [Microsoft Entra](https://vereinsbote.de/en/providers/entra/) and [Resend](https://vereinsbote.de/en/providers/resend/) on the docs website. What users see and do: the handbook on [vereinsbote.de](https://vereinsbote.de).
+Mails leave the app through a connection to a provider (Microsoft Graph or Resend) and a sender on it: as waves of an occasion, by date rule or as invoices, always through the outbox. In code: [sending.md](docs/agents/sending.md), [send-flow.md](docs/agents/send-flow.md), [occasions-waves.md](docs/agents/occasions-waves.md), [invoices.md](docs/agents/invoices.md), [date-rules.md](docs/agents/date-rules.md), [unsubscribe-bounces.md](docs/agents/unsubscribe-bounces.md) and [dashboard-overview.md](docs/agents/dashboard-overview.md) in `docs/agents/`. Setting up the providers: [Microsoft Entra](https://vereinsbote.de/en/providers/entra/) and [Resend](https://vereinsbote.de/en/providers/resend/) on the docs website. What users see and do: the handbook, [Occasions](https://vereinsbote.de/en/handbook/occasions/), [Date rules](https://vereinsbote.de/en/handbook/date-rules/), [Invoices](https://vereinsbote.de/en/handbook/invoices/) and [Sending](https://vereinsbote.de/en/handbook/sending/).
 
 ### Fake providers for development and tests
 
@@ -192,6 +192,7 @@ Versions, the changelog, git tags and GitHub Releases come from [Changesets](htt
 - **Changesets:** a pull request with a user-facing change carries a Markdown file in `.changeset/` (`pnpm changeset`) that names the bump (`patch`, `minor`, `major`) and the changelog text. Dependency updates and other changes without a user-facing effect need none; nothing in CI requires one.
 - **Release pull request:** on every push to `main` that touches `.changeset/`, `apps/`, `packages/`, `pnpm-lock.yaml` or the workflow, `.github/workflows/release.yml` runs [`changesets/action`](https://github.com/changesets/action). With changesets present it opens or updates the pull request "chore(release): version packages". It runs `pnpm run version-packages` (`changeset version`, which raises the version in `apps/web/package.json`, writes `apps/web/CHANGELOG.md` through `@mheob/changeset-changelog` and deletes the used changesets).
 - **Release:** merging that pull request leaves no changesets, so the next run executes `pnpm run release` (`changeset git-tag`: a git tag `web@<version>` for the new version), pushes the tag and creates the GitHub Release from the changelog entry.
+- **Screenshots before a release:** the handbook's images come from the app. Before every release, with the dev services running (`docker compose -f docker/compose.dev.yml up -d`), run `vp run --filter web screenshots`: the whole E2E flow, then the pages listed in `apps/web/e2e/screenshots/shots.ts`, in German and English, into `apps/docs/src/assets/screenshots/`. Look at the changed images and commit them with a pull request, so the handbook shows the version that is released. The run is not part of CI.
 - **First release:** a `major` changeset turns `0.0.0` into `1.0.0` (it comes with the last pull request of sub-plan 8).
 - **The code owner's approval is the release gate.**
   - The version pull request is opened by the GitHub App `mheob-helper` (author `mheob-helper[bot]`), so it needs the approval of a code owner before Kodiak merges it. That approval is the deliberate release step. The app must not be on the bypass list of the `main` ruleset.
