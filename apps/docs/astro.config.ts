@@ -41,6 +41,17 @@ export default defineConfig({
 					translations: { en: 'Installation' },
 				},
 				{
+					items: [
+						{ slug: 'providers/entra' },
+						{ slug: 'providers/resend' },
+						{ slug: 'providers/database' },
+						{ slug: 'providers/sentry' },
+						{ slug: 'providers/better-stack' },
+					],
+					label: 'Anbieter',
+					translations: { en: 'Providers' },
+				},
+				{
 					items: [{ slug: 'legal/imprint' }, { slug: 'legal/privacy-policy' }],
 					label: 'Rechtliches',
 					translations: { en: 'Legal' },

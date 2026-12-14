@@ -8,7 +8,7 @@ Vercel builds Vereinsbote from your [fork](/en/install/fork/) and runs the sched
 ## Requirements
 
 - **Pro or Enterprise plan.** Vercel's data processing agreement (Data Processing Addendum) applies only to these plans. The scheduling also runs every 15 minutes; on the Hobby plan, cron jobs run at most once a day, and a more frequent schedule makes the deployment fail.
-- **A PostgreSQL database**, best a Neon project in AWS Europe (Frankfurt), `aws-eu-central-1`. You cannot change the region of a Neon project later.
+- **A PostgreSQL database**, best a Neon project in AWS Europe (Frankfurt), `aws-eu-central-1`. You cannot change the region of a Neon project later. How to create it: [Database](/en/providers/database/).
 - The fork with `release` as the default branch.
 
 ## 1. Import, without variables

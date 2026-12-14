@@ -15,6 +15,8 @@ const DOCS_PAGES: readonly DocsPage[] = [
 	{ kind: 'start page', path: '/en/' },
 	{ kind: 'guide with code and a table', path: '/install/environment-variables/' },
 	{ kind: 'guide with code and a table', path: '/en/install/cloudflare/' },
+	{ kind: 'provider guide with PowerShell', path: '/providers/entra/' },
+	{ kind: 'provider guide with steps', path: '/en/providers/resend/' },
 	{ kind: 'legal page with gaps', path: '/legal/imprint/' },
 	{ kind: 'legal page with gaps', path: '/en/legal/privacy-policy/' },
 	{ kind: 'page not found', path: '/does-not-exist/' },

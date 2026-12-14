@@ -33,11 +33,11 @@ A new `APP_SECRET` signs everyone out and makes the stored credentials of the co
 | Variable | Purpose |
 | --- | --- |
 | `SETUP_TOKEN` | Unlocks `/setup` until the first admin exists. Remove it after the [first start](/en/install/first-start/). |
-| `MS_LOGIN_CLIENT_ID`, `MS_LOGIN_CLIENT_SECRET`, `MS_LOGIN_TENANT_ID` | Signing in with Microsoft, all three or none. The tenant is your club's tenant ID (a GUID); Vereinsbote rejects `common`, `organizations` and `consumers`. |
+| `MS_LOGIN_CLIENT_ID`, `MS_LOGIN_CLIENT_SECRET`, `MS_LOGIN_TENANT_ID` | Signing in with Microsoft, all three or none. The tenant is your club's tenant ID (a GUID); Vereinsbote rejects `common`, `organizations` and `consumers`. See [Microsoft Entra](/en/providers/entra/). |
 | `S3_ENDPOINT`, `S3_REGION`, `S3_BUCKET`, `S3_ACCESS_KEY_ID`, `S3_SECRET_ACCESS_KEY` | Docker only: an S3 storage for images, all five or none. See [Image storage](/en/install/media-storage/). |
 | `BLOB_READ_WRITE_TOKEN` | Vercel only: the read-write token of a private Blob store. See [Image storage](/en/install/media-storage/). |
-| `HEARTBEAT_URL` | Called after every finished scheduling run, even if a step failed; not if the run could not start at all. This way a monitoring service notices when the scheduling stops. |
-| `SENTRY_DSN` | Reports unexpected server errors to Sentry, without personal data. EU region only: `https://<key>@o<number>.ingest.de.sentry.io/<project>`. |
+| `HEARTBEAT_URL` | Called after every finished scheduling run, even if a step failed; not if the run could not start at all. This way a monitoring service notices when the scheduling stops. See [Better Stack](/en/providers/better-stack/). |
+| `SENTRY_DSN` | Reports unexpected server errors to Sentry, without personal data. EU region only: `https://<key>@o<number>.ingest.de.sentry.io/<project>`. See [Sentry](/en/providers/sentry/). |
 | `SENTRY_ENVIRONMENT` | The environment of the reports, only with `SENTRY_DSN`: lowercase letters, digits, `_`, `.`, `-`, up to 64 characters; default `production`. |
 | `TICK_INTERVAL_MS` | Docker only: the interval between scheduling runs, default 15 minutes. |
 | `MIGRATE_ON_PREVIEW` | Vercel only: `1` also migrates preview deployments. Only with a separate database for Preview. |

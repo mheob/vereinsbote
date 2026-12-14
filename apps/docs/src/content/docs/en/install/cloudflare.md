@@ -12,7 +12,7 @@ The Workers Builds settings on this page follow Cloudflare's docs. They have not
 ## Requirements
 
 - **Workers Paid** (from 5 US dollars a month per account). On the Free plan, every request and every Cron Trigger gets 10 milliseconds of CPU time; an import or a scheduling run needs more. On Workers Paid, it is 30 seconds, up to 5 minutes at most.
-- **A PostgreSQL database at Neon**, best in AWS Europe (Frankfurt), `aws-eu-central-1`. The worker reaches PostgreSQL through Neon's WebSocket endpoint.
+- **A PostgreSQL database at Neon**, best in AWS Europe (Frankfurt), `aws-eu-central-1`. The worker reaches PostgreSQL through Neon's WebSocket endpoint. How to create it: [Database](/en/providers/database/).
 - The fork with `release` as the default branch.
 - A clone of the fork with `pnpm install`, for the Wrangler commands below. Wrangler signs in to your account with `pnpm --filter web exec wrangler login`.
 

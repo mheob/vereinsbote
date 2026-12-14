@@ -8,7 +8,7 @@ Vercel baut den Vereinsboten aus deinem [Fork](/install/fork/) und führt die Ze
 ## Voraussetzungen
 
 - **Tarif Pro oder Enterprise.** Vercels Vertrag zur Auftragsverarbeitung (Data Processing Addendum) gilt nur für diese Tarife. Außerdem läuft die Zeitsteuerung alle 15 Minuten; im Tarif Hobby laufen Cron Jobs höchstens einmal am Tag, und ein häufigerer Zeitplan lässt das Deployment scheitern.
-- **Eine PostgreSQL-Datenbank**, am besten ein Neon-Projekt in AWS Europe (Frankfurt), `aws-eu-central-1`. Die Region eines Neon-Projekts lässt sich später nicht ändern.
+- **Eine PostgreSQL-Datenbank**, am besten ein Neon-Projekt in AWS Europe (Frankfurt), `aws-eu-central-1`. Die Region eines Neon-Projekts lässt sich später nicht ändern. Wie du es anlegst: [Datenbank](/providers/database/).
 - Der Fork mit `release` als Standard-Branch.
 
 ## 1. Importieren, ohne Variablen

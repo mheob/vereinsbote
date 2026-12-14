@@ -20,7 +20,7 @@ Ein neuer Vereinsbote hat noch keinen Benutzer. Den ersten Admin legst du über 
 
 Es gibt keine Passwörter. Wer sich anmeldet, bekommt einen Link per Mail, oder meldet sich mit Microsoft an, wenn das eingerichtet ist. Solange kein Absender für Systemmails festgelegt ist, geht kein Anmelde-Link hinaus. Deine Sitzung aus der Einrichtung gilt 7 Tage und verlängert sich, solange du den Vereinsboten nutzt.
 
-1. Richte unter **Administration → Versand** eine Anbindung ein (Microsoft Graph oder Resend) und einen Absender, und leg ihn als Absender für Systemmails fest.
+1. Richte unter **Administration → Versand** eine Anbindung ein ([Microsoft Graph](/providers/entra/) oder [Resend](/providers/resend/)) und einen Absender, und leg ihn als Absender für Systemmails fest.
 2. Melde dich einmal ab und mit einem Link wieder an. So weißt du, dass die Anmeldung klappt.
 
 Die Anmeldung mit Microsoft schalten die drei Variablen `MS_LOGIN_*` frei (siehe [Umgebungsvariablen](/install/environment-variables/)); sie braucht keinen Absender.

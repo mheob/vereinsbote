@@ -20,7 +20,7 @@ A new Vereinsbote has no user yet. You create the first admin through `/setup`, 
 
 There are no passwords. Whoever signs in gets a link by mail, or signs in with Microsoft if that is set up. As long as no system sender is set, no sign-in link goes out. Your session from the setup lasts 7 days and renews as long as you use Vereinsbote.
 
-1. Under **Administration → Sending**, set up a connection (Microsoft Graph or Resend) and a sender, and set it as the system sender.
+1. Under **Administration → Sending**, set up a connection ([Microsoft Graph](/en/providers/entra/) or [Resend](/en/providers/resend/)) and a sender, and set it as the system sender.
 2. Sign out once and sign in again with a link. This way you know that signing in works.
 
 Signing in with Microsoft is turned on by the three `MS_LOGIN_*` variables (see [Environment variables](/en/install/environment-variables/)); it needs no sender.

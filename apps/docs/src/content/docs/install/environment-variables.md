@@ -33,11 +33,11 @@ Ein neues `APP_SECRET` meldet alle ab und macht die gespeicherten Zugangsdaten d
 | Variable | Wofür |
 | --- | --- |
 | `SETUP_TOKEN` | Schaltet `/setup` frei, bis es den ersten Admin gibt. Nach dem [ersten Start](/install/first-start/) entfernen. |
-| `MS_LOGIN_CLIENT_ID`, `MS_LOGIN_CLIENT_SECRET`, `MS_LOGIN_TENANT_ID` | Anmeldung mit Microsoft, alle drei oder keine. Der Tenant ist die Tenant-ID deines Vereins (eine GUID); `common`, `organizations` und `consumers` lehnt der Vereinsbote ab. |
+| `MS_LOGIN_CLIENT_ID`, `MS_LOGIN_CLIENT_SECRET`, `MS_LOGIN_TENANT_ID` | Anmeldung mit Microsoft, alle drei oder keine. Der Tenant ist die Tenant-ID deines Vereins (eine GUID); `common`, `organizations` und `consumers` lehnt der Vereinsbote ab. Siehe [Microsoft Entra](/providers/entra/). |
 | `S3_ENDPOINT`, `S3_REGION`, `S3_BUCKET`, `S3_ACCESS_KEY_ID`, `S3_SECRET_ACCESS_KEY` | Nur Docker: ein S3-Speicher für Bilder, alle fünf oder keine. Siehe [Bilder-Speicher](/install/media-storage/). |
 | `BLOB_READ_WRITE_TOKEN` | Nur Vercel: das Read-Write-Token eines privaten Blob-Stores. Siehe [Bilder-Speicher](/install/media-storage/). |
-| `HEARTBEAT_URL` | Wird nach jedem abgeschlossenen Lauf der Zeitsteuerung aufgerufen, auch wenn ein Schritt scheiterte; nicht, wenn der Lauf gar nicht starten konnte. So merkt ein Überwachungsdienst, wenn die Zeitsteuerung stehen bleibt. |
-| `SENTRY_DSN` | Meldet unerwartete Fehler des Servers an Sentry, ohne personenbezogene Daten. Nur die EU-Region: `https://<key>@o<number>.ingest.de.sentry.io/<project>`. |
+| `HEARTBEAT_URL` | Wird nach jedem abgeschlossenen Lauf der Zeitsteuerung aufgerufen, auch wenn ein Schritt scheiterte; nicht, wenn der Lauf gar nicht starten konnte. So merkt ein Überwachungsdienst, wenn die Zeitsteuerung stehen bleibt. Siehe [Better Stack](/providers/better-stack/). |
+| `SENTRY_DSN` | Meldet unerwartete Fehler des Servers an Sentry, ohne personenbezogene Daten. Nur die EU-Region: `https://<key>@o<number>.ingest.de.sentry.io/<project>`. Siehe [Sentry](/providers/sentry/). |
 | `SENTRY_ENVIRONMENT` | Die Umgebung der Meldungen, nur mit `SENTRY_DSN`: Kleinbuchstaben, Ziffern, `_`, `.`, `-`, bis 64 Zeichen; Standard `production`. |
 | `TICK_INTERVAL_MS` | Nur Docker: der Abstand der Läufe der Zeitsteuerung, Standard 15 Minuten. |
 | `MIGRATE_ON_PREVIEW` | Nur Vercel: `1` migriert auch Vorschau-Deployments. Nur mit einer eigenen Datenbank für Preview. |

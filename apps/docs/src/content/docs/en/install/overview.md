@@ -12,7 +12,7 @@ The `release` branch you install from comes into being with the first release, 1
 ## What you need
 
 - **A GitHub account** for the fork. For Docker, the fork is optional.
-- **A PostgreSQL database.** For Vercel and Cloudflare, Vereinsbote recommends a project at Neon in Frankfurt (AWS Europe, `aws-eu-central-1`); Docker Compose brings its own PostgreSQL.
+- **A PostgreSQL database.** For Vercel and Cloudflare, Vereinsbote recommends a project at Neon in Frankfurt (AWS Europe, `aws-eu-central-1`); Docker Compose brings its own PostgreSQL (see [Database](/en/providers/database/)).
 - **A mail provider** for sending: a mailbox in Microsoft 365 (through Microsoft Graph) or an account at Resend. Without one, Vereinsbote sends nothing, not even sign-in links.
 - **An address** with HTTPS where the volunteers open Vereinsbote, for example `https://post.example.org`.
 

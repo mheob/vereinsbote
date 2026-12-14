@@ -12,7 +12,7 @@ Der Branch `release`, aus dem du installierst, entsteht mit dem ersten Release 1
 ## Was du brauchst
 
 - **Ein Konto bei GitHub** für den Fork. Für Docker ist der Fork freiwillig.
-- **Eine PostgreSQL-Datenbank.** Für Vercel und Cloudflare empfiehlt der Vereinsbote ein Projekt bei Neon in Frankfurt (AWS Europe, `aws-eu-central-1`); Docker Compose bringt PostgreSQL selbst mit.
+- **Eine PostgreSQL-Datenbank.** Für Vercel und Cloudflare empfiehlt der Vereinsbote ein Projekt bei Neon in Frankfurt (AWS Europe, `aws-eu-central-1`); Docker Compose bringt PostgreSQL selbst mit (siehe [Datenbank](/providers/database/)).
 - **Einen Mail-Anbieter** für den Versand: ein Postfach in Microsoft 365 (über Microsoft Graph) oder ein Konto bei Resend. Ohne ihn verschickt der Vereinsbote nichts, auch keine Anmelde-Links.
 - **Eine Adresse** mit HTTPS, unter der die Ehrenamtlichen den Vereinsboten öffnen, etwa `https://post.example.org`.
 
