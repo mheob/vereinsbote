@@ -57,7 +57,7 @@ A change is done when `vp check` reports 0 errors and 0 warnings and `vp test` p
 - Cloudflare: database, auth and mailer are request-scoped, never cache an I/O object across requests; `nodemailer` and `pg` never reach its bundle; work after the response goes through `platform.waitUntil`.
 - Mail code (`apps/web/src/mail/**`) runs in the browser, on Workers and on Node: no server imports at runtime, no Node modules. Heavy browser libraries load by dynamic `import()` only.
 - Migrations run on deploy and must stay compatible with older data.
-- **TDD:** write the failing test first, see it fail, then implement. Test data is always invented (`example.org`, `.test`); build import files in the test. E2E files import `test` from `apps/web/e2e/helpers/test.ts`, never from `@playwright/test`.
+- **TDD:** write the failing test first, see it fail, then implement. Test data is always invented (`example.org`, `.test`); build import files in the test. E2E files import `test` from `apps/web/e2e/helpers/test.ts`, never from `@playwright/test`, and open a signed-in user's page they act on with `openPage` (`apps/web/e2e/helpers/open-page.ts`), never with a bare `page.goto`.
 - GitHub Actions are pinned by commit SHA, container images by digest. Do not weaken `minimumReleaseAge`, `trustPolicy`, `strictDepBuilds` or `blockExoticSubdeps` in `pnpm-workspace.yaml`.
 - **Every user-facing change gets a changeset** (English, `patch` fix, `minor` feature, `major` breaking). Never edit `apps/web/package.json`'s `version` or `apps/web/CHANGELOG.md`.
 - A change to commands, setup, conventions, architecture or operations updates `README.md`, `AGENTS.md` and `CONTRIBUTING.md` in the same change.

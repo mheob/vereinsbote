@@ -7,6 +7,7 @@ import { expectNoA11yViolations } from './helpers/a11y';
 import { newAdminContext, newUserContext } from './helpers/admin-session';
 import type { ListedMessage } from './helpers/mailpit';
 import { deleteAllMessages, messageDetails, messagesTo } from './helpers/mailpit';
+import { openPage } from './helpers/open-page';
 import { expect, test } from './helpers/test';
 import { runTick } from './helpers/tick';
 
@@ -266,7 +267,7 @@ async function tick(page: Page, label: Readonly<RegExp> | string): Promise<void>
  */
 // oxlint-disable-next-line max-statements, typescript/prefer-readonly-parameter-types -- one flow through the import, step by step; see choose
 async function importMembers(page: Page): Promise<void> {
-	await page.goto('/contacts/import/members');
+	await openPage(page, '/contacts/import/members');
 	const button = page.getByRole('button', { name: 'Datei auswählen' });
 	await expect(button).toBeEnabled();
 	const chooser = page.waitForEvent('filechooser');
@@ -296,7 +297,7 @@ const shared = { occasionId: '' };
  */
 // oxlint-disable-next-line typescript/prefer-readonly-parameter-types -- see choose
 async function openOccasion(page: Page): Promise<Locator> {
-	await page.goto(`/occasions/${shared.occasionId}`);
+	await openPage(page, `/occasions/${shared.occasionId}`);
 	await expect(page.getByRole('heading', { level: 1, name: OCCASION })).toBeVisible();
 	await expect(page.getByRole('switch', { name: 'Automatisch versenden' })).toBeEnabled();
 	return page.getByRole('grid', { name: `Kommende Mails von „${OCCASION}“` });
@@ -365,7 +366,7 @@ async function openStartPage(
 	page: Page,
 	area: string,
 ): Promise<{ section: Locator; upcoming: Locator }> {
-	await page.goto('/');
+	await openPage(page, '/');
 	await expect(page.getByRole('heading', { level: 1, name: 'Deine Bereiche' })).toBeVisible();
 	const section = page.getByRole('region', { exact: true, name: area });
 	const upcoming = section.getByRole('grid', {
@@ -382,7 +383,7 @@ test('an admin prepares members, the birth date and a sender for automatic mails
 	await importMembers(admin);
 
 	// The project `contacts` gave the birth date to „Finanzen“ only; a date rule in „Mitglieder“ needs it.
-	await admin.goto('/admin/contact-settings');
+	await openPage(admin, '/admin/contact-settings');
 	const forMembers = 'Geburtsdatum (Mitglieder) für Mitglieder';
 	await admin
 		.locator('label')
@@ -392,13 +393,13 @@ test('an admin prepares members, the birth date and a sender for automatic mails
 		'Geburtsdatum (Mitglieder): Finanzen, Mitglieder',
 	);
 
-	await admin.goto('/admin/users');
+	await openPage(admin, '/admin/users');
 	await admin.getByLabel(`${MEMBERS} für Eva`).click();
 	await admin.getByRole('option', { name: 'Versenden' }).click();
 	await expect(admin.getByRole('status')).toHaveText(`${MEMBERS} für Eva: Versenden`);
 
 	// The Graph sender of the project `sending` sends for „Mitglieder“ as well.
-	await admin.goto('/admin/sending');
+	await openPage(admin, '/admin/sending');
 	await admin.getByRole('link', { exact: true, name: SENDER_ADDRESS }).click();
 	await expect(admin.getByRole('heading', { level: 1, name: SENDER_ADDRESS })).toBeVisible();
 	const save = admin.getByRole('button', { name: 'Speichern' });
@@ -414,7 +415,7 @@ test('an admin prepares members, the birth date and a sender for automatic mails
 
 // oxlint-disable-next-line max-statements -- one flow on the areas page, step by step
 test('an admin sets the notice address of the members area', async () => {
-	await admin.goto('/admin/areas');
+	await openPage(admin, '/admin/areas');
 	await expect(
 		admin.getByRole('heading', { exact: true, level: 1, name: 'Bereiche' }),
 	).toBeVisible();
@@ -446,7 +447,7 @@ test('an editor creates a birthday occasion, previews it, tests it and switches 
 	test.setTimeout(FLOW_TIMEOUT_MS);
 
 	// A template from the starter „Geburtstag“ in „Mitglieder“.
-	await eva.goto('/templates/new');
+	await openPage(eva, '/templates/new');
 	const createTemplate = eva.getByRole('button', { name: 'Vorlage anlegen' });
 	await expect(createTemplate).toBeEnabled();
 	await choose(eva, { label: 'Bereich', option: MEMBERS });
@@ -459,7 +460,7 @@ test('an editor creates a birthday occasion, previews it, tests it and switches 
 	await expect(eva.getByRole('heading', { exact: true, level: 1, name: TEMPLATE })).toBeVisible();
 
 	// The occasion: a date rule on the birth date, from 30 every 10 years, at midnight.
-	await eva.goto('/occasions/new');
+	await openPage(eva, '/occasions/new');
 	const create = eva.getByRole('button', { name: 'Anlass anlegen' });
 	await expect(create).toBeEnabled();
 	await choose(eva, { label: 'Bereich', option: MEMBERS });
@@ -601,7 +602,7 @@ test('a coming mail is stopped and released', async () => {
 
 // oxlint-disable-next-line max-statements -- one flow on the contact's page, step by step
 test('an editor opts a member out of the occasion and removes it again', async () => {
-	await eva.goto('/contacts');
+	await openPage(eva, '/contacts');
 	const search = eva.getByRole('button', { name: 'Suchen' });
 	await expect(search).toBeEnabled();
 	await eva.getByLabel('Suche', { exact: true }).fill(MEMBER_D.lastName);

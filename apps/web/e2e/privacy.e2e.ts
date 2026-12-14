@@ -6,6 +6,7 @@ import type { Download, Locator, Page } from '@playwright/test';
 import { windows1252 } from './fixtures/partner-export';
 import { expectNoA11yViolations } from './helpers/a11y';
 import { newAdminContext } from './helpers/admin-session';
+import { openPage } from './helpers/open-page';
 import { expect, test } from './helpers/test';
 
 /*
@@ -41,7 +42,7 @@ const AUDIT_LOG = 'Aktivitätsprotokoll (Monate)';
 const ORPHAN = 'Verwaiste Sperren, Widersprüche und Rückläufer (Monate)';
 
 test('the privacy page shows the default periods', async () => {
-	await admin.goto('/admin');
+	await openPage(admin, '/admin');
 	await admin.getByRole('link', { name: 'Datenschutz' }).click();
 	await expect(admin.getByRole('heading', { level: 1, name: 'Datenschutz' })).toBeVisible();
 	await expect(admin.getByLabel(SEND_LOG)).toHaveValue('6');
@@ -234,7 +235,7 @@ function orphanRow(page: Page, key: string, entry: string): Locator {
 }
 
 test('the contact list links the entries that members removed by an import left behind', async () => {
-	await admin.goto('/contacts');
+	await openPage(admin, '/contacts');
 	const link = admin.getByRole('link', { name: /^Verwaiste Einträge \(\d+\)$/u });
 	await expect(link).toBeVisible();
 	await link.click();
@@ -277,7 +278,7 @@ test('deletes all shown entries after a confirmation, and the link goes', async 
 // oxlint-disable-next-line max-statements -- one flow, step by step, as the admin sees it
 test('a suppressed member that an import removes shows up as an orphaned entry', async () => {
 	// Doro Dammann (7004, from `automatic`) gets a suppression.
-	await admin.goto('/contacts');
+	await openPage(admin, '/contacts');
 	const search = admin.getByRole('button', { name: 'Suchen' });
 	await expect(search).toBeEnabled();
 	await admin.getByLabel('Suche', { exact: true }).fill('Dammann');
@@ -288,7 +289,7 @@ test('a suppressed member that an import removes shows up as an orphaned entry',
 	await expect(admin.getByRole('status')).toHaveText('Der Kontakt bekommt keine Mails mehr.');
 
 	// The next export lacks her row: one of four members goes, which needs the confirmation.
-	await admin.goto('/contacts/import/members');
+	await openPage(admin, '/contacts/import/members');
 	const choose = admin.getByRole('button', { name: 'Datei auswählen' });
 	await expect(choose).toBeEnabled();
 	const chooser = admin.waitForEvent('filechooser');
@@ -312,7 +313,7 @@ test('a suppressed member that an import removes shows up as an orphaned entry',
 	);
 
 	// Her suppression is orphaned now; the daily run has not recorded it yet.
-	await admin.goto('/contacts');
+	await openPage(admin, '/contacts');
 	await admin.getByRole('link', { name: 'Verwaiste Einträge (1)' }).click();
 	await expect(admin.getByRole('heading', { level: 1, name: ORPHANS_TITLE })).toBeVisible();
 	await expect(orphanRow(admin, '7004', 'Sperre').getByRole('cell')).toHaveText([
@@ -365,7 +366,7 @@ async function toggleFieldArea(page: Page, name: string, saved: string): Promise
  */
 // oxlint-disable-next-line typescript/prefer-readonly-parameter-types -- see toggleFieldArea
 async function openContact(page: Page, name: string): Promise<void> {
-	await page.goto('/contacts');
+	await openPage(page, '/contacts');
 	const search = page.getByRole('button', { name: 'Suchen' });
 	await expect(search).toBeEnabled();
 	await page.getByLabel('Suche', { exact: true }).fill(name);
@@ -428,7 +429,7 @@ test('the export of a member leaves out the fields the user does not see', async
 
 // oxlint-disable-next-line max-statements -- one dialog, step by step, as the admin sees it
 test('the dialog of a former contact shows its errors at the fields', async () => {
-	await admin.goto('/contacts');
+	await openPage(admin, '/contacts');
 	const open = admin.getByRole('button', { name: FORMER_DIALOG });
 	await expect(open).toBeEnabled();
 	await open.click();

@@ -5,6 +5,7 @@ import { memberExportRows, memberExportXlsx, XLSX_MIME } from './fixtures/member
 import { partnerExportCsv } from './fixtures/partner-export';
 import { expectNoA11yViolations } from './helpers/a11y';
 import { newAdminContext } from './helpers/admin-session';
+import { openPage } from './helpers/open-page';
 import { signIn } from './helpers/sign-in';
 import { expect, test } from './helpers/test';
 
@@ -103,7 +104,7 @@ async function tick(page: Page, label: string): Promise<void> {
 
 // oxlint-disable-next-line max-statements -- one flow, step by step, as the admin sees it
 test('prepares access and shows the empty contact list', async () => {
-	await admin.goto('/admin/users');
+	await openPage(admin, '/admin/users');
 	await admin.getByLabel('Finanzen für Alex Admin').click();
 	await admin.getByRole('option', { name: 'Bearbeiten' }).click();
 	await expect(admin.getByRole('status')).toHaveText('Finanzen für Alex Admin: Bearbeiten');
@@ -115,7 +116,7 @@ test('prepares access and shows the empty contact list', async () => {
 	await admin.getByRole('option', { name: 'Lesen' }).click();
 	await expect(admin.getByRole('status')).toHaveText('Finanzen für Uli: Lesen');
 
-	await admin.goto('/');
+	await openPage(admin, '/');
 	const nav = admin.getByRole('navigation', { name: 'Hauptnavigation' });
 	await expect(nav.getByRole('link', { name: 'Mitglieder importieren' })).toBeVisible();
 	await expect(nav.getByRole('link', { name: 'Partner importieren' })).toBeVisible();
@@ -142,7 +143,7 @@ test('switches to the partners and searches without the term in the URL', async 
 		urls.push(request.url());
 	};
 	admin.on('request', recordUrl);
-	await admin.goto('/contacts');
+	await openPage(admin, '/contacts');
 	await expect(admin.getByRole('button', { name: 'Suchen' })).toBeEnabled();
 	// The admin edits „Mitglieder“ and so sees the members' exit date.
 	await expect(admin.getByRole('button', { name: /Austritt$/u })).toBeVisible();
@@ -205,7 +206,7 @@ test('imports members from an XLSX export', async () => {
 
 // oxlint-disable-next-line max-statements -- one flow, step by step, as the admin sees it
 test('imports members again with the remembered mapping and the safety check', async () => {
-	await admin.goto('/contacts/import/members');
+	await openPage(admin, '/contacts/import/members');
 	const buffer = await memberExportXlsx(memberExportRows(new Date()).slice(0, KEPT_MEMBERS));
 	await upload(admin, { buffer, mimeType: XLSX_MIME, name: 'mitglieder.xlsx' });
 	await expect(admin.getByText('Die Zuordnung vom letzten Import wurde übernommen.')).toBeVisible();
@@ -226,7 +227,7 @@ test('imports members again with the remembered mapping and the safety check', a
 
 // oxlint-disable-next-line max-statements -- one flow, step by step, as the admin sees it
 test('asks for the sheet of a workbook and names an empty one', async () => {
-	await admin.goto('/contacts/import/members');
+	await openPage(admin, '/contacts/import/members');
 	const rows = memberExportRows(new Date()).slice(0, KEPT_MEMBERS);
 	const buffer = await memberExportXlsx(rows, 'Deckblatt');
 	await upload(admin, { buffer, mimeType: XLSX_MIME, name: 'mitglieder.xlsx' });
@@ -250,7 +251,7 @@ test('asks for the sheet of a workbook and names an empty one', async () => {
 
 // oxlint-disable-next-line max-statements -- one flow, step by step, as the admin sees it
 test('imports partners from a Windows-1252 CSV with semicolons', async () => {
-	await admin.goto('/contacts/import/partners');
+	await openPage(admin, '/contacts/import/partners');
 	await expect(admin).toHaveTitle('Partner importieren – Vereinsbote');
 	await upload(admin, { buffer: partnerExportCsv(), mimeType: 'text/csv', name: 'partner.csv' });
 	await expect(admin.getByLabel('Nr. zuordnen')).toContainText('Kundennummer');
@@ -268,7 +269,7 @@ test('imports partners from a Windows-1252 CSV with semicolons', async () => {
 
 // oxlint-disable-next-line max-statements -- one flow, step by step, as the admin sees it
 test('deletes a partner missing from the export only when it is ticked', async () => {
-	await admin.goto('/contacts/import/partners');
+	await openPage(admin, '/contacts/import/partners');
 	const buffer = partnerExportCsv(['100003', '100004']);
 	await upload(admin, { buffer, mimeType: 'text/csv', name: 'partner.csv' });
 	// The remembered mapping keeps the organization rule, so the stored partners stay as they are.
@@ -299,7 +300,7 @@ test('deletes a partner missing from the export only when it is ticked', async (
  */
 // oxlint-disable-next-line typescript/prefer-readonly-parameter-types -- see upload
 async function openMember(page: Page, row: MemberExportRow): Promise<void> {
-	await page.goto('/contacts');
+	await openPage(page, '/contacts');
 	const search = page.getByRole('button', { name: 'Suchen' });
 	await expect(search).toBeEnabled();
 	await page.getByLabel('Suche', { exact: true }).fill(row.lastName);
@@ -353,7 +354,7 @@ test('shows a member, suppresses it and records an opt-out', async () => {
 
 // oxlint-disable-next-line max-statements -- one flow, step by step, as the admin sees it
 test('creates, edits and deletes a partner with tags', async () => {
-	await admin.goto('/contacts?kind=partner');
+	await openPage(admin, '/contacts?kind=partner');
 	await admin.getByRole('link', { name: 'Partner anlegen' }).click();
 	await expect(admin).toHaveTitle('Partner anlegen – Vereinsbote');
 	await admin.getByRole('button', { name: 'Speichern' }).click();
@@ -497,7 +498,7 @@ test('assigns a protected member field to another area', async () => {
 	const uli = signedInUli();
 	await openMember(uli, firstMember());
 	await expect(uli.getByText('Geburtsdatum')).toHaveCount(0);
-	await admin.goto('/admin/users');
+	await openPage(admin, '/admin/users');
 	await admin
 		.getByRole('navigation', { name: 'Verwaltung' })
 		.getByRole('link', { name: 'Kontakt-Einstellungen' })
@@ -529,7 +530,7 @@ test('assigns a protected member field to another area', async () => {
 
 // oxlint-disable-next-line max-statements -- one flow, step by step, as the admin sees it
 test('saves the areas and the period for old data', async () => {
-	await admin.goto('/admin/contact-settings');
+	await openPage(admin, '/admin/contact-settings');
 	const areasForm = admin.getByRole('form', { name: 'Bereiche' });
 	await expect(areasForm.getByLabel('Mitglieder-Bereich')).toContainText('Mitglieder');
 	await expect(areasForm.getByLabel('Partner-Bereich')).toContainText('Finanzen');
@@ -562,7 +563,7 @@ test('makes a custom field from an import a base field and protects it again', a
 	await expect(
 		admin.getByText('Es gibt noch keine Zusatzfelder. Sie entstehen beim Import.'),
 	).toBeVisible();
-	await admin.goto('/contacts/import/partners');
+	await openPage(admin, '/contacts/import/partners');
 	await upload(admin, { buffer: partnerExportCsv(), mimeType: 'text/csv', name: 'partner.csv' });
 	await admin.getByLabel('Typ zuordnen').click();
 	await admin.getByRole('option', { name: 'Neues Zusatzfeld' }).click();
@@ -571,7 +572,7 @@ test('makes a custom field from an import a base field and protects it again', a
 	await admin.getByRole('button', { name: 'Import bestätigen' }).click();
 	await expect(admin.getByRole('status')).toHaveText(/^Import abgeschlossen: /u);
 
-	await admin.goto('/admin/contact-settings');
+	await openPage(admin, '/admin/contact-settings');
 	// A new custom field is protected and belongs to the partners area.
 	const typeForFinance = admin.getByRole('checkbox', {
 		exact: true,
@@ -603,7 +604,7 @@ test('refuses a field that became a base field in another tab', async () => {
 	await expect(
 		stale.getByRole('checkbox', { exact: true, name: typeForMembers }),
 	).not.toBeChecked();
-	await admin.goto('/admin/contact-settings');
+	await openPage(admin, '/admin/contact-settings');
 	await admin.getByLabel('Schutz von Typ').click();
 	await admin.getByRole('option', { name: 'Basisfeld' }).click();
 	await expect(admin.getByRole('status')).toHaveText('Schutz von Typ: Basisfeld');

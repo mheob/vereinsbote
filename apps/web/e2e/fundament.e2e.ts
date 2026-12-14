@@ -4,6 +4,7 @@ import { E2E_SETUP_TOKEN, E2E_URL } from './env';
 import { expectNoA11yViolations } from './helpers/a11y';
 import { saveAdminSession } from './helpers/admin-session';
 import { latestLink } from './helpers/mailpit';
+import { openPage } from './helpers/open-page';
 import { LOGIN_LINK } from './helpers/sign-in';
 import { cspViolationsReported, expect, test } from './helpers/test';
 
@@ -125,7 +126,7 @@ test('setup, invitation, sign-in, permissions, blocking and sign-out', async ({
 	await expect(page.getByRole('status')).toHaveText('Kim wurde entsperrt.');
 	await expect(kimRow.getByRole('cell', { name: 'Aktiv' })).toBeVisible();
 
-	await page.goto('/admin');
+	await openPage(page, '/admin');
 	await expect(page).toHaveURL(/\/admin\/users$/u);
 	const navigationCalls = await serverFnBodiesDuring(page, async () => {
 		await page.getByRole('link', { name: 'Bereiche' }).click();
@@ -141,7 +142,7 @@ test('setup, invitation, sign-in, permissions, blocking and sign-out', async ({
 	// Signing out in another tab ends the session of this one as well: its next navigation lands
 	// on the sign-in page, whose header no longer offers to sign out.
 	const otherTab = await page.context().newPage();
-	await otherTab.goto('/admin/users');
+	await openPage(otherTab, '/admin/users');
 	await otherTab.getByRole('button', { name: 'Abmelden' }).click();
 	await expect(otherTab).toHaveURL(/\/login$/u);
 	await expect(otherTab.getByRole('button', { name: 'Abmelden' })).toHaveCount(0);

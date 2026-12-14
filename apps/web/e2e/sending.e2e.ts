@@ -12,6 +12,7 @@ import {
 	messageDetails,
 	messagesTo,
 } from './helpers/mailpit';
+import { openPage, reloadPage } from './helpers/open-page';
 import {
 	addNdr,
 	recordedRequests,
@@ -132,7 +133,7 @@ async function saveSecret(page: Page, secret: string): Promise<void> {
  */
 // oxlint-disable-next-line typescript/prefer-readonly-parameter-types -- see saveSecret
 async function openConnection(page: Page): Promise<void> {
-	await page.goto('/admin/sending');
+	await openPage(page, '/admin/sending');
 	await page.getByRole('link', { name: CONNECTION_NAME }).first().click();
 	await expect(page.getByRole('heading', { level: 1, name: CONNECTION_NAME })).toBeVisible();
 	await expect(page.getByRole('button', { name: 'Speichern' })).toBeEnabled();
@@ -146,7 +147,7 @@ test('an admin connects graph, adds a sender and makes it the system sender', as
 	// No mailbox of the tenant is readable: the restriction of the app registration works.
 	await setSenders([]);
 
-	await admin.goto('/');
+	await openPage(admin, '/');
 	await expect(admin.getByText('Noch kein Absender für Systemmails')).toBeVisible();
 	await admin.getByRole('link', { name: 'Absender für Systemmails festlegen' }).click();
 	await expect(admin).toHaveURL(/\/admin\/sending$/u);
@@ -179,7 +180,7 @@ test('an admin connects graph, adds a sender and makes it the system sender', as
 	await expect(admin.getByLabel('Client-Secret', { exact: true })).toHaveValue('');
 	await expectNoA11yViolations(admin);
 	// The notice shows once: a reload of the page does not announce the creation again.
-	await admin.reload();
+	await reloadPage(admin);
 	await expect(admin.getByRole('heading', { level: 1, name: CONNECTION_NAME })).toBeVisible();
 	await expect(admin.getByRole('button', { name: 'Speichern' })).toBeEnabled();
 	await expect(admin.getByRole('status')).toHaveText('');
@@ -227,7 +228,7 @@ test('an admin connects graph, adds a sender and makes it the system sender', as
 // oxlint-disable-next-line max-statements -- one flow through the pages, step by step
 test('a login link comes through graph and signs in only after confirming', async ({ browser }) => {
 	// A user of their own: the server sends one login link per address and minute.
-	await admin.goto('/admin/users');
+	await openPage(admin, '/admin/users');
 	await admin.getByLabel('Name', { exact: true }).fill('Mia');
 	await admin.getByLabel('E-Mail').fill('mia@verein.test');
 	await admin.getByRole('button', { name: 'Einladen' }).click();
@@ -298,7 +299,7 @@ test('a disturbed connection shows up and recovers with a new secret', async () 
 
 	// The refused connection is the system sender, so an invitation cannot go out: the user is
 	// invited anyway and the list says the mail failed.
-	await admin.goto('/admin/users');
+	await openPage(admin, '/admin/users');
 	await admin.getByLabel('Name', { exact: true }).fill('Lena');
 	await admin.getByLabel('E-Mail').fill('lena@verein.test');
 	await admin.getByRole('button', { name: 'Einladen' }).click();
@@ -319,7 +320,7 @@ test('a disturbed connection shows up and recovers with a new secret', async () 
 
 test('an admin resends a failed invitation', async () => {
 	test.setTimeout(INVITE_TIMEOUT_MS + ONE_MINUTE_MS);
-	await admin.goto('/admin/users');
+	await openPage(admin, '/admin/users');
 	const lena = admin.getByRole('row', { name: /Lena/u });
 	await expect(lena.getByText('Einladung nicht verschickt')).toBeVisible();
 	// A resend waits a minute after the last invitation mail, failed ones included.
@@ -512,7 +513,7 @@ async function releaseTo(page: Page, area: string): Promise<void> {
  */
 // oxlint-disable-next-line typescript/prefer-readonly-parameter-types -- see choose
 async function openSender(page: Page, address: string): Promise<void> {
-	await page.goto('/admin/sending');
+	await openPage(page, '/admin/sending');
 	await page.getByRole('link', { exact: true, name: address }).click();
 	await expect(page.getByRole('heading', { level: 1, name: address })).toBeVisible();
 	await expect(page.getByRole('button', { name: 'Speichern' })).toBeEnabled();
@@ -527,7 +528,7 @@ async function openSender(page: Page, address: string): Promise<void> {
  */
 // oxlint-disable-next-line typescript/prefer-readonly-parameter-types -- see choose
 async function createPartner(page: Page, partner: CommitteePartner): Promise<void> {
-	await page.goto('/contacts?kind=partner');
+	await openPage(page, '/contacts?kind=partner');
 	await page.getByRole('link', { name: 'Partner anlegen' }).click();
 	const save = page.getByRole('button', { name: 'Speichern' });
 	await expect(save).toBeEnabled();
@@ -583,7 +584,7 @@ async function fillOccasion(page: Page, occasion: NewOccasion): Promise<void> {
  */
 // oxlint-disable-next-line typescript/prefer-readonly-parameter-types -- see choose
 async function createOccasion(page: Page, occasion: NewOccasion): Promise<string> {
-	await page.goto('/occasions/new');
+	await openPage(page, '/occasions/new');
 	const create = page.getByRole('button', { name: 'Anlass anlegen' });
 	await expect(create).toBeEnabled();
 	await fillOccasion(page, occasion);
@@ -601,7 +602,7 @@ async function createOccasion(page: Page, occasion: NewOccasion): Promise<string
  */
 // oxlint-disable-next-line typescript/prefer-readonly-parameter-types -- see choose
 async function openSendFlow(page: Page, occasionId: string): Promise<void> {
-	await page.goto(`/occasions/${occasionId}/send`);
+	await openPage(page, `/occasions/${occasionId}/send`);
 	await expect(
 		page.getByRole('heading', { level: 2, name: 'Schritt 1 von 3: Empfänger' }),
 	).toBeVisible();
@@ -747,7 +748,7 @@ async function sendNow(page: Page, occasion: string, mails: number): Promise<voi
  */
 // oxlint-disable-next-line typescript/prefer-readonly-parameter-types -- see choose
 async function openEventsOverview(page: Page): Promise<Locator> {
-	await page.goto('/sending');
+	await openPage(page, '/sending');
 	await expect(page.getByRole('heading', { level: 1, name: 'Versand' })).toBeVisible();
 	await choose(page, { label: 'Bereich', option: EVENTS });
 	await expect(page.getByText(`Der Versand in ${EVENTS} wird angezeigt.`)).toBeVisible();
@@ -831,7 +832,7 @@ test('an editor creates a circular occasion and an admin may not see its recipie
 	await admin.getByRole('button', { name: 'Speichern' }).click();
 	await expect(admin.getByText('Gespeichert.', { exact: true })).toBeVisible();
 	// Eva edits „Veranstaltungen“; now she may send there.
-	await admin.goto('/admin/users');
+	await openPage(admin, '/admin/users');
 	await admin.getByLabel(`${EVENTS} für Eva`).click();
 	await admin.getByRole('option', { name: 'Versenden' }).click();
 	await expect(admin.getByRole('status')).toHaveText(`${EVENTS} für Eva: Versenden`);
@@ -880,7 +881,7 @@ test('an editor creates a circular occasion and an admin may not see its recipie
 		// oxlint-disable-next-line no-await-in-loop -- see above
 		await expect(admin.getByRole('heading', { level: 1, name: NOT_FOUND })).toBeVisible();
 	}
-	await admin.goto('/sending');
+	await openPage(admin, '/sending');
 	await expect(admin.getByRole('heading', { level: 1, name: 'Versand' })).toBeVisible();
 	await admin.getByRole('button', { name: /\bBereich\b/u }).click();
 	await expect(admin.getByRole('option', { name: 'Finanzen' })).toBeVisible();
@@ -1099,7 +1100,7 @@ async function limitedMails(): Promise<ListedMessage[]> {
 test('personal mails go first under a small daily limit', async () => {
 	test.setTimeout(FLOW_TIMEOUT_MS);
 	// A sender of its own, with a limit of 1: its self test (a mail to the admin) uses it up today.
-	await admin.goto('/admin/sending');
+	await openPage(admin, '/admin/sending');
 	await admin.getByRole('link', { name: 'Absender anlegen' }).click();
 	await expect(admin.getByRole('button', { name: 'Anlegen' })).toBeEnabled();
 	await admin.getByLabel('Absenderadresse').fill(LIMIT_ADDRESS);
@@ -1170,7 +1171,7 @@ test('personal mails go first under a small daily limit', async () => {
 	);
 
 	// Archiving would not stop the circular: the dialog says so and leads to the overview.
-	await eva.goto(`/occasions/${newsId}`);
+	await openPage(eva, `/occasions/${newsId}`);
 	const archive = eva.getByRole('button', { name: `${news} archivieren` });
 	await expect(archive).toBeEnabled();
 	await archive.click();
@@ -1190,7 +1191,7 @@ test('personal mails go first under a small daily limit', async () => {
  */
 // oxlint-disable-next-line typescript/prefer-readonly-parameter-types -- see choose
 async function createResendConnection(page: Page): Promise<string> {
-	await page.goto('/admin/sending');
+	await openPage(page, '/admin/sending');
 	await page.getByRole('link', { name: 'Anbindung anlegen' }).click();
 	const create = page.getByRole('button', { name: 'Anlegen' });
 	await expect(create).toBeEnabled();
@@ -1216,7 +1217,7 @@ async function createResendConnection(page: Page): Promise<string> {
  */
 // oxlint-disable-next-line typescript/prefer-readonly-parameter-types -- see choose
 async function createResendSender(page: Page): Promise<void> {
-	await page.goto('/admin/sending');
+	await openPage(page, '/admin/sending');
 	await page.getByRole('link', { name: 'Absender anlegen' }).click();
 	const create = page.getByRole('button', { name: 'Anlegen' });
 	await expect(create).toBeEnabled();
@@ -1284,7 +1285,7 @@ test('a hard bounce marks the contacts and an editor clears the marking', async 
 	await createResendSender(admin);
 	await bounceThroughResend(eva, connectionId);
 
-	await eva.goto(shared.waveUrl);
+	await openPage(eva, shared.waveUrl);
 	const entry = eva.getByRole('grid', { name: 'Einträge der Welle' }).getByRole('row', {
 		name: /Hanna Vogel/u,
 	});
@@ -1420,7 +1421,7 @@ test('a wave can be stopped', async () => {
 
 test('a template used by an occasion cannot be deleted', async () => {
 	const eva = signedInEva();
-	await eva.goto('/templates');
+	await openPage(eva, '/templates');
 	await eva.getByRole('button', { name: `${INVITATION_TEMPLATE} löschen` }).click();
 	const dialog = eva.getByRole('dialog', { name: `„${INVITATION_TEMPLATE}“ löschen?` });
 	await dialog.getByRole('button', { name: 'Endgültig löschen' }).click();
