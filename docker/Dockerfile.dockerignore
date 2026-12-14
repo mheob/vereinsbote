@@ -17,6 +17,7 @@ apps/web/playwright-report
 !**/.env.example
 
 # Not needed for the build
+apps/docs
 .git
 .github
 .superpowers

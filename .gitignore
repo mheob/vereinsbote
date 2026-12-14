@@ -8,6 +8,8 @@ dist
 .nitro
 .wrangler
 .tanstack
+# Types Astro generates (`astro sync`, `astro build`)
+.astro
 
 # Playwright output
 test-results

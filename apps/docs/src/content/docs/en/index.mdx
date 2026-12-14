@@ -1,0 +1,65 @@
+---
+title: Vereinsbote
+description:
+  Vereinsbote sends a club's e-mails to its members and partners, automatically by date rules or by
+  hand, in the club's own design.
+template: splash
+hero:
+  tagline:
+    E-mails to your club's members and partners, automatic or by hand, in your club's own design.
+  actions:
+    - text: Source code on GitHub
+      link: https://github.com/mheob/vereinsbote
+      icon: github
+      variant: minimal
+---
+
+import { Card, CardGrid } from '@astrojs/starlight/components';
+
+## Who it is for
+
+For clubs that keep their own member and partner data, and for the volunteers who send the mails: in
+membership, in finance, on the board. You do not need to know HTML.
+
+## What it does
+
+<CardGrid>
+	<Card title="Automatic" icon="clock">
+		Congratulations on round birthdays and anniversaries by date rules, every morning at 8. Nobody
+		is forgotten, and nobody gets a mail twice.
+	</Card>
+	<Card title="By hand" icon="pencil">
+		Circulars, invitations with a calendar entry, invoices and credit notes as PDF to partners.
+		Before sending there is a test mail and a preview for every recipient.
+	</Card>
+	<Card title="In your club's design" icon="star">
+		You set the logo, colors, fonts and footer once. You build templates in the click editor or
+		import them as HTML.
+	</Card>
+	<Card title="Contacts" icon="document">
+		Members come from the export of your membership software (CSV or XLSX). Partners you import or
+		keep yourself.
+	</Card>
+	<Card title="Sending" icon="email">
+		Through Microsoft 365 or Resend, with an unsubscribe link in every mail and the evaluation of
+		undeliverable mails.
+	</Card>
+	<Card title="Areas and rights" icon="padlock">
+		Separate areas such as members and finance, each with the levels read, edit and send. Sign-in
+		with Microsoft or by sign-in link, without passwords.
+	</Card>
+</CardGrid>
+
+## What it does not do
+
+- It counts no opens and no clicks.
+- It receives no replies: they arrive in the sender's normal mailbox.
+- It takes no registrations for events.
+- It sends no membership fee invoices; those go by direct debit.
+- It has no direct connection to your membership software, only its export.
+
+## How it runs
+
+Every club runs its own instance with its own domain: on Vercel, on Cloudflare Workers or with
+Docker on its own server. The interface is available in German and English. Vereinsbote is open
+source under the MIT license.

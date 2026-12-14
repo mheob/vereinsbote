@@ -1,0 +1,24 @@
+{
+	"name": "docs",
+	"private": true,
+	"type": "module",
+	"scripts": {
+		"build": "ASTRO_TELEMETRY_DISABLED=1 astro build",
+		"deploy": "wrangler deploy",
+		"dev": "ASTRO_TELEMETRY_DISABLED=1 astro dev",
+		"postinstall": "ASTRO_TELEMETRY_DISABLED=1 astro sync",
+		"preview": "wrangler dev --port 4321",
+		"sync": "ASTRO_TELEMETRY_DISABLED=1 astro sync"
+	},
+	"dependencies": {
+		"@astrojs/starlight": "catalog:",
+		"@vereinsbote/privacy": "workspace:*",
+		"astro": "catalog:",
+		"starlight-links-validator": "catalog:"
+	},
+	"devDependencies": {
+		"@types/node": "catalog:",
+		"vite-plus": "catalog:",
+		"wrangler": "catalog:"
+	}
+}

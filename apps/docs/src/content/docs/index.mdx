@@ -1,0 +1,67 @@
+---
+title: Vereinsbote
+description:
+  Der Vereinsbote verschickt die E-Mails eines Vereins an Mitglieder und Partner, automatisch nach
+  Datumsregeln oder von Hand, im Design des Vereins.
+template: splash
+hero:
+  tagline:
+    E-Mails an die Mitglieder und Partner deines Vereins, automatisch oder von Hand, im Design
+    deines Vereins.
+  actions:
+    - text: Quellcode auf GitHub
+      link: https://github.com/mheob/vereinsbote
+      icon: github
+      variant: minimal
+---
+
+import { Card, CardGrid } from '@astrojs/starlight/components';
+
+## Für wen
+
+Für Vereine, die ihre Mitglieder- und Partnerdaten selbst verwalten, und für die Ehrenamtlichen, die
+die Mails verschicken: in der Mitgliederverwaltung, in den Finanzen, im Vorstand. HTML-Kenntnisse
+brauchst du nicht.
+
+## Was er kann
+
+<CardGrid>
+	<Card title="Automatisch" icon="clock">
+		Glückwünsche zu runden Geburtstagen und Jubiläen nach Datumsregeln, jeden Morgen um 8 Uhr.
+		Niemand wird vergessen, und niemand bekommt eine Mail zweimal.
+	</Card>
+	<Card title="Von Hand" icon="pencil">
+		Rundschreiben, Einladungen mit Kalendereintrag, Rechnungen und Gutschriften als PDF an Partner.
+		Vor dem Versand gibt es eine Testmail und eine Vorschau pro Empfänger.
+	</Card>
+	<Card title="Im Design deines Vereins" icon="star">
+		Logo, Farben, Schriften und Fußzeile legst du einmal fest. Vorlagen baust du im Klick-Editor
+		oder importierst sie als HTML.
+	</Card>
+	<Card title="Kontakte" icon="document">
+		Mitglieder kommen aus dem Export deiner Mitgliederverwaltung (CSV oder XLSX). Partner
+		importierst oder pflegst du selbst.
+	</Card>
+	<Card title="Versand" icon="email">
+		Über Microsoft 365 oder Resend, mit Abmeldelink in jeder Mail und der Auswertung unzustellbarer
+		Mails.
+	</Card>
+	<Card title="Bereiche und Rechte" icon="padlock">
+		Getrennte Bereiche wie Mitglieder und Finanzen, jeweils mit den Stufen Lesen, Bearbeiten und
+		Senden. Anmeldung mit Microsoft oder per Anmeldelink, ohne Passwörter.
+	</Card>
+</CardGrid>
+
+## Was er nicht macht
+
+- Er zählt keine Öffnungen und keine Klicks.
+- Er empfängt keine Antworten: Sie landen im normalen Postfach des Absenders.
+- Er nimmt keine Anmeldungen zu Veranstaltungen an.
+- Er verschickt keine Beitragsrechnungen; die laufen per Lastschrift.
+- Er hat keine direkte Verbindung zu deiner Mitgliederverwaltung, nur deren Export.
+
+## Wie er läuft
+
+Jeder Verein betreibt seine eigene Instanz mit eigener Domain: auf Vercel, auf Cloudflare Workers
+oder mit Docker auf einem eigenen Server. Die Oberfläche gibt es auf Deutsch und Englisch. Der
+Vereinsbote ist Open Source unter der MIT-Lizenz.

@@ -5,6 +5,7 @@ packages:
 catalogMode: strict
 
 catalog:
+  "@astrojs/starlight": ^0.43.3
   "@axe-core/playwright": ^4.14.1
   "@changesets/cli": ^3.2.0
   # Held at 1.x: plugin 2 reads only `cloudflare.config.ts`, no Wrangler configuration, and moving
@@ -51,6 +52,7 @@ catalog:
   # Unit tests only: the DOMParser of `readInvoiceXml` (`components/invoices/read/invoice-xml.ts`),
   # which takes the browser's own DOMParser in the app.
   "@xmldom/xmldom": ^0.9.12
+  astro: ^7.5.1
   better-auth: ^1.7.30
   # Parses and cleans the CSS of an imported mail (`server/html-import/css.ts`). Imported through its ESM
   # dist (`css-tree/dist/csstree.esm`), so the Workers bundle has no `createRequire`.
@@ -88,6 +90,7 @@ catalog:
   s3mini: ^1.0.3
   # Only for `apps/web/scripts/build-social-icons.ts`, which rasterizes the footer icons (CC0).
   simple-icons: ^16.41.0
+  starlight-links-validator: ^0.27.2
   tailwindcss: ^4.3.5
   tsx: ^4.23.16
   typescript: ^7.0.2
