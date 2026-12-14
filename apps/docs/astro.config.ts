@@ -12,6 +12,9 @@ export default defineConfig({
 			customCss: ['./src/styles/custom.css'],
 			defaultLocale: 'root',
 			editLink: { baseUrl: 'https://github.com/mheob/vereinsbote/edit/main/apps/docs/' },
+			// Long lines in code blocks wrap: a block that scrolls sideways is a region the keyboard
+			// cannot reach (axe `scrollable-region-focusable`), and commands stay readable on a phone.
+			expressiveCode: { defaultProps: { wrap: true } },
 			locales: {
 				en: { label: 'English', lang: 'en' },
 				root: { label: 'Deutsch', lang: 'de' },
@@ -21,6 +24,22 @@ export default defineConfig({
 			// The sidebar grows with the pages: a section appears with its first page. A `slug` item
 			// takes its label from the page's title in each language.
 			sidebar: [
+				{
+					items: [
+						{ slug: 'install/overview' },
+						{ slug: 'install/fork' },
+						{ slug: 'install/vercel' },
+						{ slug: 'install/cloudflare' },
+						{ slug: 'install/docker' },
+						{ slug: 'install/environment-variables' },
+						{ slug: 'install/media-storage' },
+						{ slug: 'install/smoke-test' },
+						{ slug: 'install/first-start' },
+						{ slug: 'install/updates' },
+					],
+					label: 'Installation',
+					translations: { en: 'Installation' },
+				},
 				{
 					items: [{ slug: 'legal/imprint' }, { slug: 'legal/privacy-policy' }],
 					label: 'Rechtliches',

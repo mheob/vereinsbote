@@ -58,10 +58,10 @@ test('the search finds a page, in German', async ({ page }) => {
 	await page.goto('/');
 	await page.getByRole('button', { name: 'Suchen' }).click();
 	const dialog = page.getByRole('dialog', { name: 'Suchen' });
-	await dialog.getByRole('textbox', { name: 'Suchen' }).fill('Cloudflare');
+	await dialog.getByRole('textbox', { name: 'Suchen' }).fill('Vercel');
 
-	await expect(dialog.getByRole('link', { name: /Datenschutzerklärung/u }).first()).toBeVisible();
-	await expect(dialog.getByText(/Ergebnisse? für Cloudflare/u)).toBeVisible();
+	await expect(dialog.getByRole('link', { name: /^Vercel/u }).first()).toBeVisible();
+	await expect(dialog.getByText(/Ergebnisse? für Vercel/u)).toBeVisible();
 	await expectNoA11yViolations(page);
 });
 
