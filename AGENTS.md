@@ -88,4 +88,4 @@ Read the file when you touch the area. All in `docs/agents/`.
 - [dashboard-overview.md](docs/agents/dashboard-overview.md): the start page and the sending overview.
 - [contacts.md](docs/agents/contacts.md): contacts, import, suppressions, opt-outs, invoice e-mail.
 - [testing.md](docs/agents/testing.md): PGlite, PostgreSQL tests, Playwright projects.
-- [supply-chain-releases.md](docs/agents/supply-chain-releases.md): CI, pins, advisories, changesets, releases.
+- [supply-chain-releases.md](docs/agents/supply-chain-releases.md): CI, pins, advisories, changesets, releases, the branch `release`.
