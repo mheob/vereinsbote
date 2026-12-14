@@ -11,3 +11,11 @@
 	print-color-adjust: exact;
 	-webkit-print-color-adjust: exact;
 }
+
+/* Starlight's search button shows the shortcut (⌘K, Strg K) beside its label, but its accessible
+   name is only "Suchen", so the visible label is not part of the name (WCAG 2.5.3, axe
+   `label-content-name-mismatch`). Hidden here; the shortcut still works and `aria-keyshortcuts`
+   names it. */
+button[data-open-modal] > kbd {
+	display: none !important;
+}

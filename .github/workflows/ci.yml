@@ -275,6 +275,37 @@ jobs:
           path: apps/web/test-results
           retention-days: 7
 
+  # The docs website (apps/docs) as Cloudflare serves it: the build under `wrangler dev`, so the
+  # headers of `_headers` apply. axe in both color schemes, the Content Security Policy, no request
+  # to another origin, the search, the menu and the language switch (apps/web/e2e/docs). The config
+  # builds the website itself.
+  docs:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      WRANGLER_SEND_METRICS: "false"
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: voidzero-dev/setup-vp@12ac3887d08942687c0a9b09c59b320aacd7bf11 # v1.22.1
+        with:
+          node-version-file: .node-version
+          cache: true
+          run-install: |
+            - args: ['--frozen-lockfile']
+      - name: Install Chromium for Playwright
+        run: pnpm --filter web exec playwright install --with-deps chromium
+      - name: Check the docs website
+        run: vp run --filter web docs:check
+      - name: Keep the traces of failed tests
+        if: failure()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: docs-test-results
+          path: apps/web/test-results
+          retention-days: 7
+
   # The Cloudflare build in workerd, as in the README's local smoke test: `wrangler dev` with the
   # built Worker against PostgreSQL through Neon's WebSocket proxy, the fake providers beside it as
   # Sentry. The services come from docker/compose.dev.yml (profile `cloudflare`), so they keep the

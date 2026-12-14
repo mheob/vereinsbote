@@ -1,0 +1,88 @@
+/* oxlint-disable no-restricted-imports -- the E2E folder has no alias, and the checks of the docs website share the helpers of `e2e/` */
+import { expectNoA11yViolations } from '../helpers/a11y';
+import { expect, test } from '../helpers/test';
+import { DOCS_PAGES, DOCS_URL } from './pages';
+
+/*
+ * The docs website as Cloudflare serves it: the build under `wrangler dev`, with the headers of
+ * `_headers` (see `playwright.docs.config.ts`). Every test fails on a violation of the Content
+ * Security Policy (`helpers/test.ts`).
+ */
+
+const HSTS = 'max-age=63072000; includeSubDomains';
+const NARROW_SCREEN = { height: 812, width: 375 };
+
+for (const colorScheme of ['light', 'dark'] as const) {
+	test.describe(`${colorScheme} color scheme`, () => {
+		test.use({ colorScheme });
+
+		for (const { kind, path } of DOCS_PAGES) {
+			test(`${kind} ${path} passes axe`, async ({ page }) => {
+				await page.goto(path);
+
+				await expectNoA11yViolations(page);
+			});
+		}
+	});
+}
+
+for (const { path } of DOCS_PAGES) {
+	test(`${path} requests nothing from another origin`, async ({ page }) => {
+		const foreign: string[] = [];
+		page.on('request', (request) => {
+			const url = new URL(request.url());
+			if (url.protocol.startsWith('http') && url.origin !== DOCS_URL) foreign.push(url.href);
+		});
+
+		await page.goto(path, { waitUntil: 'load' });
+
+		expect(foreign).toStrictEqual([]);
+	});
+}
+
+for (const path of ['/', '/does-not-exist/']) {
+	test(`${path} carries the security headers`, async ({ request }) => {
+		const response = await request.get(path);
+		const headers = response.headers();
+		const policy = headers['content-security-policy'] ?? '';
+
+		expect(policy).toContain("frame-ancestors 'none'");
+		expect(policy).toContain("script-src 'self' 'wasm-unsafe-eval' 'sha256-");
+		expect(policy).not.toMatch(/'unsafe-eval'|script-src[^;]*'unsafe-inline'/u);
+		expect(headers['strict-transport-security']).toBe(HSTS);
+		expect(headers['x-content-type-options']).toBe('nosniff');
+	});
+}
+
+test('the search finds a page, in German', async ({ page }) => {
+	await page.goto('/');
+	await page.getByRole('button', { name: 'Suchen' }).click();
+	const dialog = page.getByRole('dialog', { name: 'Suchen' });
+	await dialog.getByRole('textbox', { name: 'Suchen' }).fill('Cloudflare');
+
+	await expect(dialog.getByRole('link', { name: /Datenschutzerklärung/u }).first()).toBeVisible();
+	await expect(dialog.getByText(/Ergebnisse? für Cloudflare/u)).toBeVisible();
+	await expectNoA11yViolations(page);
+});
+
+test('the menu opens by keyboard on a narrow screen', async ({ page }) => {
+	await page.setViewportSize(NARROW_SCREEN);
+	await page.goto('/legal/imprint/');
+	const link = page
+		.getByRole('navigation', { name: 'Hauptnavigation' })
+		.getByRole('link', { name: 'Datenschutzerklärung' });
+	await expect(link).toBeHidden();
+	await page.getByRole('button', { name: 'Menü' }).focus();
+	await page.keyboard.press('Enter');
+
+	await expect(link).toBeVisible();
+	await expectNoA11yViolations(page);
+});
+
+test('the language switch leads to the English page', async ({ page }) => {
+	await page.goto('/legal/imprint/');
+	await page.getByRole('combobox', { name: 'Sprache wählen' }).selectOption({ label: 'English' });
+
+	await expect(page).toHaveURL(`${DOCS_URL}/en/legal/imprint/`);
+	await expect(page.getByRole('heading', { level: 1 })).toHaveText('Imprint');
+});
