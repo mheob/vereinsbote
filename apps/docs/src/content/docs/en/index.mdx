@@ -8,13 +8,20 @@ hero:
   tagline:
     E-mails to your club's members and partners, automatic or by hand, in your club's own design.
   actions:
+    - text: Install
+      link: /en/install/overview/
+      icon: right-arrow
+    - text: Read the handbook
+      link: /en/handbook/sign-in/
+      icon: open-book
+      variant: secondary
     - text: Source code on GitHub
       link: https://github.com/mheob/vereinsbote
       icon: github
       variant: minimal
 ---
 
-import { Card, CardGrid } from '@astrojs/starlight/components';
+import { Card, CardGrid, LinkCard } from '@astrojs/starlight/components';
 
 ## Who it is for
 
@@ -63,3 +70,38 @@ membership, in finance, on the board. You do not need to know HTML.
 Every club runs its own instance with its own domain: on Vercel, on Cloudflare Workers or with
 Docker on its own server. The interface is available in German and English. Vereinsbote is open
 source under the MIT license.
+
+## Read on
+
+<CardGrid>
+	<LinkCard
+		title="Installation"
+		description="What you need for your own Vereinsbote, from the fork to the first sign-in."
+		href="/en/install/overview/"
+	/>
+	<LinkCard
+		title="Providers"
+		description="Set up Microsoft Entra, Resend, the database, Sentry and Better Stack."
+		href="/en/providers/entra/"
+	/>
+	<LinkCard
+		title="Operations"
+		description="How to tell that it runs, what the admins get told and how to secure it."
+		href="/en/operations/running/"
+	/>
+	<LinkCard
+		title="Privacy"
+		description="The record of processing activities, the processors and the known limits as templates."
+		href="/en/privacy/templates/"
+	/>
+	<LinkCard
+		title="Handbook"
+		description="For volunteers: contacts, templates, occasions and sending, step by step with pictures."
+		href="/en/handbook/sign-in/"
+	/>
+	<LinkCard
+		title="Developers"
+		description="How Vereinsbote is built, how to contribute and how a release comes about."
+		href="/en/developers/architecture/"
+	/>
+</CardGrid>

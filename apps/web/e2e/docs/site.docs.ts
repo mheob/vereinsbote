@@ -54,6 +54,51 @@ for (const path of ['/', '/does-not-exist/']) {
 	});
 }
 
+/*
+ * The start page has no sidebar (Starlight's `splash` template), so its hero and its cards are the
+ * way into the docs: one link to the first page of every section of the sidebar.
+ */
+for (const { links, path } of [
+	{
+		links: [
+			['Installieren', '/install/overview/'],
+			['Handbuch lesen', '/handbook/sign-in/'],
+			['Installation', '/install/overview/'],
+			['Anbieter', '/providers/entra/'],
+			['Betrieb', '/operations/running/'],
+			['Datenschutz', '/privacy/templates/'],
+			['Handbuch', '/handbook/sign-in/'],
+			['Entwickler', '/developers/architecture/'],
+		],
+		path: '/',
+	},
+	{
+		links: [
+			['Install', '/en/install/overview/'],
+			['Read the handbook', '/en/handbook/sign-in/'],
+			['Installation', '/en/install/overview/'],
+			['Providers', '/en/providers/entra/'],
+			['Operations', '/en/operations/running/'],
+			['Privacy', '/en/privacy/templates/'],
+			['Handbook', '/en/handbook/sign-in/'],
+			['Developers', '/en/developers/architecture/'],
+		],
+		path: '/en/',
+	},
+] as const) {
+	test(`the start page ${path} links every section of the docs`, async ({ page, request }) => {
+		await page.goto(path);
+		const main = page.getByRole('main');
+
+		await Promise.all(
+			links.map(async ([name, href]) => {
+				await expect(main.getByRole('link', { exact: true, name })).toHaveAttribute('href', href);
+				await expect(await request.get(href)).toBeOK();
+			}),
+		);
+	});
+}
+
 test('the search finds a page, in German', async ({ page }) => {
 	await page.goto('/');
 	await page.getByRole('button', { name: 'Suchen' }).click();
