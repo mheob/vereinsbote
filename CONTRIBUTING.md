@@ -1,6 +1,6 @@
 # Contributing to Vereinsbote
 
-Thank you for helping. This guide covers the workflow; [README.md](README.md) has setup and operations, and [AGENTS.md](AGENTS.md) holds the full rules for code (agents and humans alike).
+Thank you for helping. This guide covers the workflow; [README.md](README.md) has the local setup, the docs website ([vereinsbote.de](https://vereinsbote.de), `apps/docs`) the guides for operators, and [AGENTS.md](AGENTS.md) holds the full rules for code (agents and humans alike).
 
 ## Prerequisites
 

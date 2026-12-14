@@ -70,7 +70,7 @@ const PROVIDERS = {
 	},
 	vercel: {
 		address: '440 N Barranca Ave #4133, Covina, CA 91723, USA',
-		/** The region the README tells a club to create the Blob store in. */
+		/** The region the installation guide (install/media-storage) tells a club to create the Blob store in. */
 		blobRegion: 'fra1',
 		/** The region Vercel Functions run in for a new project. */
 		defaultFunctionRegion: 'iad1',

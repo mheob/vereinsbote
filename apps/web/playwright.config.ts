@@ -75,7 +75,7 @@ export default defineConfig({
 	testDir: './e2e',
 	use: {
 		baseURL: E2E_URL,
-		// What the reverse proxy in front of a Node server sets (README); without it, Better Auth
+		// What the reverse proxy in front of a Node server sets (docs/agents/sending.md); without it, Better Auth
 		// rate limits all clients in one bucket and warns about it.
 		extraHTTPHeaders: { 'x-forwarded-for': '127.0.0.1' },
 		locale: 'de-DE',

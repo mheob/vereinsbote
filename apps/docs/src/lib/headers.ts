@@ -76,7 +76,8 @@ export function headersFile(policy: string): string {
 		'X-Frame-Options: DENY',
 		'Cross-Origin-Opener-Policy: same-origin',
 	];
-	return `# Written by \`astro build\` (src/lib/headers.ts); do not edit.\n/*\n${headers.map((header) => `  ${header}\n`).join('')}`;
+	const lines = headers.map((header) => `  ${header}\n`).join('');
+	return `# Written by \`astro build\` (src/lib/headers.ts); do not edit.\n/*\n${lines}`;
 }
 
 /**
