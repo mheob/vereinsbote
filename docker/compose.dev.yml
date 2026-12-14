@@ -37,7 +37,7 @@ services:
       - postgres-data:/var/lib/postgresql
 
   mailpit:
-    image: axllent/mailpit:v1.34.1@sha256:1c0beb8db617aa61841cfcbb166529a6c246f606059038e3b0bf08d609fbfb3d
+    image: axllent/mailpit:v1.35.1@sha256:1f1a10999bb1ff72519f4d2693b1e08d878dd90f3beeb6abb5ecf1889f960721
     ports:
       - "127.0.0.1:1025:1025"
       - "127.0.0.1:8025:8025"
@@ -47,7 +47,7 @@ services:
   # bucket on start.
   # The credentials are fixed test values, like the other values of this file.
   seaweedfs:
-    image: chrislusf/seaweedfs:4.56@sha256:01e431db4f26c46be5c9a038e52931e7a067066b4d1fa3cbf08f720481f8466d
+    image: chrislusf/seaweedfs:4.57@sha256:ac75168c58bd25cb9a01ae7e41647373c53a20894ed5696f3aa2d17f12a29e6f
     environment:
       AWS_ACCESS_KEY_ID: vereinsbote
       AWS_SECRET_ACCESS_KEY: vereinsbote-dev-secret
