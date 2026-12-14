@@ -1,21 +1,13 @@
 import { readdir } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
 
+import { compareCodePoints } from './sort';
+
 /** The folder of the English pages; German pages sit at the root of `src/content/docs`. */
 const ENGLISH_PREFIX = 'en/';
 
 /** Matches the extensions of content pages. */
 const PAGE_EXTENSION = /\.mdx?$/u;
-
-/**
- * Orders strings by code points, independent of the locale.
- * @param a One string.
- * @param b The other string.
- * @returns A negative number, zero or a positive number, as `Array#toSorted` expects.
- */
-function compareCodePoints(a: string, b: string): number {
-	return Number(a > b) - Number(a < b);
-}
 
 /**
  * Finds the pages that exist in only one language. The German page `install/vercel` and the English

@@ -3,6 +3,8 @@
 	// The docs website vereinsbote.de. Only static assets: no code, no bindings, no secrets.
 	"name": "vereinsbote-docs",
 	"compatibility_date": "2026-12-01",
+	// No Workers Logs: the website keeps no request logs of its own (see the privacy policy).
+	"observability": { "enabled": false },
 	"assets": {
 		// The output of `astro build`. `public/_headers` sets the security headers of every page.
 		"directory": "./dist",
