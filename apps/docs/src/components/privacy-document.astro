@@ -1,0 +1,69 @@
+---
+// The privacy templates of `@vereinsbote/privacy` for no instance in particular (`GENERIC_PROFILE`),
+// in the page's language. Like the app's privacy page (`components/privacy/privacy-document.tsx`),
+// without React and without the print button: every text is a text node, never markup, and a gap is
+// a `Gap`. Each document is an article named by its title (h2); a section is no landmark, its heading
+// (h3) names its table.
+import { GENERIC_PROFILE, privacyDocuments } from '@vereinsbote/privacy';
+
+import Gap from '@/components/gap.astro';
+import { asOfText, privacyLocale } from '@/lib/privacy';
+
+const lang = Astro.currentLocale ?? 'de';
+const documents = privacyDocuments(GENERIC_PROFILE, privacyLocale(lang));
+---
+
+{
+	documents.map((document) => (
+		<article aria-labelledby={`privacy-${document.id}`} class="privacy-document">
+			<h2 id={`privacy-${document.id}`}>{document.title}</h2>
+			<p class="privacy-as-of">{asOfText(document.asOf, lang)}</p>
+			{document.intro.map((paragraph) => (
+				<p>
+					{paragraph.map((inline) => (typeof inline === 'string' ? inline : <Gap text={inline.gap} />))}
+				</p>
+			))}
+			{document.sections.map((section, index) => (
+				<div>
+					<h3 id={`privacy-${document.id}-${index}`}>{section.heading}</h3>
+					{section.paragraphs.map((paragraph) => (
+						<p>
+							{paragraph.map((inline) => (typeof inline === 'string' ? inline : <Gap text={inline.gap} />))}
+						</p>
+					))}
+					{section.list === undefined ? null : (
+						<ul>
+							{section.list.map((item) => (
+								<li>
+									{item.map((inline) => (typeof inline === 'string' ? inline : <Gap text={inline.gap} />))}
+								</li>
+							))}
+						</ul>
+					)}
+					{section.table === undefined ? null : (
+						<table aria-labelledby={`privacy-${document.id}-${index}`}>
+							<thead>
+								<tr>
+									{section.table.columns.map((column) => (
+										<th scope="col">{column}</th>
+									))}
+								</tr>
+							</thead>
+							<tbody>
+								{section.table.rows.map((row) => (
+									<tr>
+										{row.map((cell) => (
+											<td>
+												{cell.map((inline) => (typeof inline === 'string' ? inline : <Gap text={inline.gap} />))}
+											</td>
+										))}
+									</tr>
+								))}
+							</tbody>
+						</table>
+					)}
+				</div>
+			))}
+		</article>
+	))
+}

@@ -1,0 +1,27 @@
+---
+title: Datenschutz-Vorlagen
+description:
+  Das Verzeichnis von Verarbeitungstätigkeiten, die Liste der Auftragsverarbeiter und die bekannten
+  Grenzen des Vereinsboten als Vorlagen für deinen Verein.
+---
+
+import { Aside } from '@astrojs/starlight/components';
+
+import PrivacyDocument from '@/components/privacy-document.astro';
+
+Drei Vorlagen helfen deinem Verein bei der Dokumentation nach der DSGVO: der Eintrag für das
+Verzeichnis von Verarbeitungstätigkeiten (Art. 30), die Liste der Auftragsverarbeiter (Art. 28) und
+die bekannten Grenzen des Vereinsboten.
+
+Diese Seite zeigt sie allgemein, für keine Instanz im Besonderen: Wo der Vereinsbote je nach
+Einrichtung verschiedene Dienste nutzt, nennt sie jede Möglichkeit, markiert mit „falls genutzt“.
+Die Seite „Datenschutz“ in der Verwaltung deiner Instanz zeigt dieselben Vorlagen, gefüllt mit den
+Werten deiner Instanz, und druckt sie.
+
+<Aside type="caution" title="Keine Rechtsberatung">
+	Die Vorlagen sind keine Rechtsberatung. Dein Verein prüft sie und füllt die markierten Lücken mit
+	dem, was der Vereinsbote nicht wissen kann: den Verantwortlichen, das eigene Hosting, die
+	Datenbank, den S3-Anbieter, den Heartbeat-Dienst und die Regionen, die ihr gewählt habt.
+</Aside>
+
+<PrivacyDocument />

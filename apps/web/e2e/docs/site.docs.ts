@@ -79,6 +79,21 @@ test('the menu opens by keyboard on a narrow screen', async ({ page }) => {
 	await expectNoA11yViolations(page);
 });
 
+for (const { label, path } of [
+	{ label: 'Lücke:', path: '/privacy/templates/' },
+	{ label: 'Gap:', path: '/en/privacy/templates/' },
+]) {
+	test(`gaps stay visible in print on ${path}`, async ({ page }) => {
+		await page.emulateMedia({ media: 'print' });
+		await page.goto(path);
+		const gap = page.locator('mark.gap').first();
+
+		await expect(gap).toHaveCSS('border-top-style', 'dashed');
+		await expect(gap).not.toHaveCSS('background-color', 'rgba(0, 0, 0, 0)');
+		await expect(gap).toHaveText(new RegExp(`^${label} `, 'u'));
+	});
+}
+
 test('the language switch leads to the English page', async ({ page }) => {
 	await page.goto('/legal/imprint/');
 	await page.getByRole('combobox', { name: 'Sprache wählen' }).selectOption({ label: 'English' });
