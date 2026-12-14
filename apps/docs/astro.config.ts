@@ -57,6 +57,11 @@ export default defineConfig({
 					translations: { en: 'Operations' },
 				},
 				{
+					items: [{ slug: 'privacy/templates' }],
+					label: 'Datenschutz',
+					translations: { en: 'Privacy' },
+				},
+				{
 					items: [{ slug: 'legal/imprint' }, { slug: 'legal/privacy-policy' }],
 					label: 'Rechtliches',
 					translations: { en: 'Legal' },

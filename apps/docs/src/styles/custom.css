@@ -19,3 +19,21 @@
 button[data-open-modal] > kbd {
 	display: none !important;
 }
+
+/* The tables of the privacy templates (`components/privacy-document.astro`) take the width of the
+   page and wrap their cells, on screen and in print, like the app's privacy page. Starlight's
+   tables scroll instead, which the keyboard cannot reach and a print cuts off. A cell breaks a long
+   word or web address anywhere, without inserting a hyphen: a hyphen inside an address could not be
+   told from one of its own. */
+.privacy-document table {
+	display: table;
+	overflow: visible;
+	table-layout: fixed;
+	width: 100%;
+	font-size: var(--sl-text-sm);
+}
+
+.privacy-document :is(th, td) {
+	overflow-wrap: anywhere;
+	vertical-align: top;
+}
