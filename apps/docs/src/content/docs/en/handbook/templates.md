@@ -170,13 +170,16 @@ In the template you then change the name, subject, preview text and salutation a
 In the HTML you write placeholders in double curly braces, for example `{{contact.firstName}}`. Without a fallback text the value is required; `{{contact.firstName | "Mitglied"}}` puts in "Mitglied" when the first name is missing, and `{{contact.firstName | ""}}` leaves the place empty.
 
 - Contact: `contact.firstName` (first name), `contact.lastName` (last name), `contact.organization` (organization), `contact.displayName` (display name), `contact.email` (e-mail), `contact.memberNumber` (member number), `contact.customerNumber` (customer number), `contact.groups` (groups), `contact.tags` (tags).
+- Protected contact fields, if the area sees them: `contact.birthDate` (date of birth), `contact.entryDate` (entry date), `contact.exitDate` (exit date), `contact.street` (street), `contact.postalCode` (postal code), `contact.city` (city).
 - Salutation: `salutation`.
 - Club: `brand.name` (club name), `brand.address` (club address), `brand.register` (club register), `brand.website`, `brand.imprintUrl` and `brand.privacyUrl` (the links from the brand).
+- Colors and fonts of the brand, for example for the CSS: `brand.primaryColor` (primary color), `brand.secondaryColor` (secondary color), `brand.textColor` (text color), `brand.backgroundColor` (background color), `brand.linkColor` (link color), `brand.fontFamily` (font), `brand.headingFontFamily` (heading font). The logos as an image address: `brand.logoUrl` (logo), `brand.footerLogoUrl` (footer logo).
 - Occasion with a date rule: `occasion.years` (years), `occasion.date` (date of the occasion).
+- Invoice and credit note: `invoice.number` (document number), `invoice.date` (document date), `invoice.dueDate` (due date), `invoice.amount` (amount), `invoice.note` (personal note). The personal note may be missing; a paragraph that holds only it is then left out.
 - Event: `event.title`, `event.location`, `event.start`, `event.end`.
 - Unsubscribe link: `unsubscribe.url`. If the occasion sends an unsubscribe link and it is missing in the HTML, the app adds a line with the link at the end of the mail.
 
-Contact values stand only in the text, never in a link or image address and never in the CSS. A link or image address may hold only the addresses from the brand and the unsubscribe link, as the whole address and without a fallback text, such as `href="{{brand.website}}"`.
+Contact values stand only in the text, never in a link or image address and never in the CSS. A link or image address may hold only the addresses from the brand and the unsubscribe link, as the whole address and without a fallback text, such as `href="{{brand.website}}"`. The CSS holds only the colors and fonts of the brand, also without a fallback text.
 
 ## Limits
 

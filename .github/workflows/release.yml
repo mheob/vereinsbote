@@ -9,6 +9,7 @@ on:
       - "packages/**"
       - pnpm-lock.yaml
       - .github/workflows/release.yml
+      - .github/scripts/release-branch-target.sh
   workflow_dispatch:
 
 # Read-only GITHUB_TOKEN: every write (the version branch, the tags, the pull request and the
@@ -105,32 +106,12 @@ jobs:
           fetch-depth: 0
           persist-credentials: false
       # Finds the newest tag and decides: nothing to do, create `release`, or fast-forward it.
-      # It refuses a `release` that is no ancestor of the tag (moved by hand despite the
-      # ruleset); fix that by hand, never by force.
+      # It refuses a `release` that is ahead of the tag or has diverged from it (moved by hand
+      # despite the ruleset); fix that by hand, never by force. `scripts/release-branch.test.ts`
+      # runs the script against throwaway repositories.
       - name: Find the newest release
         id: target
-        run: |
-          tag="$(git tag --list 'web@*' --sort=-version:refname | head -n 1)"
-          if [ -z "$tag" ]; then
-            echo "No release yet, nothing to do."
-            exit 0
-          fi
-          sha="$(git rev-list -n 1 "$tag")"
-          current="$(git rev-parse -q --verify refs/remotes/origin/release || true)"
-          if [ "$current" = "$sha" ]; then
-            echo "The branch release is up to date ($tag)."
-            exit 0
-          fi
-          if [ -n "$current" ] && ! git merge-base --is-ancestor "$current" "$sha"; then
-            echo "::error::The branch release is not an ancestor of $tag; it was moved by hand. Move it back, then run this workflow again."
-            exit 1
-          fi
-          if [ -z "$current" ]; then create=true; else create=false; fi
-          echo "Moving release -> $tag ($sha)."
-          {
-            echo "sha=$sha"
-            echo "create=$create"
-          } >> "$GITHUB_OUTPUT"
+        run: bash .github/scripts/release-branch-target.sh
       # Created only when there is something to move, with exactly the two permissions it needs.
       - name: Create the token of the release app
         id: app-token

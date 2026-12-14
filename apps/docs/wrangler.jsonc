@@ -6,7 +6,8 @@
 	// No Workers Logs: the website keeps no request logs of its own (see the privacy policy).
 	"observability": { "enabled": false },
 	"assets": {
-		// The output of `astro build`. `public/_headers` sets the security headers of every page.
+		// The output of `astro build`, with the `_headers` its build hook writes (`src/lib/headers.ts`):
+		// the security headers of every page.
 		"directory": "./dist",
 		// An unknown path gets `404.html` with the status 404.
 		"not_found_handling": "404-page",

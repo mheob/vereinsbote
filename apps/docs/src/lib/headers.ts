@@ -7,6 +7,11 @@ import { compareCodePoints } from './sort';
 const SCRIPT = /<script\b(?<attributes>[^>]*)>(?<content>[\s\S]*?)<\/script>/gu;
 const STYLE = /<style\b[^>]*>(?<content>[\s\S]*?)<\/style>/gu;
 const SRC_ATTRIBUTE = /\ssrc\s*=/u;
+/**
+ * The longest line Cloudflare takes in `_headers`, counted over the whole line: indentation, name
+ * and value. Its docs do not say what happens to a longer one, so the build fails instead.
+ */
+const MAX_LINE_LENGTH = 2000;
 
 /**
  * One CSP hash source.
@@ -64,6 +69,7 @@ export function contentSecurityPolicy(hashes: InlineHashes): string {
  * The `_headers` file Cloudflare applies to the static assets of the Worker.
  * @param policy The Content Security Policy.
  * @returns The file's content: the same headers for every path.
+ * @throws {Error} When a line is longer than Cloudflare allows (`MAX_LINE_LENGTH`).
  */
 export function headersFile(policy: string): string {
 	const headers = [
@@ -76,8 +82,17 @@ export function headersFile(policy: string): string {
 		'X-Frame-Options: DENY',
 		'Cross-Origin-Opener-Policy: same-origin',
 	];
-	const lines = headers.map((header) => `  ${header}\n`).join('');
-	return `# Written by \`astro build\` (src/lib/headers.ts); do not edit.\n/*\n${lines}`;
+	const lines = headers.map((header) => `  ${header}`);
+	for (const line of lines) {
+		if (line.length > MAX_LINE_LENGTH) {
+			const name = line.trim().split(':', 1)[0];
+			throw new Error(
+				`_headers: the line of ${name} has ${line.length} characters; Cloudflare allows ${MAX_LINE_LENGTH}.`,
+			);
+		}
+	}
+	const body = lines.map((line) => `${line}\n`).join('');
+	return `# Written by \`astro build\` (src/lib/headers.ts); do not edit.\n/*\n${body}`;
 }
 
 /**

@@ -137,6 +137,6 @@ export default defineConfig({
 			reporter: ['text', 'lcov'],
 			reportsDirectory: 'coverage',
 		},
-		projects: ['apps/web', 'apps/docs', 'packages/*'],
+		projects: ['apps/web', 'apps/docs', 'packages/*', 'scripts'],
 	},
 });

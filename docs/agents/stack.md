@@ -3,7 +3,7 @@
 Read this when you touch dependencies, the toolchain, the catalog or add a library.
 
 - **Vite+ is the only toolchain** (`vite-plus`, CLI `vp`): `vp dev`, `vp build`, `vp check` (format, lint, types), `vp fmt`, `vp lint`, `vp test`, `vp run …`.
-  - Configure only in `vite.config.ts`: the `fmt`, `lint`, `staged` and `test` blocks are in the root file, the app's plugins in `apps/web/vite.config.ts`. The root `test.projects` runs `apps/web` and every folder in `packages/`, each with its own `vite.config.ts`.
+  - Configure only in `vite.config.ts`: the `fmt`, `lint`, `staged` and `test` blocks are in the root file, the app's plugins in `apps/web/vite.config.ts`. The root `test.projects` runs `apps/web`, `apps/docs`, every folder in `packages/` and `scripts` (the tests of the repository tooling), each with its own `vite.config.ts`.
   - Do not add `vitest.config.ts`, `oxlint.config.ts`, `.oxlintrc.json`, `.oxfmtrc.json`, Husky or lefthook.
   - Tests import from `vite-plus/test`, Vite APIs from `vite-plus` (lint rule `vite-plus/prefer-vite-plus-imports`).
 - **pnpm 12** with `catalogMode: strict` in `pnpm-workspace.yaml`.
