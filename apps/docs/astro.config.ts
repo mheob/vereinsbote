@@ -4,6 +4,28 @@ import starlightLinksValidator from 'starlight-links-validator';
 
 import { writeHeaders } from './src/lib/headers';
 
+/**
+ * A section of the sidebar: its pages in one folder, each labelled by its title in each language.
+ *
+ * @param folder The folder of the pages, the first part of their slugs.
+ * @param label The section's label in German and English.
+ * @param label.de The German label.
+ * @param label.en The English label.
+ * @param pages The pages in the order of the sidebar.
+ * @returns The sidebar group.
+ */
+function group(
+	folder: string,
+	label: Readonly<{ de: string; en: string }>,
+	pages: readonly string[],
+): { items: { slug: string }[]; label: string; translations: { en: string } } {
+	return {
+		items: pages.map((page) => ({ slug: `${folder}/${page}` })),
+		label: label.de,
+		translations: { en: label.en },
+	};
+}
+
 // The docs website vereinsbote.de: static pages, German at `/`, English at `/en/`, served by the
 // Cloudflare Worker `vereinsbote-docs` (see `wrangler.jsonc` and `docs/agents/docs-website.md`).
 export default defineConfig({
@@ -24,74 +46,46 @@ export default defineConfig({
 			// The sidebar grows with the pages: a section appears with its first page. A `slug` item
 			// takes its label from the page's title in each language.
 			sidebar: [
-				{
-					items: [
-						{ slug: 'install/overview' },
-						{ slug: 'install/fork' },
-						{ slug: 'install/vercel' },
-						{ slug: 'install/cloudflare' },
-						{ slug: 'install/docker' },
-						{ slug: 'install/environment-variables' },
-						{ slug: 'install/media-storage' },
-						{ slug: 'install/smoke-test' },
-						{ slug: 'install/first-start' },
-						{ slug: 'install/updates' },
-					],
-					label: 'Installation',
-					translations: { en: 'Installation' },
-				},
-				{
-					items: [
-						{ slug: 'providers/entra' },
-						{ slug: 'providers/resend' },
-						{ slug: 'providers/database' },
-						{ slug: 'providers/sentry' },
-						{ slug: 'providers/better-stack' },
-					],
-					label: 'Anbieter',
-					translations: { en: 'Providers' },
-				},
-				{
-					items: [{ slug: 'operations/running' }, { slug: 'operations/security' }],
-					label: 'Betrieb',
-					translations: { en: 'Operations' },
-				},
-				{
-					items: [{ slug: 'privacy/templates' }],
-					label: 'Datenschutz',
-					translations: { en: 'Privacy' },
-				},
-				{
-					items: [
-						{ slug: 'handbook/sign-in' },
-						{ slug: 'handbook/start-page' },
-						{ slug: 'handbook/contacts' },
-						{ slug: 'handbook/imports' },
-						{ slug: 'handbook/design' },
-						{ slug: 'handbook/templates' },
-						{ slug: 'handbook/occasions' },
-						{ slug: 'handbook/date-rules' },
-						{ slug: 'handbook/invoices' },
-						{ slug: 'handbook/sending' },
-						{ slug: 'handbook/administration' },
-					],
-					label: 'Handbuch',
-					translations: { en: 'Handbook' },
-				},
-				{
-					items: [
-						{ slug: 'developers/architecture' },
-						{ slug: 'developers/contributing' },
-						{ slug: 'developers/releases' },
-					],
-					label: 'Entwickler',
-					translations: { en: 'Developers' },
-				},
-				{
-					items: [{ slug: 'legal/imprint' }, { slug: 'legal/privacy-policy' }],
-					label: 'Rechtliches',
-					translations: { en: 'Legal' },
-				},
+				group('install', { de: 'Installation', en: 'Installation' }, [
+					'overview',
+					'fork',
+					'vercel',
+					'cloudflare',
+					'docker',
+					'environment-variables',
+					'media-storage',
+					'smoke-test',
+					'first-start',
+					'updates',
+				]),
+				group('providers', { de: 'Anbieter', en: 'Providers' }, [
+					'entra',
+					'resend',
+					'database',
+					'sentry',
+					'better-stack',
+				]),
+				group('operations', { de: 'Betrieb', en: 'Operations' }, ['running', 'security']),
+				group('privacy', { de: 'Datenschutz', en: 'Privacy' }, ['templates']),
+				group('handbook', { de: 'Handbuch', en: 'Handbook' }, [
+					'sign-in',
+					'start-page',
+					'contacts',
+					'imports',
+					'design',
+					'templates',
+					'occasions',
+					'date-rules',
+					'invoices',
+					'sending',
+					'administration',
+				]),
+				group('developers', { de: 'Entwickler', en: 'Developers' }, [
+					'architecture',
+					'contributing',
+					'releases',
+				]),
+				group('legal', { de: 'Rechtliches', en: 'Legal' }, ['imprint', 'privacy-policy']),
 			],
 			social: [{ href: 'https://github.com/mheob/vereinsbote', icon: 'github', label: 'GitHub' }],
 			title: 'Vereinsbote',
