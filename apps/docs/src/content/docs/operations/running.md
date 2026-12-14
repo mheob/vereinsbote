@@ -11,7 +11,7 @@ Admins sehen auf der Startseite den Abschnitt **Betrieb**:
 
 - **Zeitsteuerung:** der letzte Lauf und die Schritte, die darin scheiterten. Ist der letzte Lauf älter als eine Stunde oder lief sie nie, gilt das als Störung.
 - Ein Hinweis, solange kein `HEARTBEAT_URL` gesetzt ist (siehe [Better Stack](/providers/better-stack/)).
-- **Warteschlange:** geplant und fällig, im Versand, unklar, gescheitert und die Rückläufer der letzten 30 Tage.
+- **Postausgang:** geplant und davon fällig, in Versand, unklar, fehlgeschlagen und die Zurückgewiesenen der letzten 30 Tage.
 - **Anbindungen:** gestörte und solche, deren Secret bald abläuft.
 - Ein fehlender **Absender für Systemmails**.
 - Das Alter der letzten Importe der Mitglieder und der Partner und der Stand des Erscheinungsbilds.
@@ -20,7 +20,7 @@ Der Abschnitt nennt nie einen Kontakt: Die Rolle Admin gibt keinen Zugriff auf B
 
 ## Systemmails
 
-Anmelde-Links, Einladungen, die Warn-Mails an die Admins, die Sonntagsvorschau und die Warnungen der Datumsregeln gehen über den **Absender für Systemmails** (Administration → Versand), sofort und nicht über die Warteschlange. Sie zählen zum Tageslimit, werden aber nie davon zurückgehalten.
+Anmelde-Links, Einladungen, die Warn-Mails an die Admins, die Sonntagsvorschau und die Warnungen der Datumsregeln gehen über den **Absender für Systemmails** (Verwaltung → Versand), sofort und nicht über die Warteschlange. Sie zählen zum Tageslimit, werden aber nie davon zurückgehalten.
 
 Solange kein Absender für Systemmails festgelegt ist, geht keine Systemmail hinaus und die Startseite sagt es den Admins. Anmelden geht dann nur mit Microsoft, falls eingerichtet.
 
@@ -34,7 +34,7 @@ Die Zeitsteuerung schreibt allen aktiven Admins, jeweils in ihrer Sprache:
 - **Gescheiterte und unklare Mails:** höchstens einmal am Tag, mit den Zahlen je Bereich und Absender, nie mit Empfängern.
 - **Veraltete Mitgliederdaten:** einmal in der Woche, solange der letzte Import der Mitglieder zu alt ist.
 
-Die Warn-Mails gehen selbst über den Absender für Systemmails. Ist dessen Anbindung gestört, erreicht die Warnung darüber meist niemanden; die Startseite und Administration → Versand zeigen die Störung trotzdem. Eine Warnung, die niemanden erreichte, versucht die Zeitsteuerung nach einer Stunde erneut.
+Die Warn-Mails gehen selbst über den Absender für Systemmails. Ist dessen Anbindung gestört, erreicht die Warnung darüber meist niemanden; die Startseite und Verwaltung → Versand zeigen die Störung trotzdem. Eine Warnung, die niemanden erreichte, versucht die Zeitsteuerung nach einer Stunde erneut.
 
 ## Unklare Mails
 

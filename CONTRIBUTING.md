@@ -51,7 +51,7 @@ Run `pnpm commit` (czg) for a Conventional Commit. The `commit-msg` hook checks 
 
 The `pre-commit` hook runs `vp staged`, which fixes and checks the staged files. The `pre-push` hook runs `pnpm exec changeset status --since=origin/main` (it refuses a push of changed packages without a changeset) and `pnpm cve` (it refuses a push while the lockfile has a high or critical advisory); both are skipped in CI.
 
-Releases are automatic: after a merge to `main`, the Release workflow opens a pull request "chore(release): version packages" that bumps the version and writes `apps/web/CHANGELOG.md`. The code owner's approval of that pull request is the release step. Do not edit the version or the changelog by hand. After the release the workflow moves the branch `release` to the new tag; clubs deploy their forks from it, so never push to `release` yourself. See the [README](README.md#releases).
+Releases are automatic: after a merge to `main`, the Release workflow opens a pull request "chore(release): version packages" that bumps the version and writes `apps/web/CHANGELOG.md`. The code owner's approval of that pull request is the release step. Do not edit the version or the changelog by hand. Before the code owner approves it, the handbook's screenshots are taken again (`vp run --filter web screenshots` with the dev services running) and any changed images land in their own pull request first. After the release the workflow moves the branch `release` to the new tag; clubs deploy their forks from it, so never push to `release` yourself. See the [README](README.md#releases).
 
 ## Pull requests
 

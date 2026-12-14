@@ -1419,7 +1419,7 @@ export const en: Record<keyof typeof de, string> = {
 	'occasions.new': 'New occasion',
 	'occasions.no': 'No',
 	'occasions.noSenders':
-		'No sender is released to this area yet. An admin releases senders under “Verwaltung”.',
+		'No sender is released to this area yet. An admin releases senders under “Administration”.',
 	'occasions.noTemplates': 'This area has no template yet. Create a template first.',
 	'occasions.none': '–',
 	'occasions.occasionValuesInvalid':

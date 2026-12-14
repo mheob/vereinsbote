@@ -37,14 +37,14 @@ Unter **API Keys** einen Key mit der Berechtigung **Sending access** anlegen und
 
 ## 3. Die Anbindung im Vereinsboten
 
-1. Unter **Administration → Versand** → **Anbindung anlegen** die Art **Resend** wählen und den **API-Key** eintragen, dazu **Mails pro Minute** und **Tageslimit**.
+1. Unter **Verwaltung → Versand** → **Anbindung anlegen** die Art **Resend** wählen und den **API-Key** eintragen, dazu **Mails pro Minute** und **Tageslimit**.
 2. Einen Absender mit einer Adresse deiner Domain anlegen. Ob der Key stimmt, zeigt erst die Testmail des Selbsttests: Resend lässt sich ohne Versand nicht prüfen.
 
 ## 4. Der Webhook für Rückläufer und Beschwerden
 
 Resend meldet Rückläufer und Beschwerden per Webhook. Ohne ihn erfährt der Vereinsbote nichts davon.
 
-1. Die ID der Anbindung ist der letzte Teil der Adresse ihrer Seite unter **Administration → Versand**.
+1. Die ID der Anbindung ist der letzte Teil der Adresse ihrer Seite unter **Verwaltung → Versand**.
 2. In Resend unter **Webhooks** → **Add Webhook** diese Adresse eintragen ([Create webhook](https://resend.com/docs/webhooks/create-webhook)):
 
    ```text

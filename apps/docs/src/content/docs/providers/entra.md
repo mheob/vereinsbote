@@ -102,7 +102,7 @@ Bis die Zuweisungen wirken, vergehen laut Microsoft 30 Minuten bis 2 Stunden. Ei
 
 ### 3. Die Anbindung im Vereinsboten
 
-1. Unter **Administration → Versand** → **Anbindung anlegen** die Art **Microsoft Graph** wählen und eintragen: **Tenant-ID**, **Client-ID** (die Application ID), **Client-Secret** und **Secret läuft ab am**. Beim Speichern holt der Vereinsbote ein Token; so merkt er sofort, ob die Angaben stimmen.
+1. Unter **Verwaltung → Versand** → **Anbindung anlegen** die Art **Microsoft Graph** wählen und eintragen: **Tenant-ID**, **Client-ID** (die Application ID), **Client-Secret** und **Secret läuft ab am**. Beim Speichern holt der Vereinsbote ein Token; so merkt er sofort, ob die Angaben stimmen.
 2. Einen Absender mit der Adresse eines markierten Postfachs anlegen.
 3. Der **Selbsttest** schickt dir eine Testmail und prüft die Beschränkung. Unter **Postfach für den Beschränkungstest** gibst du ein Postfach deines Tenants an, das kein Absender ist (leer: deine eigene Adresse). Das gewünschte Ergebnis ist „Beschränkung wirkt: Das Lesen fremder Postfächer ist verboten.“ Meldet er „Beschränkung fehlt: fremde Postfächer sind lesbar“, hat die App noch Rechte aus Entra (Abschnitt 1, Schritt 3), oder die Zuweisungen wirken noch nicht.
 

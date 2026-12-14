@@ -93,4 +93,15 @@ describe(translate, () => {
 		expect(Object.keys(en).toSorted()).toStrictEqual(Object.keys(de).toSorted());
 		expect(Object.values(en).filter((text) => text.trim() === '')).toStrictEqual([]);
 	});
+
+	it('names the menu entries in English texts by their English labels', () => {
+		const germanLabels = Object.entries(de)
+			.filter(([key]) => key.startsWith('nav.'))
+			.map(([, label]) => `“${label}”`);
+		const named = Object.entries(en).filter(([, text]) =>
+			germanLabels.some((label) => text.includes(label)),
+		);
+
+		expect(named).toStrictEqual([]);
+	});
 });

@@ -34,7 +34,7 @@ Der einzige Weg zurück ohne Mail ist die **Anmeldung mit Microsoft**. Der Weg �
 
 1. Prüfe vorher, dass die Anmeldung mit Microsoft funktioniert. Ohne sie wechsle das Secret nicht.
 2. Erzeuge das neue Secret (`openssl rand -base64 32`), trag es ein und liefere neu aus.
-3. Melde dich sofort mit Microsoft an (das gibt dir eine neue Sitzung) und trag unter **Administration → Versand** bei jeder Anbindung die Secrets neu ein. Danach geht der Versand weiter.
+3. Melde dich sofort mit Microsoft an (das gibt dir eine neue Sitzung) und trag unter **Verwaltung → Versand** bei jeder Anbindung die Secrets neu ein. Danach geht der Versand weiter.
 
 ## Eine Lücke melden
 

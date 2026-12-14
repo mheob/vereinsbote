@@ -41,7 +41,7 @@ Run them from the repository root.
 | Commit (czg) | `pnpm commit` |
 | Add a changeset | `pnpm changeset` (`pnpm changeset --empty` for a change without a user-facing effect) |
 
-More commands (PostgreSQL and S3 tests, snapshots, E2E, the Cloudflare smoke test, fake providers, coverage): `docs/agents/commands.md`.
+More commands (PostgreSQL and S3 tests, snapshots, E2E, the Cloudflare smoke test, the screenshots of the handbook, fake providers, coverage): `docs/agents/commands.md`.
 
 A change is done when `vp check` reports 0 errors and 0 warnings and `vp test` passes. Changes to pages or flows also run the E2E tests.
 
