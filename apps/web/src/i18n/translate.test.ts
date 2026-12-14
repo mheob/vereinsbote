@@ -17,6 +17,22 @@ function placeholders(text: string): string[] {
 	return (text.match(PLACEHOLDER) ?? []).toSorted();
 }
 
+/** The keys of the labels of the main menu and of the admin menu. */
+const MENU_KEY = /^(?:nav\.|admin\.nav)/u;
+
+/**
+ * The German labels of both menus, quoted as a text quotes them; a label that is the same in both
+ * languages (such as „Layouts“) is left out, as it says nothing about the language.
+ *
+ * @returns The quoted labels.
+ */
+function germanMenuLabels(): string[] {
+	const english = new Map(Object.entries(en));
+	return Object.entries(de)
+		.filter(([key, label]) => MENU_KEY.test(key) && english.get(key) !== label)
+		.map(([, label]) => `“${label}”`);
+}
+
 describe(translate, () => {
 	it('translates per locale', () => {
 		expect(translate('de', 'a11y.skipLink')).toBe('Zum Inhalt springen');
@@ -95,9 +111,7 @@ describe(translate, () => {
 	});
 
 	it('names the menu entries in English texts by their English labels', () => {
-		const germanLabels = Object.entries(de)
-			.filter(([key]) => key.startsWith('nav.'))
-			.map(([, label]) => `“${label}”`);
+		const germanLabels = germanMenuLabels();
 		const named = Object.entries(en).filter(([, text]) =>
 			germanLabels.some((label) => text.includes(label)),
 		);
