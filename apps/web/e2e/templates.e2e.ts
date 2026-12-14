@@ -3,6 +3,7 @@ import type { BrowserContext, Locator, Page } from '@playwright/test';
 import { solidPng } from './fixtures/png';
 import { expectNoA11yViolations } from './helpers/a11y';
 import { newAdminContext } from './helpers/admin-session';
+import { openPage } from './helpers/open-page';
 import { signIn } from './helpers/sign-in';
 import { expect, test } from './helpers/test';
 
@@ -92,7 +93,7 @@ async function choose(
 
 // oxlint-disable-next-line max-statements -- one flow, step by step, as the admin sees it
 test('prepares the area and the users', async () => {
-	await admin.goto('/admin/areas');
+	await openPage(admin, '/admin/areas');
 	await expect(admin.getByRole('button', { name: 'Anlegen' })).toBeEnabled();
 	await admin.getByLabel('Name', { exact: true }).fill('Veranstaltungen');
 	await admin.getByRole('button', { name: 'Anlegen' }).click();
@@ -150,7 +151,7 @@ test('an editor creates a template from the invitation starter', async ({ browse
 	await expectNoA11yViolations(eva, [PREVIEW_FRAME]);
 
 	// The same name again in the same area is refused at the field.
-	await eva.goto('/templates/new');
+	await openPage(eva, '/templates/new');
 	await expect(eva.getByRole('button', { name: 'Vorlage anlegen' })).toBeEnabled();
 	await choose(eva, { label: 'Bereich', option: 'Veranstaltungen' });
 	await eva.getByText('Einladung', { exact: true }).click();
@@ -164,7 +165,7 @@ test('an editor creates a template from the invitation starter', async ({ browse
 });
 
 test('an empty template can be created as well', async () => {
-	await eva.goto('/templates/new');
+	await openPage(eva, '/templates/new');
 	await expect(eva.getByRole('button', { name: 'Vorlage anlegen' })).toBeEnabled();
 	await choose(eva, { label: 'Bereich', option: 'Veranstaltungen' });
 	await eva.getByLabel('Name', { exact: true }).fill('Rundbrief');
@@ -222,7 +223,7 @@ test('a reader sees templates but cannot change them', async ({ browser }) => {
 test('a reader of one area who edits another can copy its templates', async () => {
 	await admin.goto('/admin/users');
 	await grant(admin, { area: 'Finanzen', level: 'Bearbeiten', user: 'Rita' });
-	await rita.goto('/templates');
+	await openPage(rita, '/templates');
 	const table = rita.getByRole('grid', { name: 'Vorlagen' });
 	await expect(table.getByRole('link', { exact: true, name: 'Sommerfest' })).toBeVisible();
 	// Copying needs `read` in the source and `edit` in the target; changing needs `edit` in the source.
@@ -238,7 +239,7 @@ test('a reader of one area who edits another can copy its templates', async () =
 
 // oxlint-disable-next-line max-statements -- one flow, step by step, as the editor sees it
 test('an editor filters, duplicates and deletes templates', async () => {
-	await eva.goto('/templates');
+	await openPage(eva, '/templates');
 	const table = eva.getByRole('grid', { name: 'Vorlagen' });
 	await expect(table.getByRole('row', { name: /Rundbrief/u })).toBeVisible();
 
@@ -270,7 +271,7 @@ test('an editor filters, duplicates and deletes templates', async () => {
 	await expect(eva.getByText('Die Kopie „Sommerfest Finanzen“ wurde angelegt.')).toHaveCount(0);
 
 	// The same name in the same area is refused in the dialog.
-	await eva.goto('/templates');
+	await openPage(eva, '/templates');
 	await eva.getByRole('button', { name: 'Sommerfest duplizieren' }).click();
 	const again = eva.getByRole('dialog', { name: 'Sommerfest duplizieren' });
 	await again.getByLabel('Name der Kopie').fill('Rundbrief');
@@ -309,7 +310,7 @@ test('an editor filters, duplicates and deletes templates', async () => {
 
 // oxlint-disable-next-line max-statements -- one flow, step by step, as the editor sees it
 test('an editor uploads, renames and deletes an image', async () => {
-	await eva.goto('/images');
+	await openPage(eva, '/images');
 	await expect(eva).toHaveTitle('Bilder – Vereinsbote');
 	const upload = eva.getByRole('button', { name: 'Bild auswählen' });
 	await expect(upload).toBeEnabled();
@@ -361,7 +362,7 @@ async function expectAnnounced(page: Page, text: string): Promise<void> {
  */
 // oxlint-disable-next-line typescript/prefer-readonly-parameter-types -- Playwright's page is a handle on the browser, mutable by design
 async function openEditor(page: Page, name: string): Promise<void> {
-	await page.goto('/templates');
+	await openPage(page, '/templates');
 	await page
 		.getByRole('grid', { name: 'Vorlagen' })
 		.getByRole('link', { exact: true, name })
@@ -491,7 +492,7 @@ test('an editor builds a template with the keyboard only', async () => {
 
 // oxlint-disable-next-line max-statements -- one flow, step by step, as the editor sees it
 test('an image that a template shows cannot be deleted', async () => {
-	await eva.goto('/images');
+	await openPage(eva, '/images');
 	await expect(eva.getByRole('button', { name: 'Bild auswählen' })).toBeEnabled();
 	await choose(eva, { label: 'Bereich', option: 'Veranstaltungen' });
 	// The keyboard test left the image in use by „Sommerfest“.
@@ -605,7 +606,7 @@ test('two tabs: the second save is refused', async () => {
 // oxlint-disable-next-line max-statements -- one flow, step by step, as the editor sees it
 test('duplicating a template that uses the birth date into an area that may not see it is refused with the placeholder named', async () => {
 	// „Finanzen“ sees the members' birth date (project `contacts`), „Veranstaltungen“ does not.
-	await eva.goto('/templates/new');
+	await openPage(eva, '/templates/new');
 	await expect(eva.getByRole('button', { name: 'Vorlage anlegen' })).toBeEnabled();
 	await choose(eva, { label: 'Bereich', option: 'Finanzen' });
 	await eva.getByLabel('Name', { exact: true }).fill('Geburtstagsgruß');
@@ -622,7 +623,7 @@ test('duplicating a template that uses the birth date into an area that may not 
 	await eva.getByRole('button', { name: 'Speichern' }).press('Enter');
 	await expectAnnounced(eva, 'Die Vorlage ist gespeichert.');
 
-	await eva.goto('/templates');
+	await openPage(eva, '/templates');
 	await eva.getByRole('button', { name: 'Geburtstagsgruß duplizieren' }).click();
 	const dialog = eva.getByRole('dialog', { name: 'Geburtstagsgruß duplizieren' });
 	await choose(eva, { label: 'Zielbereich', option: 'Veranstaltungen', within: dialog });
@@ -749,7 +750,7 @@ async function chooseHtmlFile(
 // oxlint-disable-next-line max-statements -- one flow, step by step, as the editor sees it
 test('an editor imports html with a script and sees it removed', async () => {
 	test.slow();
-	await eva.goto('/templates/new');
+	await openPage(eva, '/templates/new');
 	await expect(eva.getByRole('button', { name: 'Vorlage anlegen' })).toBeEnabled();
 	await choose(eva, { label: 'Bereich', option: 'Veranstaltungen' });
 	await eva.getByText('HTML importieren', { exact: true }).click();
@@ -817,7 +818,7 @@ test('an editor imports html with a script and sees it removed', async () => {
 // oxlint-disable-next-line max-statements -- one flow, step by step, as the admin and the editor see it
 test('an admin imports a global layout and an editor uses it', async () => {
 	test.slow();
-	await admin.goto('/admin/layouts');
+	await openPage(admin, '/admin/layouts');
 	await expect(admin).toHaveTitle('Layouts – Vereinsbote');
 	await expect(
 		admin.getByRole('heading', { exact: true, level: 1, name: 'Layouts' }),
@@ -858,7 +859,7 @@ test('an admin imports a global layout and an editor uses it', async () => {
 	await expectAnnounced(eva, 'Die Vorlage ist gespeichert.');
 
 	// A layout in use cannot be deleted, and the list says how often it is used.
-	await admin.goto('/admin/layouts');
+	await openPage(admin, '/admin/layouts');
 	await expect(admin.getByText('genutzt in 1 Vorlage')).toBeVisible();
 	await expect(admin.getByRole('button', { name: 'Vereinsrahmen löschen' })).toBeDisabled();
 
@@ -887,7 +888,7 @@ test('an admin imports a global layout and an editor uses it', async () => {
 
 // oxlint-disable-next-line max-statements -- one flow, step by step, as the admin sees it
 test('a layout without {{content}} is refused', async () => {
-	await admin.goto('/admin/layouts');
+	await openPage(admin, '/admin/layouts');
 	await expect(admin.getByRole('button', { name: 'Prüfen' })).toBeEnabled();
 	await admin.getByLabel('Name', { exact: true }).fill('Ohne Inhalt');
 	await chooseHtmlFile(admin, {
@@ -944,7 +945,7 @@ test('an editor changes the settings of an html template and replaces its html a
 test('an editor replaces the html of a template and imports an own layout', async () => {
 	test.slow();
 	// An HTML template is opened from the list; its import waits below the settings.
-	await eva.goto('/templates');
+	await openPage(eva, '/templates');
 	await eva
 		.getByRole('grid', { name: 'Vorlagen' })
 		.getByRole('link', { exact: true, name: 'Rundbrief' })

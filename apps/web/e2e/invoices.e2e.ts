@@ -12,6 +12,7 @@ import { expectNoA11yViolations } from './helpers/a11y';
 import { newAdminContext, newUserContext } from './helpers/admin-session';
 import type { ListedMessage } from './helpers/mailpit';
 import { messageDetails, messagesTo } from './helpers/mailpit';
+import { openPage } from './helpers/open-page';
 import { expect, test } from './helpers/test';
 import { runTick } from './helpers/tick';
 
@@ -134,7 +135,7 @@ async function choose(
  */
 // oxlint-disable-next-line typescript/prefer-readonly-parameter-types -- see choose
 async function createTemplate(page: Page, starter: string, area: string = FINANCE): Promise<void> {
-	await page.goto('/templates/new');
+	await openPage(page, '/templates/new');
 	const create = page.getByRole('button', { name: 'Vorlage anlegen' });
 	await expect(create).toBeEnabled();
 	await choose(page, { label: 'Bereich', option: area });
@@ -185,7 +186,7 @@ async function createOccasion(
 	page: Page,
 	occasion: OccasionForm,
 ): Promise<string> {
-	await page.goto('/occasions/new');
+	await openPage(page, '/occasions/new');
 	const create = page.getByRole('button', { name: 'Anlass anlegen' });
 	await expect(create).toBeEnabled();
 	await fillOccasion(page, occasion);
@@ -207,7 +208,7 @@ async function openFlow(
 	page: Page,
 	occasion: Readonly<{ id: string; name: string; documents: string }>,
 ): Promise<void> {
-	await page.goto(`/occasions/${occasion.id}`);
+	await openPage(page, `/occasions/${occasion.id}`);
 	await expect(page.getByRole('heading', { level: 1, name: occasion.name })).toBeVisible();
 	await page
 		.getByRole('link', { name: `${occasion.name}: ${occasion.documents} versenden` })
@@ -423,13 +424,13 @@ async function sendTestMail(page: Page, subject: string): Promise<ListedMessage>
 test('an admin prepares invoice and credit note occasions in „Finanzen“', async () => {
 	test.setTimeout(FLOW_TIMEOUT_MS);
 	// Alex edits „Finanzen“ since the project `contacts`; invoices need `send`.
-	await admin.goto('/admin/users');
+	await openPage(admin, '/admin/users');
 	await admin.getByLabel(`${FINANCE} für Alex Admin`).click();
 	await admin.getByRole('option', { name: 'Versenden' }).click();
 	await expect(admin.getByRole('status')).toHaveText(`${FINANCE} für Alex Admin: Versenden`);
 
 	// The Graph sender of the project `sending` is released to „Finanzen“ since its creation.
-	await admin.goto('/admin/sending');
+	await openPage(admin, '/admin/sending');
 	await admin.getByRole('link', { exact: true, name: SENDER_ADDRESS }).click();
 	await expect(admin.getByRole('heading', { level: 1, name: SENDER_ADDRESS })).toBeVisible();
 	await expect(
@@ -465,7 +466,7 @@ test('an admin prepares invoice and credit note occasions in „Finanzen“', as
 	await expectNoA11yViolations(admin);
 
 	// The bakery gets an invoice e-mail: invoices go there, other mails to its e-mail.
-	await admin.goto('/contacts?kind=partner');
+	await openPage(admin, '/contacts?kind=partner');
 	await admin.getByRole('link', { exact: true, name: BAKERY.name }).click();
 	await expect(admin.getByRole('heading', { level: 1, name: BAKERY.name })).toBeVisible();
 	await admin.getByRole('button', { name: 'Bearbeiten' }).click();
@@ -495,7 +496,7 @@ test('the flow is not found for another trigger or without the right to send', a
 	await expect(eva.getByRole('heading', { level: 1, name: NOT_FOUND })).toBeVisible();
 
 	// A manual occasion where she sends (project `sending`) has no invoice flow.
-	await eva.goto('/occasions');
+	await openPage(eva, '/occasions');
 	await eva.getByRole('link', { exact: true, name: 'Sommerfest-Einladung' }).click();
 	await expect(eva).toHaveURL(OCCASION_PAGE);
 	const circularId = OCCASION_PAGE.exec(eva.url())?.groups?.id ?? '';
@@ -598,7 +599,7 @@ test('a ZUGFeRD invoice goes to the invoice e-mail of the confirmed partner', as
 	expect(await messagesTo(BAKERY.address)).toHaveLength(0);
 
 	// The sending overview names the invoice number of the entry, never the amount.
-	await admin.goto('/sending');
+	await openPage(admin, '/sending');
 	await expect(admin.getByRole('heading', { level: 1, name: 'Versand' })).toBeVisible();
 	const waves = admin.getByRole('grid', { name: `Wellen in ${FINANCE}` });
 	await waves.getByRole('link', { name: new RegExp(`^${INVOICES},`, 'u') }).click();
@@ -617,7 +618,7 @@ test('a ZUGFeRD invoice goes to the invoice e-mail of the confirmed partner', as
 	await expectNoA11yViolations(admin);
 
 	// Another wave's entries have no invoice number and no such column.
-	await admin.goto('/sending');
+	await openPage(admin, '/sending');
 	await choose(admin, { label: 'Bereich', option: 'Mitglieder' });
 	await admin
 		.getByRole('grid', { name: 'Wellen in Mitglieder' })
@@ -857,7 +858,7 @@ test('a credit note is refused among invoices and taken without a minus among cr
  * @param level The option's name, e.g. „Lesen“.
  */
 async function setEvaFinance(level: string): Promise<void> {
-	await admin.goto('/admin/users');
+	await openPage(admin, '/admin/users');
 	await admin.getByLabel(`${FINANCE} für Eva`).click();
 	await admin.getByRole('option', { name: level }).click();
 	await expect(admin.getByRole('status')).toHaveText(`${FINANCE} für Eva: ${level}`);

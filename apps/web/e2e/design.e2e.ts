@@ -7,6 +7,7 @@ import { E2E_SERVER_ENV } from './env';
 import { expectNoA11yViolations } from './helpers/a11y';
 import { newAdminContext } from './helpers/admin-session';
 import { deleteAllMessages, listMessages, messageHtml, supportedShare } from './helpers/mailpit';
+import { openPage } from './helpers/open-page';
 import { expect, test } from './helpers/test';
 
 /*
@@ -53,7 +54,7 @@ async function isLoaded(image: Locator): Promise<boolean> {
 
 // oxlint-disable-next-line max-statements -- one flow through the page, step by step
 test('an admin sets up the brand', async () => {
-	await admin.goto('/');
+	await openPage(admin, '/');
 	await admin.getByRole('link', { name: 'CD einrichten' }).click();
 	await expect(admin).toHaveURL(/\/admin\/brand$/u);
 	await expect(admin).toHaveTitle('CD – Vereinsbote');
@@ -64,7 +65,7 @@ test('an admin sets up the brand', async () => {
 
 	// A second tab opened before the first saves: its save is refused later.
 	const other = await admin.context().newPage();
-	await other.goto('/admin/brand');
+	await openPage(other, '/admin/brand');
 	await expect(other.getByRole('button', { name: 'Speichern' })).toBeEnabled();
 
 	await admin.getByLabel('Vereinsname').fill('Sportverein Beispiel');
@@ -175,7 +176,7 @@ test('an admin sets up the brand', async () => {
 
 // oxlint-disable-next-line max-statements -- one navigation, checked at each stop
 test('the admin navigation marks only the current page', async () => {
-	await admin.goto('/admin/brand');
+	await openPage(admin, '/admin/brand');
 	const adminNav = admin.getByRole('navigation', { name: 'Verwaltung' });
 	await expect(adminNav.getByRole('link', { name: 'CD' })).toHaveAttribute('aria-current', 'page');
 	await expect(adminNav.locator('[aria-current="page"]')).toHaveCount(1);
@@ -199,7 +200,7 @@ test('the admin navigation marks only the current page', async () => {
 test('on a phone the preview is on a tab of its own', async () => {
 	await admin.setViewportSize({ height: 800, width: 390 });
 	try {
-		await admin.goto('/admin/brand');
+		await openPage(admin, '/admin/brand');
 		const settings = admin.getByRole('tab', { name: 'Einstellungen' });
 		const preview = admin.getByRole('tab', { name: 'Vorschau' });
 		await expect(admin.getByRole('tablist', { name: 'Einstellungen und Vorschau' })).toBeVisible();

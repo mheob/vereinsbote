@@ -6,6 +6,7 @@ import { SERVER_FUNCTION_ERROR_MESSAGE } from '@/platform/server-fn-error-messag
 import { E2E_SERVER_ENV, E2E_URL } from './env';
 import { memberExportRows } from './fixtures/member-export';
 import { newAdminContext } from './helpers/admin-session';
+import { openPage } from './helpers/open-page';
 import { sentryEnvelopes } from './helpers/providers';
 import { expect, test } from './helpers/test';
 
@@ -90,7 +91,7 @@ async function browserEvents(): Promise<ReportedEvent[]> {
 }
 
 test('an unexpected failure of a server function is reported with its source', async () => {
-	await admin.goto('/admin/areas');
+	await openPage(admin, '/admin/areas');
 	await admin.getByLabel('Name', { exact: true }).fill(SECRET_AREA_NAME);
 	await admin.getByRole('button', { name: 'Anlegen' }).click();
 	await expect(admin.getByRole('alert')).toHaveText(
