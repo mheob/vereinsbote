@@ -108,7 +108,7 @@ const filterRuleSchema = z.object({
 const genderValuesSchema = z
 	.record(z.string(), z.enum(GENDERS))
 	.refine((values) => Object.keys(values).length <= MAX_GENDER_VALUES, {
-		message: 'Too many gender values.',
+		error: 'Too many gender values.',
 	});
 
 const importOptionsSchema = z.object({
@@ -121,7 +121,7 @@ const importOptionsSchema = z.object({
 const savedColumnsSchema = z
 	.record(headerSchema, columnTargetSchema)
 	.refine((columns) => Object.keys(columns).length <= MAX_COLUMNS, {
-		message: 'Too many columns.',
+		error: 'Too many columns.',
 	});
 
 const savedMappingSchema: z.ZodType<SavedMapping> = z.object({

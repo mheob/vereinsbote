@@ -6,38 +6,40 @@ catalogMode: strict
 
 catalog:
   "@axe-core/playwright": ^4.14.1
-  "@changesets/cli": ^3.1.0
-  "@cloudflare/vite-plugin": ^1.72.1
+  "@changesets/cli": ^3.2.0
+  # Held at 1.x: plugin 2 reads only `cloudflare.config.ts`, no Wrangler configuration, and moving
+  # touches the build, `deploy:cloudflare` and the smoke test (#111).
+  "@cloudflare/vite-plugin": ^1.72.2
   "@commitlint/cli": ^21.3.0
-  "@electric-sql/pglite": ^0.6.1
+  "@electric-sql/pglite": ^0.6.3
   "@internationalized/date": ^3.12.4
   "@mheob/changeset-changelog": ^3.0.3
   "@mheob/commitlint-config": ^3.0.0
   "@mheob/oxfmt-config": ^1.3.3
   "@mheob/oxlint-config": ^4.1.3
   "@neondatabase/serverless": ^1.2.2
-  "@playwright/test": ^1.65.2
-  "@react-email/render": ^2.3.1
+  "@playwright/test": ^1.66.0
+  "@react-email/render": ^2.3.2
   "@sentry/browser": ^11.27.0
   "@sentry/core": ^11.27.0
   "@tailwindcss/vite": ^4.3.5
-  "@tanstack/react-router": ^1.170.46
-  "@tanstack/react-start": ^1.170.0
-  "@tiptap/core": ^3.35.1
-  "@tiptap/extension-bold": ^3.35.1
-  "@tiptap/extension-document": ^3.35.1
-  "@tiptap/extension-hard-break": ^3.35.1
-  "@tiptap/extension-italic": ^3.35.1
-  "@tiptap/extension-link": ^3.35.1
-  "@tiptap/extension-list": ^3.35.1
-  "@tiptap/extension-paragraph": ^3.35.1
-  "@tiptap/extension-text": ^3.35.1
-  "@tiptap/extensions": ^3.35.1
-  "@tiptap/pm": ^3.35.1
-  "@tiptap/react": ^3.35.1
+  "@tanstack/react-router": ^1.171.0
+  "@tanstack/react-start": ^1.170.1
+  "@tiptap/core": ^3.35.2
+  "@tiptap/extension-bold": ^3.35.2
+  "@tiptap/extension-document": ^3.35.2
+  "@tiptap/extension-hard-break": ^3.35.2
+  "@tiptap/extension-italic": ^3.35.2
+  "@tiptap/extension-link": ^3.35.2
+  "@tiptap/extension-list": ^3.35.2
+  "@tiptap/extension-paragraph": ^3.35.2
+  "@tiptap/extension-text": ^3.35.2
+  "@tiptap/extensions": ^3.35.2
+  "@tiptap/pm": ^3.35.2
+  "@tiptap/react": ^3.35.2
   "@types/css-tree": ^3.2.0
   "@types/hast": ^3.0.5
-  "@types/node": ^26.6.11
+  "@types/node": ^26.6.12
   "@types/papaparse": ^5.5.2
   "@types/pg": ^8.23.1
   "@types/react": ^19.3.3
@@ -49,11 +51,11 @@ catalog:
   # Unit tests only: the DOMParser of `readInvoiceXml` (`components/invoices/read/invoice-xml.ts`),
   # which takes the browser's own DOMParser in the app.
   "@xmldom/xmldom": ^0.9.12
-  better-auth: ^1.7.29
+  better-auth: ^1.7.30
   # Parses and cleans the CSS of an imported mail (`server/html-import/css.ts`). Imported through its ESM
   # dist (`css-tree/dist/csstree.esm`), so the Workers bundle has no `createRequire`.
   css-tree: ^3.2.1
-  cve-lite-cli: ^1.45.0
+  cve-lite-cli: ^1.47.0
   czg: ^1.14.1
   # Only for the override below, no package depends on it directly.
   domutils: ^4.1.2
@@ -62,49 +64,49 @@ catalog:
   drizzle-orm: ^0.45.4
   # Only for the override below, no package depends on it directly.
   esbuild: ^0.28.2
-  eslint-plugin-better-tailwindcss: ^4.11.0
+  eslint-plugin-better-tailwindcss: ^4.12.0
   eslint-plugin-regexp: ^3.3.3
   # Already in the tree through read-excel-file; used directly so an import never starts a `blob:`
   # Worker (CSP without `worker-src blob:` from sub-plan 3): fflate's async `unzip` inflates every
   # entry of 512 KB or more in such a Worker, so `read-sheet.ts` inflates synchronously first.
-  fflate: ^0.8.3
+  fflate: ^0.8.4
   # HTML import (`server/html-import`): parse, clean and write the HTML of an imported mail.
   hast-util-from-html: ^2.1.0
   hast-util-sanitize: ^5.0.2
   hast-util-to-html: ^9.0.7
   # Nitro 3 has no stable release yet; `latest` on npm is this release candidate, and TanStack Start's hosting docs require Nitro 3.
-  nitro: 3.0.261103-rc
-  nodemailer: ^10.6.3
-  oxfmt: 0.81.0
-  oxlint: 1.96.0
+  nitro: 3.0.261211-rc
+  nodemailer: ^10.6.6
+  oxfmt: 0.82.0
+  oxlint: 1.97.0
   papaparse: ^5.7.1
   pg: ^8.23.1
   react: ^19.3.1
   react-aria-components: ^1.23.0
   react-dom: ^19.3.1
-  read-excel-file: ^9.3.20
+  read-excel-file: ^9.3.26
   s3mini: ^1.0.3
   # Only for `apps/web/scripts/build-social-icons.ts`, which rasterizes the footer icons (CC0).
-  simple-icons: ^16.39.0
+  simple-icons: ^16.41.0
   tailwindcss: ^4.3.5
-  tsx: ^4.23.15
+  tsx: ^4.23.16
   typescript: ^7.0.2
-  # Only for the overrides below; @vercel/blob gets its undici 6 through its own range.
+  # Only for the override below; @vercel/blob and wrangler get undici 6 and 8 by their own ranges.
   undici: ^7.30.5
   # Reads the XML embedded in a ZUGFeRD/Factur-X PDF in the browser (`components/invoices/read/zugferd.ts`):
   # pdf.js built for the main thread (no `blob:` Worker) and without `new Function` or `eval`; it is
   # opened with `useWasm: false` (the CSP has no `wasm-unsafe-eval`). Loaded by dynamic import() only,
   # the CI bundle check keeps it out of the server.
-  unpdf: ^2.2.3
-  vite: npm:@voidzero-dev/vite-plus-core@8.4.0
-  vite-plus: 1.9.0
+  unpdf: ^3.1.0
+  vite: npm:@voidzero-dev/vite-plus-core@8.4.2000
+  vite-plus: 1.10.0
   # Pinned to the Vitest that vite-plus bundles (`vp toolchain vitest`), npm already has a newer one.
   vitest: 5.1.2
   # Only loaded in the browser when it lacks `ReadableByteStreamController` (Safari), so the mail
   # preview can render (`components/preview/readable-stream-polyfill.ts`).
   web-streams-polyfill: ^4.5.1
-  wrangler: ^4.171.0
-  write-excel-file: ^4.1.1
+  wrangler: ^4.173.1
+  write-excel-file: ^4.1.13
   zod: ^4.6.7
 
 overrides:
@@ -120,14 +122,12 @@ overrides:
   # can exhaust memory on oversized constrained collections (GHSA-mrhx-c7xc-m3w5, fixed in 4.6.6).
   # Lifts only that package's zod.
   "@vercel/cli-config>zod": "catalog:"
-  # wrangler 4.171.0 (the newest), its miniflare and @cloudflare/workers-utils pin undici 7.30.2,
-  # which skips certificate checks and can leak credentials (SNYK-JS-UNDICI-23775807 and others,
-  # fixed in 7.30.4). Only the local Cloudflare dev server and the build use them. Lifts only those
-  # three packages' undici.
-  "wrangler>undici": "catalog:"
-  "miniflare>undici": "catalog:"
-  "@cloudflare/workers-utils>undici": "catalog:"
-  # @react-email/render 2.3.1 (the newest) reaches domutils 3 through html-to-text 10.0.1 and
+  # @cloudflare/vite-plugin 1.72.2 (the newest 1.x, see #111) pins miniflare 5.20261201.0-beta, which
+  # pins undici 7.30.2: it skips certificate checks and can leak credentials (SNYK-JS-UNDICI-23775807
+  # and others, fixed in 7.30.4). Only the local dev server and the build use it. Lifts only that
+  # miniflare's undici; wrangler's own miniflare comes with undici 8.
+  "miniflare@5.20261201.0-beta>undici": "catalog:"
+  # @react-email/render 2.3.2 (the newest) reaches domutils 3 through html-to-text 10.0.1 and
   # htmlparser2 10, and domutils below 4.1.0 has denial-of-service flaws (SNYK-JS-DOMUTILS-23745866
   # and others). htmlparser2 only re-exports domutils (DomUtils, getFeed); html-to-text calls
   # parseDocument only, so the mail render never runs domutils' code. Lifts only htmlparser2's domutils.
