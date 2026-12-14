@@ -40,6 +40,7 @@ Ein neues `APP_SECRET` meldet alle ab und macht die gespeicherten Zugangsdaten d
 | `SENTRY_DSN` | Meldet unerwartete Fehler des Servers an Sentry, ohne personenbezogene Daten. Nur die EU-Region: `https://<key>@o<number>.ingest.de.sentry.io/<project>`. Siehe [Sentry](/providers/sentry/). |
 | `SENTRY_ENVIRONMENT` | Die Umgebung der Meldungen, nur mit `SENTRY_DSN`: Kleinbuchstaben, Ziffern, `_`, `.`, `-`, bis 64 Zeichen; Standard `production`. |
 | `TICK_INTERVAL_MS` | Nur Docker: der Abstand der Läufe der Zeitsteuerung, Standard 15 Minuten. |
+| `PORT` | Nur Node ohne Docker: der Port des Servers, Standard 3000. |
 | `MIGRATE_ON_PREVIEW` | Nur Vercel: `1` migriert auch Vorschau-Deployments. Nur mit einer eigenen Datenbank für Preview. |
 
 Die Variablen `DEV_SMTP_URL`, `DEV_NEON_WS_PROXY` und `DEV_PROVIDERS_URL` sind nur für die Entwicklung; in einer echten Instanz setzt du sie nicht.

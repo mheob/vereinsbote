@@ -7,7 +7,7 @@ Before the volunteers use Vereinsbote, you check once that everything works. On 
 
 ## Vercel: a preview first
 
-Previews are usually behind Vercel's Deployment Protection (Settings → Deployment Protection; the recommended level "Standard Protection" protects all domains except those of production). A plain `curl` then gets Vercel's sign-in page. For the checks, create a "Protection Bypass for Automation" secret in the Deployment Protection settings and send it as the header `x-vercel-protection-bypass`, or switch the protection off for the duration of the test and on again afterward.
+Previews are usually behind Vercel's Deployment Protection (Settings → Deployment Protection; the recommended level "Standard Protection" protects all domains except those of production). A plain `curl` then gets Vercel's sign-in page. For the checks, create a "Protection Bypass for Automation" secret in the Deployment Protection settings and send it as the header `x-vercel-protection-bypass`, or switch the protection off for the duration of the test and on again afterward. In the browser, being signed in to Vercel is enough.
 
 1. The variables from `apps/web/.env.example` for **Preview**, with the `DATABASE_URL` of a separate database (for example a branch at Neon) and `MIGRATE_ON_PREVIEW=1`.
 2. Deploy a branch as a preview. The build log shows `pnpm v12`, the build and `Migrations applied.`
@@ -34,7 +34,7 @@ Previews are usually behind Vercel's Deployment Protection (Settings → Deploym
 1. All secrets are set; `DATABASE_URL` points to a database at Neon.
 2. The build shows the build, `Migrations applied.` and the deployment.
 3. On the worker's address, the same checks as on Vercel: health, setup, the admin pages, signing out, the redirect from `/admin/users`, the not-found page and the headers of a page and of a file under `/assets/`.
-4. Trigger the Cron Trigger once in the dashboard. After that, `wrangler tail` shows no `scheduled tick failed` and no `no waitUntil` warning.
+4. Trigger the Cron Trigger once in the dashboard (on the worker under Triggers → Cron). After that, `wrangler tail` shows no `scheduled tick failed` and no `no waitUntil` warning, and the start page shows a fresh last run under "Operations".
 
 ## Docker
 

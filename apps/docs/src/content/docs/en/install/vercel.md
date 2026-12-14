@@ -27,7 +27,7 @@ Vercel takes `main` as the production branch as long as it exists, not the fork'
 4. **Images:** Create a Blob store as described under [Image storage](/en/install/media-storage/) (region `fra1`, access Private, with the read-write token).
 5. **Variables:** Enter the [environment variables](/en/install/environment-variables/) for **Production**. Leave "Automatically expose System Environment Variables" switched on (this is the default): without `VERCEL_ENV`, the build stops instead of going live with the old schema.
 
-Preview deployments (other branches) get no variables. They skip the migrations and never reach the real database. If you want to use previews, give them their own database, for example a branch at Neon, and also set `MIGRATE_ON_PREVIEW=1` for Preview.
+Preview deployments (other branches) get no variables. They skip the migrations and never reach the real database. If you want to use previews, give them their own database, for example a branch at Neon, and also set `MIGRATE_ON_PREVIEW=1` for Preview. Without that variable, a preview runs on whatever schema its database has, without the new migrations.
 
 ## 3. Deploy `release`
 
@@ -42,7 +42,7 @@ Before the first real use, go through the [smoke test](/en/install/smoke-test/),
 ## Good to know
 
 - **Migrations** run only in production builds, after the build (`apps/web/vercel.json`). A build that fails never touches the database.
-- **pnpm 12:** Vercel supports pnpm up to version 12 and detects pnpm from the lockfile; pnpm then switches by itself to the version in `packageManager`. If the build log does not show `pnpm v12`, set `ENABLE_EXPERIMENTAL_COREPACK=1`.
+- **pnpm 12:** Vercel supports pnpm up to version 12 and detects pnpm from the lockfile; pnpm then switches by itself to the version in `packageManager`. If the build log does not show `pnpm v12`, set `ENABLE_EXPERIMENTAL_COREPACK=1`; this needs Corepack in the selected Node version.
 - **Updates** are built by Vercel by itself as soon as `release` in the fork has new commits; see [Updates](/en/install/updates/).
 
 ## Sources

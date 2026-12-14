@@ -27,7 +27,7 @@ Der Vereinsbote fordert bei jedem Zugriff privaten Zugriff an. Ein öffentlicher
 
 ## Docker: ein S3-Dienst
 
-Jeder S3-kompatible Dienst, mit den fünf Variablen `S3_ENDPOINT`, `S3_REGION`, `S3_BUCKET`, `S3_ACCESS_KEY_ID` und `S3_SECRET_ACCESS_KEY` in `docker/.env` (alle oder keine). Den Bucket legst du vorher an. `http://` geht nur für `localhost`.
+Jeder S3-kompatible Dienst, mit den fünf Variablen `S3_ENDPOINT`, `S3_REGION`, `S3_BUCKET`, `S3_ACCESS_KEY_ID` und `S3_SECRET_ACCESS_KEY` in `docker/.env` (alle oder keine). Den Bucket legst du vorher an. `http://` geht nur für `localhost` und `127.0.0.1`.
 
 ## Gut zu wissen
 

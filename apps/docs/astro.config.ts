@@ -52,6 +52,11 @@ export default defineConfig({
 					translations: { en: 'Providers' },
 				},
 				{
+					items: [{ slug: 'operations/running' }, { slug: 'operations/security' }],
+					label: 'Betrieb',
+					translations: { en: 'Operations' },
+				},
+				{
 					items: [{ slug: 'legal/imprint' }, { slug: 'legal/privacy-policy' }],
 					label: 'Rechtliches',
 					translations: { en: 'Legal' },

@@ -38,7 +38,7 @@ The answer is `{"ok":true}`. At startup, the server first applies the pending mi
 
 Vereinsbote listens only on `127.0.0.1:3000`. In front of it belongs a reverse proxy that handles HTTPS, for example Caddy or nginx. `APP_URL` is the public `https://` address.
 
-The proxy sets `X-Forwarded-For` to the client's address, with nginx for example `proxy_set_header X-Forwarded-For $remote_addr;`. Requests for sign-in links are limited per address; without the header, all clients share one limit.
+The proxy sets `X-Forwarded-For` to the client's address, with nginx for example `proxy_set_header X-Forwarded-For $remote_addr;`. Requests for sign-in links are limited per IP address; without the header, all clients share one limit.
 
 ## Good to know
 
@@ -46,5 +46,9 @@ The proxy sets `X-Forwarded-For` to the client's address, with nginx for example
 - **The image** contains only Node and the built app at runtime: no `node_modules`, no sources, no npm. The server runs as the user `node`, and Compose starts it with a read-only file system (only `/tmp` is writable), without capabilities and with `no-new-privileges`.
 - **Database:** The server opens two pools with at most 10 connections each, one for requests, one for the scheduling. You take care of database backups yourself.
 - **Updates:** `git pull` on `release`, then `docker compose -f docker/compose.yml up -d --build` again; see [Updates](/en/install/updates/).
+
+## Without Docker
+
+The Node build also runs without Docker, next to a PostgreSQL of your own: `vp run --filter web build:node`, then `node apps/web/dist/node/server/index.mjs` with the [environment variables](/en/install/environment-variables/) in the environment. `PORT` sets the port (default 3000). You need the reverse proxy just the same.
 
 Before the first real use, go through the [smoke test](/en/install/smoke-test/), then the [first start](/en/install/first-start/).

@@ -1,6 +1,6 @@
 # The app with PostgreSQL, built from this repository:
 #   docker compose -f docker/compose.yml up -d --build
-# Settings come from docker/.env (see README): the app's variables from apps/web/.env.example,
+# Settings come from docker/.env (see vereinsbote.de, install/docker): the app's variables from apps/web/.env.example,
 # except DATABASE_URL, which is set below, plus POSTGRES_PASSWORD for the database.
 # The app listens on 127.0.0.1:3000 only. Put a reverse proxy in front that terminates HTTPS and
 # sets X-Forwarded-For to the client address, which the sign-in rate limit relies on.

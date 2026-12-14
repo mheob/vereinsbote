@@ -27,7 +27,7 @@ Vereinsbote requests private access on every access. So a public store fails ins
 
 ## Docker: an S3 service
 
-Any S3-compatible service, with the five variables `S3_ENDPOINT`, `S3_REGION`, `S3_BUCKET`, `S3_ACCESS_KEY_ID` and `S3_SECRET_ACCESS_KEY` in `docker/.env` (all or none). You create the bucket beforehand. `http://` works only for `localhost`.
+Any S3-compatible service, with the five variables `S3_ENDPOINT`, `S3_REGION`, `S3_BUCKET`, `S3_ACCESS_KEY_ID` and `S3_SECRET_ACCESS_KEY` in `docker/.env` (all or none). You create the bucket beforehand. `http://` works only for `localhost` and `127.0.0.1`.
 
 ## Good to know
 

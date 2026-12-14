@@ -40,6 +40,7 @@ A new `APP_SECRET` signs everyone out and makes the stored credentials of the co
 | `SENTRY_DSN` | Reports unexpected server errors to Sentry, without personal data. EU region only: `https://<key>@o<number>.ingest.de.sentry.io/<project>`. See [Sentry](/en/providers/sentry/). |
 | `SENTRY_ENVIRONMENT` | The environment of the reports, only with `SENTRY_DSN`: lowercase letters, digits, `_`, `.`, `-`, up to 64 characters; default `production`. |
 | `TICK_INTERVAL_MS` | Docker only: the interval between scheduling runs, default 15 minutes. |
+| `PORT` | Node without Docker only: the server's port, default 3000. |
 | `MIGRATE_ON_PREVIEW` | Vercel only: `1` also migrates preview deployments. Only with a separate database for Preview. |
 
 The variables `DEV_SMTP_URL`, `DEV_NEON_WS_PROXY` and `DEV_PROVIDERS_URL` are for development only; do not set them in a real instance.

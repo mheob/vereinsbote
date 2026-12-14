@@ -7,7 +7,7 @@ Bevor die Ehrenamtlichen den Vereinsboten nutzen, prüfst du einmal, dass alles 
 
 ## Vercel: erst eine Vorschau
 
-Vorschauen stehen meist hinter Vercels Deployment Protection (Settings → Deployment Protection; die empfohlene Stufe „Standard Protection“ schützt alle Domains außer denen der Produktion). Ein einfaches `curl` bekommt dann Vercels Anmeldeseite. Leg für die Prüfungen in den Einstellungen zu Deployment Protection ein Secret „Protection Bypass for Automation“ an und schick es als Header `x-vercel-protection-bypass` mit, oder schalte den Schutz für die Dauer des Tests ab und danach wieder an.
+Vorschauen stehen meist hinter Vercels Deployment Protection (Settings → Deployment Protection; die empfohlene Stufe „Standard Protection“ schützt alle Domains außer denen der Produktion). Ein einfaches `curl` bekommt dann Vercels Anmeldeseite. Leg für die Prüfungen in den Einstellungen zu Deployment Protection ein Secret „Protection Bypass for Automation“ an und schick es als Header `x-vercel-protection-bypass` mit, oder schalte den Schutz für die Dauer des Tests ab und danach wieder an. Im Browser genügt es, bei Vercel angemeldet zu sein.
 
 1. Die Variablen aus `apps/web/.env.example` für **Preview**, mit der `DATABASE_URL` einer eigenen Datenbank (etwa einem Branch bei Neon) und `MIGRATE_ON_PREVIEW=1`.
 2. Liefere einen Branch als Vorschau aus. Das Build-Log zeigt `pnpm v12`, den Build und `Migrations applied.`
@@ -34,7 +34,7 @@ Vorschauen stehen meist hinter Vercels Deployment Protection (Settings → Deplo
 1. Alle Secrets gesetzt; `DATABASE_URL` zeigt auf eine Datenbank bei Neon.
 2. Der Build zeigt den Build, `Migrations applied.` und das Deployment.
 3. Auf der Adresse des Workers dieselben Prüfungen wie bei Vercel: Health, Einrichtung, die Admin-Seiten, Abmelden, die Umleitung von `/admin/users`, die Seite „nicht gefunden“ und die Kopfzeilen einer Seite und einer Datei unter `/assets/`.
-4. Löse den Cron Trigger einmal im Dashboard aus. Danach zeigt `wrangler tail` kein `scheduled tick failed` und keine Warnung `no waitUntil`.
+4. Löse den Cron Trigger einmal im Dashboard aus (beim Worker unter Triggers → Cron). Danach zeigt `wrangler tail` kein `scheduled tick failed` und keine Warnung `no waitUntil`, und auf der Startseite steht unter „Betrieb“ ein frischer letzter Lauf.
 
 ## Docker
 

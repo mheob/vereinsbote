@@ -2,7 +2,7 @@
 
 Every fact about a provider in `processors.ts` (company and seat, location of data, data processing agreement, basis of a third-country transfer) comes from the provider's own page below, retrieved on **2026-12-12**; that date is the `asOf` of the documents (`AS_OF` in `processors.ts`). What a page does not state is a gap in the documents, never a guess. When a fact changes, update this file, the table in `processors.ts` and `AS_OF` together.
 
-The Vereinsbote's own setup is the source of what the app does: the R2 binding with `jurisdiction: "eu"` (`apps/web/wrangler.jsonc`), the Vercel Blob store in `fra1` (README, "Image storage") and Neon in Frankfurt (master spec, section on the database) as the regions it recommends. The app cannot see the region a club chose for its Vercel project, Blob store, Neon project, Resend domain or Microsoft tenant, so the documents leave each of them as a gap with the recommended value as a hint.
+The Vereinsbote's own setup is the source of what the app does: the R2 binding with `jurisdiction: "eu"` (`apps/web/wrangler.jsonc`), the Vercel Blob store in `fra1` (the docs website, `apps/docs/src/content/docs/en/install/media-storage.md`) and Neon in Frankfurt (master spec, section on the database) as the regions it recommends. The app cannot see the region a club chose for its Vercel project, Blob store, Neon project, Resend domain or Microsoft tenant, so the documents leave each of them as a gap with the recommended value as a hint.
 
 ## Vercel (hosting, Vercel Blob)
 

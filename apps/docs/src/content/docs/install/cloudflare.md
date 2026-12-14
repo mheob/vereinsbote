@@ -69,7 +69,13 @@ Dazu die freiwilligen, die du nutzt. Wrangler fragt den Wert ab; er landet nicht
 1. Starte den Build neu. Das Log zeigt den Build, `Migrations applied.` und das Deployment.
 2. Verbinde deine Domain mit dem Worker. `APP_URL` muss genau diese Adresse sein.
 
-Der Cron Trigger (`*/15 * * * *`) und die Bindung `MEDIA_BUCKET` stehen in `apps/web/wrangler.jsonc`; du stellst sie nicht im Dashboard ein. Vor dem ersten echten Einsatz geh den [Rauchtest](/install/smoke-test/) durch, dann den [ersten Start](/install/first-start/).
+Der Cron Trigger (`*/15 * * * *`) und die Bindung `MEDIA_BUCKET` stehen in `apps/web/wrangler.jsonc`; du stellst sie nicht im Dashboard ein.
+
+Ohne Workers Builds lieferst du aus einem Klon aus: `vp run --filter web deploy:cloudflare`, mit `DATABASE_URL` in der Shell. Der Befehl baut, migriert und liefert dann aus; ein Build, der scheitert, berührt die Datenbank nie, und ein alter Build geht nie hinaus.
+
+Je Aufruf des Workers schicken die Warteschlange und die Prüfung der Graph-Rückläufer höchstens 1.000 Anfragen an die Anbieter (Workers Paid erlaubt 10.000 Subrequests); der Rest geht mit dem nächsten Cron-Ereignis.
+
+Vor dem ersten echten Einsatz geh den [Rauchtest](/install/smoke-test/) durch, dann den [ersten Start](/install/first-start/).
 
 ## Quellen
 

@@ -54,7 +54,7 @@ Resend reports bounces and complaints by webhook. Without it, Vereinsbote learns
 3. Choose the events `email.bounced` and `email.complained` ([Event types](https://resend.com/docs/webhooks/event-types)).
 4. Copy the signing secret from the webhook's detail page ([Verify webhooks](https://resend.com/docs/dashboard/webhooks/verify-webhooks-requests)) and enter it in the connection as **Webhook signing secret**. It starts with `whsec_`.
 
-After that, a bounce marks the contact as "Invalid e-mail". A complaint (the person marked the mail as spam) opts every contact the mail went to out of the occasion's area. Without the secret, Vereinsbote refuses the reports and marks nothing.
+After that, a bounce marks the contact as "Invalid e-mail". A complaint (the person marked the mail as spam) opts every contact the mail went to out of the occasion's area. Without the secret, Vereinsbote refuses the reports and marks nothing. If a proxy or firewall sits in front of Vereinsbote, it must let the webhook through without cookies and without a bot check.
 
 ## Sources
 

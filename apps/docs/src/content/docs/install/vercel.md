@@ -27,7 +27,7 @@ Vercel nimmt als Produktions-Branch `main`, solange es ihn gibt, nicht den Stand
 4. **Bilder:** Lege einen Blob-Store an, wie unter [Bilder-Speicher](/install/media-storage/) beschrieben (Region `fra1`, Zugriff Private, mit dem Read-Write-Token).
 5. **Variablen:** Trag die [Umgebungsvariablen](/install/environment-variables/) für **Production** ein. Lass „Automatically expose System Environment Variables“ eingeschaltet (das ist der Standard): Ohne `VERCEL_ENV` bricht der Build ab, statt mit dem alten Schema live zu gehen.
 
-Vorschau-Deployments (andere Branches) bekommen keine Variablen. Sie überspringen die Migrationen und erreichen nie die echte Datenbank. Willst du Vorschauen nutzen, gib ihnen eine eigene Datenbank, etwa einen Branch bei Neon, und setze für Preview zusätzlich `MIGRATE_ON_PREVIEW=1`.
+Vorschau-Deployments (andere Branches) bekommen keine Variablen. Sie überspringen die Migrationen und erreichen nie die echte Datenbank. Willst du Vorschauen nutzen, gib ihnen eine eigene Datenbank, etwa einen Branch bei Neon, und setze für Preview zusätzlich `MIGRATE_ON_PREVIEW=1`. Ohne diese Variable läuft eine Vorschau mit dem Schema, das ihre Datenbank gerade hat, ohne die neuen Migrationen.
 
 ## 3. `release` ausliefern
 
@@ -42,7 +42,7 @@ Vor dem ersten echten Einsatz geh den [Rauchtest](/install/smoke-test/) durch, d
 ## Gut zu wissen
 
 - **Migrationen** laufen nur in Produktions-Builds, nach dem Build (`apps/web/vercel.json`). Ein Build, der scheitert, berührt die Datenbank nie.
-- **pnpm 12:** Vercel unterstützt pnpm bis Version 12 und erkennt pnpm am Lockfile; pnpm wechselt dann selbst zu der Version aus `packageManager`. Steht im Build-Log nicht `pnpm v12`, setze `ENABLE_EXPERIMENTAL_COREPACK=1`.
+- **pnpm 12:** Vercel unterstützt pnpm bis Version 12 und erkennt pnpm am Lockfile; pnpm wechselt dann selbst zu der Version aus `packageManager`. Steht im Build-Log nicht `pnpm v12`, setze `ENABLE_EXPERIMENTAL_COREPACK=1`; das braucht Corepack in der gewählten Node-Version.
 - **Updates** baut Vercel von selbst, sobald `release` im Fork neue Commits hat; siehe [Updates](/install/updates/).
 
 ## Quellen

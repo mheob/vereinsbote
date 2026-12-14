@@ -54,7 +54,7 @@ Resend meldet Rückläufer und Beschwerden per Webhook. Ohne ihn erfährt der Ve
 3. Die Ereignisse `email.bounced` und `email.complained` wählen ([Event types](https://resend.com/docs/webhooks/event-types)).
 4. Das Signing Secret von der Detailseite des Webhooks kopieren ([Verify webhooks](https://resend.com/docs/dashboard/webhooks/verify-webhooks-requests)) und in der Anbindung als **Webhook-Signing-Secret** eintragen. Es beginnt mit `whsec_`.
 
-Danach markiert ein Rückläufer den Kontakt als „E-Mail ungültig“. Eine Beschwerde (die Person hat die Mail als Spam markiert) meldet jeden Kontakt, an den die Mail ging, vom Bereich des Anlasses ab. Ohne Secret lehnt der Vereinsbote die Meldungen ab und markiert nichts.
+Danach markiert ein Rückläufer den Kontakt als „E-Mail ungültig“. Eine Beschwerde (die Person hat die Mail als Spam markiert) meldet jeden Kontakt, an den die Mail ging, vom Bereich des Anlasses ab. Ohne Secret lehnt der Vereinsbote die Meldungen ab und markiert nichts. Steht ein Proxy oder eine Firewall vor dem Vereinsboten, muss sie den Webhook ohne Cookies und ohne Bot-Prüfung durchlassen.
 
 ## Quellen
 

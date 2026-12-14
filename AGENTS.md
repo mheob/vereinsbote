@@ -1,6 +1,6 @@
 # AGENTS.md
 
-Instructions for coding agents (Claude Code, Codex and others). Humans: see [CONTRIBUTING.md](CONTRIBUTING.md). Operators and local setup: see [README.md](README.md). Detail per area lives in `docs/agents/`: read its file (see "Where to look") before you touch the area.
+Instructions for coding agents (Claude Code, Codex and others). Humans: see [CONTRIBUTING.md](CONTRIBUTING.md). Local setup: see [README.md](README.md). Installing and running an instance: the docs website ([vereinsbote.de](https://vereinsbote.de), sources in `apps/docs`). Detail per area lives in `docs/agents/`: read its file (see "Where to look") before you touch the area.
 
 ## Project
 

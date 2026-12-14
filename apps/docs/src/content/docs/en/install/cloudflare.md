@@ -69,7 +69,13 @@ Add the optional ones you use. Wrangler asks for the value; it does not end up i
 1. Restart the build. The log shows the build, `Migrations applied.` and the deployment.
 2. Connect your domain to the worker. `APP_URL` must be exactly this address.
 
-The Cron Trigger (`*/15 * * * *`) and the `MEDIA_BUCKET` binding are in `apps/web/wrangler.jsonc`; you do not set them in the dashboard. Before the first real use, go through the [smoke test](/en/install/smoke-test/), then the [first start](/en/install/first-start/).
+The Cron Trigger (`*/15 * * * *`) and the `MEDIA_BUCKET` binding are in `apps/web/wrangler.jsonc`; you do not set them in the dashboard.
+
+Without Workers Builds, you deploy from a clone: `vp run --filter web deploy:cloudflare`, with `DATABASE_URL` in the shell. The command builds, migrates and then deploys; a build that fails never touches the database, and an old build never goes out.
+
+Per Worker invocation, the outbox and the Graph bounce check send at most 1,000 requests to the providers (Workers Paid allows 10,000 subrequests); the rest goes with the next cron event.
+
+Before the first real use, go through the [smoke test](/en/install/smoke-test/), then the [first start](/en/install/first-start/).
 
 ## Sources
 
