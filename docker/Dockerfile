@@ -4,7 +4,7 @@
 # `# syntax=` line: Docker's built-in Dockerfile frontend handles the cache mount below, and an
 # external frontend would be one more image to pin.
 
-FROM node:26-alpine@sha256:0b8e30cad39525bc7475b098af04fae90f37a981945a51bc129288087ec9129f AS build
+FROM node:26-alpine@sha256:86e5f875d14818ce8131f24a3e8936c20694140045b8f03b645e60534852424e AS build
 # Vite+ and its native tools are linked against libstdc++, which Alpine does not ship.
 RUN apk add --no-cache libstdc++
 WORKDIR /repo
@@ -21,7 +21,7 @@ RUN --mount=type=cache,id=pnpm-store,target=/root/.local/share/pnpm/store \
 COPY . .
 RUN pnpm --filter web run build:node
 
-FROM node:26-alpine@sha256:0b8e30cad39525bc7475b098af04fae90f37a981945a51bc129288087ec9129f
+FROM node:26-alpine@sha256:86e5f875d14818ce8131f24a3e8936c20694140045b8f03b645e60534852424e
 ENV NODE_ENV=production
 # The server needs Node only; npm and its dependencies would just be attack surface.
 RUN rm -rf /usr/local/lib/node_modules/npm /usr/local/bin/npm /usr/local/bin/npx

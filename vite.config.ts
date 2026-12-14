@@ -75,6 +75,8 @@ export default defineConfig({
 		rules: {
 			// oxfmt (`sortTailwindcss`) owns the formatting of class lists and joins wrapped lines again.
 			'better-tailwindcss/enforce-consistent-line-wrapping': 'off',
+			// JSDoc here writes `@param name Description` without a hyphen; oxlint 1.97 asks for one by default.
+			'jsdoc/require-hyphen-before-param-description': ['warn', 'never'],
 			// Imports inside `apps/web/src` go through the `@/` alias (→ `apps/web/src`); `./` stays allowed.
 			// `../**`, not `../*`: in a group pattern `*` stops at `/`, so `../*` would miss `../db/client`.
 			'no-restricted-imports': [
