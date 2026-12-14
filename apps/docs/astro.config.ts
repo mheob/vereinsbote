@@ -79,6 +79,15 @@ export default defineConfig({
 					translations: { en: 'Handbook' },
 				},
 				{
+					items: [
+						{ slug: 'developers/architecture' },
+						{ slug: 'developers/contributing' },
+						{ slug: 'developers/releases' },
+					],
+					label: 'Entwickler',
+					translations: { en: 'Developers' },
+				},
+				{
 					items: [{ slug: 'legal/imprint' }, { slug: 'legal/privacy-policy' }],
 					label: 'Rechtliches',
 					translations: { en: 'Legal' },

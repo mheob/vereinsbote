@@ -468,8 +468,9 @@ Verbindlich im Detail: Design `2026-12-11-vereinsbote-07-datenschutz-design.md` 
   - **[Claude]** Gebaut mit Astro und Starlight. Starlight ist auf Dokumentation zugeschnitten und bringt Suche, Navigation und eine barrierefreie Grundlage mit.
   - **[Claude]** Das Repo ist ein Monorepo mit App und Doku-Website nebeneinander.
   - Sie enthält alle Anleitungen unten, ein Benutzerhandbuch für Ehrenamtliche und eine Entwickler-Doku (Architektur, Mitwirken).
-- **Installationsanleitungen** für Vercel, Cloudflare und Docker, wo möglich mit Deploy-Button.
-- **Anleitung für Microsoft Entra** mit Screenshots, inklusive Beschränkung auf die Absenderpostfächer und Hinweis auf den Ablauf des Secrets.
+- **Installationsanleitungen** für Vercel, Cloudflare und Docker: Fork plus Import, Updates über den Branch `release`, der nur veröffentlichte Versionen trägt. *(Teilplan 8, Entscheidungen 1 und 3: statt Deploy-Buttons.)*
+- **Anleitung für Microsoft Entra** als Text mit Links auf Microsoft Learn, inklusive Beschränkung auf die Absenderpostfächer (RBAC for Applications) und Hinweis auf den Ablauf des Secrets. *(Teilplan 8, Entscheidung 6: ohne Screenshots, weil Bilder von Microsofts Oberfläche schnell veralten und fremde Inhalte wären.)*
+- **Domain und Hosting der Doku-Website:** `vereinsbote.de`, statisch als Cloudflare Worker mit Assets, gebaut von Workers Builds. *(Teilplan 8, #47.)*
 - **Anleitung für Resend**, inklusive DNS-Einträge und Hinweis auf die Tarifgrenzen.
 - **Datenschutz-Vorlagen** (siehe 6.8).
 - **Mitgelieferte Startvorlagen:** runder Geburtstag, Mitgliedsjubiläum, Einladung, Rechnung. Sie übernehmen das CD automatisch. *(Teilplan 3: Sie kommen mit dem Teilplan ihrer Platzhalter: Einladung 3, Geburtstag und Jubiläum 5, Rechnung 6.)*
