@@ -16,6 +16,7 @@ Run them from the repository root.
 | Unit tests with coverage (`coverage/lcov.info`, read by SonarQube Cloud) | `vp test --coverage` |
 | E2E (Playwright) | `docker compose -f docker/compose.dev.yml up -d`, then `vp run --filter web e2e` |
 | Local smoke test of the Cloudflare build (workerd) | `vp run --filter web smoke:cloudflare`, against a running `wrangler dev` and the fake providers; setup in README, "Local smoke test of the Cloudflare build" (Compose profile `cloudflare`, database `vereinsbote_smoke`, `SMOKE_URL` for a port other than 8787). CI job `cloudflare-smoke` |
+| Screenshots of the handbook (docs website) | `docker compose -f docker/compose.dev.yml up -d`, then `vp run --filter web screenshots`: the whole E2E flow, then PNGs into `apps/docs/src/assets/screenshots/<de\|en>/`; locally before a release, not in CI |
 | Changeset status | `pnpm exec changeset status --since=origin/main` |
 
 - The first E2E run needs `pnpm --filter web exec playwright install chromium`. E2E empties the database `vereinsbote_e2e` and the Mailpit inbox. Details are in the README.
