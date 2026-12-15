@@ -19,6 +19,7 @@
 		"icons:social": "tsx scripts/build-social-icons.ts",
 		"mail:sample": "tsx src/server/mail/sample-cli.ts",
 		"screenshots": "playwright test --config playwright.screenshots.config.ts",
+		"secrets:rekey": "tsx src/server/sending/rekey-cli.ts",
 		"smoke:cloudflare": "playwright test --config playwright.smoke.config.ts"
 	},
 	"dependencies": {

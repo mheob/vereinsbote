@@ -5,6 +5,7 @@ import {
 	deriveUnsubscribeKey,
 	MAX_TOKEN_LENGTH,
 	openUnsubscribe,
+	openUnsubscribeForEnv,
 	sealUnsubscribe,
 	unsubscribePayload,
 	unsubscribeTokenLength,
@@ -173,5 +174,57 @@ describe('the unsubscribe token', () => {
 
 		expect(unsubscribeTokenLength(oneMore)).toBeGreaterThan(MAX_TOKEN_LENGTH);
 		await expect(sealUnsubscribe(key, oneMore)).rejects.toThrow(RangeError);
+	});
+});
+
+/**
+ * The token of `PAYLOAD` sealed under a secret.
+ *
+ * @param secret The app secret.
+ * @returns The token.
+ */
+async function sealedWith(secret: Uint8Array): Promise<string> {
+	return sealUnsubscribe(await deriveUnsubscribeKey(secret), PAYLOAD);
+}
+
+describe(openUnsubscribeForEnv, () => {
+	const THIRD_SECRET = new Uint8Array(32).fill(2);
+
+	it('opens a token of the current secret, with and without a previous one', async () => {
+		const token = await sealedWith(APP_SECRET);
+
+		await expect(
+			openUnsubscribeForEnv({ appSecret: APP_SECRET, previousAppSecret: null }, token),
+		).resolves.toStrictEqual(PAYLOAD);
+		await expect(
+			openUnsubscribeForEnv({ appSecret: APP_SECRET, previousAppSecret: OTHER_SECRET }, token),
+		).resolves.toStrictEqual(PAYLOAD);
+	});
+
+	it('opens a token of the previous secret, the link of a mail from before the change', async () => {
+		const token = await sealedWith(APP_SECRET);
+
+		await expect(
+			openUnsubscribeForEnv({ appSecret: OTHER_SECRET, previousAppSecret: APP_SECRET }, token),
+		).resolves.toStrictEqual(PAYLOAD);
+	});
+
+	it('does not open a token of any other secret, and not one of the previous secret once it is gone', async () => {
+		const token = await sealedWith(APP_SECRET);
+
+		await expect(
+			openUnsubscribeForEnv({ appSecret: OTHER_SECRET, previousAppSecret: null }, token),
+		).resolves.toBeNull();
+		await expect(
+			openUnsubscribeForEnv({ appSecret: OTHER_SECRET, previousAppSecret: THIRD_SECRET }, token),
+		).resolves.toBeNull();
+	});
+
+	it('answers null for a changed or invented token whatever the secrets are', async () => {
+		const env = { appSecret: APP_SECRET, previousAppSecret: OTHER_SECRET };
+		const token = await sealedWith(OTHER_SECRET);
+
+		await expect(openUnsubscribeForEnv(env, `${token.slice(0, -2)}AA`)).resolves.toBeNull();
+		await expect(openUnsubscribeForEnv(env, 'kein-token')).resolves.toBeNull();
 	});
 });

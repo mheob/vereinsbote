@@ -28,13 +28,39 @@ description: Was du für die Sicherheit deines Vereinsboten tust, was er selbst 
 Wechsle `APP_SECRET` nur, wenn es nötig ist, etwa weil es jemand Unbefugtes gesehen hat. Ein neues Secret:
 
 1. meldet alle ab, denn die Sitzungen lassen sich nicht mehr prüfen, und setzt die Zeitfenster der Anmelde-Links zurück;
-2. macht die gespeicherten Zugangsdaten der Anbieter unlesbar. Dann geht **kein Anmelde-Link mehr hinaus**, bis ein Admin sie neu eingibt. Die Mails warten so lange in der Warteschlange.
+2. macht die gespeicherten Zugangsdaten der Anbieter unlesbar, wenn du sie nicht neu verschlüsselst (der Befehl unten). Dann geht **kein Anmelde-Link mehr hinaus**, bis ein Admin sie neu eingibt. Die Mails warten so lange in der Warteschlange;
+3. macht die Abmeldelinks in schon verschickten Mails ungültig, wenn du das bisherige Secret nicht als `APP_SECRET_PREVIOUS` setzt.
 
-Der einzige Weg zurück ohne Mail ist die **Anmeldung mit Microsoft**. Der Weg über `/setup` ist in einem laufenden Verein geschlossen. Also:
+Der Weg ohne Mail ist die **Anmeldung mit Microsoft**. Der Weg über `/setup` ist in einem laufenden Verein geschlossen. So behältst du Zugangsdaten und Abmeldelinks.
+
+Der Befehl `secrets:rekey` läuft aus einem Klon des Repositorys (Node 26 und `pnpm install`; der Klon, aus dem du installiert hast, genügt) und braucht eine `DATABASE_URL`, die die Datenbank von dort aus erreicht. Auf Vercel und Cloudflare ist das die Adresse deiner Neon-Datenbank. Beim [Docker](/install/docker/)-Setup veröffentlicht PostgreSQL keinen Port, siehe unten.
 
 1. Prüfe vorher, dass die Anmeldung mit Microsoft funktioniert. Ohne sie wechsle das Secret nicht.
-2. Erzeuge das neue Secret (`openssl rand -base64 32`), trag es ein und liefere neu aus.
-3. Melde dich sofort mit Microsoft an (das gibt dir eine neue Sitzung) und trag unter **Verwaltung → Versand** bei jeder Anbindung die Secrets neu ein. Danach geht der Versand weiter.
+2. Erzeuge das neue Secret (`openssl rand -base64 32`).
+3. Setze in deiner Shell `DATABASE_URL`, `APP_SECRET` (das neue Secret) und `APP_SECRET_PREVIOUS` (das bisherige) und führe `vp run --filter web secrets:rekey` aus. Der Befehl verschlüsselt die Zugangsdaten aller Anbindungen mit dem neuen Secret neu und gibt nur Zahlen aus, nie ein Secret. Meldet er beim ersten Lauf, er habe nichts neu verschlüsselt, hast du die beiden Variablen vertauscht: `APP_SECRET` ist das neue Secret.
+4. Setze sofort danach in den Variablen deiner Plattform erst `APP_SECRET` auf das neue und dann `APP_SECRET_PREVIOUS` auf das bisherige Secret und liefere aus. Die Reihenfolge zählt dort, wo jede Änderung sofort ausliefert (auf Cloudflare tut das jedes `wrangler secret put`): Wären beide Werte einen Moment gleich, startet die App nicht. Bis zur Auslieferung kann die laufende App die Zugangsdaten nicht lesen, die Mails warten.
+5. Führe den Befehl nach der Auslieferung noch einmal aus, mit denselben Variablen. Ein Admin kann zwischen dem ersten Lauf und der Auslieferung eine Anbindung gespeichert oder angelegt haben; die alte App hat sie noch mit dem alten Secret versiegelt. Der Befehl ändert nichts, was schon fertig ist: „0 neu verschlüsselt“ ist dann in Ordnung.
+6. Melde dich mit Microsoft an (das gibt dir eine neue Sitzung). Meldet der Befehl Zugangsdaten, die er nicht lesen konnte, trag sie unter **Verwaltung → Versand** neu ein; die Versandwarnungen nennen sie.
+7. Lass `APP_SECRET_PREVIOUS` gesetzt, solange die Abmeldelinks in älteren Mails funktionieren sollen. Entfernst du die Variable, öffnen diese Links nicht mehr: Die Seite zeigt „Link ungültig“, und der Abmelde-Knopf des Mailprogramms schlägt fehl. Solange sie gesetzt ist, kann jemand, der das frühere Secret kennt, die alten Links lesen (sie enthalten Mitgliedsnummern und Adressen) und fälschen. Wechselst du ein zweites Mal, gilt nur das letzte frühere Secret.
+
+### Docker: die Datenbank erreichbar machen
+
+Das Compose-Setup veröffentlicht den PostgreSQL-Port nicht. Veröffentliche ihn für die Dauer des Befehls nur auf `localhost`. Lege dazu die Datei `docker/compose.rekey.yml` an:
+
+```yaml
+services:
+  postgres:
+    ports:
+      - '127.0.0.1:5432:5432'
+```
+
+Starte die Datenbank damit neu:
+
+```sh
+docker compose -f docker/compose.yml -f docker/compose.rekey.yml up -d postgres
+```
+
+Dann ist die `DATABASE_URL` `postgres://vereinsbote:<POSTGRES_PASSWORD>@127.0.0.1:5432/vereinsbote`; das Passwort steht in `docker/.env`. Nach dem zweiten Lauf des Befehls lösche die Datei und führe `docker compose -f docker/compose.yml up -d postgres` noch einmal aus: Compose erstellt den Container ohne den Port neu, die Daten bleiben im Volume.
 
 ## Eine Lücke melden
 

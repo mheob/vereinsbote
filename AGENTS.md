@@ -29,6 +29,7 @@ Run them from the repository root.
 | Dev services (PostgreSQL, Mailpit) | `docker compose -f docker/compose.dev.yml up -d` |
 | Migrate the dev database | `vp run --filter web db:migrate` (needs `apps/web/.env` loaded, see README) |
 | Dev server, http://localhost:3000 | `vp dev` |
+| Change `APP_SECRET`: seal the stored credentials under the new secret (the old one is `APP_SECRET_PREVIOUS`; it also keeps old unsubscribe links working) | `vp run --filter web secrets:rekey` (needs `DATABASE_URL`, `APP_SECRET`, `APP_SECRET_PREVIOUS`; docs website, "Security") |
 | Format, lint, types | `vp check` (`vp check --fix` fixes what it can) |
 | All unit tests | `vp test` |
 | One test file | `vp test run apps/web/src/i18n/translate.test.ts` |

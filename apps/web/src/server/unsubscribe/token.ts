@@ -15,6 +15,7 @@ import { z } from 'zod';
 
 import type { ContactKind } from '@/server/contacts/fields';
 import { fromBase64Url, hkdfParams, importHkdfKey, toBase64Url } from '@/server/crypto/secrets';
+import type { Env } from '@/server/env';
 
 /** Who a link unsubscribes, and from which occasion and area. */
 interface UnsubscribePayload {
@@ -255,6 +256,24 @@ async function openUnsubscribe(key: CryptoKey, token: string): Promise<Unsubscri
 }
 
 /**
+ * Opens a token with the secrets of the environment: the current one first, then the previous
+ * one (`APP_SECRET_PREVIOUS`), so the link of a mail from before a change of `APP_SECRET` still
+ * works as long as the previous secret is set. New tokens are always sealed with the current one.
+ *
+ * @param env The app secret and, when set, the one before.
+ * @param token The token of the link.
+ * @returns The payload, or null when no secret opens it.
+ */
+async function openUnsubscribeForEnv(
+	env: Readonly<Pick<Env, 'appSecret' | 'previousAppSecret'>>,
+	token: string,
+): Promise<UnsubscribePayload | null> {
+	const current = await openUnsubscribe(await deriveUnsubscribeKey(env.appSecret), token);
+	if (current !== null || env.previousAppSecret === null) return current;
+	return openUnsubscribe(await deriveUnsubscribeKey(env.previousAppSecret), token);
+}
+
+/**
  * The length of the token a payload seals to, without sealing it: base64url of the IV, the
  * ciphertext (as long as the text) and the tag.
  *
@@ -270,6 +289,7 @@ export {
 	deriveUnsubscribeKey,
 	MAX_TOKEN_LENGTH,
 	openUnsubscribe,
+	openUnsubscribeForEnv,
 	sealUnsubscribe,
 	unsubscribePayload,
 	unsubscribeTokenLength,

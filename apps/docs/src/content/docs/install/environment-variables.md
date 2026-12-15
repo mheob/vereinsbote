@@ -25,7 +25,7 @@ Gib diese Werte nie weiter und leg sie nie ins Repository. Wo sie hingehören, s
 | `CRON_SECRET` | Mindestens 32 Zeichen. Schützt die Zeitsteuerung (`/api/tick`). |
 
 :::caution
-Ein neues `APP_SECRET` meldet alle ab und macht die gespeicherten Zugangsdaten der Anbindungen unlesbar: Danach geht kein Anmelde-Link mehr hinaus, bis ein Admin sie neu eingibt. Wechsle es nur, wenn die Anmeldung mit Microsoft eingerichtet ist.
+Ein neues `APP_SECRET` meldet alle ab und macht die gespeicherten Zugangsdaten der Anbindungen und die Abmeldelinks in älteren Mails unlesbar. Mit `APP_SECRET_PREVIOUS` und dem Befehl `secrets:rekey` behältst du beides (Betrieb → Sicherheit); ohne sie geht kein Anmelde-Link mehr hinaus, bis ein Admin die Zugangsdaten neu eingibt. Wechsle es nur, wenn die Anmeldung mit Microsoft eingerichtet ist.
 :::
 
 ## Freiwillig
@@ -33,6 +33,7 @@ Ein neues `APP_SECRET` meldet alle ab und macht die gespeicherten Zugangsdaten d
 | Variable | Wofür |
 | --- | --- |
 | `SETUP_TOKEN` | Schaltet `/setup` frei, bis es den ersten Admin gibt. Nach dem [ersten Start](/install/first-start/) entfernen. |
+| `APP_SECRET_PREVIOUS` | Das bisherige `APP_SECRET` nach einem Wechsel (32 Byte, Base64, nie gleich `APP_SECRET`). Mit ihm öffnen nur die Abmeldelinks in älteren Mails; der Befehl `secrets:rekey` liest es auch. Siehe Betrieb → Sicherheit. |
 | `MS_LOGIN_CLIENT_ID`, `MS_LOGIN_CLIENT_SECRET`, `MS_LOGIN_TENANT_ID` | Anmeldung mit Microsoft, alle drei oder keine. Der Tenant ist die Tenant-ID deines Vereins (eine GUID); `common`, `organizations` und `consumers` lehnt der Vereinsbote ab. Siehe [Microsoft Entra](/providers/entra/). |
 | `S3_ENDPOINT`, `S3_REGION`, `S3_BUCKET`, `S3_ACCESS_KEY_ID`, `S3_SECRET_ACCESS_KEY` | Nur Docker: ein S3-Speicher für Bilder, alle fünf oder keine. Siehe [Bilder-Speicher](/install/media-storage/). |
 | `BLOB_READ_WRITE_TOKEN` | Nur Vercel: das Read-Write-Token eines privaten Blob-Stores. Siehe [Bilder-Speicher](/install/media-storage/). |

@@ -17,6 +17,7 @@ const VARIABLE_ORDER = [
 	'DATABASE_URL',
 	'APP_URL',
 	'APP_SECRET',
+	'APP_SECRET_PREVIOUS',
 	'CRON_SECRET',
 	'SETUP_TOKEN',
 	'MS_LOGIN_CLIENT_ID',
@@ -134,6 +135,8 @@ const trimmedValues = (
 // Every variable has its own rule; the all-or-none rules of MS_LOGIN_* and S3_* live in `missingFromGroup`.
 const schema = z.object({
 	APP_SECRET: z.string().transform(toSecretBytes),
+	// The secret the app had before; only the unsubscribe links of older mails open with it.
+	APP_SECRET_PREVIOUS: z.string().transform(toSecretBytes).optional(),
 	APP_URL: z.string().transform(toAppUrl),
 	// The Vercel Blob store's read-write token; the Vercel build reads it.
 	BLOB_READ_WRITE_TOKEN: z.string().optional(),
@@ -257,6 +260,29 @@ const toS3Config = (data: z.output<typeof schema>): S3Config | null => {
 	return { accessKeyId, bucket, endpoint: new URL(endpoint), region, secretAccessKey };
 };
 
+/**
+ * APP_SECRET_PREVIOUS must be another secret than APP_SECRET: with the same one nothing was
+ * changed. Compared by the decoded bytes, so another spelling of the same value counts too.
+ *
+ * @param current APP_SECRET.
+ * @param previous APP_SECRET_PREVIOUS, when it is set.
+ * @returns The variable when both are the same secret.
+ */
+const unchangedSecret = (
+	current: Uint8Array,
+	previous: Uint8Array | undefined,
+): readonly string[] => {
+	const same =
+		previous !== undefined &&
+		current.length === previous.length &&
+		current.every((byte, index) => byte === previous[index]);
+	return same ? ['APP_SECRET_PREVIOUS'] : [];
+};
+
+const rekeySchema = schema
+	.pick({ APP_SECRET: true, DATABASE_URL: true })
+	.extend({ APP_SECRET_PREVIOUS: z.string().transform(toSecretBytes) });
+
 export interface SentrySettings {
 	readonly dsn: string;
 	readonly environment: string;
@@ -264,6 +290,8 @@ export interface SentrySettings {
 
 export interface Env {
 	appSecret: Uint8Array; // exactly 32 bytes
+	/** The secret the app had before (exactly 32 bytes), or null. Only the unsubscribe links of older mails open with it. */
+	previousAppSecret: Uint8Array | null;
 	appUrl: URL;
 	/** The Vercel Blob store's token, for the Vercel build. */
 	blobToken: string | null;
@@ -305,6 +333,9 @@ export function parseEnv(source: Readonly<Record<string, string | undefined>>): 
 		...misplacedProvidersUrl(values),
 		...misplacedSentryDsn(values),
 		...invalidSentryEnvironment(values),
+		...(result.success
+			? unchangedSecret(result.data.APP_SECRET, result.data.APP_SECRET_PREVIOUS)
+			: []),
 	]);
 	if (!result.success) {
 		for (const name of Object.keys(z.flattenError(result.error).fieldErrors)) offending.add(name);
@@ -329,6 +360,7 @@ export function parseEnv(source: Readonly<Record<string, string | undefined>>): 
 			clientId !== undefined && clientSecret !== undefined && tenantId !== undefined
 				? { clientId, clientSecret, tenantId }
 				: null,
+		previousAppSecret: data.APP_SECRET_PREVIOUS ?? null,
 		s3: toS3Config(data),
 		sentry:
 			data.SENTRY_DSN === undefined
@@ -346,3 +378,32 @@ export function parseEnv(source: Readonly<Record<string, string | undefined>>): 
 }
 
 export { misplacedProvidersUrl };
+
+/** What the secret-change command needs: the database and both secrets. */
+export interface RekeyEnv {
+	readonly appSecret: Uint8Array;
+	readonly databaseUrl: string;
+	readonly previousAppSecret: Uint8Array;
+}
+
+/**
+ * Reads the variables of the secret-change command (`secrets:rekey`): the database, the current
+ * secret and the previous one. No other variable is needed. Like `parseEnv`, it names the
+ * offending variables and never a value.
+ *
+ * @param source The variables, usually `process.env`.
+ * @returns The database URL and both secrets as 32 bytes.
+ * @throws {EnvError} When one is missing or invalid, or both secrets are the same.
+ */
+export function parseRekeyEnv(source: Readonly<Record<string, string | undefined>>): RekeyEnv {
+	const result = rekeySchema.safeParse(trimmedValues(source));
+	const offending = new Set<string>(
+		result.success
+			? unchangedSecret(result.data.APP_SECRET, result.data.APP_SECRET_PREVIOUS)
+			: Object.keys(z.flattenError(result.error).fieldErrors),
+	);
+	if (!result.success || offending.size > 0)
+		throw new EnvError(VARIABLE_ORDER.filter((name) => offending.has(name)));
+	const { APP_SECRET: appSecret, APP_SECRET_PREVIOUS: previousAppSecret } = result.data;
+	return { appSecret, databaseUrl: result.data.DATABASE_URL, previousAppSecret };
+}
