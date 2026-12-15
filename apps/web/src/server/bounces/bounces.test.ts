@@ -4,7 +4,7 @@ import { describe, expect, it } from 'vite-plus/test';
 import { createArea } from '@/server/areas/areas';
 import { getContact } from '@/server/contacts/contacts';
 import { getImportState } from '@/server/contacts/import-state';
-import { insertContact, setUpClub, userWith } from '@/server/contacts/testing';
+import { insertContact, renumberPartner, setUpClub, userWith } from '@/server/contacts/testing';
 import type { Db } from '@/server/db/client';
 import {
 	auditLog,
@@ -12,6 +12,7 @@ import {
 	contactOptOuts,
 	contacts,
 	outboxEntries,
+	waveContacts,
 } from '@/server/db/schema';
 import { createTestDb } from '@/server/db/test-db';
 import { insertOccasion } from '@/server/occasions/testing';
@@ -390,6 +391,70 @@ describe(recordComplaint, () => {
 		const optedOut = await optOutRows(db);
 
 		expect(optedOut.map(({ contactKey }) => contactKey)).toStrictEqual(['nr:1', 'nr:2']);
+	});
+});
+
+/**
+ * Lets the recipient of member 3's mail be a partner whose key changed after the mail: the
+ * `wave_contacts` row of the mail keeps the old key (`email:<address>`), the partner has a customer
+ * number now.
+ *
+ * @param wave The sent wave.
+ * @returns The partner.
+ */
+async function partnerWhoseKeyChanged(wave: SentWave): Promise<string> {
+	const { db } = wave.club;
+	const partnerId = await insertContact(db, { email: SINGLE, kind: 'partner' });
+	await db
+		.update(waveContacts)
+		.set({ contactId: partnerId, contactKey: `email:${SINGLE}`, kind: 'partner' })
+		.where(eq(waveContacts.entryId, wave.single.id));
+	await renumberPartner(db, partnerId, '100001');
+	return partnerId;
+}
+
+describe('a mail from before a key change of its recipient', () => {
+	it('turns a complaint into an opt-out under the new key', async () => {
+		const wave = await setUpSentWave('resend');
+		const { db, membersAreaId } = wave.club;
+		await partnerWhoseKeyChanged(wave);
+
+		await expect(recordComplaint(db, wave.single.providerId, REPORTED_AT)).resolves.toBe(true);
+
+		const rows = await optOutRows(db);
+
+		expect(rows.map(({ areaId, contactKey, kind }) => [kind, contactKey, areaId])).toStrictEqual([
+			['partner', `email:${SINGLE}`, membersAreaId],
+			['partner', 'nr:100001', membersAreaId],
+		]);
+
+		const logged = await logOf(db, 'contact.opted_out');
+
+		// The log lists by target, a missing one last.
+		expect(logged.map(({ target }) => target)).toStrictEqual(['partner:100001', null]);
+	});
+
+	it('marks the address under the new key after a hard bounce', async () => {
+		const wave = await setUpSentWave();
+		const { db } = wave.club;
+		const partnerId = await partnerWhoseKeyChanged(wave);
+
+		await expect(
+			recordBounce(db, {
+				at: REPORTED_AT,
+				entry: { messageId: wave.single.messageId },
+				hard: true,
+				source: 'graph',
+			}),
+		).resolves.toBe('marked');
+
+		const marked = await markings(db);
+
+		expect(marked.map(({ contactKey, email }) => [contactKey, email])).toStrictEqual([
+			[`email:${SINGLE}`, SINGLE],
+			['nr:100001', SINGLE],
+		]);
+		await expect(markedNow(db, [partnerId])).resolves.toStrictEqual([true]);
 	});
 });
 

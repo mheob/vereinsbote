@@ -15,6 +15,8 @@ import { writeAudit } from '@/server/audit/audit';
 import { getBrand } from '@/server/brand/brand';
 import type { ContactKind } from '@/server/contacts/fields';
 import { bumpStockVersion, lockImportState } from '@/server/contacts/import-state';
+import type { KeyedContact } from '@/server/contacts/key-changes';
+import { followKeyChanges } from '@/server/contacts/key-changes';
 import { auditTargetsOfKeys, optOutByKey } from '@/server/contacts/suppressions';
 import type { Db } from '@/server/db/client';
 import { areas, contactOptOuts, occasions } from '@/server/db/schema';
@@ -43,9 +45,6 @@ class UnsubscribeTargetGoneError extends Error {
 		this.name = 'UnsubscribeTargetGoneError';
 	}
 }
-
-/** A contact of an unsubscribe by kind and key. */
-type KeyedContact = Readonly<{ kind: ContactKind; key: string }>;
 
 /** What an unsubscribe is from: the scope and its occasion or area. */
 type Target = Readonly<{ scope: UnsubscribeScope; targetId: string }>;
@@ -188,18 +187,18 @@ async function recordChange(
  * Records the opt-out of every contact of a mail.
  *
  * @param tx The transaction, holding the import-state locks of the kinds.
- * @param payload The contacts of the mail.
+ * @param keyed The contacts of the mail, with the keys they have today (`followKeyChanges`).
  * @param target The scope and its occasion or area.
  * @returns The contacts whose opt-out is new, in their order.
  */
 async function optOutAll(
 	tx: Db,
-	payload: Readonly<UnsubscribePayload>,
+	keyed: readonly KeyedContact[],
 	target: Readonly<Target>,
 ): Promise<KeyedContact[]> {
 	const { scope, targetId } = target;
 	const made: KeyedContact[] = [];
-	for (const { key, kind } of payload.contacts) {
+	for (const { key, kind } of keyed) {
 		const input = {
 			areaId: scope === 'area' ? targetId : null,
 			contactKey: key,
@@ -246,7 +245,9 @@ async function optOutIds(
 
 /**
  * Unsubscribes every contact of a mail from its occasion or its whole area, in one transaction. A
- * contact that has the opt-out already keeps it, unchanged and unlogged.
+ * contact that has the opt-out already keeps it, unchanged and unlogged. A partner whose key
+ * changed after the mail is opted out under its new key, too (`followKeyChanges`), read under the
+ * lock of the kind: a change that is still running has either finished or not begun.
  *
  * @param db The database.
  * @param key The key of the undo values (`deriveUndoKey`).
@@ -273,7 +274,7 @@ async function unsubscribe(
 	const optOuts = await db.transaction(async (tx) => {
 		await lockKinds(tx, payload.contacts);
 		if (!(await lockTarget(tx, target))) throw new UnsubscribeTargetGoneError();
-		const made = await optOutAll(tx, payload, target);
+		const made = await optOutAll(tx, await followKeyChanges(tx, payload.contacts), target);
 		if (made.length === 0) return [];
 		await recordChange(tx, 'contact.unsubscribed', made, { ...target, at: now });
 		return optOutIds(tx, made, target);

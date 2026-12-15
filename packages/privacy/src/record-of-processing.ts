@@ -204,6 +204,10 @@ const DATA = {
 			en: 'Suppressions, opt-outs of the mails of an area or an occasion, and marks of undeliverable addresses',
 		},
 		{
+			de: 'Protokoll der Schlüsselwechsel: frühere Kundennummern und Adressen eines Partners, damit ein Abmeldelink aus einer älteren Mail weiter wirkt',
+			en: 'Log of key changes: former customer numbers and addresses of a partner, so that an unsubscribe link in an older mail still works',
+		},
+		{
 			de: 'Versandprotokoll: verschickte Mails mit Empfängeradresse, Betreff, Inhalt, Anhängen, Zeitpunkt und Stand des Versands; bei Rechnungen Nummer, Datum, Fälligkeit und Betrag, bei Einladungen der Termin',
 			en: 'Send log: sent mails with the address of the recipient, subject, content, attachments, time and state of sending; for invoices the number, date, due date and amount, for invitations the event',
 		},
@@ -316,6 +320,10 @@ const RETENTION = {
 	images: {
 		de: 'Bilder: Logos, sobald weder die CD noch ein Layout noch eine gespeicherte Welle sie zeigt, frühestens einen Tag nach dem Hochladen; Bilder der Bildersammlung, wenn ein Benutzer sie löscht',
 		en: 'Images: logos once neither the brand, a layout nor a stored wave shows them, one day after the upload at the earliest; images of the image library when a user deletes them',
+	},
+	keyChanges: {
+		de: 'Protokoll der Schlüsselwechsel (frühere Kundennummern und Adressen eines Partners, damit ein Abmeldelink aus einer älteren Mail weiter wirkt): so lange wie der Kontakt; sie werden mit ihm gelöscht',
+		en: 'Log of key changes (former customer numbers and addresses of a partner, so that an unsubscribe link in an older mail still works): as long as the contact; they are deleted with it',
 	},
 	logbook: {
 		de: 'Merkbuch der automatischen Mails: frühestens ein Jahr nach dem Tag des Anlasses und nach Ablauf der Frist des Versandprotokolls',
@@ -607,6 +615,7 @@ function retentionSection(profile: PrivacyProfile, locale: PrivacyLocale): Secti
 			[RETENTION.sendLog[locale](months(retention.sendLogMonths))],
 			[RETENTION.auditLog[locale](months(retention.auditLogMonths))],
 			[RETENTION.orphans[locale](months(retention.orphanMonths))],
+			[RETENTION.keyChanges[locale]],
 			[RETENTION.logbook[locale]],
 			...images,
 			...pick(RETENTION.fixed, locale).map((item) => [item]),

@@ -1,7 +1,7 @@
 import { eq } from 'drizzle-orm';
 import { afterEach, describe, expect, it, vi } from 'vite-plus/test';
 
-import { insertContact, setUpClub } from '@/server/contacts/testing';
+import { insertContact, renumberPartner, setUpClub } from '@/server/contacts/testing';
 import type { Db } from '@/server/db/client';
 import { contactOptOuts, occasions } from '@/server/db/schema';
 import { createTestDb } from '@/server/db/test-db';
@@ -118,6 +118,31 @@ async function mailed(): Promise<{ db: Db; occasionId: string; token: string }> 
 describe(handleOneClick, () => {
 	afterEach(() => {
 		vi.restoreAllMocks();
+	});
+
+	it('opts a partner out under its new key when the key changed after the mail', async () => {
+		const db = await createTestDb();
+		const { admin, membersAreaId } = await setUpClub(db);
+		const occasionId = await insertOccasion(db, admin, membersAreaId);
+		const partnerId = await insertContact(db, {
+			email: 'info@stadtwerke.example',
+			kind: 'partner',
+		});
+		const token = await sealUnsubscribe(await deriveUnsubscribeKey(testEnv().appSecret), {
+			areaId: membersAreaId,
+			contacts: [{ key: 'email:info@stadtwerke.example', kind: 'partner' }],
+			occasionId,
+		});
+		await renumberPartner(db, partnerId, '100001');
+
+		const response = await handleOneClick(oneClick(token), token, services(db).services);
+		const rows = await db.select().from(contactOptOuts);
+
+		expect(response.status).toBe(200);
+		expect(rows.map(({ contactKey }) => contactKey).toSorted()).toStrictEqual([
+			'email:info@stadtwerke.example',
+			'nr:100001',
+		]);
 	});
 
 	it('opts the contacts of the mail out of the occasion and answers 200 without a body', async () => {

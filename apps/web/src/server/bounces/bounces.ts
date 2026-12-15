@@ -19,6 +19,7 @@ import { assertCanList, loadContactAccess } from '@/server/contacts/access';
 import { ContactNotFoundError } from '@/server/contacts/errors';
 import type { ContactKind } from '@/server/contacts/fields';
 import { bumpStockVersion, lockImportState } from '@/server/contacts/import-state';
+import { followKeyChanges } from '@/server/contacts/key-changes';
 import { getContactSettings, kindAreaId } from '@/server/contacts/settings';
 import { auditTarget, auditTargetsOfKeys, optOutByKey } from '@/server/contacts/suppressions';
 import type { Db } from '@/server/db/client';
@@ -232,12 +233,56 @@ async function contactsOfEntry(
 }
 
 /**
+ * The kinds among some contacts, in lock order.
+ *
+ * @param keyed The contacts.
+ * @returns Each kind once.
+ */
+function kindsOf(keyed: readonly Readonly<{ kind: ContactKind }>[]): ContactKind[] {
+	return KIND_ORDER.filter((kind) => keyed.some((each) => each.kind === kind));
+}
+
+/**
+ * Takes the import-state lock of each kind among some contacts, in lock order. A change of a
+ * contact's key holds it, so what is read under it (`followKeyChanges`) is consistent.
+ *
+ * @param tx The transaction.
+ * @param keyed The contacts.
+ */
+async function lockKinds(tx: Db, keyed: readonly Readonly<{ kind: ContactKind }>[]): Promise<void> {
+	for (const kind of kindsOf(keyed)) {
+		// oxlint-disable-next-line no-await-in-loop -- the locks in a fixed order, one after the other
+		await lockImportState(tx, kind);
+	}
+}
+
+/**
+ * Marks one key of a contact with an address. A mark the address had already now names this entry,
+ * its source and its time, and its orphan period starts again.
+ *
+ * @param tx The transaction.
+ * @param mark The mark: kind, key, address, entry, source and time.
+ */
+async function markKey(tx: Db, mark: typeof contactBounces.$inferInsert): Promise<void> {
+	const { createdAt, entryId, source } = mark;
+	await tx
+		.insert(contactBounces)
+		.values(mark)
+		.onConflictDoUpdate({
+			set: { createdAt, entryId, orphanedSince: null, source },
+			target: [contactBounces.kind, contactBounces.contactKey, contactBounces.email],
+		});
+}
+
+/**
  * Marks the contacts of an entry with the address its mail went to (ruling R15): the entry's
  * recipient, which the outbox recorded at the send (a personal mail goes to the contact's address
  * of that moment, which may differ from the one at the confirmation); the address of
  * `wave_contacts` only when no recipient was recorded. A mark the address had already now names
  * this entry, its source and its time, and its orphan period starts again: the next daily run
- * marks it anew if no contact has the address, so a fresh mark is never deleted early.
+ * marks it anew if no contact has the address, so a fresh mark is never deleted early. A contact
+ * whose key changed after the mail is marked under its new key, too (under the import-state lock
+ * of its kind, like `recordComplaint`).
  *
  * @param tx The transaction.
  * @param entry The entry that bounced.
@@ -250,16 +295,14 @@ async function markContacts(
 ): Promise<void> {
 	const mark = { createdAt: input.at, entryId: entry.id, source: input.source };
 	const sentTo = entry.recipient === null ? null : normalizeEmail(entry.recipient);
-	for (const contact of await contactsOfEntry(tx, entry.id)) {
-		const email = sentTo ?? contact.email;
+	const recipients = await contactsOfEntry(tx, entry.id);
+	await lockKinds(tx, recipients);
+	for (const { contactKey, email, kind } of recipients) {
 		// oxlint-disable-next-line no-await-in-loop -- a transaction runs one statement at a time
-		await tx
-			.insert(contactBounces)
-			.values({ ...contact, ...mark, email })
-			.onConflictDoUpdate({
-				set: { ...mark, orphanedSince: null },
-				target: [contactBounces.kind, contactBounces.contactKey, contactBounces.email],
-			});
+		for (const key of await followKeyChanges(tx, [{ key: contactKey, kind }])) {
+			// oxlint-disable-next-line no-await-in-loop -- a transaction runs one statement at a time
+			await markKey(tx, { ...mark, contactKey: key.key, email: sentTo ?? email, kind });
+		}
 	}
 }
 
@@ -297,16 +340,6 @@ async function recordBounce(
 }
 
 /**
- * The kinds among some contacts, in lock order.
- *
- * @param keyed The contacts.
- * @returns Each kind once.
- */
-function kindsOf(keyed: readonly KeyedContact[]): ContactKind[] {
-	return KIND_ORDER.filter((kind) => keyed.some((each) => each.kind === kind));
-}
-
-/**
  * The area of a wave.
  *
  * @param tx The transaction.
@@ -320,7 +353,8 @@ async function waveAreaOf(tx: Db, waveId: string | null): Promise<string | null>
 }
 
 /**
- * Opts contacts out of an area without a user, under the import-state locks of their kinds.
+ * Opts contacts out of an area without a user, under the import-state locks of their kinds. A
+ * contact whose key changed after the mail is opted out under its new key, too.
  *
  * @param tx The transaction.
  * @param keyed The contacts.
@@ -332,12 +366,9 @@ async function optOutOfArea(
 	keyed: readonly KeyedContact[],
 	areaId: string,
 ): Promise<KeyedContact[]> {
-	for (const kind of kindsOf(keyed)) {
-		// oxlint-disable-next-line no-await-in-loop -- the locks in a fixed order, one after the other
-		await lockImportState(tx, kind);
-	}
+	await lockKinds(tx, keyed);
 	const made: KeyedContact[] = [];
-	for (const { key, kind } of keyed) {
+	for (const { key, kind } of await followKeyChanges(tx, keyed)) {
 		const input = { areaId, contactKey: key, kind, occasionId: null, scope: 'area' } as const;
 		// oxlint-disable-next-line no-await-in-loop -- a transaction runs one statement at a time
 		if (await optOutByKey(tx, input)) made.push({ key, kind });

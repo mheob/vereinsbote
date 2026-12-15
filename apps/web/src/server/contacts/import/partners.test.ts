@@ -9,7 +9,13 @@ import { setOptOut, setSuppression } from '@/server/contacts/suppressions';
 import { insertContact, setUpClub, userWith } from '@/server/contacts/testing';
 import type { Db } from '@/server/db/client';
 import type { ContactRecord } from '@/server/db/schema';
-import { auditLog, contactOptOuts, contacts, contactSuppressions } from '@/server/db/schema';
+import {
+	auditLog,
+	contactKeyChanges,
+	contactOptOuts,
+	contacts,
+	contactSuppressions,
+} from '@/server/db/schema';
 import { createTestDb } from '@/server/db/test-db';
 import type { Principal } from '@/server/permissions/principal';
 import { ForbiddenError } from '@/server/permissions/principal';
@@ -341,6 +347,23 @@ describe('the partner import', () => {
 		});
 	});
 
+	it('logs no key change for a partner the import only updates', async () => {
+		const club = await setUp();
+		await addPartner(club.db, {
+			customerNumber: '100001',
+			email: 'info@baeckerei-koerner.example',
+			organization: 'Bäckerei Körner GmbH',
+		});
+		const payload = partnerPayload(
+			[organizationRow('100001', 'Bäckerei Körner GmbH', 'kontakt@baeckerei-koerner.example')],
+			ORGANIZATION_RULE,
+		);
+		const p = await preview(club, payload);
+		await confirm(club, payload, { deleteIds: [], stockVersion: p.stockVersion });
+
+		await expect(club.db.select().from(contactKeyChanges)).resolves.toStrictEqual([]);
+	});
+
 	it('updates a partner without number found by email', async () => {
 		const club = await setUp();
 		const id = await addPartner(club.db, {
@@ -483,6 +506,14 @@ describe('the partner import', () => {
 			suppressed: ['nr:100007'],
 			tags: ['Sponsor'],
 		});
+		await expect(db.select().from(contactKeyChanges)).resolves.toMatchObject([
+			{
+				contactId: id,
+				fromKey: 'email:kontakt@autohaus-weber.example',
+				kind: 'partner',
+				toKey: 'nr:100007',
+			},
+		]);
 	});
 
 	it('takes over only the one partner without number that has the address', async () => {

@@ -133,4 +133,13 @@ describe('the known limits', () => {
 			/nur, was die Person sehen darf.*„Nicht enthalten“.*vor einer Änderung der Mitglieds- oder Kundennummer oder der Adresse.*neu vergebene Mitgliedsnummer/su,
 		);
 	});
+
+	it('says that the export does not list the former numbers and addresses of a partner', () => {
+		expect(sectionText(GENERIC_PROFILE, EXPORT)).toMatch(
+			/frühere[nr]? Kundennummer.*Adresse.*Abmeldelink.*nicht/su,
+		);
+		expect(sectionText(GENERIC_PROFILE, 'Export by the rights of the person', 'en')).toMatch(
+			/former customer numbers? and addresses.*unsubscribe link.*not/su,
+		);
+	});
 });

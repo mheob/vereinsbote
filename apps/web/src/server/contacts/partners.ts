@@ -20,6 +20,7 @@ import { CONTACT_GONE, ContactNotFoundError } from './errors';
 import type { Gender } from './fields';
 import { customFieldKey, protectedFieldOf } from './fields';
 import { bumpStockVersion, lockImportState } from './import-state';
+import { recordKeyChange } from './key-changes';
 import type { PartnerFieldErrors, PartnerInput, PartnerValues } from './partner-form';
 import { checkPartnerInput, normalizeTags } from './partner-form';
 import type { CustomFieldRecord } from './settings';
@@ -336,15 +337,22 @@ async function loadPartner(tx: Db, contactId: string): Promise<StoredPartner> {
 }
 
 /**
- * Lets the suppression, the opt-outs and the bounce marks follow a partner whose key changed. When
- * another partner still has the old key (the same address), it keeps them and the partner gets
- * copies.
+ * Lets the suppression, the opt-outs and the bounce marks follow a partner whose key changed, and
+ * logs the change (`recordKeyChange`: an unsubscribe link of an older mail finds the partner by its
+ * old key). When another partner still has the old key (the same address), it keeps them and the
+ * partner gets copies.
  *
  * @param tx The transaction; the partner already has its new key.
- * @param from The old key.
- * @param to The new key.
+ * @param change The partner and its old and new key.
+ * @param change.contactId The partner.
+ * @param change.from The old key.
+ * @param change.to The new key.
  */
-async function followKey(tx: Db, from: string, to: string): Promise<void> {
+async function followKey(
+	tx: Db,
+	change: Readonly<{ contactId: string; from: string; to: string }>,
+): Promise<void> {
+	const { contactId, from, to } = change;
 	const [other] = await tx
 		.select({ id: contacts.id })
 		.from(contacts)
@@ -353,6 +361,7 @@ async function followKey(tx: Db, from: string, to: string): Promise<void> {
 	await (other === undefined
 		? rekeyContactKey(tx, 'partner', from, to)
 		: copyContactKey(tx, 'partner', from, to));
+	await recordKeyChange(tx, { contactId, from, kind: 'partner', to });
 }
 
 /**
@@ -445,7 +454,8 @@ async function updatePartner(
 				.where(eq(contacts.id, contactId))
 				.returning({ key: contacts.contactKey });
 			if (updated === undefined) throw new Error('Updating the partner returned no row.');
-			if (updated.key !== stored.key) await followKey(tx, stored.key, updated.key);
+			if (updated.key !== stored.key)
+				await followKey(tx, { contactId, from: stored.key, to: updated.key });
 			await bumpStockVersion(tx, 'partner');
 			await writeAudit(tx, {
 				action: 'partner.updated',

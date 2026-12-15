@@ -1,5 +1,7 @@
 import { randomUUID } from 'node:crypto';
 
+import { eq } from 'drizzle-orm';
+
 import type { Db } from '@/server/db/client';
 import { areaMemberships, contacts } from '@/server/db/schema';
 import type { AccessLevel } from '@/server/permissions/levels';
@@ -9,6 +11,7 @@ import { completeSetup } from '@/server/setup/setup';
 import { insertUser } from '@/server/users/repo';
 
 import type { ContactKind } from './fields';
+import { recordKeyChange } from './key-changes';
 import { getContactSettings } from './settings';
 
 const SETUP_TOKEN = 'test-setup-token-for-clubs';
@@ -107,4 +110,30 @@ async function insertContact(
 	return row.id;
 }
 
-export { insertContact, setUpClub, userWith };
+/**
+ * Gives a partner another customer number, or none, the way an edit does: the generated key
+ * changes, and so does the log of key changes (`recordKeyChange`). For tests only.
+ *
+ * @param db The test database.
+ * @param contactId The partner.
+ * @param customerNumber The new number, or null to take it away.
+ */
+async function renumberPartner(
+	db: Db,
+	contactId: string,
+	customerNumber: string | null,
+): Promise<void> {
+	const keyOf = async (): Promise<string> => {
+		const [row] = await db
+			.select({ key: contacts.contactKey })
+			.from(contacts)
+			.where(eq(contacts.id, contactId));
+		if (row === undefined) throw new Error('The partner is missing.');
+		return row.key;
+	};
+	const from = await keyOf();
+	await db.update(contacts).set({ customerNumber }).where(eq(contacts.id, contactId));
+	await recordKeyChange(db, { contactId, from, kind: 'partner', to: await keyOf() });
+}
+
+export { insertContact, renumberPartner, setUpClub, userWith };

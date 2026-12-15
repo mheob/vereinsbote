@@ -90,6 +90,10 @@ const EXPORT: Limit = {
 			de: 'Mails und Protokolleinträge aus der Zeit vor einer Änderung der Mitglieds- oder Kundennummer oder der Adresse können fehlen. Eine Nummer oder Adresse, die vorher jemand anderes hatte (z. B. eine neu vergebene Mitgliedsnummer), gilt als dieselbe; dann können auch Einträge dieser Person in der Datei stehen. Der Verein prüft die Datei deshalb, bevor er sie weitergibt.',
 			en: 'Mails and log entries from before a change of the member or customer number or of the address may be missing. A number or address that someone else had before (for example a reused member number) counts as the same one; then the entries of that person can appear in the file too. The club therefore checks the file before it passes it on.',
 		},
+		{
+			de: 'Die frühere Kundennummer und Adresse eines Partners, die die App nach einer Änderung speichert, damit ein Abmeldelink aus einer älteren Mail weiter wirkt, listet die Datei nicht. Sie bleiben so lange gespeichert wie der Kontakt und werden mit ihm gelöscht.',
+			en: 'The former customer numbers and addresses of a partner, which the app stores after a change so that an unsubscribe link in an older mail still works, are not listed in the file. They stay stored as long as the contact and are deleted with it.',
+		},
 	],
 };
 
