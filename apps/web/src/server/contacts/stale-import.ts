@@ -12,6 +12,7 @@ import type { TickContext, TickStep } from '@/server/tick/tick';
 
 import { formatClubDate } from './calendar';
 import { getImportState } from './import-state';
+import type { ContactSettings } from './settings';
 import { getContactSettings } from './settings';
 
 const MS_PER_DAY = 86_400_000;
@@ -40,11 +41,16 @@ interface ImportFreshness {
  *
  * @param db The database.
  * @param now The instant to judge at.
+ * @param known The settings, when the caller has read them already.
  * @returns The last import, the weeks and whether the data is stale.
  */
-async function getImportFreshness(db: Db, now: Date): Promise<ImportFreshness> {
+async function getImportFreshness(
+	db: Db,
+	now: Date,
+	known?: Readonly<Pick<ContactSettings, 'staleImportWeeks'>>,
+): Promise<ImportFreshness> {
 	const [settings, state] = await Promise.all([
-		getContactSettings(db),
+		known ?? getContactSettings(db),
 		getImportState(db, 'member'),
 	]);
 	const { lastConfirmedAt } = state;

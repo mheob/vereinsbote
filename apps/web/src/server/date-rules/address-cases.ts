@@ -28,6 +28,7 @@ import { areas, contacts, dateRuleMails, occasions, outboxEntries } from '@/serv
 import type { NoticeWait } from '@/server/mail/notice-delivery';
 import { deliverEach, deliverNotice, waitInMap } from '@/server/mail/notice-delivery';
 import type { SystemMailer } from '@/server/mail/system-mailer';
+import type { FieldAreas } from '@/server/occasions/occasions';
 import { areaSeesField } from '@/server/occasions/occasions';
 import { getState } from '@/server/system-state';
 import type { TickContext } from '@/server/tick/tick';
@@ -104,6 +105,11 @@ interface CaseFilter {
 	readonly since?: string;
 	/** Only the cases no warning named yet. */
 	readonly unreported?: boolean;
+	/**
+	 * Which areas see each protected member field (`getFieldAreas`), when the caller has read them
+	 * already: the cases then need no read of their own.
+	 */
+	readonly fieldAreas?: FieldAreas;
 }
 
 /** The cases of one area, as a warning names them. */
@@ -214,11 +220,14 @@ function byDayOccasionName(a: Readonly<AddressCase>, b: Readonly<AddressCase>): 
  *
  * @param db The database.
  * @param rows The areas and the fields of the occasions' rules.
+ * @param fieldAreas Which areas see each protected member field, when the caller has read them.
  * @returns The pairs the areas see.
  */
+// oxlint-disable-next-line max-params -- the rows and what the caller has read already
 async function seenFields(
 	db: Db,
 	rows: readonly Readonly<{ areaId: string; dateField: DateField | null }>[],
+	fieldAreas: FieldAreas | undefined,
 ): Promise<ReadonlySet<string>> {
 	const pairs = new Map<string, { areaId: string; field: DateField }>();
 	for (const { areaId, dateField } of rows) {
@@ -227,7 +236,7 @@ async function seenFields(
 	const seen = new Set<string>();
 	for (const [key, { areaId, field }] of pairs) {
 		// oxlint-disable-next-line no-await-in-loop -- one check per area and field, one after another
-		if (await areaSeesField(db, areaId, field)) seen.add(key);
+		if (await areaSeesField(db, areaId, field, fieldAreas)) seen.add(key);
 	}
 	return seen;
 }
@@ -281,7 +290,7 @@ async function caseDetails(db: Db, where: Readonly<CaseFilter>): Promise<CaseDet
 				where.unreported === true ? isNull(dateRuleMails.reportedAt) : undefined,
 			),
 		);
-	const seen = await seenFields(db, rows);
+	const seen = await seenFields(db, rows, where.fieldAreas);
 	return rows
 		.flatMap((row): CaseDetail[] => {
 			const reason = caseReasonOf(row);
@@ -317,7 +326,8 @@ async function caseDetails(db: Db, where: Readonly<CaseFilter>): Promise<CaseDet
  * transaction.
  *
  * @param db The database.
- * @param where Only one area's cases, only those from a day on, only those no warning named.
+ * @param where Only one area's cases, only those from a day on, only those no warning named; the
+ *   areas that see each member field, when the caller has read them already.
  * @returns The cases.
  */
 async function addressCases(db: Db, where: Readonly<CaseFilter>): Promise<AddressCase[]> {

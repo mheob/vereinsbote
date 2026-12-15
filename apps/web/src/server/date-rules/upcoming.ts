@@ -19,7 +19,7 @@ import { todayInClubZone } from '@/server/contacts/calendar';
 import { displayName } from '@/server/contacts/display-name';
 import type { Db } from '@/server/db/client';
 import { dateRuleMails, outboxEntries } from '@/server/db/schema';
-import type { OccasionRecord } from '@/server/occasions/occasions';
+import type { FieldAreas, OccasionRecord } from '@/server/occasions/occasions';
 import { areaSeesField, liveDateRuleOccasions } from '@/server/occasions/occasions';
 import type { Principal } from '@/server/permissions/principal';
 import { assertArea } from '@/server/permissions/principal';
@@ -316,12 +316,15 @@ function byName(a: HiddenOccasion, b: HiddenOccasion): number {
  * @param db The database.
  * @param areaId The area.
  * @param occasionId Only this occasion of the area, when given.
+ * @param fieldAreas Which areas see each protected member field, when the caller has read them.
  * @returns The occasions whose field the area sees, and the others by name.
  */
+// oxlint-disable-next-line max-params -- the area, the occasion and what the caller has read
 async function coveredOccasions(
 	db: Db,
 	areaId: string,
 	occasionId: string | undefined,
+	fieldAreas: FieldAreas | undefined,
 ): Promise<Covered> {
 	const live = await liveDateRuleOccasions(db, areaId, occasionId);
 	const covered = live.filter(
@@ -329,7 +332,9 @@ async function coveredOccasions(
 	);
 	const fields = fieldsOf(covered);
 	const sight = await Promise.all(
-		fields.map(async (field) => [field, await areaSeesField(db, areaId, field)] as const),
+		fields.map(
+			async (field) => [field, await areaSeesField(db, areaId, field, fieldAreas)] as const,
+		),
 	);
 	const seenFields = new Set(sight.flatMap(([field, sees]) => (sees ? [field] : [])));
 	const isSeen = ({ dateRule }: Readonly<OccasionRecord>): boolean =>
@@ -566,17 +571,20 @@ function toUpcoming(detail: UpcomingDetail): UpcomingMail {
  * @param areaId The area.
  * @param range The days.
  * @param occasionId Only this occasion of the area, when given.
+ * @param fieldAreas Which areas see each protected member field (`getFieldAreas`), when the caller
+ *   has read them already.
  * @returns The mails by day, occasion and name, and the hidden occasions by name; the field
  *   problem instead of the mails when the area sees the field of none of the occasions.
  */
-// oxlint-disable-next-line max-params -- the parameters of `upcomingForArea`
+// oxlint-disable-next-line max-params -- the parameters of `upcomingForArea` and the field areas
 async function upcomingDetails(
 	db: Db,
 	areaId: string,
 	range: UpcomingRange,
 	occasionId?: string,
+	fieldAreas?: FieldAreas,
 ): Promise<Upcoming<UpcomingDetail>> {
-	const { hidden, seen } = await coveredOccasions(db, areaId, occasionId);
+	const { hidden, seen } = await coveredOccasions(db, areaId, occasionId, fieldAreas);
 	if (seen.length === 0 && hidden.length > 0) return { hidden, problem: 'field' };
 	const found = await membersOfRange(db, seen, range);
 	const logbook = await logbookOf(db, found);

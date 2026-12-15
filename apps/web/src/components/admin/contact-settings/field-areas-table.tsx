@@ -27,11 +27,12 @@ import {
 } from '@/components/styles';
 import { submitCustomFieldProtection, submitFieldAreas } from '@/functions/contact-settings';
 import { useT } from '@/i18n/use-t';
+import type { ProtectedFieldRow } from '@/server/contacts/field-rows';
 import type { ContactKind, Protection } from '@/server/contacts/fields';
 import { CONTACT_KINDS, PROTECTIONS } from '@/server/contacts/fields';
 import type { CustomFieldRecord } from '@/server/contacts/settings';
 
-import type { ProtectedFieldRow, SettingsArea } from './field-areas';
+import type { SettingsArea } from './field-areas';
 import { areaNames, protectedFieldName, toggledAreaIds } from './field-areas';
 
 const cellClass = 'px-3 py-2 align-middle';

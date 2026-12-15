@@ -23,7 +23,8 @@ import type { AuditAction } from '@/server/audit/audit';
 import { writeAudit } from '@/server/audit/audit';
 import { todayInClubZone } from '@/server/contacts/calendar';
 import { UnknownAreaError } from '@/server/contacts/errors';
-import { areaFieldKeys } from '@/server/contacts/settings';
+import type { FieldKey } from '@/server/contacts/fields';
+import { getFieldAreas } from '@/server/contacts/settings';
 import { isClockTime } from '@/server/date-rules/clock';
 import type { DateField } from '@/server/date-rules/limits';
 import type { DateRule, RuleInput } from '@/server/date-rules/rule';
@@ -336,6 +337,9 @@ function checkedName(name: string): string {
 	return trimmed;
 }
 
+/** Which areas see each protected member field (`getFieldAreas`). */
+type FieldAreas = ReadonlyMap<FieldKey, readonly string[]>;
+
 /**
  * Whether an area sees a date field of the members (Design 6.3): a date rule may only follow such
  * a field. Runs queries in parallel: never inside a transaction.
@@ -343,11 +347,19 @@ function checkedName(name: string): string {
  * @param db The database.
  * @param areaId The area.
  * @param field The date field.
+ * @param fieldAreas Which areas see each protected member field (`getFieldAreas`), when the caller
+ *   has them already: a caller that asks about many areas and fields reads them once.
  * @returns True when the area sees it.
  */
-async function areaSeesField(db: Db, areaId: string, field: DateField): Promise<boolean> {
-	const keys = await areaFieldKeys(db, areaId);
-	return keys.member.has(field);
+// oxlint-disable-next-line max-params -- the area, the field and what the caller has read already
+async function areaSeesField(
+	db: Db,
+	areaId: string,
+	field: DateField,
+	fieldAreas?: FieldAreas,
+): Promise<boolean> {
+	const areasOf = fieldAreas ?? (await getFieldAreas(db, 'member'));
+	return areasOf.get(field)?.includes(areaId) === true;
 }
 
 /**
@@ -903,5 +915,5 @@ export {
 	updateOccasion,
 };
 export { defaultUnsubscribe, MAX_OCCASION_NAME_LENGTH } from './limits';
-export type { DateRuleInput, OccasionDateRule, OccasionInput, OccasionRecord };
+export type { DateRuleInput, FieldAreas, OccasionDateRule, OccasionInput, OccasionRecord };
 export type { OccasionKind, OccasionTrigger } from './limits';

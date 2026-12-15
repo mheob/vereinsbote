@@ -28,6 +28,8 @@ const CELL_XFS =
 /** The number formats; `<numFmt>` also occurs in the formats of conditional formatting. */
 const NUM_FMTS =
 	/<(?:[\w.-]+:)?numFmts(?=[\s/>])[^>]*>(?<content>[\s\S]*?)<\/(?:[\w.-]+:)?numFmts>/u;
+/** The style of a cell, found without reading all its attributes: most cells have none of ours. */
+const STYLE_ATTRIBUTE = /(?:^|\s)(?:[\w.-]+:)?s\s*=\s*(?:"(?<double>[^"]*)"|'(?<single>[^']*)')/u;
 const NAME_CHAR = /[\w.:-]/u;
 const WHITESPACE = /\s/u;
 const NOT_FOUND = -1;
@@ -220,12 +222,18 @@ function zeroOnlyCells(
 	widths: ReadonlyMap<number, number>,
 ): ReadonlyMap<string, number> {
 	const cells = new Map<string, number>();
-	for (const cell of tags(sheet, CELL_TAG)) {
-		const width = widths.get(Number(cell.get('s') ?? '0'));
-		const address = CELL_ADDRESS.exec(cell.get('r') ?? '')?.groups;
-		// Text, booleans and dates arrive as such, `padded` leaves them; the type need not be read.
-		if (width !== undefined && address?.letters !== undefined) {
-			cells.set(`${Number(address.row) - 1}:${columnIndex(address.letters)}`, width);
+	for (const { groups } of sheet.matchAll(CELL_TAG)) {
+		const raw = groups?.attributes ?? '';
+		// Only the cells with a zero-only format get their attributes read: 10,000 rows of 200
+		// cells would otherwise make a map for each of two million cells.
+		const style = STYLE_ATTRIBUTE.exec(raw)?.groups;
+		const width = widths.get(Number(style?.double ?? style?.single ?? '0'));
+		if (width !== undefined) {
+			const address = CELL_ADDRESS.exec(attributes(raw).get('r') ?? '')?.groups;
+			// Text, booleans and dates arrive as such, `padded` leaves them; the type need not be read.
+			if (address?.letters !== undefined) {
+				cells.set(`${Number(address.row) - 1}:${columnIndex(address.letters)}`, width);
+			}
 		}
 	}
 	return cells;

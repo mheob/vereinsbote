@@ -4,9 +4,8 @@
  */
 import { z } from 'zod';
 
-import { CONTACT_KINDS } from './fields';
+import { CONTACT_KINDS, MAX_TAG_LENGTH } from './fields';
 import { MAX_LENGTH } from './import/values';
-import { MAX_TAG_LENGTH } from './partner-form';
 
 /** Contacts per page of the list (decision 8 of the plan). */
 const CONTACTS_PAGE_SIZE = 50;

@@ -6,6 +6,7 @@
 import { normalizeEmail } from '@/server/auth/email';
 import { parseCalendarDate } from '@/server/contacts/calendar';
 import type { ContactField, ContactKind, CustomFieldType } from '@/server/contacts/fields';
+import { isKeyMapped } from '@/server/contacts/fields';
 import type { CustomFieldRecord } from '@/server/contacts/settings';
 
 import type { ImportOptions, MappedTarget } from './mapping';
@@ -210,20 +211,6 @@ const FIELD_CHECKS: Readonly<Record<Exclude<ContactField, NumberField>, FieldChe
  */
 function isNumberField(field: ContactField): field is NumberField {
 	return field === 'memberNumber' || field === 'customerNumber';
-}
-
-/**
- * Tells whether the import can identify its contacts: members by member number, partners by
- * customer number or email.
- *
- * @param kind The contact kind.
- * @param fields The mapped fields.
- * @returns True when the key is mapped.
- */
-function isKeyMapped(kind: ContactKind, fields: readonly ContactField[]): boolean {
-	return kind === 'member'
-		? fields.includes('memberNumber')
-		: fields.includes('customerNumber') || fields.includes('email');
 }
 
 /**

@@ -57,6 +57,17 @@ describe(keepLeadingZeros, () => {
 		expect(keepLeadingZeros(files, 0, [[1067]])).toStrictEqual([['01067']]);
 	});
 
+	it('finds the style of a cell however its attribute is written', () => {
+		const sheet = `<worksheet><sheetData><row r="1">
+<c r="A1" s = '1'><v>1067</v></c><c r="B1" t="s" ss="1"><v>1067</v></c>
+<c s="1" r="C1"><v>1067</v></c><c r="D1" xs="1" s="2"><v>1067</v></c></row></sheetData></worksheet>`;
+		const files = entries({ ...WORKBOOK_FILES, 'xl/worksheets/sheet1.xml': sheet });
+
+		expect(keepLeadingZeros(files, 0, [[1067, 1067, 1067, 1067]])).toStrictEqual([
+			['01067', 1067, '01067', 1067],
+		]);
+	});
+
 	it('leaves the cells as they are without styles, sheet or relations', () => {
 		const { 'xl/styles.xml': _styles, ...withoutStyles } = WORKBOOK_FILES;
 		const { 'xl/_rels/workbook.xml.rels': _rels, ...withoutRelations } = WORKBOOK_FILES;

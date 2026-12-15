@@ -18,8 +18,8 @@ import { assertCanList, loadContactAccess } from './access';
 import { todayInClubZone } from './calendar';
 import type { DisplayName } from './display-name';
 import { displayName } from './display-name';
-import type { ContactKind, CustomFieldType, FieldKey, Gender } from './fields';
-import { customFieldKey, protectedFieldOf } from './fields';
+import type { ContactKind, CustomFieldType, FieldKey, Gender, ProtectedValueField } from './fields';
+import { customFieldKey, PROTECTED_VALUE_FIELDS, protectedFieldOf } from './fields';
 import type { ContactFilters } from './filters';
 import { filterConditions, searchCondition, suppressionOfContact } from './filters';
 import { CONTACTS_PAGE_SIZE } from './list-query';
@@ -61,24 +61,6 @@ interface ContactListPage {
 	/** Whether the user may filter by exit, i.e. sees the members' exit date. */
 	readonly canFilterExit: boolean;
 }
-
-/** The columns of the protected built-in fields. */
-type ProtectedValueField =
-	| 'birthDate'
-	| 'city'
-	| 'entryDate'
-	| 'exitDate'
-	| 'postalCode'
-	| 'street';
-
-const PROTECTED_VALUE_FIELDS = [
-	'birthDate',
-	'entryDate',
-	'exitDate',
-	'street',
-	'postalCode',
-	'city',
-] as const satisfies readonly ProtectedValueField[];
 
 /** A contact as one user may see it. */
 interface ContactDetail {
@@ -159,39 +141,41 @@ async function listGroups(db: Db, kind: ContactKind): Promise<string[]> {
 	return rows.map((row) => row.value);
 }
 
+/** A row of the contact list as the database gives it. */
+interface PageRow {
+	readonly customerNumber: string | null;
+	readonly email: string | null;
+	readonly firstName: string | null;
+	readonly groups: readonly string[];
+	readonly id: string;
+	readonly invalidEmail: boolean;
+	readonly lastName: string | null;
+	readonly memberNumber: string | null;
+	readonly organization: string | null;
+	readonly suppressed: boolean;
+	readonly tags: readonly string[];
+}
+
 /**
- * Lists one page of contacts of a kind with search and filters. Only base fields are listed;
- * the exit filter needs the right to see the exit date.
+ * Selects one page of the contact list and the number of all contacts that match.
  *
  * @param db The database.
- * @param principal Who asks.
  * @param query The kind, page, search and filters.
- * @param now The instant; the exit filter compares with today in the club's time zone.
- * @returns The page.
- * @throws {ForbiddenError} Without `read` in any area, or with `exit` without seeing the exit date.
- * @throws {Error} When the page is not a whole number from 1.
+ * @param today Today in the club's time zone, for the exit filter.
+ * @returns The rows, in the order of the list, and the total.
  */
-// oxlint-disable-next-line max-params -- the plan's interface fixes these parameters
-async function listContacts(
+async function selectPage(
 	db: Db,
-	principal: Principal,
 	query: Readonly<ContactListQuery>,
-	now: Date,
-): Promise<ContactListPage> {
-	const access = await loadContactAccess(db, principal);
-	assertCanList(access);
-	const canFilterExit = query.kind === 'member' && access.visible.member.has('exitDate');
-	if (query.filters.exit !== undefined && !canFilterExit) throw new ForbiddenError('Forbidden');
-	if (!Number.isInteger(query.page) || query.page < 1) {
-		throw new Error('The page is a whole number from 1.');
-	}
+	today: string,
+): Promise<{ rows: PageRow[]; total: number }> {
 	const where = and(
 		eq(contacts.kind, query.kind),
 		searchCondition(query.query),
-		...filterConditions(query.filters, todayInClubZone(now)),
+		...filterConditions(query.filters, today),
 	);
-	const [counted] = await db.select({ total: count() }).from(contacts).where(where);
-	const rows = await db
+	const countQuery = db.select({ total: count() }).from(contacts).where(where);
+	const rowsQuery = db
 		.select({
 			customerNumber: contacts.customerNumber,
 			email: contacts.email,
@@ -218,9 +202,46 @@ async function listContacts(
 		)
 		.limit(CONTACTS_PAGE_SIZE)
 		.offset((query.page - 1) * CONTACTS_PAGE_SIZE);
+	const [[counted], rows] = await Promise.all([countQuery, rowsQuery]);
+	return { rows, total: counted?.total ?? 0 };
+}
+
+/**
+ * Lists one page of contacts of a kind with search and filters. Only base fields are listed;
+ * the exit filter needs the right to see the exit date.
+ *
+ * @param db The database.
+ * @param principal Who asks.
+ * @param query The kind, page, search and filters.
+ * @param now The instant; the exit filter compares with today in the club's time zone.
+ * @returns The page.
+ * @throws {ForbiddenError} Without `read` in any area, or with `exit` without seeing the exit date.
+ * @throws {Error} When the page is not a whole number from 1.
+ */
+// oxlint-disable-next-line max-params -- the plan's interface fixes these parameters
+async function listContacts(
+	db: Db,
+	principal: Principal,
+	query: Readonly<ContactListQuery>,
+	now: Date,
+): Promise<ContactListPage> {
+	// Checked before anything is read: a page that cannot exist costs no query.
+	if (!Number.isInteger(query.page) || query.page < 1) {
+		throw new Error('The page is a whole number from 1.');
+	}
+	const access = await loadContactAccess(db, principal);
+	assertCanList(access);
+	const canFilterExit = query.kind === 'member' && access.visible.member.has('exitDate');
+	if (query.filters.exit !== undefined && !canFilterExit) throw new ForbiddenError('Forbidden');
+	// Not inside a transaction: the statements run in one round.
+	const [{ rows, total }, groups, tags] = await Promise.all([
+		selectPage(db, query, todayInClubZone(now)),
+		listGroups(db, query.kind),
+		query.kind === 'partner' ? listTags(db) : [],
+	]);
 	return {
 		canFilterExit,
-		groups: await listGroups(db, query.kind),
+		groups,
 		items: rows.map((row) => ({
 			email: row.email,
 			groups: row.groups,
@@ -232,8 +253,8 @@ async function listContacts(
 			tags: row.tags,
 		})),
 		page: query.page,
-		tags: query.kind === 'partner' ? await listTags(db) : [],
-		total: counted?.total ?? 0,
+		tags,
+		total,
 	};
 }
 
@@ -454,10 +475,4 @@ async function getContact(
 
 export { getContact, listContacts, listGroups };
 export type { ContactFilters } from './filters';
-export type {
-	ContactDetail,
-	ContactListItem,
-	ContactListPage,
-	ContactListQuery,
-	ProtectedValueField,
-};
+export type { ContactDetail, ContactListItem, ContactListPage, ContactListQuery };

@@ -5,7 +5,8 @@ import { canAccessArea, ForbiddenError } from '@/server/permissions/principal';
 
 import type { ContactKind, FieldKey } from './fields';
 import { customFieldKey } from './fields';
-import { getContactSettings, getFieldAreas, kindAreaId, listCustomFields } from './settings';
+import type { FieldProtectionInputs } from './settings';
+import { fieldAreasOf, kindAreaId, loadFieldProtectionInputs } from './settings';
 
 /** What one user may do with contacts (design 10). */
 interface ContactAccess {
@@ -30,30 +31,29 @@ const NO_ACCESS: ContactAccess = {
  * The fields of a kind one user sees: a protected field with `read` in one of its areas, a
  * custom field with the protection `base` always.
  *
- * @param db The database.
+ * @param inputs The parts of the field protection.
  * @param principal Who asks.
  * @param kind The kind.
  * @returns The visible field keys.
  */
-async function visibleFields(
-	db: Db,
+function visibleFields(
+	inputs: FieldProtectionInputs,
 	principal: Principal,
 	kind: ContactKind,
-): Promise<ReadonlySet<FieldKey>> {
-	const fieldAreas = await getFieldAreas(db, kind);
-	const custom = await listCustomFields(db, kind);
+): ReadonlySet<FieldKey> {
 	const visible = new Set<FieldKey>();
-	for (const [key, areaIds] of fieldAreas) {
+	for (const [key, areaIds] of fieldAreasOf(inputs, kind)) {
 		if (areaIds.some((areaId) => canAccessArea(principal, areaId, 'read'))) visible.add(key);
 	}
-	for (const field of custom) {
-		if (field.protection === 'base') visible.add(customFieldKey(field.id));
+	for (const field of inputs.custom) {
+		if (field.kind === kind && field.protection === 'base') visible.add(customFieldKey(field.id));
 	}
 	return visible;
 }
 
 /**
  * Loads what a user may do with contacts. The admin role gives nothing: only area levels count.
+ * A user without any area costs no query; the others cost one round of three statements.
  *
  * @param db The database.
  * @param principal Who asks.
@@ -62,17 +62,18 @@ async function visibleFields(
 async function loadContactAccess(db: Db, principal: Principal): Promise<ContactAccess> {
 	const canList = [...principal.areas.values()].some((level) => levelAtLeast(level, 'read'));
 	if (!canList) return NO_ACCESS;
-	const settings = await getContactSettings(db);
+	const inputs = await loadFieldProtectionInputs(db);
 	const canManage = (kind: ContactKind): boolean => {
-		const areaId = kindAreaId(settings, kind);
+		const areaId = kindAreaId(inputs.settings, kind);
 		return areaId !== null && canAccessArea(principal, areaId, 'edit');
 	};
-	const member = await visibleFields(db, principal, 'member');
-	const partner = await visibleFields(db, principal, 'partner');
 	return {
 		canList,
 		canManage: { member: canManage('member'), partner: canManage('partner') },
-		visible: { member, partner },
+		visible: {
+			member: visibleFields(inputs, principal, 'member'),
+			partner: visibleFields(inputs, principal, 'partner'),
+		},
 	};
 }
 

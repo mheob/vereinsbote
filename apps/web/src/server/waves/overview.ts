@@ -4,9 +4,10 @@
  * status, code and an invoice's number, and the bounce marks of the area; and the number of marks
  * the navigation shows. Nothing else of a mail's content leaves here, never an invoice's amount. Reading needs
  * `read` in the area; the admin role alone gives nothing. A code that tells about a protected field
- * (a reached exit date) reaches only users who see that field (ruling R10).
+ * (a reached exit date) reaches only users who see that field (ruling R10). The automatic waves of
+ * an occasion whose date field the area no longer sees are left out everywhere (`hidden.ts`).
  */
-import { asc, count, desc, eq, inArray, sql } from 'drizzle-orm';
+import { and, asc, count, desc, eq, inArray, sql } from 'drizzle-orm';
 
 import { listAreas } from '@/server/areas/areas';
 import { bounceOfContact } from '@/server/bounces/bounces';
@@ -32,6 +33,7 @@ import { assertArea, canAccessArea } from '@/server/permissions/principal';
 import type { EntryStatus } from '@/server/sending/outbox';
 
 import { WaveNotFoundError } from './errors';
+import { hiddenDateFields, waveIsHidden, waveIsShown } from './hidden';
 import type { ExitDateSight } from './shown-reasons';
 import { exitDateSight, shownReason } from './shown-reasons';
 
@@ -305,8 +307,12 @@ async function listWaves(
 ): Promise<OverviewPage<WaveRow>> {
 	assertArea(actor, areaId, 'read');
 	assertPage(page);
-	const where = eq(waves.areaId, areaId);
-	const [counted] = await db.select({ total: count() }).from(waves).where(where);
+	const where = and(eq(waves.areaId, areaId), waveIsShown(await hiddenDateFields(db, areaId)));
+	const [counted] = await db
+		.select({ total: count() })
+		.from(waves)
+		.innerJoin(occasions, eq(occasions.id, waves.occasionId))
+		.where(where);
 	const rows = await db
 		.select(WAVE_COLUMNS)
 		.from(waves)
@@ -343,11 +349,12 @@ async function recentWaves(
 	now: Date,
 ): Promise<WaveRow[]> {
 	assertArea(actor, occasion.areaId, 'read');
+	const hidden = await hiddenDateFields(db, occasion.areaId);
 	const rows = await db
 		.select(WAVE_COLUMNS)
 		.from(waves)
 		.innerJoin(occasions, eq(occasions.id, waves.occasionId))
-		.where(eq(waves.occasionId, occasion.id))
+		.where(and(eq(waves.occasionId, occasion.id), waveIsShown(hidden)))
 		.orderBy(desc(waves.createdAt), desc(waves.id))
 		.limit(RECENT_WAVES);
 	const tallies = await entryTallies(
@@ -365,7 +372,8 @@ async function recentWaves(
  * @param waveId The wave.
  * @param now The instant of the request, which the state is judged at.
  * @returns The wave.
- * @throws {WaveNotFoundError} When no wave has the id.
+ * @throws {WaveNotFoundError} When no wave has the id, or it is an automatic wave of a field the
+ *   area no longer sees.
  * @throws {ForbiddenError} Without `read` in the wave's area.
  */
 // oxlint-disable-next-line max-params -- the database, the user, the wave and the instant
@@ -375,6 +383,8 @@ async function loadWave(db: Db, actor: Principal, waveId: string, now: Date): Pr
 			...WAVE_COLUMNS,
 			areaId: waves.areaId,
 			areaName: areas.name,
+			dateField: occasions.dateField,
+			occasionDay: waves.occasionDay,
 			occasionId: waves.occasionId,
 		})
 		.from(waves)
@@ -383,6 +393,7 @@ async function loadWave(db: Db, actor: Principal, waveId: string, now: Date): Pr
 		.where(eq(waves.id, waveId));
 	if (row === undefined) throw new WaveNotFoundError();
 	assertArea(actor, row.areaId, 'read');
+	if (waveIsHidden(row, await hiddenDateFields(db, row.areaId))) throw new WaveNotFoundError();
 	const tallies = await entryTallies(db, [waveId]);
 	return {
 		...waveRowOf(row, tallies.get(waveId), now),
@@ -521,6 +532,31 @@ async function entryRowsOf(
 }
 
 /**
+ * Requires that a wave exists, that the user reads its area and that it is not an automatic wave
+ * of a field the area no longer sees.
+ *
+ * @param db The database.
+ * @param actor Who asks; needs `read` in the wave's area.
+ * @param waveId The wave.
+ * @throws {WaveNotFoundError} When no wave has the id, or it is a hidden one.
+ * @throws {ForbiddenError} Without `read` in the wave's area.
+ */
+async function assertWaveShown(db: Db, actor: Principal, waveId: string): Promise<void> {
+	const [wave] = await db
+		.select({
+			areaId: waves.areaId,
+			dateField: occasions.dateField,
+			occasionDay: waves.occasionDay,
+		})
+		.from(waves)
+		.innerJoin(occasions, eq(occasions.id, waves.occasionId))
+		.where(eq(waves.id, waveId));
+	if (wave === undefined) throw new WaveNotFoundError();
+	assertArea(actor, wave.areaId, 'read');
+	if (waveIsHidden(wave, await hiddenDateFields(db, wave.areaId))) throw new WaveNotFoundError();
+}
+
+/**
  * Lists one page of the entries of a wave: the ones that need a look first (uncertain, failed,
  * bounced, skipped), then by address. A row names the recipient by the base fields of the first
  * contact of the entry that still exists and gives the address, the status, the code and, for an
@@ -532,7 +568,8 @@ async function entryRowsOf(
  * @param waveId The wave.
  * @param page The page, from 1.
  * @returns The entries of the page and the number of all.
- * @throws {WaveNotFoundError} When no wave has the id.
+ * @throws {WaveNotFoundError} When no wave has the id, or it is an automatic wave of a field the
+ *   area no longer sees.
  * @throws {ForbiddenError} Without `read` in the wave's area.
  * @throws {Error} When the page is no whole number from 1.
  */
@@ -543,9 +580,7 @@ async function listEntries(
 	waveId: string,
 	page: number,
 ): Promise<OverviewPage<EntryRow>> {
-	const [wave] = await db.select({ areaId: waves.areaId }).from(waves).where(eq(waves.id, waveId));
-	if (wave === undefined) throw new WaveNotFoundError();
-	assertArea(actor, wave.areaId, 'read');
+	await assertWaveShown(db, actor, waveId);
 	assertPage(page);
 	// Not inside a transaction: the access loads its parts in parallel.
 	const access = await loadContactAccess(db, actor);
@@ -707,7 +742,8 @@ async function areaOverview(
  * @param page The page of the entries, from 1.
  * @param now The instant of the request, which the state is judged at.
  * @returns The page.
- * @throws {WaveNotFoundError} When no wave has the id.
+ * @throws {WaveNotFoundError} When no wave has the id, or it is an automatic wave of a field the
+ *   area no longer sees.
  * @throws {ForbiddenError} Without `read` in the wave's area.
  */
 // oxlint-disable-next-line max-params -- the database, the user, the wave, the page and the instant
