@@ -36,11 +36,14 @@ const DEFAULT_RETENTION: Retention = { auditLogMonths: 12, orphanMonths: 12, sen
  * The periods of the short-lived sign-in data the record names. They mirror the app: the login
  * link's `LOGIN_LINK_TTL_SECONDS`, `SESSION_TTL_SECONDS` and `SESSION_REFRESH_AGE_SECONDS` in
  * `auth.ts`, `LOGIN_LINK_WINDOW_SECONDS` in `sign-in-limits.ts` and `STALE_RATE_LIMIT_MS` in
- * `prune.ts`; a test of the app compares them.
+ * `prune.ts`; a test of the app compares them. `oauthStateMinutes` mirrors the fixed validity of
+ * the record Better Auth writes when a Microsoft sign-in starts (`generateState`: `expiresAt` is
+ * now plus 600 000 ms); a test of the app reads that record and compares it.
  */
 const SIGN_IN_PERIODS = {
 	loginLinkMinutes: 15,
 	loginLinkWindowSeconds: 60,
+	oauthStateMinutes: 10,
 	rateLimitIdleSeconds: 120,
 	sessionDays: 7,
 	sessionRefreshDays: 1,
@@ -70,6 +73,7 @@ function quantity(count: number, unit: keyof typeof UNITS): Localized {
 
 const LINK_MINUTES = quantity(SIGN_IN_PERIODS.loginLinkMinutes, 'minute');
 const WINDOW_SECONDS = quantity(SIGN_IN_PERIODS.loginLinkWindowSeconds, 'second');
+const STATE_MINUTES = quantity(SIGN_IN_PERIODS.oauthStateMinutes, 'minute');
 const IDLE_SECONDS = quantity(SIGN_IN_PERIODS.rateLimitIdleSeconds, 'second');
 const SESSION_DAYS = quantity(SIGN_IN_PERIODS.sessionDays, 'day');
 const REFRESH_DAYS = quantity(SIGN_IN_PERIODS.sessionRefreshDays, 'day');
@@ -239,6 +243,12 @@ const DATA = {
 		member: { de: 'Stammdaten der Mitglieder: ', en: 'Master data of members: ' },
 		partner: { de: 'Stammdaten der Partner: ', en: 'Master data of partners: ' },
 	},
+	microsoft: {
+		de: (ifSetUp: boolean) =>
+			`Anmeldung über Microsoft Entra ID${ifSetUp ? ' (falls eingerichtet)' : ''}: die Kennung des Kontos bei Microsoft und der Umfang der Anmeldung je Benutzer; die App speichert keine Token von Microsoft. Wer die Anmeldung über Microsoft startet, auch ohne eingeladen zu sein, legt kurz einen Datensatz mit Rücksprungadresse und Prüfwerten des Ablaufs an, ohne E-Mail-Adresse`,
+		en: (ifSetUp: boolean) =>
+			`Sign-in through Microsoft Entra ID${ifSetUp ? ' (if set up)' : ''}: the identifier of the account at Microsoft and the scope of the sign-in per user; the app stores no tokens from Microsoft. Whoever starts the sign-in through Microsoft, even without being invited, briefly creates a record with the return address and check values of the flow, without an e-mail address`,
+	},
 	noFields: { de: 'keine', en: 'none' },
 	others: [
 		{
@@ -394,6 +404,18 @@ const RETENTION = {
 	logbook: {
 		de: 'Merkbuch der automatischen Mails: frühestens ein Jahr nach dem Tag des Anlasses und nach Ablauf der Frist des Versandprotokolls',
 		en: 'Logbook of the automatic mails: one year after the day of the occasion at the earliest, and once the period of the send log has passed',
+	},
+	microsoftLink: {
+		de: (ifSetUp: boolean) =>
+			`Verknüpfung mit dem Microsoft-Konto${ifSetUp ? ' (falls eingerichtet)' : ''}: keine eigene Frist; sie bleibt, solange der Benutzer gespeichert ist (siehe „Benutzer der App“)`,
+		en: (ifSetUp: boolean) =>
+			`Link to the Microsoft account${ifSetUp ? ' (if set up)' : ''}: no period of its own; it stays as long as the user is stored (see "Users of the app")`,
+	},
+	microsoftState: {
+		de: (ifSetUp: boolean) =>
+			`Datensätze des Anmeldevorgangs bei Microsoft${ifSetUp ? ' (falls eingerichtet)' : ''} (Rücksprungadresse, Prüfwerte, ohne E-Mail-Adresse): ${STATE_MINUTES.de} gültig; abgelaufene löscht die Zeitsteuerung bei ihrem nächsten Lauf`,
+		en: (ifSetUp: boolean) =>
+			`Records of the sign-in flow at Microsoft${ifSetUp ? ' (if set up)' : ''} (return address, check values, without an e-mail address): valid for ${STATE_MINUTES.en}; the scheduler deletes expired ones at its next run`,
 	},
 	months: {
 		de: (months: number, isDefault: boolean) =>
@@ -615,12 +637,17 @@ function dataSection(profile: PrivacyProfile, locale: PrivacyLocale): Section {
 	const files: Paragraph[] = [];
 	if (profile.storage === null) files.push([DATA.files[locale] + DATA.filesIfUsed[locale]]);
 	else if (profile.storage !== 'none') files.push([DATA.files[locale]]);
+	const microsoft: Paragraph[] =
+		profile.microsoftLogin === false
+			? []
+			: [[DATA.microsoft[locale](profile.microsoftLogin === null)]];
 	return {
 		heading: DATA.heading[locale],
 		list: [
 			masterData(profile, 'member', locale),
 			masterData(profile, 'partner', locale),
 			...pick(DATA.others, locale).map((data) => [data]),
+			...microsoft,
 			...files,
 		],
 		paragraphs: [],
@@ -675,6 +702,11 @@ function retentionSection(profile: PrivacyProfile, locale: PrivacyLocale): Secti
 	const retention = profile.retention ?? DEFAULT_RETENTION;
 	const months = (count: number): string => RETENTION.months[locale](count, isDefault);
 	const images: Paragraph[] = profile.storage === 'none' ? [] : [[RETENTION.images[locale]]];
+	const ifSetUp = profile.microsoftLogin === null;
+	const microsoft: Paragraph[] =
+		profile.microsoftLogin === false
+			? []
+			: [[RETENTION.microsoftLink[locale](ifSetUp)], [RETENTION.microsoftState[locale](ifSetUp)]];
 	return {
 		heading: RETENTION.heading[locale],
 		list: [
@@ -685,6 +717,7 @@ function retentionSection(profile: PrivacyProfile, locale: PrivacyLocale): Secti
 			[RETENTION.logbook[locale]],
 			...images,
 			...pick(RETENTION.fixed, locale).map((item) => [item]),
+			...microsoft,
 		],
 		paragraphs: [[isDefault ? RETENTION.defaults[locale] : RETENTION.configured[locale]]],
 	};
