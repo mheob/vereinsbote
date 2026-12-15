@@ -20,7 +20,7 @@ Unter „Kontakte“ findest du die Mitglieder und Partner deines Vereins. Hier 
 
 1. Wähle „Kontakte“ in der Navigation. Die Liste zeigt zuerst die Mitglieder; der Reiter „Partner“ wechselt zu den Partnern.
 2. Gib unter „Suche“ einen Namen, eine Firma, eine E-Mail-Adresse oder eine Nummer ein.
-3. Grenze die Liste unter „Filter“ ein: Mitglieder nach „Gruppe“, Partner nach „Schlagwort“, dazu „Ohne E-Mail“ und „Gesperrt“. Darfst du das Austrittsdatum sehen, filterst du Mitglieder auch nach „Austritt“ („Austritt erreicht“ oder „Austritt geplant“).
+3. Grenze die Liste unter „Filter“ ein: Mitglieder nach „Gruppe“, Partner nach „Schlagwort“ (beide ohne Unterschied zwischen Groß- und Kleinschreibung), dazu „Ohne E-Mail“ und „Gesperrt“. Darfst du das Austrittsdatum sehen, filterst du Mitglieder auch nach „Austritt“ („Austritt erreicht“ oder „Austritt geplant“).
 4. Wähle „Suchen“ oder drück die Eingabetaste. Die Tabelle zeigt Nummer, Name, E-Mail, Gruppen (bei Partnern Schlagworte) und unter „Status“ „Gesperrt“ oder „E-Mail ungültig“. Sie zeigt 50 Kontakte je Seite; mit „Vorherige Seite“ und „Nächste Seite“ blätterst du.
 5. Der Name führt zur Seite des Kontakts.
 

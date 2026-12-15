@@ -18,7 +18,7 @@ const MAX_LIST_PAGE = 10_000;
 
 /**
  * The value of a filter that picks one entry, such as a group; an empty value is no filter, as
- * `'' = any(groups)` would match nothing.
+ * the comparison with `''` would match nothing.
  *
  * @param maxLength The longest value the app stores.
  * @returns The schema of an optional value.

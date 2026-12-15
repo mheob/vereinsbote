@@ -105,11 +105,15 @@ const filterRuleSchema = z.object({
 	value: z.string(),
 });
 
+/** The translation of the gender column; its keys are cleaned like the cells they are compared with. */
 const genderValuesSchema = z
 	.record(z.string(), z.enum(GENDERS))
 	.refine((values) => Object.keys(values).length <= MAX_GENDER_VALUES, {
 		error: 'Too many gender values.',
-	});
+	})
+	.transform((values): Record<string, Gender> =>
+		Object.fromEntries(Object.entries(values).map(([value, gender]) => [cleanText(value), gender])),
+	);
 
 const importOptionsSchema = z.object({
 	emptyMarkers: z.array(markerSchema).max(MAX_EMPTY_MARKERS),

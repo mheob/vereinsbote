@@ -9,7 +9,7 @@
 import { MAX_COLUMNS, MAX_HEADER_LENGTH } from '@/server/contacts/import/mapping';
 import { cleanText } from '@/server/contacts/import/values';
 
-import { keepLeadingZeros } from './leading-zeros';
+import { keepLeadingZeros, worksheetsOf } from './leading-zeros';
 import { checkZipEntryCount } from './zip-entries';
 
 /**
@@ -46,11 +46,21 @@ interface Grid {
 	sheetName: string | null;
 }
 
-/** A sheet of a workbook as read-excel-file returns it; a chart sheet has no `data`. */
+/**
+ * A sheet of a workbook as read-excel-file returns it; a chart sheet has no `data`. `broken` marks
+ * a sheet that could not be read while the others could.
+ */
 interface WorkbookSheet {
 	readonly sheet: string;
 	readonly data: readonly (readonly unknown[])[] | undefined;
+	readonly broken?: true;
 }
+
+/** The unzipped parts of a workbook by path. */
+type WorkbookEntries = Readonly<Record<string, Uint8Array>>;
+
+/** Reads every sheet of a workbook given as its parts; it throws when one sheet is broken. */
+type WorkbookReader = (entries: WorkbookEntries) => Promise<readonly WorkbookSheet[]>;
 
 /** Reads the bytes of a file; throws when they are not a file of its type. */
 type GridReader = (bytes: Uint8Array, sheetName: string | undefined) => Grid | Promise<Grid>;
@@ -67,6 +77,14 @@ const DELIMITER_GUESS_LINES = 10;
 const NOT_FOUND = -1;
 /** The entries read-excel-file reads from a workbook (its own filter). */
 const WORKBOOK_ENTRY = /\.xml(?:\.rels)?$/u;
+/** A worksheet without cells, in the place of a sheet that must not be read. */
+const EMPTY_WORKSHEET = new TextEncoder().encode(
+	'<?xml version="1.0" encoding="UTF-8"?><worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><sheetData/></worksheet>',
+);
+/** Excel shows no day for the serial dates 0 (`00.01.1900`) to 60 (`29.02.1900`, which never was). */
+const FIRST_UNSHOWN_DAY = Date.parse('1899-12-30T00:00:00Z');
+const FIRST_SHOWN_DAY = Date.parse('1900-03-01T00:00:00Z');
+const DECIMAL_COMMA = ',';
 
 /**
  * Decodes the bytes of a CSV file: UTF-8 with a BOM or valid UTF-8 as UTF-8, otherwise as
@@ -101,17 +119,35 @@ function calendarDay(date: Readonly<Date>): string {
 }
 
 /**
- * Turns a cell of a library into text: a date into its calendar day, a number as JavaScript writes
- * it (`100001`, not `100001.0`), an empty text into null. Leading zeros of a zero-only number
- * format are added before, see `leading-zeros.ts`.
+ * Tells whether a date is one of those Excel's 1900 system cannot show as a day: serial 0, a time
+ * of day (a fraction below 1) and serial 60. read-excel-file turns them into 1899-12-30 to
+ * 1900-02-28, days no contact has and serial 60 not even the right one.
+ *
+ * @param date A valid date.
+ * @returns True for 1899-12-30 to 1900-02-28.
+ */
+function isUnshownDay(date: Readonly<Date>): boolean {
+	const time = date.getTime();
+	return time >= FIRST_UNSHOWN_DAY && time < FIRST_SHOWN_DAY;
+}
+
+/**
+ * Turns a cell of a library into text the way German Excel writes a CSV file: a date into its
+ * calendar day (none for a day Excel cannot show), a number as JavaScript writes it but with a
+ * decimal comma (`100001`, `12,5`), a boolean as `WAHR` or `FALSCH`, an empty text into null.
+ * Leading zeros of a zero-only number format are added before, see `leading-zeros.ts`.
  *
  * @param cell The cell as papaparse or read-excel-file returns it.
  * @returns The text, or null for an empty cell.
  */
 function normalizeCell(cell: unknown): string | null {
-	if (cell instanceof Date) return Number.isNaN(cell.getTime()) ? null : calendarDay(cell);
-	if (typeof cell === 'number') return Number.isFinite(cell) ? String(cell) : null;
-	if (typeof cell === 'boolean') return String(cell);
+	if (cell instanceof Date) {
+		return Number.isNaN(cell.getTime()) || isUnshownDay(cell) ? null : calendarDay(cell);
+	}
+	if (typeof cell === 'number') {
+		return Number.isFinite(cell) ? String(cell).replace('.', DECIMAL_COMMA) : null;
+	}
+	if (typeof cell === 'boolean') return cell ? 'WAHR' : 'FALSCH';
 	if (typeof cell === 'string') return cell === '' ? null : cell;
 	return null;
 }
@@ -223,6 +259,42 @@ async function loadCsvReader(): Promise<GridReader> {
 }
 
 /**
+ * Reads the sheets of a workbook. read-excel-file refuses the whole file for one broken cell, so
+ * that file is read again one sheet at a time (the others emptied): a sheet that fails is listed
+ * as `broken`, the others stay readable.
+ *
+ * @param entries The parts of the workbook.
+ * @param readAll Reads every sheet of a workbook.
+ * @returns The sheets.
+ * @throws {Error} The error of the first read when the workbook lists no sheet to read alone.
+ */
+async function readSheets(
+	entries: WorkbookEntries,
+	readAll: WorkbookReader,
+): Promise<readonly WorkbookSheet[]> {
+	try {
+		return await readAll(entries);
+	} catch (error) {
+		const listed = worksheetsOf(entries);
+		if (listed.length === 0) throw error;
+		return Promise.all(
+			listed.map(async ({ name }, index): Promise<WorkbookSheet> => {
+				const alone: Record<string, Uint8Array> = { ...entries };
+				for (const [other, { path }] of listed.entries()) {
+					if (other !== index && path !== undefined) alone[path] = EMPTY_WORKSHEET;
+				}
+				try {
+					const read = await readAll(alone);
+					return { data: read[index]?.data, sheet: name };
+				} catch {
+					return { broken: true, data: undefined, sheet: name };
+				}
+			}),
+		);
+	}
+}
+
+/**
  * Loads fflate and read-excel-file and returns the workbook reader. read-excel-file unzips with
  * fflate's async `unzip`, which inflates an entry of 512 KB or more in a Worker from a `blob:`
  * URL; a CSP without `worker-src blob:` blocks it and the read never ends. So the reader inflates
@@ -239,15 +311,18 @@ async function loadWorkbookReader(): Promise<GridReader> {
 		import('fflate'),
 		import('read-excel-file/universal'),
 	]);
+	const readAll: WorkbookReader = async (parts) =>
+		// oxlint-disable-next-line node/no-sync -- see above; level 0 stores the entries
+		readXlsxFile(zipSync({ ...parts }, { level: 0 }));
 	return async (bytes, sheetName) => {
 		checkZipEntryCount(bytes);
 		// oxlint-disable-next-line node/no-sync -- fflate, not fs: its async API inflates in a Worker (see above)
 		const entries = unzipSync(bytes, { filter: ({ name }) => WORKBOOK_ENTRY.test(name) });
-		// oxlint-disable-next-line node/no-sync -- see above; level 0 stores the entries
-		const sheets = await readXlsxFile(zipSync(entries, { level: 0 }));
+		const sheets = await readSheets(entries, readAll);
 		const index = sheetIndex(sheets, sheetName);
 		// The library's type omits that a chart sheet has no `data`.
 		const chosen: WorkbookSheet | undefined = sheets[index];
+		if (chosen?.broken === true) throw new Error('The sheet cannot be read.');
 		return {
 			// read-excel-file drops the number format: `00000` must keep `01067`.
 			cells: chosen === undefined ? [] : keepLeadingZeros(entries, index, chosen.data ?? []),

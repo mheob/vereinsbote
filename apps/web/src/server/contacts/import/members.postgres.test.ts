@@ -25,7 +25,7 @@ const serverUrl = process.env.TEST_POSTGRES_URL ?? '';
 const NOW = new Date('2026-11-24T10:00:00Z');
 const SETUP_TIMEOUT_MS = 60_000;
 /** What the confirm that wins reports: one new member, nothing else. */
-const WINNER_COUNTS = { changed: 0, created: 1, removed: 0, warnings: 0 };
+const WINNER_COUNTS = { changed: 0, created: 1, removed: 0, skipped: 0, warnings: 0 };
 
 /**
  * The payload of the members with the given numbers; all data is invented.

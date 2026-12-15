@@ -151,6 +151,89 @@ function withChartSheetFirst(workbook: Uint8Array): File {
 	return new File([Uint8Array.from(zipSync(entries))], 'export.xlsx');
 }
 
+/**
+ * The first cell of the first row of a read file.
+ *
+ * @param read The read file.
+ * @returns The cell; null when it is empty or the file was refused.
+ */
+// oxlint-disable-next-line typescript/prefer-readonly-parameter-types -- the result of `readSheetFile`
+function firstCell(read: Awaited<ReturnType<typeof readSheetFile>>): string | null {
+	return read.ok ? (read.sheet.rows[0]?.cells[0] ?? null) : null;
+}
+
+/**
+ * The entries of a workbook as text, to change a part of it and zip it again.
+ *
+ * @param workbook The workbook.
+ * @returns The entries.
+ */
+function unzipped(workbook: Readonly<Uint8Array>): Record<string, Uint8Array> {
+	// oxlint-disable-next-line node/no-sync -- fflate, not fs
+	return unzipSync(workbook);
+}
+
+/**
+ * Replaces text in a part of a workbook.
+ *
+ * @param entries The entries; the part is replaced in place.
+ * @param path The part.
+ * @param change What to find and what to put in its place; the text must occur.
+ */
+function replaceIn(
+	// oxlint-disable-next-line typescript/prefer-readonly-parameter-types -- the part is replaced in place
+	entries: Record<string, Uint8Array>,
+	path: string,
+	change: Readonly<{ from: string; to: string }>,
+): void {
+	const entry = entries[path];
+	if (entry === undefined) throw new Error(`The workbook has no ${path}.`);
+	const text = strFromU8(entry);
+	if (!text.includes(change.from)) throw new Error(`${path} has no ${change.from}.`);
+	entries[path] = strToU8(text.replace(change.from, change.to));
+}
+
+/**
+ * Zips entries as a workbook file.
+ *
+ * @param entries The entries.
+ * @returns The file.
+ */
+function workbookFile(entries: Readonly<Record<string, Uint8Array>>): File {
+	// oxlint-disable-next-line node/no-sync -- fflate, not fs
+	return new File([Uint8Array.from(zipSync(entries))], 'export.xlsx');
+}
+
+/**
+ * A workbook of one date cell (A2, under the header „Datum“) as Excel stores it: a serial number
+ * with a date format, or the cell as XML.
+ *
+ * @param cell The cell: its value and the attributes the test sets.
+ * @param workbookProperties What to put on `<workbookPr>`, such as `date1904="true"`.
+ * @returns The file.
+ */
+async function dateWorkbook(
+	cell: Readonly<{ value: string; attributes?: string }>,
+	workbookProperties = '',
+): Promise<File> {
+	const workbook = await writeXlsxFile([
+		['Datum'],
+		[{ format: 'dd.mm.yyyy', type: Date, value: MAY_17_1980 }],
+	]).toBuffer();
+	const entries = unzipped(Uint8Array.from(workbook));
+	replaceIn(entries, 'xl/worksheets/sheet1.xml', {
+		from: '<c r="A2" s="1"><v>29358</v>',
+		to: `<c r="A2" ${cell.attributes ?? ''} s="1"><v>${cell.value}</v>`,
+	});
+	if (workbookProperties !== '') {
+		replaceIn(entries, 'xl/workbook.xml', {
+			from: '<workbookPr/>',
+			to: `<workbookPr ${workbookProperties}/>`,
+		});
+	}
+	return workbookFile(entries);
+}
+
 describe(decodeCsvBytes, () => {
 	it('decodes UTF-8 with and without BOM and falls back to Windows-1252', () => {
 		const withBom = utf8('\uFEFFMüller');
@@ -173,9 +256,10 @@ describe(decodeCsvBytes, () => {
 });
 
 describe(normalizeCell, () => {
-	it('writes numbers without decimals they do not have', () => {
+	it('writes numbers without decimals they do not have, with a decimal comma', () => {
 		expect(normalizeCell(100_001)).toBe('100001');
-		expect(normalizeCell(1.5)).toBe('1.5');
+		expect(normalizeCell(1.5)).toBe('1,5');
+		expect(normalizeCell(-0.25)).toBe('-0,25');
 	});
 
 	it('has no text for a number that is not finite', () => {
@@ -204,8 +288,23 @@ describe(normalizeCell, () => {
 		expect(normalizeCell(new Date(Number.NaN))).toBeNull();
 	});
 
-	it('writes a boolean as text', () => {
-		expect(normalizeCell(true)).toBe('true');
+	it('writes a boolean as German Excel shows it', () => {
+		expect(normalizeCell(true)).toBe('WAHR');
+		expect(normalizeCell(false)).toBe('FALSCH');
+	});
+
+	it('reads a date Excel cannot show as a day as missing', () => {
+		// Serial 0 is „00.01.1900“, serial 60 the „29.02.1900“ that never existed, and a time without
+		// a date is a fraction below 1: read-excel-file turns them into 1899-12-30 to 1900-02-28.
+		const days = [
+			'1899-12-29T00:00:00Z',
+			'1899-12-30T00:00:00Z',
+			'1899-12-31T10:30:00Z',
+			'1900-02-28T00:00:00Z',
+			'1900-03-01T00:00:00Z',
+		].map((day) => normalizeCell(new Date(day)));
+
+		expect(days).toStrictEqual(['1899-12-29', null, null, null, '1900-03-01']);
 	});
 });
 
@@ -339,6 +438,79 @@ describe(readSheetFile, () => {
 		});
 	});
 
+	it('keeps the decimal commas of a CSV file that separates with semicolons', async () => {
+		// A comma is also a delimiter the reader tries: the decimals must not split the cells.
+		const file = csv('Nr.;Betrag;Rabatt\r\n1;12,5;0,25\r\n2;7,75;1\r\n3;1.234,5;3,5\r\n');
+
+		await expect(readSheetFile(file)).resolves.toMatchObject({
+			ok: true,
+			sheet: {
+				headers: ['Nr.', 'Betrag', 'Rabatt'],
+				rows: [
+					{ cells: ['1', '12,5', '0,25'], line: 2 },
+					{ cells: ['2', '7,75', '1'], line: 3 },
+					{ cells: ['3', '1.234,5', '3,5'], line: 4 },
+				],
+			},
+		});
+	});
+
+	it('writes the decimals and booleans of a workbook as a CSV of German Excel would', async () => {
+		const file = await xlsx([
+			['Betrag', 'Aktiv', 'Passiv'],
+			[
+				{ type: Number, value: 12.5 },
+				{ type: Boolean, value: true },
+				{ type: Boolean, value: false },
+			],
+		]);
+
+		await expect(readSheetFile(file)).resolves.toMatchObject({
+			sheet: { rows: [{ cells: ['12,5', 'WAHR', 'FALSCH'], line: 2 }] },
+		});
+	});
+
+	it('reads the dates of a workbook in the 1904 date system', async () => {
+		// 1980-05-17 is 29 358 days after 1899-12-31 and 27 896 after 1904-01-01 (the 1 462 days between
+		// the systems): the same cell means another day without the flag.
+		const in1904 = await dateWorkbook({ value: '27896' }, 'date1904="true"');
+		const in1900 = await dateWorkbook({ value: '27896' });
+
+		await expect(readSheetFile(in1904)).resolves.toMatchObject({
+			sheet: { rows: [{ cells: ['1980-05-17'] }] },
+		});
+		await expect(readSheetFile(in1900)).resolves.toMatchObject({
+			sheet: { rows: [{ cells: ['1976-05-16'] }] },
+		});
+		await expect(
+			readSheetFile(await dateWorkbook({ value: '27896' }, 'date1904="1"')),
+		).resolves.toMatchObject({ sheet: { rows: [{ cells: ['1980-05-17'] }] } });
+	});
+
+	it('reads dates stored as ISO text (t="d") as the day written', async () => {
+		const days = await Promise.all(
+			['1980-05-17', '1980-05-17T10:00:00', '1980-05-17T23:30:00Z'].map(async (value) =>
+				readSheetFile(await dateWorkbook({ attributes: 't="d"', value })),
+			),
+		);
+
+		expect(days.map((read) => firstCell(read))).toStrictEqual([
+			'1980-05-17',
+			'1980-05-17',
+			'1980-05-17',
+		]);
+	});
+
+	it('has no day for the serial dates before 1900-03-01', async () => {
+		// 0 is „00.01.1900“ (a formula that points at an empty cell), 60 the „29.02.1900“ Excel invented,
+		// 0.5 a time of day: none is a day a contact has. 61 is 1900-03-01.
+		const rows = await Promise.all(
+			['0', '0.5', '60', '61'].map(async (value) => readSheetFile(await dateWorkbook({ value }))),
+		);
+
+		expect(rows.map((read) => firstCell(read))).toStrictEqual([null, null, null, '1900-03-01']);
+	});
+
 	it('keeps the leading zeros Excel shows for zero-only formats', async () => {
 		const file = await xlsx([
 			['PLZ', 'Nr.', 'Kundennummer'],
@@ -367,7 +539,7 @@ describe(readSheetFile, () => {
 		]);
 
 		await expect(readSheetFile(file)).resolves.toMatchObject({
-			sheet: { rows: [{ cells: ['12.5', '1234567', '-42', '7'], line: 2 }] },
+			sheet: { rows: [{ cells: ['12,5', '1234567', '-42', '7'], line: 2 }] },
 		});
 	});
 
@@ -442,6 +614,67 @@ describe(readSheetFile, () => {
 		});
 		await expect(readSheetFile(file, 'Diagramm')).resolves.toStrictEqual({
 			failure: 'empty',
+			ok: false,
+		});
+	});
+
+	it('reads a sheet although a cell of another sheet is broken', async () => {
+		const workbook = await writeXlsxFile([
+			{ data: [['Nr.'], [{ type: Number, value: 1 }]], sheet: 'Mitglieder' },
+			{ data: [['Nr.'], [{ type: Number, value: 2 }]], sheet: 'Partner' },
+		]).toBuffer();
+		const entries = unzipped(Uint8Array.from(workbook));
+		// A text cell that points beyond the shared strings: read-excel-file refuses the whole file.
+		replaceIn(entries, 'xl/worksheets/sheet2.xml', {
+			from: '<c r="A2"><v>2</v>',
+			to: '<c r="A2" t="s"><v>999</v>',
+		});
+		const file = workbookFile(entries);
+
+		await expect(readSheetFile(file)).resolves.toStrictEqual({
+			ok: true,
+			sheet: { headers: ['Nr.'], rows: [{ cells: ['1'], line: 2 }] },
+			sheetName: 'Mitglieder',
+			sheetNames: ['Mitglieder', 'Partner'],
+		});
+		await expect(readSheetFile(file, 'Mitglieder')).resolves.toMatchObject({ ok: true });
+		// The broken sheet is listed, and refused when it is chosen.
+		await expect(readSheetFile(file, 'Partner')).resolves.toStrictEqual({
+			failure: 'unreadable',
+			ok: false,
+		});
+	});
+
+	it('starts with the first sheet that can be read and has text', async () => {
+		const workbook = await writeXlsxFile([
+			{ data: [['Nr.'], [{ type: Number, value: 1 }]], sheet: 'Kaputt' },
+			{ data: [['Nr.'], [{ type: Number, value: 2 }]], sheet: 'Mitglieder' },
+		]).toBuffer();
+		const entries = unzipped(Uint8Array.from(workbook));
+		replaceIn(entries, 'xl/worksheets/sheet1.xml', {
+			from: '<c r="A2"><v>1</v>',
+			to: '<c r="A2" t="s"><v>999</v>',
+		});
+
+		await expect(readSheetFile(workbookFile(entries))).resolves.toMatchObject({
+			sheet: { rows: [{ cells: ['2'] }] },
+			sheetName: 'Mitglieder',
+			sheetNames: ['Kaputt', 'Mitglieder'],
+		});
+	});
+
+	it('refuses a workbook in which every sheet is broken', async () => {
+		const workbook = await writeXlsxFile([
+			{ data: [['Nr.'], [{ type: Number, value: 1 }]], sheet: 'Mitglieder' },
+		]).toBuffer();
+		const entries = unzipped(Uint8Array.from(workbook));
+		replaceIn(entries, 'xl/worksheets/sheet1.xml', {
+			from: '<c r="A2"><v>1</v>',
+			to: '<c r="A2" t="s"><v>999</v>',
+		});
+
+		await expect(readSheetFile(workbookFile(entries))).resolves.toStrictEqual({
+			failure: 'unreadable',
 			ok: false,
 		});
 	});

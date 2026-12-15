@@ -14,7 +14,7 @@ The members come from the export of your membership software, the partners from 
 
 ## The file
 
-- A CSV or XLSX file of at most 20 MB and 10,000 rows. If an XLSX file has several sheets, you choose the sheet with the data.
+- A CSV or XLSX file of at most 20 MB and 10,000 rows. If an XLSX file has several sheets, you choose the sheet with the data. The import reads a number with decimals as the CSV file of German Excel writes it, with a comma ("12,5"), and a boolean as "WAHR" or "FALSCH". A date Excel cannot show as a day ("00.01.1900", "29.02.1900", a bare time of day) stays empty. If a cell of another sheet is broken, the sheet you chose can still be read.
 - The file is read in your browser only. Only the columns you map go to the server; discarded columns stay in your browser.
 - You export the members from your membership software. They can be changed only there: with every import, Vereinsbote takes over the state of the file.
 
@@ -45,7 +45,7 @@ The member import replaces the stock with the state of the file. An import canno
 The table "Columns of the file" shows each column with its "Sample values". Under "Mapping", you choose per column:
 
 - a field, such as "Member number", "First name", "Email" or "Date of birth";
-- "Add to groups" (members only): the values become groups;
+- "Add to groups" (members only): the values become groups. Each line of a cell (a line break with Alt+Enter) is a group of its own, besides the "Separators of groups";
 - an existing custom field or "New custom field" with name and type ("Text" or "Date"). A new custom field is protected at first; an admin decides in the "Contact settings" who sees it;
 - "Discard": the column stays in your browser.
 
@@ -53,6 +53,7 @@ Below it, you set how the values are read:
 
 - "Translate the gender": if a column is mapped to the gender, you choose "female", "male", "diverse" or "not specified" for each of its values.
 - "Reading values": "Values that count as empty" (separate several with commas; empty cells always count as empty), for members the "Separators of groups", for partners "If the first name is empty, the last name is the organization".
+- The import removes invisible characters (such as a zero-width space) from every cell, so that a number does not differ without showing it.
 - "Filters": with "Add a rule", you decide which rows are imported: a "Column", "is" or "is not", and a "Value". Only rows that match all rules are imported. In the member import, the other rows count as missing: their members are deleted.
 
 ## What the mapping remembers
@@ -73,9 +74,11 @@ Under "Import partners", you go through the same four steps. Some things differ:
 - The customer number or the email must be mapped. A column can also fill the "Invoice e-mail".
 - A row with a known customer number updates its partner. A row with a new customer number takes over the only partner without a customer number that has the same e-mail address, one that someone added in the app ("Taken over"); otherwise it creates a new one. A row without a customer number finds its partner by the e-mail address.
 - Empty or invalid cells never overwrite a stored value; the preview lists them under "Empty or invalid cells, the stored value stays".
-- The import skips some rows ("Skipped rows"), for example when several partners have the e-mail address, or when a new partner would have neither organization nor name.
+- The import skips some rows ("Skipped rows"), for example when several partners have the e-mail address, a partner from an earlier row of the same file already has it, or when a new partner would have neither organization nor name. A row without a name does not reserve its e-mail address for later rows. A row never belongs to a partner the same file creates, unless it names its customer number. How many rows were skipped is also in the result and the log.
+- An empty customer number cell does not count as a value that stays: that is how the row finds its partner by the e-mail address.
 - The partner import deletes nothing by itself. Partners with a customer number that the file no longer contains are listed under "No longer in the export – tick to delete". Only the ticked ones are deleted.
 - The preview counts "New", "Updated", "Taken over", "Unchanged" and "Skipped".
+- If errors block the import, the preview names the first 1,000 and says how many more there are.
 
 ## What an import never changes
 

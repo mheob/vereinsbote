@@ -796,6 +796,35 @@ describe(listContacts, () => {
 		).resolves.toStrictEqual(['2']);
 	});
 
+	it('filters by group ignoring case and lists each group once', async () => {
+		const db = await createTestDb();
+		const { membersAreaId } = await setUpClub(db);
+		await insertContact(db, {
+			createdAt: new Date('2026-01-01T00:00:00Z'),
+			groups: ['Jugend'],
+			kind: 'member',
+			memberNumber: '1',
+		});
+		await insertContact(db, {
+			createdAt: new Date('2026-01-02T00:00:00Z'),
+			groups: ['jugend', 'Aktiv'],
+			kind: 'member',
+			memberNumber: '2',
+		});
+		await insertContact(db, { kind: 'member', memberNumber: '3' });
+		const reader = await userWith(db, { [membersAreaId]: 'read' });
+		const all = await list(db, reader, { kind: 'member' });
+
+		// One entry per group ignoring case, spelled as the oldest member spells it.
+		expect(all.groups).toStrictEqual(['Aktiv', 'Jugend']);
+		await expect(
+			listNumbers(db, reader, { filters: { group: 'JUGEND' }, kind: 'member' }),
+		).resolves.toStrictEqual(['1', '2']);
+		await expect(
+			listNumbers(db, reader, { filters: { group: 'aktiv' }, kind: 'member' }),
+		).resolves.toStrictEqual(['2']);
+	});
+
 	it('pages by 50 sorted by organization or last name', async () => {
 		const db = await createTestDb();
 		const { admin } = await setUpClub(db);

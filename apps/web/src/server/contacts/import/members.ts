@@ -69,7 +69,9 @@ interface MemberImportPreview {
 	/** At most `MAX_LISTED_ISSUES`. */
 	readonly fieldIssues: readonly FieldIssue[];
 	readonly moreIssues: number;
+	/** At most `MAX_LISTED_ISSUES`. */
 	readonly blocking: readonly BlockingIssue[];
+	readonly moreBlocking: number;
 	readonly confirmation: { readonly required: boolean; readonly deletions: number };
 }
 
@@ -293,13 +295,15 @@ async function previewMemberImport(
 	const { changes, counts } = describePlan(plan, access.visible.member);
 	const listed = firstOf(changes, MAX_LISTED_CHANGES);
 	const issues = firstOf(rows.fieldIssues, MAX_LISTED_ISSUES);
+	const blocking = firstOf(rows.blocking, MAX_LISTED_ISSUES);
 	const deletions = plan.removed.length;
 	return {
-		blocking: [...rows.blocking],
+		blocking: blocking.listed,
 		changes: listed.listed,
 		confirmation: { deletions, required: needsSafetyConfirmation(plan.stock, deletions) },
 		counts,
 		fieldIssues: issues.listed,
+		moreBlocking: blocking.more,
 		moreChanges: listed.more,
 		moreIssues: issues.more,
 		stockVersion,
@@ -333,7 +337,7 @@ async function writeMembers(
 		created: plan.created.length,
 		removed: plan.removed.length,
 	};
-	return { counts, details: counts };
+	return { counts: { ...counts, skipped: 0 }, details: counts };
 }
 
 /**

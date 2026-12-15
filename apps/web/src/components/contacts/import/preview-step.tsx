@@ -19,7 +19,6 @@ import { useT } from '@/i18n/use-t';
 import type { ContactKind } from '@/server/contacts/fields';
 import type { MemberImportPreview } from '@/server/contacts/import/members';
 import type { PartnerImportPreview } from '@/server/contacts/import/partners';
-import { MAX_LISTED_ISSUES } from '@/server/contacts/import/plan';
 import type { CustomFieldRecord } from '@/server/contacts/settings';
 
 import type { KindPreview } from './import-messages';
@@ -69,9 +68,7 @@ function BlockingIssues({
 }>): ReactNode {
 	const t = useT();
 	const titleId = useId();
-	const messages = withKeys(
-		preview.blocking.slice(0, MAX_LISTED_ISSUES).map((issue) => blockingMessage(t, kind, issue)),
-	);
+	const messages = withKeys(preview.blocking.map((issue) => blockingMessage(t, kind, issue)));
 	return (
 		<section
 			aria-labelledby={titleId}
@@ -86,7 +83,7 @@ function BlockingIssues({
 					<li key={key}>{text}</li>
 				))}
 			</ul>
-			<MoreNote count={preview.blocking.length - messages.length} />
+			<MoreNote count={preview.moreBlocking} />
 		</section>
 	);
 }

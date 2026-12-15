@@ -357,7 +357,7 @@ describe('the member import', () => {
 		await expect(
 			confirm(club, payload, { confirmedDeletions: null, stockVersion: p.stockVersion }),
 		).resolves.toStrictEqual({
-			counts: { changed: 0, created: 3, removed: 0, warnings: 0 },
+			counts: { changed: 0, created: 3, removed: 0, skipped: 0, warnings: 0 },
 			ok: true,
 		});
 		await expect(storedMembers(club.db)).resolves.toStrictEqual([
@@ -417,7 +417,7 @@ describe('the member import', () => {
 		await expect(
 			confirm(club, payload, { confirmedDeletions: 1, stockVersion: p.stockVersion }),
 		).resolves.toStrictEqual({
-			counts: { changed: 1, created: 1, removed: 1, warnings: 0 },
+			counts: { changed: 1, created: 1, removed: 1, skipped: 0, warnings: 0 },
 			ok: true,
 		});
 		await expect(storedMembers(club.db)).resolves.toStrictEqual([
@@ -448,7 +448,7 @@ describe('the member import', () => {
 			counts: { ...NO_COUNTS, removed: 1, removedExited: 1, unchanged: 2 },
 		});
 		await expect(importMembers(club, payload)).resolves.toStrictEqual({
-			counts: { changed: 0, created: 0, removed: 1, warnings: 0 },
+			counts: { changed: 0, created: 0, removed: 1, skipped: 0, warnings: 0 },
 			ok: true,
 		});
 		await expect(storedMembers(club.db)).resolves.toStrictEqual([
@@ -570,6 +570,26 @@ describe('the member import', () => {
 		).resolves.toMatchObject({ counts: { changed: 1 }, ok: true });
 	});
 
+	it('caps the blocking issues at 1 000 entries', async () => {
+		const club = await setUp();
+		const many = 1005;
+		// No member number: every row blocks.
+		const p = await preview(
+			club,
+			memberPayload(Array.from({ length: many }, () => ['', 'Ohne Nummer'])),
+		);
+
+		expect({
+			blocking: p.blocking.length,
+			first: p.blocking[0],
+			moreBlocking: p.moreBlocking,
+		}).toStrictEqual({
+			blocking: 1000,
+			first: { line: 2, reason: 'memberNumberMissing' },
+			moreBlocking: 5,
+		});
+	});
+
 	it('refuses to confirm with blocking issues and changes nothing', async () => {
 		const club = await setUp();
 		await stock(club, 2);
@@ -663,7 +683,7 @@ describe('the member import', () => {
 			counts: { ...NO_COUNTS, unchanged: 3 },
 		});
 		await expect(importMembers(club, membersFile(1, 3), later)).resolves.toStrictEqual({
-			counts: { changed: 0, created: 0, removed: 0, warnings: 0 },
+			counts: { changed: 0, created: 0, removed: 0, skipped: 0, warnings: 0 },
 			ok: true,
 		});
 		await expect(getImportState(club.db, 'member')).resolves.toMatchObject({
@@ -861,7 +881,7 @@ describe('the member import', () => {
 		const payload = memberPayload([memberRow(1), memberRow(2, { email: 'anna@' }), memberRow(3)]);
 
 		await expect(importMembers(club, payload)).resolves.toStrictEqual({
-			counts: { changed: 0, created: 3, removed: 0, warnings: 1 },
+			counts: { changed: 0, created: 3, removed: 0, skipped: 0, warnings: 1 },
 			ok: true,
 		});
 

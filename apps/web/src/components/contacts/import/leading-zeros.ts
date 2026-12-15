@@ -254,6 +254,32 @@ function padded(cell: unknown, width: number): unknown {
 	return DIGITS.test(digits) ? digits.padStart(width, '0') : cell;
 }
 
+/** A sheet of a workbook: its name and the path of its worksheet, if the relationships name one. */
+interface WorksheetEntry {
+	readonly name: string;
+	readonly path: string | undefined;
+}
+
+/**
+ * The sheets of a workbook with the paths of their worksheets, in the order read-excel-file lists
+ * them (it lists the sheets that have a name).
+ *
+ * @param entries The unzipped workbook.
+ * @returns The sheets.
+ */
+function worksheetsOf(entries: WorkbookEntries): WorksheetEntry[] {
+	const { worksheets } = workbookPaths(entries);
+	return tags(entryText(entries, 'xl/workbook.xml'), SHEET_TAG)
+		.filter((sheet) => (sheet.get('name') ?? '') !== '')
+		.map((sheet) => {
+			const relationId = sheet.get('id');
+			return {
+				name: sheet.get('name') ?? '',
+				path: relationId === undefined ? undefined : worksheets.get(relationId),
+			};
+		});
+}
+
 /**
  * Writes the whole numbers of a sheet whose format is zeros only (`00000`) as the text Excel
  * shows (`01067`). Every other cell stays as read-excel-file returned it.
@@ -268,14 +294,8 @@ function keepLeadingZeros(
 	sheetIndex: number,
 	data: readonly (readonly unknown[])[],
 ): readonly (readonly unknown[])[] {
-	const paths = workbookPaths(entries);
-	const widths = zeroOnlyFormats(entryText(entries, paths.stylesPath));
-	// read-excel-file lists the sheets that have a name, in this order.
-	const sheets = tags(entryText(entries, 'xl/workbook.xml'), SHEET_TAG).filter(
-		(sheet) => (sheet.get('name') ?? '') !== '',
-	);
-	const relationId = sheets[sheetIndex]?.get('id');
-	const path = relationId === undefined ? undefined : paths.worksheets.get(relationId);
+	const widths = zeroOnlyFormats(entryText(entries, workbookPaths(entries).stylesPath));
+	const path = worksheetsOf(entries)[sheetIndex]?.path;
 	if (widths.size === 0 || path === undefined) return data;
 	const cells = zeroOnlyCells(entryText(entries, path), widths);
 	return data.map((row, rowIndex) =>
@@ -286,4 +306,5 @@ function keepLeadingZeros(
 	);
 }
 
-export { attributes, keepLeadingZeros };
+export { attributes, keepLeadingZeros, worksheetsOf };
+export type { WorksheetEntry };

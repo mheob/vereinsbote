@@ -831,6 +831,8 @@ export const de = {
 	'import.deletionsChanged':
 		'Die Zahl der zu löschenden Mitglieder hat sich geändert. Die Vorschau wurde neu berechnet.',
 	'import.done': 'Import abgeschlossen: {created} neu, {changed} geändert, {removed} gelöscht.',
+	'import.doneSkipped':
+		'Import abgeschlossen: {created} neu, {changed} geändert, {removed} gelöscht. Übersprungene Zeilen: {skipped}.',
 	'import.dropZone': 'Datei hier ablegen',
 	'import.emptyMarkers': 'Werte, die als leer gelten',
 	'import.emptyMarkersHelp': 'Mehrere Werte mit Komma trennen. Leere Zellen gelten immer als leer.',
