@@ -208,8 +208,8 @@ const DATA_SUBJECTS = {
 			en: 'Users of the app, whom an admin invites',
 		},
 		{
-			de: 'Personen, die die Anmeldung der App aufrufen oder dort eine E-Mail-Adresse eingeben, auch ohne eingeladen zu sein',
-			en: 'People who use the sign-in of the app or enter an e-mail address there, even without being invited',
+			de: 'Personen, die auf der Anmeldeseite eine E-Mail-Adresse eingeben, auch ohne eingeladen zu sein',
+			en: 'People who enter an e-mail address on the sign-in page, even without being invited',
 		},
 	],
 } as const satisfies Readonly<{ heading: Localized; list: readonly Localized[] }>;
@@ -341,12 +341,12 @@ const RETENTION = {
 		en: (months: string) => `Activity log: ${months}`,
 	},
 	configured: {
-		de: 'Die Fristen sind auf der Seite „Datenschutz“ eingestellt; ein täglicher Lauf der Zeitsteuerung löscht, was abgelaufen ist.',
-		en: 'The periods are set on the "Privacy" page; a daily run of the scheduler deletes what has expired.',
+		de: 'Die einstellbaren Fristen (Versandprotokoll, Aktivitätsprotokoll, verwaiste Einträge) sind auf der Seite „Datenschutz“ eingestellt; ein täglicher Lauf der Zeitsteuerung löscht, was abgelaufen ist. Sitzungen und die kurzlebigen Anmelde-Daten löscht die Zeitsteuerung dagegen bei jedem Lauf.',
+		en: 'The adjustable periods (send log, activity log, orphaned entries) are set on the "Privacy" page; a daily run of the scheduler deletes what has expired. The scheduler deletes sessions and the short-lived sign-in data at every run instead.',
 	},
 	defaults: {
-		de: 'Ein Admin stellt die Fristen auf der Seite „Datenschutz“ ein; ein täglicher Lauf der Zeitsteuerung löscht, was abgelaufen ist.',
-		en: 'An admin sets the periods on the "Privacy" page; a daily run of the scheduler deletes what has expired.',
+		de: 'Ein Admin stellt die einstellbaren Fristen (Versandprotokoll, Aktivitätsprotokoll, verwaiste Einträge) auf der Seite „Datenschutz“ ein; ein täglicher Lauf der Zeitsteuerung löscht, was abgelaufen ist. Sitzungen und die kurzlebigen Anmelde-Daten löscht die Zeitsteuerung dagegen bei jedem Lauf.',
+		en: 'An admin sets the adjustable periods (send log, activity log, orphaned entries) on the "Privacy" page; a daily run of the scheduler deletes what has expired. The scheduler deletes sessions and the short-lived sign-in data at every run instead.',
 	},
 	fixed: [
 		{
@@ -449,8 +449,8 @@ const MEASURES = {
 		en: 'Technical and organisational measures',
 	},
 	retention: {
-		de: 'Löschfristen: Ein täglicher Lauf löscht abgelaufene Daten (siehe „Löschfristen“).',
-		en: 'Retention: a daily run deletes expired data (see "Retention periods").',
+		de: 'Löschfristen: Ein täglicher Lauf löscht abgelaufene Daten; Sitzungen und die kurzlebigen Anmelde-Daten löscht die Zeitsteuerung bei jedem Lauf (siehe „Löschfristen“).',
+		en: 'Retention: a daily run deletes expired data; the scheduler deletes sessions and the short-lived sign-in data at every run (see "Retention periods").',
 	},
 	rights: {
 		de: 'Rechte pro Bereich und Feld: Benutzer sehen Kontakte, Anlässe und Mails nur mit Rechten im jeweiligen Bereich (lesen, bearbeiten, versenden), geschützte Felder wie Geburtsdatum oder Anschrift nur in den Bereichen, denen das Feld zugeordnet ist. Die Rolle Admin allein gibt keinen Zugriff auf diese Daten.',

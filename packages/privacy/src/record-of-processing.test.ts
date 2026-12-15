@@ -262,7 +262,7 @@ describe('the record of processing', () => {
 			expect.stringMatching(/^Partner/u),
 			expect.stringMatching(/^Frühere Mitglieder und Partner/u),
 			expect.stringMatching(/^Benutzer/u),
-			expect.stringMatching(/^Personen, die die Anmeldung/u),
+			expect.stringMatching(/^Personen, die auf der Anmeldeseite/u),
 		]);
 	});
 
@@ -582,10 +582,10 @@ describe('the short-lived sign-in data in the record', () => {
 
 	it('names the people who enter an address on the sign-in page as data subjects', () => {
 		expect(listOf(GENERIC_PROFILE, 'Betroffene Personen')).toContainEqual(
-			'Personen, die die Anmeldung der App aufrufen oder dort eine E-Mail-Adresse eingeben, auch ohne eingeladen zu sein',
+			'Personen, die auf der Anmeldeseite eine E-Mail-Adresse eingeben, auch ohne eingeladen zu sein',
 		);
 		expect(englishTextOf(GENERIC_PROFILE, 'Data subjects')).toContain(
-			'People who use the sign-in of the app or enter an e-mail address there, even without being invited',
+			'People who enter an e-mail address on the sign-in page, even without being invited',
 		);
 	});
 
@@ -636,6 +636,29 @@ describe('the short-lived sign-in data in the record', () => {
 
 		expect(added).toHaveLength(5);
 		expect(added.join('\n')).not.toContain('täglich');
+	});
+
+	it.each(PROFILES)('keeps the daily run to the adjustable periods (profile %#)', (profile) => {
+		const [paragraph] = paragraphsOf(profile, 'Löschfristen');
+		const measure = listOf(profile, 'Technische und organisatorische Maßnahmen').find((item) =>
+			item.startsWith('Löschfristen:'),
+		);
+
+		expect(paragraph).toMatch(
+			/einstellbaren Fristen \(Versandprotokoll, Aktivitätsprotokoll, verwaiste Einträge\)/u,
+		);
+		expect(paragraph).toMatch(
+			/Sitzungen und die kurzlebigen Anmelde-Daten löscht die Zeitsteuerung dagegen bei jedem Lauf\.$/u,
+		);
+		expect(measure).toContain(
+			'Sitzungen und die kurzlebigen Anmelde-Daten löscht die Zeitsteuerung bei jedem Lauf',
+		);
+		expect(englishTextOf(profile, 'Retention periods')).toContain(
+			'The scheduler deletes sessions and the short-lived sign-in data at every run instead.',
+		);
+		expect(englishTextOf(profile, 'Technical and organisational measures')).toContain(
+			'the scheduler deletes sessions and the short-lived sign-in data at every run',
+		);
 	});
 
 	it('exports the periods the texts are built from', () => {
