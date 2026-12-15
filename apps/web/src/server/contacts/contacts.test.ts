@@ -469,6 +469,21 @@ describe(getContact, () => {
 		await expect(getContact(db, admin, 'not-a-uuid')).resolves.toBeNull();
 	});
 
+	it('reads nothing for a page that cannot exist', async () => {
+		const queries: string[] = [];
+		const db = await createTestDb({
+			logQuery: (query) => {
+				queries.push(query);
+			},
+		});
+		const { admin } = await setUpClub(db);
+		queries.length = 0;
+
+		await expect(list(db, admin, { kind: 'member', page: 0 })).rejects.toThrow('page');
+
+		expect(queries).toHaveLength(0);
+	});
+
 	it('refuses users without any area', async () => {
 		const db = await createTestDb();
 		await setUpClub(db);

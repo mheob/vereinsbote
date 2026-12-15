@@ -59,6 +59,28 @@ async function accessOfUser(db: Db, userId: string): Promise<ContactAccess> {
 }
 
 describe(loadContactAccess, () => {
+	it('needs no query for a user without any area and three for the others', async () => {
+		const queries: string[] = [];
+		const db = await createTestDb({
+			logQuery: (query) => {
+				queries.push(query);
+			},
+		});
+		const { membersAreaId } = await setUpClub(db);
+		const reader = await userWith(db, { [membersAreaId]: 'read' });
+		const nobody = await userWith(db, {});
+		queries.length = 0;
+
+		await loadContactAccess(db, nobody);
+
+		expect(queries).toHaveLength(0);
+
+		await loadContactAccess(db, reader);
+
+		// The settings, the custom fields of both kinds and the areas of the protected fields.
+		expect(queries).toHaveLength(3);
+	});
+
 	it('gives the admin role alone no access', async () => {
 		const db = await createTestDb();
 		const { admin, membersAreaId } = await setUpClub(db);
