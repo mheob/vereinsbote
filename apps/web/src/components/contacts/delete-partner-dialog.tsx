@@ -11,6 +11,8 @@ import { useHydrated } from '@/components/use-hydrated';
 import { submitDeletePartner } from '@/functions/contacts';
 import { useT } from '@/i18n/use-t';
 
+import { changeFailureMessage } from './change-failure';
+
 /**
  * The button „Löschen“ of a partner and its dialog „{name} löschen?“. React Aria's modal keeps
  * the focus inside the dialog and returns it to the button when the dialog closes. After the
@@ -38,7 +40,10 @@ export function DeletePartnerDialog({
 		startPending(async () => {
 			const result = await settle(remove({ data: { contactId } }));
 			if (result === undefined) return;
-			if (result !== FAILED && result.ok) {
+			// A partner that is gone already (deleted in another tab) is what the user wanted: the page
+			// shows a partner that no longer exists, so it leaves for the list like after a deletion.
+			const gone = result !== FAILED && !result.ok && result.failure === 'contactNotFound';
+			if (result !== FAILED && (result.ok || gone)) {
 				await router.navigate({
 					search: { kind: 'partner' },
 					state: { deletedContact: name },
@@ -47,19 +52,28 @@ export function DeletePartnerDialog({
 				return;
 			}
 			setIsOpen(false);
-			announce(t(result === FAILED ? 'auth.requestFailed' : 'contact.gone'), 'alert');
+			announce(t(changeFailureMessage(result)), 'alert');
 		});
 	}, [announce, contactId, name, remove, router, t]);
+	// The dialog stays until the result is in: a click outside, Escape and the close slot wait.
+	const onOpenChange = useCallback(
+		(open: boolean) => {
+			if (!open && isPending) return;
+			setIsOpen(open);
+		},
+		[isPending],
+	);
 	return (
-		<DialogTrigger isOpen={isOpen} onOpenChange={setIsOpen}>
+		<DialogTrigger isOpen={isOpen} onOpenChange={onOpenChange}>
 			{/* Pending until hydrated: focusable, but a press does nothing yet. */}
 			<Button className={dangerButtonClass} isPending={!hydrated}>
 				{t('partner.delete')}
 			</Button>
-			{/* While the partner is being deleted, the dialog stays until the result is in. */}
+			{/* While the partner is being deleted, neither a click outside nor Escape closes the dialog. */}
 			<ModalOverlay
 				className="fixed inset-0 z-10 flex items-center justify-center bg-black/50 p-4"
 				isDismissable={!isPending}
+				isKeyboardDismissDisabled={isPending}
 			>
 				<Modal className="w-full max-w-md rounded-md bg-white p-6 shadow-lg">
 					<Dialog className="flex flex-col gap-4 outline-none">

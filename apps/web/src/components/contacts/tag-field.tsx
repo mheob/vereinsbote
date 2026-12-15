@@ -23,6 +23,7 @@ import { useT } from '@/i18n/use-t';
 import { MAX_TAG_LENGTH } from '@/server/contacts/partner-form';
 
 import { tagSuggestionsFor, withTag } from './partner-input';
+import { createEnterGate } from './tag-enter-gate';
 
 const tagClass =
 	'flex items-center gap-1 rounded-full border border-gray-600 py-0.5 pr-1 pl-3 outline-none data-focus-visible:outline-2 data-focus-visible:outline-offset-2 data-focus-visible:outline-blue-700';
@@ -63,9 +64,6 @@ export function TagField({
 	tags: readonly string[];
 }>): ReactNode {
 	const t = useT();
-	// Set while a suggestion is being picked: when Enter picked it, the same key press must not
-	// add the typed text as well. React Aria picks it before this field's key handler runs.
-	const picked = useRef(false);
 	const inputRef = useRef<HTMLInputElement>(null);
 	const items = useMemo(
 		() => tagSuggestionsFor(suggestions, tags, input).map((tag) => ({ id: tag })),
@@ -85,25 +83,23 @@ export function TagField({
 		},
 		[announce, onChange, onInputChange, suggestions, t, tags],
 	);
+	// One press of Enter may pick a suggestion and reach the key handler, in either order: the gate
+	// adds the suggestion, or the typed text when none was picked.
+	const gate = useMemo(() => createEnterGate(add), [add]);
 	const onPick = useCallback(
 		(key: Key | null) => {
-			if (key === null) return;
-			picked.current = true;
-			queueMicrotask(() => {
-				picked.current = false;
-			});
-			add(String(key));
+			if (key !== null) gate.pick(String(key));
 		},
-		[add],
+		[gate],
 	);
 	const onKeyDown = useCallback(
 		(event: Readonly<{ key: string; preventDefault: () => void }>) => {
 			if (event.key !== 'Enter') return;
 			// Enter in this input adds a tag; it never submits the form.
 			event.preventDefault();
-			if (!picked.current) add(input);
+			gate.enter(input);
 		},
-		[add, input],
+		[gate, input],
 	);
 	const onRemove = useCallback(
 		(keys: ReadonlySet<Key>) => {
