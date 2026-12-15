@@ -17,6 +17,7 @@ import { assertCanList, assertCanManage, loadContactAccess } from './access';
 import { ContactNotFoundError, UnknownAreaError, UnknownOccasionError } from './errors';
 import type { ContactKind } from './fields';
 import { bumpStockVersion, lockImportState } from './import-state';
+import { recordKeyChange } from './key-changes';
 
 /** The columns that identify a contact. */
 interface ContactIdentity {
@@ -423,11 +424,40 @@ async function rekeyContactKey(tx: Db, kind: ContactKind, from: string, to: stri
 		.where(and(eq(contactBounces.kind, kind), eq(contactBounces.contactKey, from)));
 }
 
+/**
+ * Lets the suppression, the opt-outs and the bounce marks follow a partner whose key changed, and
+ * logs the change (`recordKeyChange`: an unsubscribe link of an older mail finds the partner by its
+ * old key). When another partner still has the old key (the same address), it keeps them and the
+ * partner gets copies.
+ *
+ * @param tx The transaction; the partner already has its new key.
+ * @param change The partner and its old and new key.
+ * @param change.contactId The partner.
+ * @param change.from The old key.
+ * @param change.to The new key.
+ */
+async function followKey(
+	tx: Db,
+	change: Readonly<{ contactId: string; from: string; to: string }>,
+): Promise<void> {
+	const { contactId, from, to } = change;
+	const [other] = await tx
+		.select({ id: contacts.id })
+		.from(contacts)
+		.where(and(eq(contacts.kind, 'partner'), eq(contacts.contactKey, from)))
+		.limit(1);
+	await (other === undefined
+		? rekeyContactKey(tx, 'partner', from, to)
+		: copyContactKey(tx, 'partner', from, to));
+	await recordKeyChange(tx, { contactId, from, kind: 'partner', to });
+}
+
 export {
 	auditTarget,
 	auditTargetsOfKeys,
 	contactKey,
 	copyContactKey,
+	followKey,
 	optOutByKey,
 	rekeyContactKey,
 	setOccasionOptOut,

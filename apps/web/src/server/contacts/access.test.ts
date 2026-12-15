@@ -59,6 +59,28 @@ async function accessOfUser(db: Db, userId: string): Promise<ContactAccess> {
 }
 
 describe(loadContactAccess, () => {
+	it('needs no query for a user without any area and three for the others', async () => {
+		const queries: string[] = [];
+		const db = await createTestDb({
+			logQuery: (query) => {
+				queries.push(query);
+			},
+		});
+		const { membersAreaId } = await setUpClub(db);
+		const reader = await userWith(db, { [membersAreaId]: 'read' });
+		const nobody = await userWith(db, {});
+		queries.length = 0;
+
+		await loadContactAccess(db, nobody);
+
+		expect(queries).toHaveLength(0);
+
+		await loadContactAccess(db, reader);
+
+		// The settings, the custom fields of both kinds and the areas of the protected fields.
+		expect(queries).toHaveLength(3);
+	});
+
 	it('gives the admin role alone no access', async () => {
 		const db = await createTestDb();
 		const { admin, membersAreaId } = await setUpClub(db);
@@ -122,6 +144,19 @@ describe(loadContactAccess, () => {
 		const { admin } = await setUpClub(db);
 		const { areaId } = await createArea(db, admin, 'Jugend');
 		const access = await loadContactAccess(db, await userWith(db, { [areaId]: 'send' }));
+
+		expect(access).toMatchObject({ canList: true, canManage: { member: false, partner: false } });
+		expect(visibleLists(access)).toStrictEqual({ member: [], partner: [] });
+	});
+
+	it('gives an admin with read in another area no protected field', async () => {
+		const db = await createTestDb();
+		const { admin, membersAreaId } = await setUpClub(db);
+		// The setup gave the admin `edit` in the members area; take it away, read elsewhere.
+		await setAreaLevel(db, admin, { areaId: membersAreaId, level: null, userId: admin.userId });
+		const { areaId } = await createArea(db, admin, 'Jugend');
+		await setAreaLevel(db, admin, { areaId, level: 'read', userId: admin.userId });
+		const access = await accessOfUser(db, admin.userId);
 
 		expect(access).toMatchObject({ canList: true, canManage: { member: false, partner: false } });
 		expect(visibleLists(access)).toStrictEqual({ member: [], partner: [] });

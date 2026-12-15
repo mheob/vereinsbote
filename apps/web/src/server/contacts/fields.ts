@@ -82,7 +82,19 @@ function customFieldKey(customFieldId: string): FieldKey {
 	return `custom:${customFieldId}`;
 }
 
-const PROTECTED_FIELD_OF: Readonly<Partial<Record<ContactField, BuiltinProtectedField>>> = {
+/** The columns of the protected built-in fields, in the order of the details. */
+const PROTECTED_VALUE_FIELDS = [
+	'birthDate',
+	'entryDate',
+	'exitDate',
+	'street',
+	'postalCode',
+	'city',
+] as const satisfies readonly ContactField[];
+type ProtectedValueField = (typeof PROTECTED_VALUE_FIELDS)[number];
+
+/** The protected field each of those columns belongs to; the record must name every column. */
+const PROTECTED_FIELD_OF: Readonly<Record<ProtectedValueField, BuiltinProtectedField>> = {
 	birthDate: 'birthDate',
 	city: 'address',
 	entryDate: 'entryDate',
@@ -92,14 +104,46 @@ const PROTECTED_FIELD_OF: Readonly<Partial<Record<ContactField, BuiltinProtected
 };
 
 /**
+ * Tells whether a contact field is a column of a protected built-in field.
+ *
+ * @param field A contact field.
+ * @returns True for a protected column.
+ */
+function isProtectedValueField<F extends ContactField>(field: F): field is F & ProtectedValueField {
+	return (PROTECTED_VALUE_FIELDS as readonly ContactField[]).includes(field);
+}
+
+/**
  * The protected built-in field a contact field belongs to.
  *
  * @param field A contact field.
  * @returns The protected field, or null when the field is a base field.
  */
 function protectedFieldOf(field: ContactField): BuiltinProtectedField | null {
-	return PROTECTED_FIELD_OF[field] ?? null;
+	return isProtectedValueField(field) ? PROTECTED_FIELD_OF[field] : null;
 }
+
+/** The protected columns of the partner form, in form order. */
+const PARTNER_PROTECTED_FIELDS = PARTNER_FIELDS.filter((field) => isProtectedValueField(field));
+
+/**
+ * Tells whether the import can identify its contacts: members by member number, partners by
+ * customer number or address (the server's rule).
+ *
+ * @param kind The contact kind.
+ * @param fields The mapped fields.
+ * @returns True when the key is mapped.
+ */
+function isKeyMapped(kind: ContactKind, fields: readonly ContactField[]): boolean {
+	return kind === 'member'
+		? fields.includes('memberNumber')
+		: fields.includes('customerNumber') || fields.includes('email');
+}
+
+/** At most this many tags per partner. */
+const MAX_TAGS = 20;
+/** At most this many characters per tag. */
+const MAX_TAG_LENGTH = 40;
 
 const CUSTOM_FIELD_TYPES = ['text', 'date'] as const;
 type CustomFieldType = (typeof CUSTOM_FIELD_TYPES)[number];
@@ -116,6 +160,11 @@ export {
 	CUSTOM_FIELD_TYPES,
 	customFieldKey,
 	GENDERS,
+	isKeyMapped,
+	MAX_TAG_LENGTH,
+	MAX_TAGS,
+	PARTNER_PROTECTED_FIELDS,
+	PROTECTED_VALUE_FIELDS,
 	PROTECTIONS,
 	protectedFieldOf,
 };
@@ -126,5 +175,6 @@ export type {
 	CustomFieldType,
 	FieldKey,
 	Gender,
+	ProtectedValueField,
 	Protection,
 };

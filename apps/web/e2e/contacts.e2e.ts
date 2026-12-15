@@ -109,6 +109,19 @@ function countRow(page: Page, kind: 'Mitgliedern' | 'Partnern', label: string): 
 }
 
 /**
+ * The number in a row of the table of the preview's counts.
+ *
+ * @param page The page.
+ * @param kind The kind, as the table's name says it.
+ * @param label The label of the row.
+ * @returns The cell with the number.
+ */
+// oxlint-disable-next-line typescript/prefer-readonly-parameter-types -- see upload
+function countCell(page: Page, kind: 'Mitgliedern' | 'Partnern', label: string): Locator {
+	return countRow(page, kind, label).getByRole('cell');
+}
+
+/**
  * Ticks a checkbox by its label, as a user does; the styled box covers the input (C20).
  *
  * @param page The page.
@@ -247,7 +260,7 @@ test('imports members from an XLSX export', async () => {
 	await expectNoA11yViolations(admin);
 	await toPreview(admin);
 	// Row 39 has left the club yesterday.
-	await expect(countRow(admin, 'Mitgliedern', 'Neu')).toContainText('39');
+	await expect(countCell(admin, 'Mitgliedern', 'Neu')).toHaveText('39');
 	await expectNoA11yViolations(admin);
 	await admin.getByRole('button', { name: 'Import bestätigen' }).click();
 	await expect(admin.getByRole('status')).toHaveText(
@@ -268,7 +281,7 @@ test('imports members again with the remembered mapping and the safety check', a
 	await expect(admin.getByText('Die Zuordnung vom letzten Import wurde übernommen.')).toBeVisible();
 	await toPreview(admin);
 	// 9 of 39: more than 20 % of the stock.
-	await expect(countRow(admin, 'Mitgliedern', 'Entfällt')).toContainText('9');
+	await expect(countCell(admin, 'Mitgliedern', 'Entfällt')).toHaveText('9');
 	await admin.getByRole('button', { name: 'Import bestätigen' }).click();
 	await expect(admin.getByText('Bitte bestätige die Löschungen.')).toBeVisible();
 	const confirmation = 'Ich bestätige, dass 9 Mitglieder gelöscht werden.';
@@ -314,7 +327,7 @@ test('imports partners from a Windows-1252 CSV with semicolons', async () => {
 	await tick(admin, 'Ist der Vorname leer, ist der Nachname die Firma');
 	await expectNoA11yViolations(admin);
 	await toPreview(admin);
-	await expect(countRow(admin, 'Partnern', 'Neu')).toContainText('6');
+	await expect(countCell(admin, 'Partnern', 'Neu')).toHaveText('6');
 	await expectNoA11yViolations(admin);
 	await admin.getByRole('button', { name: 'Import bestätigen' }).click();
 	await expect(admin.getByRole('status')).toHaveText(
@@ -619,6 +632,11 @@ test('hides protected member fields from a reader of another area', async ({ bro
 	const response = await uli.goto('/contacts/new');
 	expect(response?.status()).toBe(HTTP_FORBIDDEN);
 	await expect(uli).toHaveTitle('Kein Zugriff – Vereinsbote');
+	await expect(uli.getByRole('heading', { name: 'Kein Zugriff' })).toBeVisible();
+	await expectNoA11yViolations(uli);
+	// Uli reads the members but may not import them: the page says so, with status and no violation.
+	const importResponse = await uli.goto('/contacts/import/members');
+	expect(importResponse?.status()).toBe(HTTP_FORBIDDEN);
 	await expect(uli.getByRole('heading', { name: 'Kein Zugriff' })).toBeVisible();
 	await expectNoA11yViolations(uli);
 	// Uli stays signed in: the contact settings change what Uli sees.

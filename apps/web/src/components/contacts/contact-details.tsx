@@ -1,14 +1,17 @@
 import { Link, useLocation, useRouter } from '@tanstack/react-router';
+import { useServerFn } from '@tanstack/react-start';
 import type { ReactNode } from 'react';
-import { useCallback, useEffect, useId, useRef, useState } from 'react';
+import { useCallback, useEffect, useId, useRef, useState, useTransition } from 'react';
 import { Button } from 'react-aria-components';
 
 import type { Announce, Announcement } from '@/components/announcements';
 import { Announcements } from '@/components/announcements';
 import { ExportButton } from '@/components/privacy/export-button';
+import { FAILED, settle } from '@/components/settle';
 import { linkClass, secondaryButtonClass } from '@/components/styles';
 import { useHydrated } from '@/components/use-hydrated';
 import type { PartnerFormPage } from '@/functions/contacts';
+import { loadPartnerForm } from '@/functions/contacts';
 import { useLocale, useT } from '@/i18n/use-t';
 import type { ContactDetail } from '@/server/contacts/contacts';
 
@@ -98,19 +101,16 @@ function ExportSection({
  * @param props.announce Announces in the page's live region.
  * @param props.announcement The last announcement.
  * @param props.contact The contact as the user may see it.
- * @param props.form The partner form, for a partner the user may edit; else null.
  * @returns The page content.
  */
 export function ContactDetails({
 	announce,
 	announcement,
 	contact,
-	form,
 }: Readonly<{
 	announce: Announce;
 	announcement: Announcement;
 	contact: ContactDetail;
-	form: PartnerFormPage | null;
 }>): ReactNode {
 	const t = useT();
 	const router = useRouter();
@@ -126,6 +126,10 @@ export function ContactDetails({
 	const editHeadingId = useId();
 	const editHeadingRef = useRef<HTMLHeadingElement>(null);
 	const editButtonRef = useRef<HTMLButtonElement>(null);
+	const loadForm = useServerFn(loadPartnerForm);
+	// Loaded when „Bearbeiten“ is pressed, so the page itself reads nothing for the form.
+	const [form, setForm] = useState<PartnerFormPage | null>(null);
+	const [isLoadingForm, startLoadingForm] = useTransition();
 	const [isEditing, setIsEditing] = useState(false);
 	const wasEditing = useRef(false);
 	useEffect(() => {
@@ -137,20 +141,33 @@ export function ContactDetails({
 	const startEditing = useCallback(() => {
 		// An earlier message is about the partner before this edit.
 		announce('', 'status');
-		setIsEditing(true);
-	}, [announce]);
+		startLoadingForm(async () => {
+			const loaded = await settle(loadForm({ data: { contactId: contact.id } }));
+			// After a redirect (the session ended) the redirect takes over.
+			if (loaded === undefined) return;
+			if (loaded === FAILED || !loaded.canManage) {
+				announce(t('auth.requestFailed'), 'alert');
+				return;
+			}
+			setForm(loaded);
+			setIsEditing(true);
+		});
+	}, [announce, contact.id, loadForm, t]);
 	const stopEditing = useCallback(() => {
 		setIsEditing(false);
+		// The next edit reads the form again: its tags and values may have changed meanwhile.
+		setForm(null);
 	}, []);
 	const onSaved = useCallback(async () => {
 		await router.invalidate();
-		setIsEditing(false);
+		stopEditing();
 		announce(t('partner.saved'), 'status');
-	}, [announce, router, t]);
+	}, [announce, router, stopEditing, t]);
 	const focusHeading = useCallback(() => {
 		headingRef.current?.focus();
 	}, []);
 	const editable = form?.canManage === true ? form : null;
+	const canEdit = contact.kind === 'partner' && contact.canManage;
 	return (
 		<>
 			<div className="flex flex-col gap-2">
@@ -181,12 +198,12 @@ export function ContactDetails({
 				<>
 					<ContactFields contact={contact} />
 					{contact.kind === 'member' ? <p>{t('contact.memberHint')}</p> : null}
-					{editable === null ? null : (
+					{canEdit ? (
 						<div className="flex flex-wrap gap-3">
 							<Button
 								className={secondaryButtonClass}
 								// Pending until hydrated: focusable, but a press does nothing yet.
-								isPending={!hydrated}
+								isPending={!hydrated || isLoadingForm}
 								onPress={startEditing}
 								ref={editButtonRef}
 							>
@@ -198,7 +215,7 @@ export function ContactDetails({
 								name={contact.name.primary}
 							/>
 						</div>
-					)}
+					) : null}
 				</>
 			)}
 			<BounceSection announce={announce} contact={contact} onCleared={focusHeading} />

@@ -1,5 +1,3 @@
-import { randomUUID } from 'node:crypto';
-
 import { eq } from 'drizzle-orm';
 
 import type { Db } from '@/server/db/client';
@@ -66,7 +64,7 @@ async function userWith(
 	options: Readonly<{ isAdmin?: boolean }> = {},
 ): Promise<Principal> {
 	const { id } = await insertUser(db, {
-		email: `user-${randomUUID()}@example.org`,
+		email: `user-${crypto.randomUUID()}@example.org`,
 		isAdmin: options.isAdmin ?? false,
 		name: 'Test User',
 		status: 'active',
@@ -93,7 +91,7 @@ async function insertContact(
 	// oxlint-disable-next-line typescript/prefer-readonly-parameter-types -- Drizzle's insert type has mutable arrays
 	values: Partial<typeof contacts.$inferInsert> & { kind: ContactKind },
 ): Promise<string> {
-	const unique = randomUUID().slice(0, 8);
+	const unique = crypto.randomUUID().slice(0, 8);
 	const filled: typeof contacts.$inferInsert = { ...values };
 	if (values.kind === 'member' && values.memberNumber === undefined) {
 		filled.memberNumber = `M-${unique}`;

@@ -7,18 +7,13 @@ import { z } from 'zod';
 import { normalizeEmail } from '@/server/auth/email';
 import { parseCalendarDate } from '@/server/contacts/calendar';
 import type { CustomFieldType, Gender } from '@/server/contacts/fields';
-import { GENDERS } from '@/server/contacts/fields';
+import { GENDERS, MAX_TAG_LENGTH, MAX_TAGS } from '@/server/contacts/fields';
 import {
 	cleanText,
 	isValidContactEmail,
 	MAX_LENGTH,
 	uniqueIgnoringCase,
 } from '@/server/contacts/import/values';
-
-/** At most this many tags per partner. */
-const MAX_TAGS = 20;
-/** At most this many characters per tag. */
-const MAX_TAG_LENGTH = 40;
 
 /**
  * The longest text a request may carry in one field: above every field's limit, so a value that is
@@ -366,8 +361,6 @@ export {
 	checkPartnerInput,
 	invalidPartnerFields,
 	MAX_PARTNER_INPUT_LENGTH,
-	MAX_TAG_LENGTH,
-	MAX_TAGS,
 	normalizeTags,
 	partnerInputSchema,
 };

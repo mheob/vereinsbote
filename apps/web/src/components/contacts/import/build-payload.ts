@@ -3,7 +3,8 @@
  * only the rows inside the filters leave the browser. The names of the discarded columns go
  * along for the saved mapping, never their values.
  */
-import type { ContactField, ContactKind, Gender } from '@/server/contacts/fields';
+import type { ContactKind, Gender } from '@/server/contacts/fields';
+import { isKeyMapped } from '@/server/contacts/fields';
 import type { ColumnTarget, MappedTarget, SavedMapping } from '@/server/contacts/import/mapping';
 import {
 	isTargetOfKind,
@@ -57,20 +58,6 @@ const NOT_FOUND = -1;
  */
 function targetOf(draft: MappingDraft, header: string): ColumnTarget {
 	return Object.hasOwn(draft.columns, header) ? (draft.columns[header] ?? DISCARD) : DISCARD;
-}
-
-/**
- * Tells whether the import can identify its contacts: members by member number, partners by
- * customer number or address (the server's rule).
- *
- * @param kind The contact kind.
- * @param fields The mapped fields.
- * @returns True when the key is mapped.
- */
-function isKeyMapped(kind: ContactKind, fields: readonly ContactField[]): boolean {
-	return kind === 'member'
-		? fields.includes('memberNumber')
-		: fields.includes('customerNumber') || fields.includes('email');
 }
 
 /**

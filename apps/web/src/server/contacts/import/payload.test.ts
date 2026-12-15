@@ -1,3 +1,5 @@
+import { setTimeout } from 'node:timers/promises';
+
 import { describe, expect, it } from 'vite-plus/test';
 
 import {
@@ -176,6 +178,42 @@ describe(decodeImportPayload, () => {
 
 		expect(bomb.size).toBeLessThan(MAX_COMPRESSED_PAYLOAD_BYTES);
 		await expect(decodeImportPayload(bomb)).rejects.toMatchObject({ reason: 'tooLarge' });
+	});
+
+	it('aborts the unpacking at the limit instead of unpacking everything and checking after', async () => {
+		const whole = await gzip(new Uint8Array(128 * 1024 * 1024));
+		const bytes = new Uint8Array(await whole.arrayBuffer());
+		const read = { bytes: 0 };
+		class CountingBlob extends Blob {
+			public override stream(): ReadableStream<Uint8Array<ArrayBuffer>> {
+				let offset = 0;
+				// Pulled, not pushed: the stream hands out a kibibyte only when the unpacking asks
+				// for it, so the count is what the unpacking took, whatever the speed of the machine.
+				return new ReadableStream<Uint8Array<ArrayBuffer>>(
+					{
+						async pull(controller) {
+							// The pace gives the abort time to reach this stream, also on a busy machine.
+							// oxlint-disable-next-line no-await-in-loop -- the pace is the point
+							await setTimeout(5);
+							const chunk = bytes.slice(offset, offset + 1024);
+							offset += chunk.byteLength;
+							read.bytes += chunk.byteLength;
+							controller.enqueue(chunk);
+							// oxlint-disable-next-line vitest/no-conditional-in-test -- the end of the source
+							if (offset >= bytes.byteLength) controller.close();
+						},
+					},
+					{ highWaterMark: 0 },
+				);
+			}
+		}
+
+		await expect(decodeImportPayload(new CountingBlob([bytes]))).rejects.toMatchObject({
+			reason: 'tooLarge',
+		});
+
+		// 16 MiB of zeros are a few KiB of gzip; unpacking all 128 MiB would have read it all.
+		expect(read.bytes).toBeLessThan(bytes.byteLength / 2);
 	});
 
 	it.each([

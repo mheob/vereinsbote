@@ -104,13 +104,14 @@ async function setUpWaveClub(options: Readonly<WaveClubOptions> = {}): Promise<W
  *
  * @param db The test database or a transaction.
  * @param occasionId The occasion.
- * @param options When the wave was made and the key of its flow; now and a fresh one by default.
+ * @param options When the wave was made, the key of its flow and, for an automatic wave, the day of
+ *   the occasion; now, a fresh key and none by default.
  * @returns The id of the wave.
  */
 async function insertWave(
 	db: Db,
 	occasionId: string,
-	options: Readonly<{ createdAt?: Date; requestId?: string }> = {},
+	options: Readonly<{ createdAt?: Date; occasionDay?: string; requestId?: string }> = {},
 ): Promise<string> {
 	const [occasion] = await db.select().from(occasions).where(eq(occasions.id, occasionId));
 	if (occasion === undefined) throw new Error('The occasion of the test wave does not exist.');
@@ -121,6 +122,7 @@ async function insertWave(
 			compiled: { html: [], preheader: [], slots: [], subject: [], text: [] },
 			createdAt: options.createdAt ?? new Date(),
 			kind: occasion.kind,
+			occasionDay: options.occasionDay ?? null,
 			occasionId,
 			requestId: options.requestId ?? randomUUID(),
 			salutationTexts: DEFAULT_SALUTATIONS.du,

@@ -2,7 +2,9 @@ import type { Locale } from '@/i18n/locale';
 import type { MessageKey } from '@/i18n/translate';
 import { translate } from '@/i18n/translate';
 import { formatCalendarDate } from '@/server/contacts/calendar';
-import type { ContactDetail, ProtectedValueField } from '@/server/contacts/contacts';
+import type { ContactDetail } from '@/server/contacts/contacts';
+import type { ProtectedValueField } from '@/server/contacts/fields';
+import { PROTECTED_VALUE_FIELDS } from '@/server/contacts/fields';
 
 /** One line of a contact's details: the field's label and its value as shown, null without one. */
 interface ContactFieldRow {
@@ -10,16 +12,6 @@ interface ContactFieldRow {
 	readonly label: string;
 	readonly value: string | null;
 }
-
-/** The protected built-in fields, in the order of the details. */
-const PROTECTED_ROWS = [
-	'birthDate',
-	'entryDate',
-	'exitDate',
-	'street',
-	'postalCode',
-	'city',
-] as const satisfies readonly ProtectedValueField[];
 
 /** The protected fields that hold a calendar date. */
 const DATE_FIELDS: ReadonlySet<ProtectedValueField> = new Set([
@@ -78,7 +70,7 @@ function baseRows(contact: ContactDetail, locale: Locale): ContactFieldRow[] {
  * @returns The lines in order.
  */
 function contactFieldRows(contact: ContactDetail, locale: Locale): ContactFieldRow[] {
-	const protectedRows = PROTECTED_ROWS.flatMap((field): ContactFieldRow[] => {
+	const protectedRows = PROTECTED_VALUE_FIELDS.flatMap((field): ContactFieldRow[] => {
 		const value = contact.protectedValues[field];
 		if (value === undefined) return [];
 		const shown = DATE_FIELDS.has(field) ? formatCalendarDate(value, locale) : value;
