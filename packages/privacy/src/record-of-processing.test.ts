@@ -8,7 +8,7 @@ import type {
 	PrivacyProfile,
 	Section,
 } from './index';
-import { GENERIC_PROFILE, privacyDocuments } from './index';
+import { GENERIC_PROFILE, privacyDocuments, SIGN_IN_PERIODS } from './index';
 
 /** A Vercel instance with Neon, Vercel Blob and a Graph connection, nothing else. */
 const VERCEL: PrivacyProfile = {
@@ -256,12 +256,13 @@ describe('the record of processing', () => {
 		).toBe(true);
 	});
 
-	it('names members, partners, former contacts and users as data subjects', () => {
+	it('names members, partners, former contacts, users and sign-in visitors as data subjects', () => {
 		expect(listOf(GENERIC_PROFILE, 'Betroffene Personen')).toStrictEqual([
 			expect.stringMatching(/^Mitglieder/u),
 			expect.stringMatching(/^Partner/u),
 			expect.stringMatching(/^Frühere Mitglieder und Partner/u),
 			expect.stringMatching(/^Benutzer/u),
+			expect.stringMatching(/^Personen, die die Anmeldung/u),
 		]);
 	});
 
@@ -557,5 +558,93 @@ describe('the record of processing', () => {
 		expect(JSON.stringify(documentOf('recordOfProcessing', VERCEL))).not.toMatch(
 			/falls (?:genutzt|angelegt|eingerichtet)/u,
 		);
+	});
+});
+
+describe('the short-lived sign-in data in the record', () => {
+	const { loginLinkMinutes, loginLinkWindowSeconds, rateLimitIdleSeconds } = SIGN_IN_PERIODS;
+	const { sessionDays, sessionRefreshDays } = SIGN_IN_PERIODS;
+
+	it.each(PROFILES)('is named as a data category (profile %#)', (profile) => {
+		const items = listOf(profile, 'Datenkategorien').filter((item) =>
+			item.startsWith('Technische Daten der Anmeldung und des Missbrauchsschutzes (kurzlebig)'),
+		);
+
+		expect(items).toHaveLength(1);
+		expect(items[0]).toMatch(
+			/E-Mail-Adresse.*HMAC der Adresse.*nicht im Klartext.*IP-Adresse.*Pfad/su,
+		);
+		expect(items[0]).not.toMatch(/anonym/u);
+		expect(englishTextOf(profile, 'Categories of data')).toMatch(
+			/Technical data of sign-in and abuse protection \(short-lived\).*HMAC of the address, not in plain text.*IP address/su,
+		);
+	});
+
+	it('names the people who enter an address on the sign-in page as data subjects', () => {
+		expect(listOf(GENERIC_PROFILE, 'Betroffene Personen')).toContainEqual(
+			'Personen, die die Anmeldung der App aufrufen oder dort eine E-Mail-Adresse eingeben, auch ohne eingeladen zu sein',
+		);
+		expect(englishTextOf(GENERIC_PROFILE, 'Data subjects')).toContain(
+			'People who use the sign-in of the app or enter an e-mail address there, even without being invited',
+		);
+	});
+
+	it.each(PROFILES)('states their periods in German (profile %#)', (profile) => {
+		expect(listOf(profile, 'Löschfristen')).toStrictEqual(
+			expect.arrayContaining([
+				`Datensätze der Anmelde-Links (mit der E-Mail-Adresse, die jemand eingegeben hat): ${loginLinkMinutes} Minuten gültig; abgelaufene löscht die Zeitsteuerung bei ihrem nächsten Lauf`,
+				`Zeitfenster der Anmelde-Links (nur als HMAC der Adresse): ${loginLinkWindowSeconds} Sekunden; danach löscht die Zeitsteuerung sie bei ihrem nächsten Lauf`,
+				'Tageszähler der Anmelde-Links (nur als HMAC der Adresse): nur der Zähler des heutigen Vereinstags zählt; die der früheren Tage löscht die Zeitsteuerung bei ihrem nächsten Lauf',
+				`Zähler des Ratenbegrenzers (mit IP-Adresse und Pfad der Anfrage): ${rateLimitIdleSeconds} Sekunden ohne weitere Anfrage; dann löscht die Zeitsteuerung sie bei ihrem nächsten Lauf`,
+			]),
+		);
+	});
+
+	it('states their periods in English', () => {
+		const english = englishTextOf(VERCEL, 'Retention periods');
+
+		expect(english).toContain(
+			`Records of the login links (with the e-mail address someone entered): valid for ${loginLinkMinutes} minutes; the scheduler deletes expired ones at its next run`,
+		);
+		expect(english).toContain(
+			`Time windows of the login links (only as an HMAC of the address): ${loginLinkWindowSeconds} seconds; the scheduler then deletes them at its next run`,
+		);
+		expect(english).toContain(
+			'Daily counts of the login links (only as an HMAC of the address): only the count of the current club day matters; the scheduler deletes those of earlier days at its next run',
+		);
+		expect(english).toContain(
+			`Counters of the rate limiter (with the IP address and the path of the request): ${rateLimitIdleSeconds} seconds without another request; the scheduler then deletes them at its next run`,
+		);
+	});
+
+	it('states the session period with its renewal, not only that sessions expire', () => {
+		expect(listOf(GENERIC_PROFILE, 'Löschfristen')).toContainEqual(
+			`Sitzungen der Benutzer (mit IP-Adresse und Browserkennung): ${sessionDays} Tage nach der Anmeldung oder ihrer letzten Erneuerung (eine Sitzung erneuert sich, wenn sie nach mehr als ${sessionRefreshDays} Tag benutzt wird); abgelaufene löscht die Zeitsteuerung bei ihrem nächsten Lauf`,
+		);
+		expect(englishTextOf(GENERIC_PROFILE, 'Retention periods')).toContain(
+			`Sessions of the users (with IP address and user agent): ${sessionDays} days after sign-in or their last renewal (a session renews when it is used after more than ${sessionRefreshDays} day); the scheduler deletes expired ones at its next run`,
+		);
+		expect(listOf(GENERIC_PROFILE, 'Löschfristen').join('\n')).not.toContain('wenn sie ablaufen');
+	});
+
+	it('does not call the run of these deletions daily', () => {
+		const added = listOf(GENERIC_PROFILE, 'Löschfristen').filter((item) =>
+			/^(?:Datensätze der Anmelde-Links|Zeitfenster|Tageszähler|Zähler des Ratenbegrenzers|Sitzungen der Benutzer)/u.test(
+				item,
+			),
+		);
+
+		expect(added).toHaveLength(5);
+		expect(added.join('\n')).not.toContain('täglich');
+	});
+
+	it('exports the periods the texts are built from', () => {
+		expect(SIGN_IN_PERIODS).toStrictEqual({
+			loginLinkMinutes: 15,
+			loginLinkWindowSeconds: 60,
+			rateLimitIdleSeconds: 120,
+			sessionDays: 7,
+			sessionRefreshDays: 1,
+		});
 	});
 });

@@ -32,6 +32,48 @@ type Retention = NonNullable<PrivacyProfile['retention']>;
  */
 const DEFAULT_RETENTION: Retention = { auditLogMonths: 12, orphanMonths: 12, sendLogMonths: 6 };
 
+/**
+ * The periods of the short-lived sign-in data the record names. They mirror the app: the login
+ * link's `LOGIN_LINK_TTL_SECONDS`, `SESSION_TTL_SECONDS` and `SESSION_REFRESH_AGE_SECONDS` in
+ * `auth.ts`, `LOGIN_LINK_WINDOW_SECONDS` in `sign-in-limits.ts` and `STALE_RATE_LIMIT_MS` in
+ * `prune.ts`; a test of the app compares them.
+ */
+const SIGN_IN_PERIODS = {
+	loginLinkMinutes: 15,
+	loginLinkWindowSeconds: 60,
+	rateLimitIdleSeconds: 120,
+	sessionDays: 7,
+	sessionRefreshDays: 1,
+} as const;
+
+const UNITS = {
+	day: { de: ['Tag', 'Tage'], en: ['day', 'days'] },
+	minute: { de: ['Minute', 'Minuten'], en: ['minute', 'minutes'] },
+	second: { de: ['Sekunde', 'Sekunden'], en: ['second', 'seconds'] },
+} as const;
+
+/**
+ * A count with its unit in both languages, "1 day" against "7 days".
+ *
+ * @param count The count.
+ * @param unit The unit.
+ * @returns The text in each language.
+ */
+function quantity(count: number, unit: keyof typeof UNITS): Localized {
+	const [germanOne, germanMany] = UNITS[unit].de;
+	const [englishOne, englishMany] = UNITS[unit].en;
+	return {
+		de: `${count} ${count === 1 ? germanOne : germanMany}`,
+		en: `${count} ${count === 1 ? englishOne : englishMany}`,
+	};
+}
+
+const LINK_MINUTES = quantity(SIGN_IN_PERIODS.loginLinkMinutes, 'minute');
+const WINDOW_SECONDS = quantity(SIGN_IN_PERIODS.loginLinkWindowSeconds, 'second');
+const IDLE_SECONDS = quantity(SIGN_IN_PERIODS.rateLimitIdleSeconds, 'second');
+const SESSION_DAYS = quantity(SIGN_IN_PERIODS.sessionDays, 'day');
+const REFRESH_DAYS = quantity(SIGN_IN_PERIODS.sessionRefreshDays, 'day');
+
 const TITLE: Localized = {
 	de: 'Verzeichnis von Verarbeitungstätigkeiten: E-Mails mit dem Vereinsboten (Art. 30 DSGVO)',
 	en: 'Record of processing activities: e-mails with the Vereinsbote (Art. 30 GDPR)',
@@ -165,6 +207,10 @@ const DATA_SUBJECTS = {
 			de: 'Benutzer der App, die ein Admin einlädt',
 			en: 'Users of the app, whom an admin invites',
 		},
+		{
+			de: 'Personen, die die Anmeldung der App aufrufen oder dort eine E-Mail-Adresse eingeben, auch ohne eingeladen zu sein',
+			en: 'People who use the sign-in of the app or enter an e-mail address there, even without being invited',
+		},
 	],
 } as const satisfies Readonly<{ heading: Localized; list: readonly Localized[] }>;
 
@@ -218,6 +264,10 @@ const DATA = {
 		{
 			de: 'Benutzer: Name, E-Mail-Adresse, Sprache, Rolle und Rechte pro Bereich; Sitzungen mit IP-Adresse und Browserkennung',
 			en: 'Users: name, e-mail address, language, role and rights per area; sessions with IP address and user agent',
+		},
+		{
+			de: 'Technische Daten der Anmeldung und des Missbrauchsschutzes (kurzlebig): Datensätze der Anmelde-Links mit der E-Mail-Adresse, die jemand auf der Anmeldeseite eingegeben hat, auch ohne Einladung; je Adresse ein Zeitfenster und ein Tageszähler der Anmelde-Links, nur als HMAC der Adresse gespeichert, nicht im Klartext; Zähler des Ratenbegrenzers mit IP-Adresse und Pfad der Anfrage',
+			en: 'Technical data of sign-in and abuse protection (short-lived): records of the login links with the e-mail address someone entered on the sign-in page, even without an invitation; per address a time window and a daily count of the login links, stored only as an HMAC of the address, not in plain text; counters of the rate limiter with the IP address and the path of the request',
 		},
 		{
 			de: 'Aktivitätsprotokoll: wer wann was in der App getan hat; Kontakte nennt es nur mit Nummer oder ID',
@@ -308,8 +358,24 @@ const RETENTION = {
 			en: 'Users of the app: no period; the app does not delete them. An admin can disable them; their sessions then end, and their entry stays stored',
 		},
 		{
-			de: 'Sitzungen der Benutzer: wenn sie ablaufen',
-			en: 'Sessions of the users: when they expire',
+			de: `Sitzungen der Benutzer (mit IP-Adresse und Browserkennung): ${SESSION_DAYS.de} nach der Anmeldung oder ihrer letzten Erneuerung (eine Sitzung erneuert sich, wenn sie nach mehr als ${REFRESH_DAYS.de} benutzt wird); abgelaufene löscht die Zeitsteuerung bei ihrem nächsten Lauf`,
+			en: `Sessions of the users (with IP address and user agent): ${SESSION_DAYS.en} after sign-in or their last renewal (a session renews when it is used after more than ${REFRESH_DAYS.en}); the scheduler deletes expired ones at its next run`,
+		},
+		{
+			de: `Datensätze der Anmelde-Links (mit der E-Mail-Adresse, die jemand eingegeben hat): ${LINK_MINUTES.de} gültig; abgelaufene löscht die Zeitsteuerung bei ihrem nächsten Lauf`,
+			en: `Records of the login links (with the e-mail address someone entered): valid for ${LINK_MINUTES.en}; the scheduler deletes expired ones at its next run`,
+		},
+		{
+			de: `Zeitfenster der Anmelde-Links (nur als HMAC der Adresse): ${WINDOW_SECONDS.de}; danach löscht die Zeitsteuerung sie bei ihrem nächsten Lauf`,
+			en: `Time windows of the login links (only as an HMAC of the address): ${WINDOW_SECONDS.en}; the scheduler then deletes them at its next run`,
+		},
+		{
+			de: 'Tageszähler der Anmelde-Links (nur als HMAC der Adresse): nur der Zähler des heutigen Vereinstags zählt; die der früheren Tage löscht die Zeitsteuerung bei ihrem nächsten Lauf',
+			en: 'Daily counts of the login links (only as an HMAC of the address): only the count of the current club day matters; the scheduler deletes those of earlier days at its next run',
+		},
+		{
+			de: `Zähler des Ratenbegrenzers (mit IP-Adresse und Pfad der Anfrage): ${IDLE_SECONDS.de} ohne weitere Anfrage; dann löscht die Zeitsteuerung sie bei ihrem nächsten Lauf`,
+			en: `Counters of the rate limiter (with the IP address and the path of the request): ${IDLE_SECONDS.en} without another request; the scheduler then deletes them at its next run`,
 		},
 		{
 			de: 'Rechnungen: Die App ist kein Archiv; sie löscht Rechnungen mit dem Versandprotokoll und deckt Aufbewahrungspflichten nicht ab',
@@ -738,4 +804,4 @@ function recordOfProcessingDocument(
 	};
 }
 
-export { DEFAULT_RETENTION, recordOfProcessingDocument };
+export { DEFAULT_RETENTION, recordOfProcessingDocument, SIGN_IN_PERIODS };
