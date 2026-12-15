@@ -67,7 +67,14 @@ type ConfirmFailure = 'blocked' | 'confirmationRequired' | 'stockChanged';
 type ConfirmImportResult =
 	| Readonly<{
 			ok: true;
-			counts: Readonly<{ created: number; changed: number; removed: number; warnings: number }>;
+			counts: Readonly<{
+				created: number;
+				changed: number;
+				removed: number;
+				/** Rows the import skipped (partners only). */
+				skipped: number;
+				warnings: number;
+			}>;
 	  }>
 	| Readonly<{ ok: false; failure: ConfirmFailure }>;
 
@@ -106,7 +113,12 @@ interface ChangeInput {
 
 /** What the write step of a confirm reports. */
 interface WrittenCounts {
-	readonly counts: { readonly created: number; readonly changed: number; readonly removed: number };
+	readonly counts: {
+		readonly created: number;
+		readonly changed: number;
+		readonly removed: number;
+		readonly skipped: number;
+	};
 	/** The audit details of the kind: numbers only, never names. */
 	readonly details: Readonly<Record<string, number>>;
 }

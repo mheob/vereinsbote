@@ -151,6 +151,23 @@ describe('limits', () => {
 });
 
 describe(decodeImportPayload, () => {
+	it('cleans the keys of the gender translation like cells', async () => {
+		const payload: ImportPayload = {
+			...PAYLOAD,
+			options: {
+				...DEFAULT_IMPORT_OPTIONS,
+				genderValues: { ' m\u200B': 'male', 'keine\nAngabe': 'unspecified' },
+			},
+		};
+
+		const decoded = await decodeImportPayload(await encodeImportPayload(payload));
+
+		expect(decoded.options.genderValues).toStrictEqual({
+			'keine Angabe': 'unspecified',
+			m: 'male',
+		});
+	});
+
 	it('round-trips a payload through gzip', async () => {
 		await expect(decodeImportPayload(await encodeImportPayload(PAYLOAD))).resolves.toStrictEqual(
 			PAYLOAD,

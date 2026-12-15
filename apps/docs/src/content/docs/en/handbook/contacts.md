@@ -20,7 +20,7 @@ Under "Contacts" you find the members and partners of your club. Here you search
 
 1. Choose "Contacts" in the navigation. The list shows the members first; the tab "Partners" switches to the partners.
 2. Under "Search", enter a name, an organization, an e-mail address or a number.
-3. Narrow the list down under "Filters": members by "Group", partners by "Tag", and both by "Without email" and "Suppressed". If you may see the exit date, you also filter members by "Exit" ("Exit reached" or "Exit planned").
+3. Narrow the list down under "Filters": members by "Group", partners by "Tag" (both ignore case), and both by "Without email" and "Suppressed". If you may see the exit date, you also filter members by "Exit" ("Exit reached" or "Exit planned").
 4. Choose "Search" or press Enter. The table shows number, name, email, groups (tags for partners) and, under "Status", "Suppressed" or "Invalid e-mail". It shows 50 contacts per page; you page through with "Previous page" and "Next page".
 5. The name leads to the contact's page.
 

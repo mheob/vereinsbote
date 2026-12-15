@@ -352,13 +352,13 @@ function mappingIssues(payload: ImportPayload, plans: readonly ColumnPlan[]): Bl
  * Reads a group cell.
  *
  * @param header The column header.
- * @param cleaned The cleaned, non-empty value.
+ * @param cell The cell as it is, not empty after cleaning: each line is a group of its own.
  * @param context The options and the cleaned empty markers.
  * @returns The groups; a group over the limit is dropped with a field issue.
  */
-function readGroups(header: string, cleaned: string, context: RowContext): CellResult {
+function readGroups(header: string, cell: string, context: RowContext): CellResult {
 	const separators = context.options.groupSeparators;
-	const groups = splitGroupsWith(cleaned, separators, context.emptyMarkers);
+	const groups = splitGroupsWith(cell, separators, context.emptyMarkers);
 	const fitting = groups.filter((group) => group.length <= MAX_LENGTH.group);
 	if (fitting.length === groups.length) return { groups };
 	return { groups: fitting, issue: { column: header, reason: 'tooLong' } };
@@ -420,7 +420,7 @@ function readCell(plan: ColumnPlan, raw: string | null, context: RowContext): Ce
 		if (plan.type === 'groups') return NOTHING;
 		return { blank: plan.type === 'field' ? plan.field : `custom:${plan.key}` };
 	}
-	if (plan.type === 'groups') return readGroups(plan.header, cleaned, context);
+	if (plan.type === 'groups') return readGroups(plan.header, raw ?? '', context);
 	if (plan.type === 'custom') return readCustom(plan, cleaned);
 	return readField(plan, cleaned, context.options);
 }

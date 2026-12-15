@@ -812,6 +812,8 @@ export const en: Record<keyof typeof de, string> = {
 	'import.deletionsChanged':
 		'The number of members to delete has changed. The preview has been recalculated.',
 	'import.done': 'Import complete: {created} new, {changed} changed, {removed} deleted.',
+	'import.doneSkipped':
+		'Import complete: {created} new, {changed} changed, {removed} deleted. Skipped rows: {skipped}.',
 	'import.dropZone': 'Drop the file here',
 	'import.emptyMarkers': 'Values that count as empty',
 	'import.emptyMarkersHelp':

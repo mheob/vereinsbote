@@ -25,7 +25,13 @@ const MAX_LENGTH: Readonly<
 
 /** Line breaks and tabs: they separate words, so they become a space. */
 const BREAKS = /[\t\n\v\f\r\u0085\u2028\u2029]+/gu;
-const CONTROL_CHARACTERS = /\p{Cc}/gu;
+/** Line breaks only: in a group cell each line is a group of its own. */
+const LINE_BREAKS = /[\n\v\f\r\u0085\u2028\u2029]+/u;
+/**
+ * Control and invisible format characters (zero-width space, joiner, soft hyphen, byte order mark,
+ * direction marks): they would make a number or a name differ without showing it.
+ */
+const INVISIBLE_CHARACTERS = /[\p{Cc}\p{Cf}]/gu;
 
 const GENDER_WORDS: Readonly<Record<string, Gender>> = {
 	d: 'diverse',
@@ -42,14 +48,14 @@ const GENDER_WORDS: Readonly<Record<string, Gender>> = {
 
 /**
  * Cleans a cell: composes umlauts (NFC), turns line breaks and tabs into spaces, removes other
- * control characters and trims.
+ * control and invisible format characters (`\p{Cc}`, `\p{Cf}`) and trims.
  *
  * @param raw The cell, or null for a missing one.
  * @returns The cleaned text; empty for a missing cell.
  */
 function cleanText(raw: string | null): string {
 	if (raw === null) return '';
-	return raw.normalize('NFC').replaceAll(BREAKS, ' ').replaceAll(CONTROL_CHARACTERS, '').trim();
+	return raw.normalize('NFC').replaceAll(BREAKS, ' ').replaceAll(INVISIBLE_CHARACTERS, '').trim();
 }
 
 /**
@@ -103,20 +109,20 @@ function uniqueIgnoringCase(values: readonly string[]): string[] {
 }
 
 /**
- * Splits a group cell into groups: at each separator, trimmed, without empty values or markers,
- * each group once regardless of case.
+ * Splits a group cell into groups: at each line break (`cleanText` would turn it into a space) and
+ * at each separator, trimmed, without empty values or markers, each group once regardless of case.
  *
- * @param cleaned The value after `cleanText`.
- * @param separators The separators; an empty list keeps the value whole.
+ * @param cell The cell as it is, with its line breaks.
+ * @param separators The separators; an empty list splits at line breaks only.
  * @param markers The markers from `toMarkerSet`.
  * @returns The groups in their order.
  */
 function splitGroupsWith(
-	cleaned: string,
+	cell: string,
 	separators: readonly string[],
 	markers: ReadonlySet<string>,
 ): string[] {
-	let parts = [cleaned];
+	let parts = cell.split(LINE_BREAKS);
 	for (const separator of separators) {
 		if (separator !== '') parts = parts.flatMap((part) => part.split(separator));
 	}
@@ -128,17 +134,17 @@ function splitGroupsWith(
 /**
  * Splits a group cell into groups, see `splitGroupsWith`.
  *
- * @param cleaned The value after `cleanText`.
- * @param separators The separators; an empty list keeps the value whole.
+ * @param cell The cell as it is, with its line breaks.
+ * @param separators The separators; an empty list splits at line breaks only.
  * @param markers The values that count as empty.
  * @returns The groups in their order.
  */
 function splitGroups(
-	cleaned: string,
+	cell: string,
 	separators: readonly string[],
 	markers: readonly string[],
 ): string[] {
-	return splitGroupsWith(cleaned, separators, toMarkerSet(markers));
+	return splitGroupsWith(cell, separators, toMarkerSet(markers));
 }
 
 /**

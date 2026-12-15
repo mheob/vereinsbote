@@ -14,7 +14,7 @@ import { MAX_SEARCH_LENGTH } from './list-query';
 
 /** Filters of the list; `exit` needs the right to see the members' exit date. */
 interface ContactFilters {
-	/** Members in this group. */
+	/** Members in this group, ignoring case. */
 	readonly group?: string;
 	/** Partners with this tag, ignoring case. */
 	readonly tag?: string;
@@ -81,7 +81,9 @@ function filterConditions(filters: ContactFilters, today: string): (SQL | undefi
 		reached: lte(contacts.exitDate, today),
 	};
 	return [
-		group === undefined ? undefined : sql`${group} = any(${contacts.groups})`,
+		group === undefined
+			? undefined
+			: sql`exists (select 1 from unnest(${contacts.groups}) as grp(value) where lower(grp.value) = lower(${group}))`,
 		tag === undefined
 			? undefined
 			: sql`exists (select 1 from unnest(${contacts.tags}) as tag(value) where lower(tag.value) = lower(${tag}))`,

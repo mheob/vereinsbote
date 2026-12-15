@@ -328,7 +328,7 @@ describe('the partner import', () => {
 		await expect(
 			confirm(club, payload, { deleteIds: [], stockVersion: p.stockVersion }),
 		).resolves.toStrictEqual({
-			counts: { changed: 1, created: 0, removed: 0, warnings: 0 },
+			counts: { changed: 1, created: 0, removed: 0, skipped: 0, warnings: 0 },
 			ok: true,
 		});
 		await expect(storedPartner(club.db, id)).resolves.toMatchObject({
@@ -425,7 +425,7 @@ describe('the partner import', () => {
 			rowIssues: [{ line: 2, reason: 'emailAmbiguous' }],
 		});
 		await expect(importPartners(club, payload)).resolves.toStrictEqual({
-			counts: { changed: 0, created: 0, removed: 0, warnings: 0 },
+			counts: { changed: 0, created: 0, removed: 0, skipped: 1, warnings: 0 },
 			ok: true,
 		});
 		await expect(storedPartners(club.db)).resolves.toStrictEqual([
@@ -453,6 +453,87 @@ describe('the partner import', () => {
 			counts: { changed: 0, created: 1, removed: 0 },
 		});
 		await expect(storedPartners(club.db)).resolves.toStrictEqual([[null, 'Bäckerei Körner GmbH']]);
+	});
+
+	it('lets a skipped row without a name leave its address free for a later row', async () => {
+		const club = await setUp();
+		const payload = partnerPayload(
+			[
+				// No organization, first or last name: skipped.
+				['', '-', '-', 'info@baeckerei-koerner.example', 'keine Angabe'],
+				organizationRow('', 'Bäckerei Körner GmbH', 'info@baeckerei-koerner.example'),
+			],
+			ORGANIZATION_RULE,
+		);
+
+		await expect(preview(club, payload)).resolves.toMatchObject({
+			counts: { ...NO_COUNTS, created: 1, skipped: 1 },
+			rowIssues: [{ line: 2, reason: 'nameMissing' }],
+		});
+		await expect(importPartners(club, payload)).resolves.toMatchObject({ ok: true });
+		await expect(storedPartners(club.db)).resolves.toStrictEqual([[null, 'Bäckerei Körner GmbH']]);
+	});
+
+	it('skips a row without number whose address a partner of the same file already has', async () => {
+		const club = await setUp();
+		const payload = partnerPayload(
+			[
+				organizationRow('100001', 'Bäckerei Körner GmbH', 'info@baeckerei-koerner.example'),
+				// Without the rule it would overwrite the name of the partner the first row created.
+				organizationRow('', 'Körner Backstube', 'info@baeckerei-koerner.example'),
+			],
+			ORGANIZATION_RULE,
+		);
+
+		await expect(preview(club, payload)).resolves.toMatchObject({
+			counts: { ...NO_COUNTS, created: 1, skipped: 1 },
+			rowIssues: [{ line: 3, reason: 'emailRepeated' }],
+		});
+		await expect(importPartners(club, payload)).resolves.toMatchObject({ ok: true });
+		await expect(storedPartners(club.db)).resolves.toStrictEqual([
+			['100001', 'Bäckerei Körner GmbH'],
+		]);
+	});
+
+	it('does not take over a partner an earlier row of the same file created', async () => {
+		const club = await setUp();
+		const payload = partnerPayload(
+			[
+				organizationRow('', 'Autohaus Weber', 'kontakt@autohaus-weber.example'),
+				organizationRow('100007', 'Autohaus Weber GmbH', 'kontakt@autohaus-weber.example'),
+			],
+			ORGANIZATION_RULE,
+		);
+
+		await expect(preview(club, payload)).resolves.toMatchObject({
+			counts: { ...NO_COUNTS, created: 2 },
+			rowIssues: [],
+		});
+		await expect(importPartners(club, payload)).resolves.toMatchObject({ ok: true });
+		await expect(storedPartners(club.db)).resolves.toStrictEqual([
+			['100007', 'Autohaus Weber GmbH'],
+			[null, 'Autohaus Weber'],
+		]);
+	});
+
+	it('does not list an empty customer number as a kept value', async () => {
+		const club = await setUp();
+		await addPartner(club.db, {
+			customerNumber: '100002',
+			email: 'info@gaertnerei-lind.example',
+			organization: 'Gärtnerei Lind',
+		});
+		// The empty number is how the row is found by its address.
+		const payload = partnerPayload(
+			[organizationRow('', 'Gärtnerei Lind', 'info@gaertnerei-lind.example')],
+			ORGANIZATION_RULE,
+		);
+
+		await expect(preview(club, payload)).resolves.toMatchObject({
+			counts: { ...NO_COUNTS, unchanged: 1 },
+			keptValues: [],
+			moreKeptValues: 0,
+		});
 	});
 
 	it('takes over a manual partner and rekeys its suppression and opt-outs', async () => {
@@ -487,7 +568,7 @@ describe('the partner import', () => {
 		await expect(
 			confirm(club, payload, { deleteIds: [], stockVersion: p.stockVersion }),
 		).resolves.toStrictEqual({
-			counts: { changed: 1, created: 0, removed: 0, warnings: 0 },
+			counts: { changed: 1, created: 0, removed: 0, skipped: 0, warnings: 0 },
 			ok: true,
 		});
 
@@ -634,7 +715,7 @@ describe('the partner import', () => {
 		await expect(
 			confirm(club, payload, { deleteIds: [], stockVersion: p.stockVersion }),
 		).resolves.toStrictEqual({
-			counts: { changed: 0, created: 0, removed: 0, warnings: 1 },
+			counts: { changed: 0, created: 0, removed: 0, skipped: 0, warnings: 1 },
 			ok: true,
 		});
 		await expect(storedPartner(club.db, id)).resolves.toMatchObject({
@@ -815,7 +896,7 @@ describe('the partner import', () => {
 			],
 		});
 		await expect(importPartners(club, payload)).resolves.toStrictEqual({
-			counts: { changed: 0, created: 1, removed: 0, warnings: 0 },
+			counts: { changed: 0, created: 1, removed: 0, skipped: 2, warnings: 0 },
 			ok: true,
 		});
 		await expect(storedPartners(club.db)).resolves.toStrictEqual([['100002', null]]);
@@ -987,7 +1068,7 @@ describe('the partner import', () => {
 		await expect(
 			confirm(club, payload, { deleteIds: [secondId], stockVersion: p.stockVersion }),
 		).resolves.toStrictEqual({
-			counts: { changed: 0, created: 0, removed: 1, warnings: 0 },
+			counts: { changed: 0, created: 0, removed: 1, skipped: 0, warnings: 0 },
 			ok: true,
 		});
 		await expect(storedPartners(db)).resolves.toStrictEqual([
@@ -1036,6 +1117,19 @@ describe('the partner import', () => {
 			[null, 'Von Hand'],
 		]);
 		await expect(importAudit(db)).resolves.toStrictEqual([]);
+		// A refused confirm leaves the import state as the preview found it, and creates no field.
+		expect({
+			customFields: await listCustomFields(db, 'partner'),
+			state: await getImportState(db, 'partner'),
+		}).toStrictEqual({
+			customFields: [],
+			state: {
+				kind: 'partner',
+				lastConfirmedAt: null,
+				mapping: null,
+				stockVersion: p.stockVersion,
+			},
+		});
 	});
 
 	it('blocks duplicate customer numbers and rows without number and email', async () => {
@@ -1192,16 +1286,64 @@ describe('the partner import', () => {
 		);
 
 		await expect(importPartners(club, payload, [missingId])).resolves.toStrictEqual({
-			counts: { changed: 2, created: 1, removed: 1, warnings: 1 },
+			counts: { changed: 2, created: 1, removed: 1, skipped: 0, warnings: 1 },
 			ok: true,
 		});
 
 		const entries = await importAudit(db);
 
 		expect(entries).toStrictEqual([
-			[importer.userId, null, { created: 1, deleted: 1, takenOver: 1, updated: 1, warnings: 1 }],
+			[
+				importer.userId,
+				null,
+				{ created: 1, deleted: 1, skipped: 0, takenOver: 1, updated: 1, warnings: 1 },
+			],
 		]);
 		expect(JSON.stringify(entries)).not.toMatch(/Körner|Weber|Linde|Sportpark|example/u);
+	});
+
+	it('counts the skipped rows in the result and the audit entry', async () => {
+		const club = await setUp();
+		const payload = partnerPayload(
+			[
+				organizationRow('', 'Bäckerei Körner GmbH', 'info@baeckerei-koerner.example'),
+				organizationRow('', 'Körner Backstube', 'info@baeckerei-koerner.example'),
+				['', '-', '-', 'ohne-name@example.org', 'keine Angabe'],
+			],
+			ORGANIZATION_RULE,
+		);
+
+		await expect(importPartners(club, payload)).resolves.toStrictEqual({
+			counts: { changed: 0, created: 1, removed: 0, skipped: 2, warnings: 0 },
+			ok: true,
+		});
+
+		const audit = await importAudit(club.db);
+
+		expect(audit.map((entry) => entry[2])).toStrictEqual([
+			{ created: 1, deleted: 0, skipped: 2, takenOver: 0, updated: 0, warnings: 0 },
+		]);
+	});
+
+	it('caps the blocking issues at 1 000 entries', async () => {
+		const club = await setUp();
+		const many = 1005;
+		// No number and no address: every row blocks.
+		const payload = partnerPayload(
+			Array.from({ length: many }, () => organizationRow('', 'Ohne Schlüssel', '-')),
+			ORGANIZATION_RULE,
+		);
+		const p = await preview(club, payload);
+
+		expect({
+			blocking: p.blocking.length,
+			first: p.blocking[0],
+			moreBlocking: p.moreBlocking,
+		}).toStrictEqual({
+			blocking: 1000,
+			first: { line: 2, reason: 'partnerKeyMissing' },
+			moreBlocking: 5,
+		});
 	});
 
 	it('caps the kept values and the row issues at 1 000 entries', async () => {

@@ -14,7 +14,7 @@ Die Mitglieder kommen aus dem Export eurer Mitgliederverwaltung, die Partner aus
 
 ## Die Datei
 
-- Eine CSV- oder XLSX-Datei mit höchstens 20 MB und 10 000 Zeilen. Hat eine XLSX-Datei mehrere Blätter, wählst du das Blatt mit den Daten.
+- Eine CSV- oder XLSX-Datei mit höchstens 20 MB und 10 000 Zeilen. Hat eine XLSX-Datei mehrere Blätter, wählst du das Blatt mit den Daten. Eine Zahl mit Dezimalstellen liest der Import wie die CSV-Datei des deutschen Excel mit Komma („12,5“), einen Wahrheitswert als „WAHR“ oder „FALSCH“. Ein Datum, das Excel nicht als Tag zeigen kann („00.01.1900“, „29.02.1900“, eine bloße Uhrzeit), bleibt leer. Ist eine Zelle in einem anderen Blatt defekt, lässt sich das gewählte Blatt trotzdem lesen.
 - Die Datei wird nur in deinem Browser gelesen. An den Server gehen nur die Spalten, die du zuordnest; verworfene Spalten bleiben in deinem Browser.
 - Mitglieder exportierst du aus eurer Mitgliederverwaltung. Ändern lassen sie sich nur dort: Der Vereinsbote übernimmt mit jedem Import den Stand der Datei.
 
@@ -45,7 +45,7 @@ Der Mitglieder-Import ersetzt den Bestand durch den Stand der Datei. Rückgängi
 Die Tabelle „Spalten der Datei“ zeigt jede Spalte mit einigen Werten unter „Beispielwerte“. Unter „Zuordnung“ wählst du je Spalte:
 
 - ein Feld, etwa „Mitgliedsnummer“, „Vorname“, „E-Mail“ oder „Geburtsdatum“;
-- „Zu Gruppen hinzufügen“ (nur bei Mitgliedern): Die Werte werden zu Gruppen;
+- „Zu Gruppen hinzufügen“ (nur bei Mitgliedern): Die Werte werden zu Gruppen. Jede Zeile einer Zelle (Zeilenumbruch mit Alt+Eingabe) ist eine eigene Gruppe, dazu kommen die „Trennzeichen für Gruppen“;
 - ein bestehendes Zusatzfeld oder „Neues Zusatzfeld“ mit Name und Typ („Text“ oder „Datum“). Ein neues Zusatzfeld ist zuerst geschützt; wer es sieht, stellt ein Admin in den „Kontakt-Einstellungen“ ein;
 - „Verwerfen“: Die Spalte bleibt in deinem Browser.
 
@@ -53,6 +53,7 @@ Darunter stellst du ein, wie die Werte gelesen werden:
 
 - „Geschlecht übersetzen“: Ist eine Spalte dem Geschlecht zugeordnet, wählst du für jeden ihrer Werte „weiblich“, „männlich“, „divers“ oder „keine Angabe“.
 - „Werte lesen“: „Werte, die als leer gelten“ (mehrere mit Komma getrennt; leere Zellen gelten immer als leer), bei Mitgliedern die „Trennzeichen für Gruppen“, bei Partnern „Ist der Vorname leer, ist der Nachname die Firma“.
+- Unsichtbare Zeichen (etwa ein Leerzeichen der Breite null) entfernt der Import aus jeder Zelle, damit eine Nummer nicht unsichtbar abweicht.
 - „Filter“: Mit „Regel hinzufügen“ legst du fest, welche Zeilen importiert werden: eine „Spalte“, „ist“ oder „ist nicht“ und ein „Wert“. Nur Zeilen, auf die alle Regeln zutreffen, werden importiert. Beim Mitglieder-Import gelten die anderen Zeilen als fehlend: Ihre Mitglieder werden gelöscht.
 
 ## Was sich die Zuordnung merkt
@@ -73,9 +74,11 @@ Unter „Partner importieren“ gehst du dieselben vier Schritte. Einiges ist an
 - Die Kundennummer oder die E-Mail muss zugeordnet sein. Eine Spalte kann auch die „Rechnungs-E-Mail“ füllen.
 - Eine Zeile mit bekannter Kundennummer aktualisiert ihren Partner. Eine Zeile mit neuer Kundennummer übernimmt den einzigen Partner ohne Kundennummer mit derselben E-Mail-Adresse, einen, den jemand in der App angelegt hat („Übernommen“); sonst legt sie einen neuen an. Eine Zeile ohne Kundennummer findet ihren Partner über die E-Mail-Adresse.
 - Leere oder ungültige Zellen überschreiben keinen gespeicherten Wert; die Vorschau listet sie unter „Leere oder ungültige Zellen, der gespeicherte Wert bleibt“.
-- Manche Zeilen überspringt der Import („Übersprungene Zeilen“), etwa wenn mehrere Partner die E-Mail-Adresse haben oder ein neuer Partner weder Firma noch Namen hätte.
+- Manche Zeilen überspringt der Import („Übersprungene Zeilen“), etwa wenn mehrere Partner die E-Mail-Adresse haben, ein Partner aus einer früheren Zeile derselben Datei sie schon hat oder ein neuer Partner weder Firma noch Namen hätte. Eine Zeile ohne Namen belegt ihre E-Mail-Adresse nicht für spätere Zeilen. Eine Zeile gehört nie zu einem Partner, den dieselbe Datei erst anlegt, es sei denn, sie nennt seine Kundennummer. Wie viele Zeilen übersprungen wurden, steht auch im Ergebnis und im Protokoll.
+- Eine leere Zelle der Kundennummer gilt nicht als Wert, der bleibt: So findet die Zeile ihren Partner über die E-Mail-Adresse.
 - Der Partner-Import löscht nichts von selbst. Partner mit Kundennummer, die die Datei nicht mehr enthält, stehen unter „Nicht mehr im Export – zum Löschen ankreuzen“. Nur die angekreuzten werden gelöscht.
 - Die Vorschau zählt „Neu“, „Aktualisiert“, „Übernommen“, „Unverändert“ und „Übersprungen“.
+- Blockieren Fehler den Import, nennt die Vorschau die ersten 1 000 und sagt, wie viele weitere es gibt.
 
 ## Was ein Import nie ändert
 

@@ -28,6 +28,12 @@ describe(cleanText, () => {
 		expect(cleanText('Hauptstraße 1\r\nHinterhaus\tlinks')).toBe('Hauptstraße 1 Hinterhaus links');
 	});
 
+	it('removes invisible format characters', () => {
+		// Zero-width space, zero-width joiner, soft hyphen, byte order mark, left-to-right mark.
+		expect(cleanText('\u200B10\u200D0\u00AD1\uFEFF\u200E')).toBe('1001');
+		expect(cleanText('\u200B')).toBe('');
+	});
+
 	it('composes decomposed umlauts', () => {
 		expect(cleanText('männlich')).toBe('männlich');
 	});
@@ -86,6 +92,21 @@ describe(splitGroups, () => {
 	it('returns no group for an empty value', () => {
 		expect(splitGroups('', DEFAULT_GROUP_SEPARATORS, DEFAULT_EMPTY_MARKERS)).toStrictEqual([]);
 		expect(splitGroups('-', DEFAULT_GROUP_SEPARATORS, DEFAULT_EMPTY_MARKERS)).toStrictEqual([]);
+	});
+
+	it('takes each line of a cell as a group of its own', () => {
+		expect(
+			splitGroups(
+				'Fußball\r\nTischtennis\nDanceaerobic, Aktiv\u2028fußball',
+				DEFAULT_GROUP_SEPARATORS,
+				DEFAULT_EMPTY_MARKERS,
+			),
+		).toStrictEqual(['Fußball', 'Tischtennis', 'Danceaerobic', 'Aktiv']);
+		// Lines separate even when the separators are none; a tab does not.
+		expect(splitGroups('Fußball\nTischtennis\tAktiv', [], DEFAULT_EMPTY_MARKERS)).toStrictEqual([
+			'Fußball',
+			'Tischtennis Aktiv',
+		]);
 	});
 
 	it('splits at a separator of several characters', () => {

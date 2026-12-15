@@ -56,7 +56,8 @@ interface PartnerRowIssue {
 	readonly line: number;
 	/**
 	 * `emailAmbiguous`: a row without customer number whose address several partners have;
-	 * `emailRepeated`: an earlier row without customer number has the address; `nameMissing`: a
+	 * `emailRepeated`: an earlier row without customer number, or a partner an earlier row created,
+	 * has the address; `nameMissing`: a
 	 * row that would create a partner without organization, first and last name.
 	 */
 	readonly reason: 'emailAmbiguous' | 'emailRepeated' | 'nameMissing';
@@ -107,7 +108,9 @@ interface PartnerImportPreview {
 	/** At most `MAX_LISTED_ISSUES`. */
 	readonly fieldIssues: readonly FieldIssue[];
 	readonly moreIssues: number;
+	/** At most `MAX_LISTED_ISSUES`. */
 	readonly blocking: readonly BlockingIssue[];
+	readonly moreBlocking: number;
 }
 
 /** A partner rows matched or created. */
@@ -219,9 +222,10 @@ function blankKeyOf(target: MappedTarget): BlankKey | null {
 
 /**
  * Matches rows with the partners one after the other, in file order: a later row sees what the
- * earlier ones did (the partners they created, the numbers and addresses they wrote). A partner
- * two rows match, one by its number and one by its address, gets both merged in and is written
- * once.
+ * earlier ones did (the numbers and addresses they wrote). A stored partner two rows match, one by
+ * its number and one by its address, gets both merged in and is written once. A partner an
+ * earlier row created is found by its customer number only: a row never takes it over or folds
+ * into it by its address, so two rows of the file cannot silently become one partner.
  */
 class PartnerMatcher {
 	/** Every partner by key: the id of a stored one, `new:<n>` for one a row creates. */
@@ -275,8 +279,8 @@ class PartnerMatcher {
 
 	/**
 	 * A row with a customer number: updates the partner with it; a new number takes over the only
-	 * partner without number that has the row's address, else it creates a partner (or skips a
-	 * row without name).
+	 * stored partner without number that has the row's address, else it creates a partner (or skips
+	 * a row without name).
 	 *
 	 * @param row The row.
 	 * @param number Its customer number.
@@ -288,16 +292,16 @@ class PartnerMatcher {
 			return;
 		}
 		const [manual, ...others] = this.withEmail(row.values.email).filter(
-			(key) => this.partners.get(key)?.values.customerNumber === null,
+			(key) => this.isStored(key) && this.partners.get(key)?.values.customerNumber === null,
 		);
 		if (manual !== undefined && others.length === 0) this.merge(manual, row);
 		else this.create(row);
 	}
 
 	/**
-	 * A row without customer number: skipped when an earlier such row had the address or several
-	 * partners have it; else updates the one partner with the address or creates one (or skips a
-	 * row without name).
+	 * A row without customer number: skipped when an earlier such row had the address, a partner
+	 * an earlier row created has it, or several stored partners have it; else updates the one
+	 * stored partner with the address or creates one (or skips a row without name).
 	 *
 	 * @param row The row.
 	 * @throws {TypeError} For a row without address, which the blocking check excludes.
@@ -311,11 +315,50 @@ class PartnerMatcher {
 			this.rowIssues.push({ line: row.line, reason: 'emailRepeated' });
 			return;
 		}
-		this.emailsWithoutNumber.add(email);
-		const [only, ...others] = this.withEmail(email);
-		if (only === undefined) this.create(row);
-		else if (others.length > 0) this.rowIssues.push({ line: row.line, reason: 'emailAmbiguous' });
-		else this.merge(only, row);
+		// A skipped row reserves nothing: a later row with the address may still match.
+		if (this.matchStoredByEmail(row, email)) this.emailsWithoutNumber.add(email);
+	}
+
+	/**
+	 * Matches a row without customer number with the stored partner that has its address, or creates
+	 * a partner.
+	 *
+	 * @param row The row.
+	 * @param email Its address.
+	 * @returns True when the row matched or created a partner, false when it was skipped.
+	 */
+	private matchStoredByEmail(row: ImportedRow, email: string): boolean {
+		const keys = this.withEmail(email);
+		const [only, ...others] = keys.filter((key) => this.isStored(key));
+		if (only === undefined) {
+			// A partner an earlier row created has the address: that row, not this one, names it.
+			return keys.length > 0 ? this.skip(row, 'emailRepeated') : this.create(row);
+		}
+		if (others.length > 0) return this.skip(row, 'emailAmbiguous');
+		this.merge(only, row);
+		return true;
+	}
+
+	/**
+	 * Skips a row.
+	 *
+	 * @param row The row.
+	 * @param reason Why.
+	 * @returns False, for the callers that report whether a row matched.
+	 */
+	private skip(row: ImportedRow, reason: PartnerRowIssue['reason']): false {
+		this.rowIssues.push({ line: row.line, reason });
+		return false;
+	}
+
+	/**
+	 * Tells whether a partner is a stored one, not one a row of the file created.
+	 *
+	 * @param key The partner.
+	 * @returns True for a stored partner.
+	 */
+	private isStored(key: string): boolean {
+		return this.partners.get(key)?.stored !== null;
 	}
 
 	/**
@@ -340,7 +383,10 @@ class PartnerMatcher {
 		const partner = this.partners.get(key);
 		if (partner === undefined) throw new Error('A matched partner is missing.');
 		for (const blank of row.blank) {
-			if (hasValue(partner.values, blank)) this.kept.push({ key: blank, line: row.line });
+			// An empty customer number is how a row is matched by its address, not a value that stays.
+			if (blank !== 'customerNumber' && hasValue(partner.values, blank)) {
+				this.kept.push({ key: blank, line: row.line });
+			}
 		}
 		this.put(key, { ...partner, values: mergedValues(partner.values, row) });
 		this.matched.add(key);
@@ -351,17 +397,19 @@ class PartnerMatcher {
 	 * without any name is skipped: a partner needs one, in the app as in the import.
 	 *
 	 * @param row The row.
+	 * @returns True when a partner was created, false when the row was skipped.
 	 */
-	private create(row: ImportedRow): void {
+	private create(row: ImportedRow): boolean {
 		const values = replacedValues('partner', row);
 		if (!hasName(values)) {
 			this.rowIssues.push({ line: row.line, reason: 'nameMissing' });
-			return;
+			return false;
 		}
 		this.createdCount += 1;
 		const key = `new:${this.createdCount}`;
 		this.put(key, { stored: null, values });
 		this.matched.add(key);
+		return true;
 	}
 
 	/**
@@ -491,7 +539,10 @@ function describePlan(
 	plan: PartnerPlan,
 	payload: ImportPayload,
 	visible: ReadonlySet<FieldKey>,
-): Omit<PartnerImportPreview, 'blocking' | 'fieldIssues' | 'moreIssues' | 'stockVersion'> {
+): Omit<
+	PartnerImportPreview,
+	'blocking' | 'fieldIssues' | 'moreBlocking' | 'moreIssues' | 'stockVersion'
+> {
 	const takenOver = plan.changed.filter((partner) => partner.takenOver).length;
 	const changes = firstOf(
 		[
@@ -553,10 +604,12 @@ async function previewPartnerImport(
 	const rows = await readImportRows(db, payload);
 	const plan = rows.blocking.length > 0 ? NO_PLAN : await planPartners(db, rows.rows);
 	const issues = firstOf(rows.fieldIssues, MAX_LISTED_ISSUES);
+	const blocking = firstOf(rows.blocking, MAX_LISTED_ISSUES);
 	return {
 		...describePlan(plan, payload, access.visible.partner),
-		blocking: [...rows.blocking],
+		blocking: blocking.listed,
 		fieldIssues: issues.listed,
+		moreBlocking: blocking.more,
 		moreIssues: issues.more,
 		stockVersion,
 	};
@@ -611,15 +664,18 @@ async function writePartners(
 	);
 	await rekeyTakenOver(tx, plan.changed);
 	const takenOver = plan.changed.filter((partner) => partner.takenOver).length;
+	const skipped = plan.rowIssues.length;
 	return {
 		counts: {
 			changed: plan.changed.length,
 			created: plan.created.length,
 			removed: deleteIds.size,
+			skipped,
 		},
 		details: {
 			created: plan.created.length,
 			deleted: deleteIds.size,
+			skipped,
 			takenOver,
 			updated: plan.changed.length - takenOver,
 		},

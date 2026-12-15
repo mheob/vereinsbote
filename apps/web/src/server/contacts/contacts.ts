@@ -131,7 +131,8 @@ interface ContactDetail {
 }
 
 /**
- * All groups of a kind, by name.
+ * All groups of a kind, one per group ignoring case (the filter ignores case too), spelled as the
+ * oldest contact carrying it spells it (a tie by byte order), by name.
  *
  * @param db The database.
  * @param kind The kind.
@@ -139,14 +140,22 @@ interface ContactDetail {
  */
 async function listGroups(db: Db, kind: ContactKind): Promise<string[]> {
 	const all = db
-		.selectDistinct({ value: sql<string>`unnest(${contacts.groups})`.as('value') })
+		.select({
+			createdAt: contacts.createdAt,
+			value: sql<string>`unnest(${contacts.groups})`.as('value'),
+		})
 		.from(contacts)
 		.where(eq(contacts.kind, kind))
 		.as('all_groups');
-	const rows = await db
-		.select({ value: all.value })
+	const spelled = db
+		.selectDistinctOn([sql`lower(${all.value})`], { value: all.value })
 		.from(all)
-		.orderBy(sql`lower(${all.value})`, all.value);
+		.orderBy(sql`lower(${all.value})`, all.createdAt, sql`${all.value} collate "C"`)
+		.as('spelled_groups');
+	const rows = await db
+		.select({ value: spelled.value })
+		.from(spelled)
+		.orderBy(sql`lower(${spelled.value})`, spelled.value);
 	return rows.map((row) => row.value);
 }
 

@@ -189,7 +189,10 @@ function ImportWizard({
 			if (result === FAILED) {
 				announce(t('auth.requestFailed'), 'alert');
 			} else if (result.ok) {
-				show({ step: 'result' }, t('import.done', result.counts));
+				show(
+					{ step: 'result' },
+					t(result.counts.skipped > 0 ? 'import.doneSkipped' : 'import.done', result.counts),
+				);
 				// Navigation and notices of the frame follow the new stock.
 				await router.invalidate();
 			} else if (result.failure === 'payloadInvalid' || result.failure === 'payloadTooLarge') {

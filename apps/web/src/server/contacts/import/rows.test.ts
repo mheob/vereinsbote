@@ -264,6 +264,15 @@ describe(transformRows, () => {
 		expect(rows[0]?.groups).toStrictEqual(['Fußball', 'Aktiv']);
 	});
 
+	it('takes the groups on separate lines of a cell apart', () => {
+		const { rows } = transformRows(
+			memberPayload([['1', '', '', '', '', '', 'Fußball\r\nDanceaerobic\n\nAktiv', '', '']]),
+			[],
+		);
+
+		expect(rows[0]?.groups).toStrictEqual(['Fußball', 'Danceaerobic', 'Aktiv']);
+	});
+
 	it('splits groups at the separators of the options', () => {
 		const { rows } = transformRows(
 			memberPayload([['1', '', '', '', '', '', 'Fußball, Danceaerobic', '', '']], {
