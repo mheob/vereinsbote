@@ -4,7 +4,12 @@ import { describe, expect, it } from 'vite-plus/test';
 import { setFieldAreas } from '@/server/contacts/settings';
 import { insertContact, userWith } from '@/server/contacts/testing';
 import type { DateRuleClub, MemberValues } from '@/server/date-rules/testing';
-import { dateRuleOccasion, insertMember, setUpDateRuleClub } from '@/server/date-rules/testing';
+import {
+	dateRuleOccasion,
+	insertMember,
+	setUpDateRuleClub,
+	setUpDateRuleClubOn,
+} from '@/server/date-rules/testing';
 import {
 	contactBounces,
 	contactSuppressions,
@@ -13,6 +18,7 @@ import {
 	occasions,
 	outboxEntries,
 } from '@/server/db/schema';
+import { createTestDb } from '@/server/db/test-db';
 import type { OccasionRecord } from '@/server/occasions/occasions';
 import { insertOccasion } from '@/server/occasions/testing';
 import { insertWave } from '@/server/waves/testing';
@@ -162,19 +168,26 @@ function linesOf(upcoming: NonNullable<AreaDashboard['automatic']>['upcoming']):
  * @param c The club.
  * @param occasionId The occasion.
  * @param statuses The statuses of the entries.
+ * @param occasionDay The day of the occasion, which makes the wave an automatic one.
  * @throws {Error} When the occasion does not exist.
  */
+// oxlint-disable-next-line max-params -- the club, the occasion, the entries and the day
 async function waveWith(
 	c: DateRuleClub,
 	occasionId: string,
 	statuses: readonly (typeof outboxEntries.$inferSelect)['status'][],
+	occasionDay?: string,
 ): Promise<void> {
 	const [occasion] = await c.db
 		.select({ senderId: occasions.senderId })
 		.from(occasions)
 		.where(eq(occasions.id, occasionId));
 	if (occasion === undefined) throw new Error('The occasion of the test wave does not exist.');
-	const waveId = await insertWave(c.db, occasionId);
+	const waveId = await insertWave(
+		c.db,
+		occasionId,
+		occasionDay === undefined ? {} : { occasionDay },
+	);
 	await c.db.insert(outboxEntries).values(
 		statuses.map((status) => ({
 			priority: 'group' as const,
@@ -434,5 +447,51 @@ describe(areaDashboards, () => {
 			{ name: 'Finanzen', sending: { bounces: 1, failed: 1, uncertain: 0 } },
 			{ name: 'Mitglieder', sending: { bounces: 1, failed: 2, uncertain: 1 } },
 		]);
+	});
+
+	it('leaves the entries of the automatic waves of a field the area no longer sees out of its numbers', async () => {
+		const c = await setUpDateRuleClub();
+		const entries = await dateRuleOccasion(c, 'Eintritte', {
+			rule: { field: 'entryDate', start: null, step: null, values: [25] },
+		});
+		await waveWith(c, c.occasion.id, ['failed', 'uncertain'], '2026-03-14');
+		await waveWith(c, entries.id, ['failed'], '2026-03-14');
+		await waveWith(c, entries.id, ['uncertain']);
+
+		const before = await membersDashboard(c);
+
+		expect(before.sending).toStrictEqual({ bounces: 0, failed: 2, uncertain: 2 });
+
+		// Only "Finanzen" sees the birth date now: the sending overview no longer lists those waves.
+		await setFieldAreas(c.db, c.admin, {
+			areaIds: [c.partnersAreaId],
+			fieldKey: 'birthDate',
+			kind: 'member',
+		});
+
+		const after = await membersDashboard(c);
+
+		expect(after.sending).toStrictEqual({ bounces: 0, failed: 1, uncertain: 1 });
+	});
+
+	it('reads which areas see the fields once for the dashboard, however many fields its occasions use', async () => {
+		const queries: string[] = [];
+		const db = await createTestDb({
+			logQuery(query) {
+				queries.push(query);
+			},
+		});
+		const c = await setUpDateRuleClubOn(db);
+		await dateRuleOccasion(c, 'Eintritte', {
+			rule: { field: 'entryDate', start: null, step: null, values: [25] },
+		});
+		await insertMember(c.db, '5', { entryDate: '2001-03-13', firstName: 'Paul' });
+		await writeDays(c, c.occasion.id, [{ day: '2026-03-05', status: 'missed' }]);
+		queries.length = 0;
+		await areaDashboards(c.db, c.reader, NOW);
+		const reads = queries.filter((query) => query.includes('from "protected_field_areas"'));
+
+		// The access loads the fields of each kind; the dashboard asks for the members' once.
+		expect(reads).toHaveLength(3);
 	});
 });

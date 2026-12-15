@@ -98,6 +98,8 @@ Stoppen kannst du eine Welle nur, solange sie „Geplant“ ist oder „Läuft�
 
 Die Seite einer Welle zeigt oben Anlass, Bereich, Termin, Zeitpunkt, Stand und Einträge. Darunter stehen unter „Einträge“ alle Mails, die Einträge, die einen Blick brauchen, zuerst: unter „Empfänger“ der Name und die Adresse, an die die Mail ging („Kontakt gelöscht“, wenn es den Kontakt nicht mehr gibt), bei Rechnungen die „Belegnummer“, dann „Zustand“ und „Grund“. Den Inhalt einer Mail zeigt die Übersicht nie.
 
+Die automatischen Wellen eines Anlasses mit Datumsregel stehen nur dort, solange der Bereich das Datumsfeld der Regel sieht. Nimmt ein Admin dem Bereich dieses Feld in den „Kontakt-Einstellungen“ weg, verschwinden diese Wellen, ihre Einträge und ihre Zahlen aus der Übersicht und von der Startseite, denn ihr Tag und ihre Empfänger verrieten Tag und Monat des Feldes. Auch die Seite des Anlasses lässt sie bei ihren Wellen weg. Von Hand verschickte Wellen bleiben.
+
 Die Startseite zeigt für jeden deiner Bereiche die unklaren und fehlgeschlagenen Mails und die Rückläufer, mit einem Link hierher ([Startseite](/handbook/start-page/)).
 
 ## Rückläufer
