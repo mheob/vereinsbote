@@ -15,6 +15,6 @@
 	],
 	// The settings of apps/web/.env.example are secrets of the Worker, never part of this file:
 	// `wrangler secret put DATABASE_URL` (likewise APP_URL, APP_SECRET, CRON_SECRET and the optional
-	// ones). Deploy with `vp run --filter web deploy:cloudflare` (DATABASE_URL in the shell): it
+	// ones, APP_SECRET_PREVIOUS among them). Deploy with `vp run --filter web deploy:cloudflare` (DATABASE_URL in the shell): it
 	// builds, migrates the database and then deploys, so a failed build never touches the database.
 }

@@ -53,18 +53,18 @@ const submitRequest = z.object({
 const undoRequest = z.object({ undo: z.string().max(MAX_UNDO_INPUT) });
 
 /**
- * Opens the token of a link with the key from the app secret. No database is opened for it.
+ * Opens the token of a link with the app secret, or with the one before it. No database is opened
+ * for it.
  *
  * @param token The token.
  * @returns The payload, or null when the token does not open.
  */
 async function openToken(token: string): Promise<UnsubscribePayload | null> {
-	const [{ getAppEnv }, { deriveUnsubscribeKey, openUnsubscribe }] = await Promise.all([
+	const [{ getAppEnv }, { openUnsubscribeForEnv }] = await Promise.all([
 		import('@/platform/context'),
 		import('@/server/unsubscribe/token'),
 	]);
-	const { appSecret } = await getAppEnv();
-	return openUnsubscribe(await deriveUnsubscribeKey(appSecret), token);
+	return openUnsubscribeForEnv(await getAppEnv(), token);
 }
 
 /**

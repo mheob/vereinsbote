@@ -12,6 +12,7 @@ Run them from the repository root.
 | Update mail snapshots | `vp test -u`, only after a deliberate change of the layout, and read the diff of `apps/web/src/mail/render/__snapshots__` |
 | Fake Graph, Resend and Sentry server, http://localhost:3200 (accepted mail goes to Mailpit; the e2e run starts it itself) | `vp run --filter web dev:providers` (`DEV_PROVIDERS_URL=http://localhost:3200`) |
 | Send the sample mails to Mailpit | `vp run --filter web mail:sample` (`DEV_SMTP_URL`, `APP_URL`; relay to real mailboxes: README) |
+| Change `APP_SECRET`: re-encrypt the stored credentials (`mail_connections`) under the new secret | `vp run --filter web secrets:rekey` (`DATABASE_URL`, `APP_SECRET` new, `APP_SECRET_PREVIOUS` old; prints numbers only; exit 1 when no secret opens with either key; with nothing to re-encrypt it hints that the two secrets may be swapped) |
 | Rebuild the social icons | `vp run --filter web icons:social` (by hand, when the set changes) |
 | Unit tests with coverage (`coverage/lcov.info`, read by SonarQube Cloud) | `vp test --coverage` |
 | E2E (Playwright) | `docker compose -f docker/compose.dev.yml up -d`, then `vp run --filter web e2e` |

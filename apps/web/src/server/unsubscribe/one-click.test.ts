@@ -5,6 +5,7 @@ import { insertContact, renumberPartner, setUpClub } from '@/server/contacts/tes
 import type { Db } from '@/server/db/client';
 import { contactOptOuts, occasions } from '@/server/db/schema';
 import { createTestDb } from '@/server/db/test-db';
+import type { Env } from '@/server/env';
 import { insertOccasion } from '@/server/occasions/testing';
 import { testEnv } from '@/server/sending/testing';
 
@@ -80,9 +81,13 @@ function paddedMultipartOneClick(token: string): Request {
  * Services that count how often the database was opened.
  *
  * @param db The database, or null for one that must never be opened.
+ * @param env The environment; `testEnv()` by default.
  * @returns The services and the count.
  */
-function services(db: Db | null): { services: OneClickServices; opened: () => number } {
+function services(
+	db: Db | null,
+	env: Env = testEnv(),
+): { services: OneClickServices; opened: () => number } {
 	const open = vi.fn<OneClickServices['db']>();
 	if (db === null) open.mockRejectedValue(new Error('The database must not be opened.'));
 	else open.mockResolvedValue(db);
@@ -90,7 +95,7 @@ function services(db: Db | null): { services: OneClickServices; opened: () => nu
 		opened: () => open.mock.calls.length,
 		services: {
 			db: open,
-			env: vi.fn<OneClickServices['env']>().mockResolvedValue(testEnv()),
+			env: vi.fn<OneClickServices['env']>().mockResolvedValue(env),
 			now: () => NOW,
 		},
 	};
@@ -143,6 +148,32 @@ describe(handleOneClick, () => {
 			'email:info@stadtwerke.example',
 			'nr:100001',
 		]);
+	});
+
+	it('opts out with the link of a mail from before a change of APP_SECRET', async () => {
+		const { db, occasionId, token } = await mailed();
+		const changed = testEnv({
+			APP_SECRET: Buffer.alloc(32, 8).toString('base64'),
+			APP_SECRET_PREVIOUS: Buffer.alloc(32, 7).toString('base64'),
+		});
+
+		const response = await handleOneClick(oneClick(token), token, services(db, changed).services);
+		const rows = await db.select().from(contactOptOuts);
+
+		expect(response.status).toBe(200);
+		expect(rows.map(({ contactKey, occasionId: id }) => [contactKey, id])).toStrictEqual([
+			['nr:4711', occasionId],
+		]);
+	});
+
+	it('answers 404 for that link once the previous secret is not set any more', async () => {
+		const { db, token } = await mailed();
+		const changed = testEnv({ APP_SECRET: Buffer.alloc(32, 8).toString('base64') });
+
+		const response = await handleOneClick(oneClick(token), token, services(db, changed).services);
+
+		expect(response.status).toBe(404);
+		await expect(db.select().from(contactOptOuts)).resolves.toStrictEqual([]);
 	});
 
 	it('opts the contacts of the mail out of the occasion and answers 200 without a body', async () => {

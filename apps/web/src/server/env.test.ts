@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vite-plus/test';
 
-import { EnvError, misplacedProvidersUrl, parseEnv } from './env';
+import { EnvError, misplacedProvidersUrl, parseEnv, parseRekeyEnv } from './env';
 
 /** A tenant ID as Microsoft Entra shows it (a GUID). */
 const TENANT_ID = '6f1c2a3b-4d5e-4f60-8a7b-9c0d1e2f3a4b';
@@ -318,6 +318,81 @@ describe(parseEnv, () => {
 		expect(env.setupToken).toBeNull();
 		expect(env.devSmtpUrl).toBeNull();
 		expect(env.tickIntervalMs).toBe(900_000);
+	});
+});
+
+const PREVIOUS = Buffer.alloc(32, 9).toString('base64');
+
+describe('aPP_SECRET_PREVIOUS', () => {
+	it('is null without the variable and when it is empty', () => {
+		expect(parseEnv(valid).previousAppSecret).toBeNull();
+		expect(parseEnv({ ...valid, APP_SECRET_PREVIOUS: '' }).previousAppSecret).toBeNull();
+	});
+
+	it('is the decoded 32 bytes of a valid value', () => {
+		const { previousAppSecret } = parseEnv({ ...valid, APP_SECRET_PREVIOUS: PREVIOUS });
+
+		expect(previousAppSecret).toStrictEqual(new Uint8Array(32).fill(9));
+	});
+
+	it.each([['abc'], ['kein-base64-wert!'], [Buffer.alloc(16, 9).toString('base64')]])(
+		'refuses %s, and names only the variable',
+		(value) => {
+			const error = envErrorFor({ ...valid, APP_SECRET_PREVIOUS: value });
+
+			expect(error.variables).toStrictEqual(['APP_SECRET_PREVIOUS']);
+			expect(String(error)).not.toContain(value);
+		},
+	);
+
+	it('refuses the value of APP_SECRET itself', () => {
+		const error = envErrorFor({ ...valid, APP_SECRET_PREVIOUS: valid.APP_SECRET });
+
+		expect(error.variables).toStrictEqual(['APP_SECRET_PREVIOUS']);
+	});
+});
+
+// Returns the EnvError thrown by parseRekeyEnv; fails the test if nothing or something else is thrown.
+const rekeyErrorFor = (source: Readonly<Record<string, string | undefined>>): EnvError => {
+	try {
+		parseRekeyEnv(source);
+	} catch (error) {
+		if (error instanceof EnvError) return error;
+		throw error;
+	}
+	throw new Error('parseRekeyEnv did not throw');
+};
+
+describe(parseRekeyEnv, () => {
+	const source = { ...valid, APP_SECRET_PREVIOUS: PREVIOUS };
+
+	it('reads the database and both secrets, and needs no other variable', () => {
+		const env = parseRekeyEnv({
+			APP_SECRET: valid.APP_SECRET,
+			APP_SECRET_PREVIOUS: PREVIOUS,
+			DATABASE_URL: valid.DATABASE_URL,
+		});
+
+		expect(env).toStrictEqual({
+			appSecret: new Uint8Array(32).fill(7),
+			databaseUrl: valid.DATABASE_URL,
+			previousAppSecret: new Uint8Array(32).fill(9),
+		});
+	});
+
+	it.each([['DATABASE_URL'], ['APP_SECRET'], ['APP_SECRET_PREVIOUS']])(
+		'names %s when it is missing',
+		(name) => {
+			const withoutIt: Record<string, string | undefined> = { ...source, [name]: undefined };
+
+			expect(rekeyErrorFor(withoutIt).variables).toStrictEqual([name]);
+		},
+	);
+
+	it('refuses a previous secret equal to the current one', () => {
+		expect(() => parseRekeyEnv({ ...source, APP_SECRET_PREVIOUS: valid.APP_SECRET })).toThrow(
+			EnvError,
+		);
 	});
 });
 

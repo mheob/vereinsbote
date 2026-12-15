@@ -20,6 +20,8 @@ vp run --filter web db:migrate
 vp dev                                    # http://localhost:3000
 ```
 
+To try a change of `APP_SECRET` locally, run `vp run --filter web secrets:rekey` with `DATABASE_URL`, `APP_SECRET` (the new secret) and `APP_SECRET_PREVIOUS` (the old one) set; the steps are on the docs website, "Security".
+
 `pnpm install` also installs the Git hooks. See the [README](README.md#local-development) for the details, including the end-to-end tests.
 
 The app lives in `apps/web`, the docs website `vereinsbote.de` in `apps/docs` (Astro with Starlight), internal packages in `packages/` (`packages/privacy`: the privacy templates, plain TypeScript without a build step); `vp test` runs the tests of all of them and of the repository tooling in `scripts/`.

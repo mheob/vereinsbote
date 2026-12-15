@@ -19,7 +19,7 @@ import { errorLabel } from '@/server/error-label';
 import { reportError } from '@/server/monitoring/report';
 
 import type { UnsubscribePayload } from './token';
-import { deriveUnsubscribeKey, openUnsubscribe } from './token';
+import { openUnsubscribeForEnv } from './token';
 import { deriveUndoKey } from './undo';
 import { unsubscribe, UnsubscribeTargetGoneError } from './unsubscribe';
 
@@ -131,8 +131,7 @@ async function handleOneClick(
 	// The link of a test mail or a preview: it changes nothing.
 	if (token === TEST_UNSUBSCRIBE_TOKEN) return empty(HTTP_OK);
 	try {
-		const { appSecret } = await services.env();
-		const payload = await openUnsubscribe(await deriveUnsubscribeKey(appSecret), token);
+		const payload = await openUnsubscribeForEnv(await services.env(), token);
 		if (payload === null) return empty(HTTP_NOT_FOUND);
 		await optOutOfOccasion(services, payload);
 		return empty(HTTP_OK);

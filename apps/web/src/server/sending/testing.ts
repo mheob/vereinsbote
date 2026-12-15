@@ -13,14 +13,16 @@ const SECRET_FILL = 7;
 /**
  * The environment of the sending tests: no dev provider, so the real endpoints are used.
  *
+ * @param overrides Variables to set or replace, for example `APP_SECRET_PREVIOUS`.
  * @returns The environment.
  */
-function testEnv(): Env {
+function testEnv(overrides: Readonly<Record<string, string>> = {}): Env {
 	return parseEnv({
 		APP_SECRET: Buffer.alloc(SECRET_BYTES, SECRET_FILL).toString('base64'),
 		APP_URL: 'https://bote.example.org',
 		CRON_SECRET: 'c'.repeat(SECRET_BYTES),
 		DATABASE_URL: 'postgres://x@localhost/x',
+		...overrides,
 	});
 }
 

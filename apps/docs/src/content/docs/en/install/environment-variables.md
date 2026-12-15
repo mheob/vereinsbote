@@ -25,7 +25,7 @@ Never share these values and never put them in the repository. Where they belong
 | `CRON_SECRET` | At least 32 characters. Protects the scheduling (`/api/tick`). |
 
 :::caution
-A new `APP_SECRET` signs everyone out and makes the stored credentials of the connections unreadable: after that, no sign-in link goes out until an admin enters them again. Change it only if signing in with Microsoft is set up.
+A new `APP_SECRET` signs everyone out and makes the stored credentials of the connections and the unsubscribe links in older mails unreadable. With `APP_SECRET_PREVIOUS` and the command `secrets:rekey` you keep both (Operations → Security); without them, no sign-in link goes out until an admin enters the credentials again. Change it only if signing in with Microsoft is set up.
 :::
 
 ## Optional
@@ -33,6 +33,7 @@ A new `APP_SECRET` signs everyone out and makes the stored credentials of the co
 | Variable | Purpose |
 | --- | --- |
 | `SETUP_TOKEN` | Unlocks `/setup` until the first admin exists. Remove it after the [first start](/en/install/first-start/). |
+| `APP_SECRET_PREVIOUS` | The old `APP_SECRET` after a change (32 bytes, Base64, never the same as `APP_SECRET`). Only the unsubscribe links in older mails open with it; the command `secrets:rekey` reads it too. See Operations → Security. |
 | `MS_LOGIN_CLIENT_ID`, `MS_LOGIN_CLIENT_SECRET`, `MS_LOGIN_TENANT_ID` | Signing in with Microsoft, all three or none. The tenant is your club's tenant ID (a GUID); Vereinsbote rejects `common`, `organizations` and `consumers`. See [Microsoft Entra](/en/providers/entra/). |
 | `S3_ENDPOINT`, `S3_REGION`, `S3_BUCKET`, `S3_ACCESS_KEY_ID`, `S3_SECRET_ACCESS_KEY` | Docker only: an S3 storage for images, all five or none. See [Image storage](/en/install/media-storage/). |
 | `BLOB_READ_WRITE_TOKEN` | Vercel only: the read-write token of a private Blob store. See [Image storage](/en/install/media-storage/). |
