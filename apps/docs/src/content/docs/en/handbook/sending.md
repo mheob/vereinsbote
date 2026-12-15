@@ -98,6 +98,8 @@ You can stop a wave only while it is "Planned" or "Running".
 
 A wave's page shows the occasion, area, event, start, state and entries at the top. Below, "Entries" lists all mails, the entries that need a look first: under "Recipient" the name and the address the mail went to ("Contact deleted" when the contact no longer exists), for invoices the "Document number", then "Status" and "Reason". The overview never shows the content of a mail.
 
+The automatic waves of an occasion with a date rule are listed only while the area sees the date field of its rule. If an admin takes that field away from the area in the "Contact settings", those waves, their entries and their numbers disappear from the overview and from the start page, because their day and recipients would tell the field's day and month. The occasion's page leaves them out of its waves too. Waves you sent by hand stay.
+
 The start page shows the unclear and failed mails and the bounces for each of your areas, with a link to here ([Start page](/en/handbook/start-page/)).
 
 ## Bounces

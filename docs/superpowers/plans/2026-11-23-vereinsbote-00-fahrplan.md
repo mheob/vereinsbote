@@ -133,8 +133,8 @@ Die Details stehen in Teilplan 1 unter „Global Constraints“ und „Task 1“
 - **Nacharbeit aus Teilplan 3 und 5** (nicht blockierend; aufgreifen, wenn ein Teilplan die Stelle ohnehin berührt, spätestens vor der Veröffentlichung):
   - Zeichen einer Icon-Schrift (U+E000 bis U+E003 als Entity oder CSS-Escape) lehnte der HTML-Import mit der Meldung über geschweifte Klammern ab (Nebenwirkung von R30). – **Erledigt** (Folgepunkte nach Teilplan 5): eigene Ablehnung `privateUse` mit eigener Meldung; die Ablehnung selbst bleibt.
   - Die Marker der Sonntagsvorschau in `system_state` wurden nie gelöscht. – **Erledigt** (Folgepunkte nach Teilplan 5): `prunePreviewMarkers` löscht sie acht Wochen nach ihrem Sonntag.
-  - Die Startseite stellt pro Bereich etwa 30 Abfragen nacheinander; für einen Verein reicht das, sie ließen sich bündeln.
-  - Die Versandübersicht zeigt vergangene automatische Wellen (Tag und Namen) weiter, wenn ein Bereich das Feld der Regel nicht mehr sieht.
+  - Die Startseite stellt pro Bereich etwa 30 Abfragen nacheinander; für einen Verein reicht das, sie ließen sich bündeln. – **Erledigt** (#38): die Sicht der Bereiche auf die Mitgliedsfelder wird einmal pro Startseite gelesen und durchgereicht (statt je Aufruf sechs Abfragen), die unabhängigen Teile eines Bereichs laufen mit `Promise.all`. Bewusst nicht gebündelt: die Bereiche selbst und die verpassten Tage (`missedOf`), beide klein.
+  - Die Versandübersicht zeigt vergangene automatische Wellen (Tag und Namen) weiter, wenn ein Bereich das Feld der Regel nicht mehr sieht. – **Erledigt** (#38): `waves/hidden.ts`; Liste, Seite der Welle, Einträge, die Wellen der Anlassseite und die Versandzahlen der Startseite lassen solche Wellen weg, eine verborgene Welle antwortet wie eine fehlende.
   - Den Stopp der geplanten Mail eines Mitglieds, das die Regel nicht mehr findet, hebt „Freigeben“ nicht auf (Entscheidung R28, dokumentiert).
 
 - **Nacharbeit aus Teilplan 6** (nicht blockierend; aufgreifen, wenn ein Teilplan die Stelle ohnehin berührt, spätestens vor der Veröffentlichung):

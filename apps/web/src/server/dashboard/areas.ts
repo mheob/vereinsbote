@@ -11,7 +11,9 @@
  * field (Design 6.3, 12; rulings R22, R25): the coming mails name such an occasion instead of its
  * mails (and the problem when the area sees the field of none), and the missed members and the
  * cases of such an occasion are left out. The contact access is loaded before anything else, and
- * the areas are read one after another, never inside a transaction.
+ * the areas are read one after another, never inside a transaction. Which areas see each member
+ * field is read once for the whole dashboard; within an area its independent parts are read at the
+ * same time.
  */
 import { and, count, eq, gte, inArray, sql } from 'drizzle-orm';
 
@@ -20,6 +22,7 @@ import { compareCodePoints } from '@/server/compare-code-points';
 import { loadContactAccess } from '@/server/contacts/access';
 import { todayInClubZone } from '@/server/contacts/calendar';
 import { displayName } from '@/server/contacts/display-name';
+import { getFieldAreas } from '@/server/contacts/settings';
 import type { AddressCase } from '@/server/date-rules/address-cases';
 import { addressCases } from '@/server/date-rules/address-cases';
 import type { DayProblem } from '@/server/date-rules/compile';
@@ -30,11 +33,12 @@ import { addDays } from '@/server/date-rules/rule';
 import type { Upcoming, UpcomingDetail, UpcomingMail } from '@/server/date-rules/upcoming';
 import { comingDays, toUpcoming, upcomingDetails } from '@/server/date-rules/upcoming';
 import type { Db } from '@/server/db/client';
-import { dateRuleDays, outboxEntries, waves } from '@/server/db/schema';
-import type { OccasionRecord } from '@/server/occasions/occasions';
-import { areaSeesField, liveDateRuleOccasions } from '@/server/occasions/occasions';
+import { dateRuleDays, occasions, outboxEntries, waves } from '@/server/db/schema';
+import type { FieldAreas, OccasionRecord } from '@/server/occasions/occasions';
+import { liveDateRuleOccasions } from '@/server/occasions/occasions';
 import type { Principal } from '@/server/permissions/principal';
 import { canAccessArea } from '@/server/permissions/principal';
+import { hiddenDateFieldsIn, waveIsShown } from '@/server/waves/hidden';
 import { bounceCountIn } from '@/server/waves/overview';
 
 /**
@@ -128,21 +132,14 @@ function comingCases(details: readonly UpcomingDetail[]): OtherwiseCase[] {
  * ago on (`addressCases`, which leaves out those of a field the area no longer sees) and the coming
  * mails without a usable address, each member once.
  *
- * @param db The database.
- * @param areaId The area.
+ * @param logged The cases of the logbook and the outbox.
  * @param coming The coming mails with their reasons, of the occasions whose field the area sees.
- * @param today The club's day.
  * @returns The cases, by day, occasion and name.
  */
-// oxlint-disable-next-line max-params -- the area, its coming mails and the day
-async function otherwiseOf(
-	db: Db,
-	areaId: string,
+function otherwiseOf(
+	logged: readonly Readonly<AddressCase>[],
 	coming: readonly UpcomingDetail[],
-	today: string,
-): Promise<OtherwiseCase[]> {
-	const since = addDays(today, -OTHERWISE_PAST_DAYS);
-	const logged = await addressCases(db, { areaId, since });
+): OtherwiseCase[] {
 	const cases = logged.map(
 		({ contactId, day, name, occasionId, occasionName, reason }): OtherwiseCase => ({
 			contactId,
@@ -161,42 +158,32 @@ async function otherwiseOf(
 /**
  * The live occasions whose area still sees the field of their rule.
  *
- * @param db The database.
  * @param live The live occasions with a date rule of one area.
+ * @param hidden The date fields the area does not see.
  * @returns Those whose field the area sees.
  */
-async function seenOccasions(
-	db: Db,
+function seenOccasions(
 	live: readonly Readonly<OccasionRecord>[],
-): Promise<Readonly<OccasionRecord>[]> {
-	const seen = new Map<DateField, boolean>();
-	const occasions: Readonly<OccasionRecord>[] = [];
-	for (const occasion of live) {
-		const field = occasion.dateRule?.field;
-		if (field !== undefined && !seen.has(field)) {
-			// oxlint-disable-next-line no-await-in-loop -- one check per field, one after another
-			seen.set(field, await areaSeesField(db, occasion.areaId, field));
-		}
-		if (field !== undefined && seen.get(field) === true) occasions.push(occasion);
-	}
-	return occasions;
+	hidden: readonly DateField[],
+): Readonly<OccasionRecord>[] {
+	return live.filter(({ dateRule }) => dateRule !== null && !hidden.includes(dateRule.field));
 }
 
 /**
  * The missed days of occasions from a day on.
  *
  * @param db The database.
- * @param occasions The occasions.
+ * @param covered The occasions.
  * @param since The first day.
  * @returns Each day with its occasion, oldest first.
  */
 async function missedDays(
 	db: Db,
-	occasions: readonly Readonly<OccasionRecord>[],
+	covered: readonly Readonly<OccasionRecord>[],
 	since: string,
 ): Promise<{ occasion: Readonly<OccasionRecord>; day: string }[]> {
-	if (occasions.length === 0) return [];
-	const byId = new Map(occasions.map((occasion) => [occasion.id, occasion]));
+	if (covered.length === 0) return [];
+	const byId = new Map(covered.map((occasion) => [occasion.id, occasion]));
 	const occasionIds = [...byId.keys()];
 	const rows = await db
 		.select({ day: dateRuleDays.day, occasionId: dateRuleDays.occasionId })
@@ -294,10 +281,13 @@ async function problemsOf(
 }
 
 /**
- * The automatic mails of an area.
+ * The automatic mails of an area. Its parts do not depend on each other (but for the coming mails
+ * and the cases, which are merged), so they are read at the same time.
  *
  * @param db The database.
- * @param areaId The area.
+ * @param area The area, and which areas see each member field.
+ * @param area.areaId The area.
+ * @param area.fieldAreas Which areas see each protected member field.
  * @param live Its live occasions with a date rule; at least one.
  * @param now The instant; its club day is today.
  * @returns The part.
@@ -305,17 +295,24 @@ async function problemsOf(
 // oxlint-disable-next-line max-params -- the area, its occasions and the instant
 async function automaticOf(
 	db: Db,
-	areaId: string,
+	area: Readonly<{ areaId: string; fieldAreas: FieldAreas }>,
 	live: readonly Readonly<OccasionRecord>[],
 	now: Date,
 ): Promise<AutomaticPart> {
+	const { areaId, fieldAreas } = area;
 	const today = todayInClubZone(now);
-	const details = await upcomingDetails(db, areaId, comingDays(now));
+	const seen = seenOccasions(live, hiddenDateFieldsIn(fieldAreas, areaId));
+	const [details, logged, missed, problems] = await Promise.all([
+		upcomingDetails(db, areaId, comingDays(now), undefined, fieldAreas),
+		addressCases(db, { areaId, fieldAreas, since: addDays(today, -OTHERWISE_PAST_DAYS) }),
+		missedOf(db, seen, today),
+		problemsOf(db, live, today),
+	]);
 	const coming = 'problem' in details ? [] : details.mails;
 	return {
-		missed: await missedOf(db, await seenOccasions(db, live), today),
-		otherwise: await otherwiseOf(db, areaId, coming, today),
-		problems: await problemsOf(db, live, today),
+		missed,
+		otherwise: otherwiseOf(logged, coming),
+		problems,
 		upcoming:
 			'problem' in details
 				? details
@@ -325,22 +322,36 @@ async function automaticOf(
 
 /**
  * The numbers of the sending overview of an area: its waves' uncertain and failed entries, and its
- * bounce marks.
+ * bounce marks. The waves the sending overview leaves out (the automatic ones of a field the area
+ * no longer sees) are not counted, so the numbers match what the overview lists.
  *
  * @param db The database.
- * @param areaId The area.
+ * @param area The area, and which areas see each member field.
+ * @param area.areaId The area.
+ * @param area.fieldAreas Which areas see each protected member field.
  * @returns The numbers.
  */
-async function sendingOf(db: Db, areaId: string): Promise<AreaDashboard['sending']> {
-	const rows = await db
-		.select({ entries: count(), status: outboxEntries.status })
-		.from(outboxEntries)
-		.innerJoin(waves, eq(waves.id, outboxEntries.waveId))
-		.where(and(eq(waves.areaId, areaId), inArray(outboxEntries.status, ['failed', 'uncertain'])))
-		.groupBy(outboxEntries.status);
+async function sendingOf(
+	db: Db,
+	area: Readonly<{ areaId: string; fieldAreas: FieldAreas }>,
+): Promise<AreaDashboard['sending']> {
+	const { areaId, fieldAreas } = area;
+	const shown = waveIsShown(hiddenDateFieldsIn(fieldAreas, areaId));
+	const inArea = eq(waves.areaId, areaId);
+	const unsettled = inArray(outboxEntries.status, ['failed', 'uncertain']);
+	const [rows, bounces] = await Promise.all([
+		db
+			.select({ entries: count(), status: outboxEntries.status })
+			.from(outboxEntries)
+			.innerJoin(waves, eq(waves.id, outboxEntries.waveId))
+			.innerJoin(occasions, eq(occasions.id, waves.occasionId))
+			.where(and(inArea, unsettled, shown))
+			.groupBy(outboxEntries.status),
+		bounceCountIn(db, [areaId]),
+	]);
 	const entries = new Map(rows.map(({ entries: number, status }) => [status, number]));
 	return {
-		bounces: await bounceCountIn(db, [areaId]),
+		bounces,
 		failed: entries.get('failed') ?? 0,
 		uncertain: entries.get('uncertain') ?? 0,
 	};
@@ -351,22 +362,34 @@ async function sendingOf(db: Db, areaId: string): Promise<AreaDashboard['sending
  *
  * @param db The database.
  * @param area The area, its name and whether the user may send there.
+ * @param fieldAreas Which areas see each protected member field.
  * @param now The instant.
  * @returns The section.
  */
-async function areaDashboard(db: Db, area: ReadArea, now: Date): Promise<AreaDashboard> {
-	const live = await liveDateRuleOccasions(db, area.areaId);
+// oxlint-disable-next-line max-params -- the area, what is known of the fields and the instant
+async function areaDashboard(
+	db: Db,
+	area: ReadArea,
+	fieldAreas: FieldAreas,
+	now: Date,
+): Promise<AreaDashboard> {
+	const { areaId } = area;
+	const [live, sending] = await Promise.all([
+		liveDateRuleOccasions(db, areaId),
+		sendingOf(db, { areaId, fieldAreas }),
+	]);
 	return {
 		...area,
-		automatic: live.length === 0 ? null : await automaticOf(db, area.areaId, live, now),
-		sending: await sendingOf(db, area.areaId),
+		automatic: live.length === 0 ? null : await automaticOf(db, { areaId, fieldAreas }, live, now),
+		sending,
 	};
 }
 
 /**
  * The sections of the dashboard per area (Design 10.2): one for every area in which the user has
  * `read`, by name; none for the admin role alone. The contact access is loaded first; the areas
- * follow one after another. Never inside a transaction.
+ * follow one after another, each with its parts read at the same time. Never inside a
+ * transaction.
  *
  * @param db The database.
  * @param actor Who asks.
@@ -377,7 +400,10 @@ async function areaDashboards(db: Db, actor: Principal, now: Date): Promise<Area
 	// Not inside a transaction: the access loads its parts in parallel.
 	const access = await loadContactAccess(db, actor);
 	if (!access.canList) return [];
-	const listed = await listAreas(db, actor);
+	const [listed, fieldAreas] = await Promise.all([
+		listAreas(db, actor),
+		getFieldAreas(db, 'member'),
+	]);
 	const readable = listed.flatMap(({ id, name }): ReadArea[] =>
 		canAccessArea(actor, id, 'read')
 			? [{ areaId: id, canSend: canAccessArea(actor, id, 'send'), name }]
@@ -386,7 +412,7 @@ async function areaDashboards(db: Db, actor: Principal, now: Date): Promise<Area
 	const dashboards: AreaDashboard[] = [];
 	for (const area of readable) {
 		// oxlint-disable-next-line no-await-in-loop -- one area after another (Design 10.3)
-		dashboards.push(await areaDashboard(db, area, now));
+		dashboards.push(await areaDashboard(db, area, fieldAreas, now));
 	}
 	return dashboards;
 }
