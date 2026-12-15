@@ -6,6 +6,7 @@ import { openDb } from '@/server/db/client';
 import type { Env } from '@/server/env';
 import { EnvError, parseEnv } from '@/server/env';
 import { errorLabel, errorLabelWithCause } from '@/server/error-label';
+import { guardConsoleError } from '@/server/monitoring/console-guard';
 import {
 	configureMonitoring,
 	flushMonitoring,
@@ -33,6 +34,13 @@ import { createTickPool } from './tick-pool';
  * no request. It must not import `./context`: Nitro would bundle the whole app into the plugin.
  */
 const runInBackground = createBackgroundRunner('node', () => null);
+
+// Nitro loads the server entry (`server.ts`) only on the first request, but the migrations, the
+// ticks and Nitro's own handlers (`unhandledRejection`, `uncaughtException`) run from the start:
+// the guard is installed here as well (once, see `guardConsoleError`). Production builds only.
+if (import.meta.env.PROD) {
+	guardConsoleError();
+}
 
 /** The longest wait for the error reports on shutdown and before the exit. */
 const FLUSH_TIMEOUT_MS = 2000;
