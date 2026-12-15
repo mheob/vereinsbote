@@ -7,7 +7,14 @@ import { translate } from '@/i18n/translate';
 import { setUpClub } from '@/server/contacts/testing';
 import { deriveLoginWindowKey, hashLoginWindowEmail } from '@/server/crypto/secrets';
 import type { Db } from '@/server/db/client';
-import { loginLinkDays, loginLinkWindow, session, user, verification } from '@/server/db/schema';
+import {
+	account,
+	loginLinkDays,
+	loginLinkWindow,
+	session,
+	user,
+	verification,
+} from '@/server/db/schema';
 import { createTestDb } from '@/server/db/test-db';
 import type { Env } from '@/server/env';
 import { parseEnv } from '@/server/env';
@@ -409,6 +416,62 @@ async function signIn(
 	const { setCookie } = await verifyLoginLink(auth, lastToken(mailer.sent));
 	return { headers: cookieHeaders(setCookie), id };
 }
+
+const TOKEN_EXPIRY = new Date('2030-01-01T00:00:00.000Z');
+
+/**
+ * Links a Microsoft account the way Better Auth does after a sign-in, with every token set.
+ *
+ * @param auth The auth instance.
+ * @param userId The user to link.
+ * @param withTokens Whether the new link carries tokens.
+ * @returns The id of the stored link.
+ */
+async function linkMicrosoftAccount(
+	auth: Auth,
+	userId: string,
+	withTokens: boolean,
+): Promise<string> {
+	const { internalAdapter } = await auth.$context;
+	const tokens = withTokens
+		? {
+				accessToken: 'at-1',
+				accessTokenExpiresAt: TOKEN_EXPIRY,
+				idToken: 'id-1',
+				refreshToken: 'rt-1',
+				refreshTokenExpiresAt: TOKEN_EXPIRY,
+			}
+		: {};
+	const linked = await internalAdapter.linkAccount({
+		...tokens,
+		accountId: 'ms-oid-1',
+		providerId: 'microsoft',
+		scope: 'openid profile',
+		userId,
+	});
+	return linked.id;
+}
+
+/**
+ * The stored link of a user.
+ *
+ * @param db The database.
+ * @param userId The user.
+ * @returns The single `account` row of the user.
+ */
+async function accountRow(db: Db, userId: string): Promise<typeof account.$inferSelect> {
+	const [row] = await db.select().from(account).where(eq(account.userId, userId));
+	if (row === undefined) throw new Error('No account row.');
+	return row;
+}
+
+const NO_TOKENS = {
+	accessToken: null,
+	accessTokenExpiresAt: null,
+	idToken: null,
+	refreshToken: null,
+	refreshTokenExpiresAt: null,
+};
 
 describe('passwordless sign-in', () => {
 	afterEach(() => {
@@ -1195,6 +1258,54 @@ describe('passwordless sign-in', () => {
 			expect(url).toMatch(
 				/^https:\/\/login\.microsoftonline\.com\/6f1c2a3b-4d5e-4f60-8a7b-9c0d1e2f3a4b\/oauth2\/v2\.0\/authorize\?/u,
 			);
+		});
+	});
+
+	describe('provider tokens', () => {
+		it('does not store the tokens of a new Microsoft account', async () => {
+			const { auth, db } = await setup();
+			const { id: userId } = await insertUser(db, { email: 'anna@example.org', name: 'Anna' });
+			await linkMicrosoftAccount(auth, userId, true);
+
+			await expect(accountRow(db, userId)).resolves.toMatchObject({
+				...NO_TOKENS,
+				accountId: 'ms-oid-1',
+				providerId: 'microsoft',
+				scope: 'openid profile',
+				userId,
+			});
+		});
+
+		it('drops the tokens of a sign-in that updates the account', async () => {
+			const { auth, db } = await setup();
+			const { id: userId } = await insertUser(db, { email: 'anna@example.org', name: 'Anna' });
+			const id = await linkMicrosoftAccount(auth, userId, false);
+			const { internalAdapter } = await auth.$context;
+			await internalAdapter.updateAccount(id, {
+				accessToken: 'at-2',
+				accessTokenExpiresAt: TOKEN_EXPIRY,
+				idToken: 'id-2',
+				refreshToken: 'rt-2',
+				refreshTokenExpiresAt: TOKEN_EXPIRY,
+			});
+
+			await expect(accountRow(db, userId)).resolves.toMatchObject({
+				...NO_TOKENS,
+				accountId: 'ms-oid-1',
+				scope: 'openid profile',
+			});
+		});
+
+		it('updates the account without a refresh token', async () => {
+			const { auth, db } = await setup();
+			const { id: userId } = await insertUser(db, { email: 'anna@example.org', name: 'Anna' });
+			const id = await linkMicrosoftAccount(auth, userId, false);
+			const { internalAdapter } = await auth.$context;
+
+			await expect(
+				internalAdapter.updateAccount(id, { accessToken: 'at-2', idToken: 'id-2' }),
+			).resolves.toBeDefined();
+			await expect(accountRow(db, userId)).resolves.toMatchObject(NO_TOKENS);
 		});
 	});
 });

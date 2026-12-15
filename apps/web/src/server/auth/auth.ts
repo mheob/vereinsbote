@@ -83,6 +83,32 @@ const DISABLED_PATHS = [
 	'/verify-password',
 ];
 
+/**
+ * What the app stores of the tokens Microsoft issues at sign-in: nothing. Better Auth would keep
+ * the access, refresh and ID token with their expiry in the `account` row in plain text, but the
+ * app never reads them (`DISABLED_PATHS` closes every endpoint that could) and the Microsoft
+ * profile is fetched before the row is written. `auth.test.ts` (`provider tokens`) holds both hooks
+ * that apply this.
+ */
+const NO_PROVIDER_TOKENS = {
+	accessToken: null,
+	accessTokenExpiresAt: null,
+	idToken: null,
+	refreshToken: null,
+	refreshTokenExpiresAt: null,
+};
+
+/**
+ * The hook of a write to `account`: replaces the token fields and leaves the account id, the
+ * provider and the user (the link itself) and the scope as they are.
+ *
+ * @returns The data Better Auth merges into the row.
+ */
+// oxlint-disable-next-line typescript/require-await -- the hook type is async, dropping fields needs no I/O
+async function dropProviderTokens(): Promise<{ data: typeof NO_PROVIDER_TOKENS }> {
+	return { data: NO_PROVIDER_TOKENS };
+}
+
 /** The message of `createSessionFor` when the user gets no session. */
 const SESSION_NOT_CREATED = 'No session was opened for the user.';
 
@@ -324,6 +350,8 @@ function buildAuth(deps: AuthDeps, secret: string, windowKey: CryptoKey) {
 			schema: { account, rateLimit, session, user, verification },
 		}),
 		databaseHooks: {
+			// The link to the Microsoft account stays, the tokens never reach the database.
+			account: { create: { before: dropProviderTokens }, update: { before: dropProviderTokens } },
 			session: {
 				create: {
 					// The first session of a user activates an invited one and is kept as the first
