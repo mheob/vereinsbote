@@ -746,21 +746,15 @@ describe('the Microsoft sign-in data in the record', () => {
 		]);
 	});
 
-	it('marks the periods as if set up when the profile does not know', () => {
-		const german = microsoftItems(GENERIC_PROFILE, 'Löschfristen');
-		const english = englishMicrosoftItems(GENERIC_PROFILE, 'Retention periods');
-
-		expect(german).toHaveLength(2);
-		expect(german[0]).toMatch(
-			/^Verknüpfung mit dem Microsoft-Konto \(falls eingerichtet\): keine eigene Frist/u,
-		);
-		expect(german[1]).toMatch(
-			/^Datensätze des Anmeldevorgangs bei Microsoft \(falls eingerichtet\) \(Rücksprungadresse/u,
-		);
-		expect(english).toHaveLength(2);
-		expect(english.join('\n')).toMatch(
-			/Microsoft account \(if set up\): no period.*sign-in flow at Microsoft \(if set up\) \(return address/su,
-		);
+	it('marks the periods as if set up inside the one parenthesis when the profile does not know', () => {
+		expect(microsoftItems(GENERIC_PROFILE, 'Löschfristen')).toStrictEqual([
+			'Verknüpfung mit dem Microsoft-Konto (falls eingerichtet): keine eigene Frist; sie bleibt, solange der Benutzer gespeichert ist (siehe „Benutzer der App“)',
+			`Datensätze des Anmeldevorgangs bei Microsoft (falls eingerichtet; Rücksprungadresse, Prüfwerte, ohne E-Mail-Adresse): ${oauthStateMinutes} Minuten gültig; abgelaufene löscht die Zeitsteuerung bei ihrem nächsten Lauf`,
+		]);
+		expect(englishMicrosoftItems(GENERIC_PROFILE, 'Retention periods')).toStrictEqual([
+			'Link to the Microsoft account (if set up): no period of its own; it stays as long as the user is stored (see "Users of the app")',
+			`Records of the sign-in flow at Microsoft (if set up; return address, check values, without an e-mail address): valid for ${oauthStateMinutes} minutes; the scheduler deletes expired ones at its next run`,
+		]);
 	});
 
 	it('names no Microsoft data when the instance does not sign in through Microsoft', () => {

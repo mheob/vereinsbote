@@ -413,9 +413,9 @@ const RETENTION = {
 	},
 	microsoftState: {
 		de: (ifSetUp: boolean) =>
-			`Datensätze des Anmeldevorgangs bei Microsoft${ifSetUp ? ' (falls eingerichtet)' : ''} (Rücksprungadresse, Prüfwerte, ohne E-Mail-Adresse): ${STATE_MINUTES.de} gültig; abgelaufene löscht die Zeitsteuerung bei ihrem nächsten Lauf`,
+			`Datensätze des Anmeldevorgangs bei Microsoft (${ifSetUp ? 'falls eingerichtet; ' : ''}Rücksprungadresse, Prüfwerte, ohne E-Mail-Adresse): ${STATE_MINUTES.de} gültig; abgelaufene löscht die Zeitsteuerung bei ihrem nächsten Lauf`,
 		en: (ifSetUp: boolean) =>
-			`Records of the sign-in flow at Microsoft${ifSetUp ? ' (if set up)' : ''} (return address, check values, without an e-mail address): valid for ${STATE_MINUTES.en}; the scheduler deletes expired ones at its next run`,
+			`Records of the sign-in flow at Microsoft (${ifSetUp ? 'if set up; ' : ''}return address, check values, without an e-mail address): valid for ${STATE_MINUTES.en}; the scheduler deletes expired ones at its next run`,
 	},
 	months: {
 		de: (months: number, isDefault: boolean) =>
