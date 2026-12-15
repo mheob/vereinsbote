@@ -245,3 +245,30 @@ export const contactOptOuts = pgTable(
 			.where(sql`${table.scope} = 'occasion'`),
 	],
 );
+
+/**
+ * The log of the key changes of a contact (#40): when a partner's customer number or address
+ * changes, its `contact_key` changes, but the sealed unsubscribe links, the bounces and the
+ * complaints of mails sent before still carry the old key. A row names that old key; resolving it
+ * goes through the contact's current key (`followKeyChanges`), so several changes need no chain.
+ * It holds the old number or address (`email:<address>`), so it goes with the contact.
+ */
+export const contactKeyChanges = pgTable(
+	'contact_key_changes',
+	{
+		changedAt: timestamp('changed_at', { withTimezone: true }).notNull().defaultNow(),
+		contactId: uuid('contact_id')
+			.notNull()
+			.references(() => contacts.id, { onDelete: 'cascade' }),
+		/** The key before the change. */
+		fromKey: text('from_key').notNull(),
+		kind: text('kind', { enum: CONTACT_KINDS }).notNull(),
+		/** The key after the change, as it was then; the contact's current key may be another. */
+		toKey: text('to_key').notNull(),
+	},
+	(table) => [
+		primaryKey({ columns: [table.contactId, table.fromKey, table.toKey] }),
+		check('contact_key_changes_kind_check', sql`${table.kind} in (${kindList})`),
+		index('contact_key_changes_from_idx').on(table.kind, table.fromKey),
+	],
+);

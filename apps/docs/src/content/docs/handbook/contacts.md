@@ -44,7 +44,7 @@ Die Sperre hängt an der Mitgliedsnummer, an der Kundennummer oder, bei einem Pa
 
 ## Widersprüche eintragen
 
-Ein Widerspruch gilt nur für die Mails eines Bereichs oder eines einzelnen Anlasses, etwa nur für die Geburtstagsmails. Er entsteht auch, wenn sich jemand über den Abmeldelink einer Mail abmeldet. Rechnungen hält ein Widerspruch nicht auf, eine Sperre schon. Widersprüche hängen wie die Sperre an der Nummer oder Adresse und überstehen jeden Import.
+Ein Widerspruch gilt nur für die Mails eines Bereichs oder eines einzelnen Anlasses, etwa nur für die Geburtstagsmails. Er entsteht auch, wenn sich jemand über den Abmeldelink einer Mail abmeldet. Rechnungen hält ein Widerspruch nicht auf, eine Sperre schon. Widersprüche hängen wie die Sperre an der Nummer oder Adresse und überstehen jeden Import. Meldet sich jemand mit dem Abmeldelink einer älteren Mail ab, nachdem der Partner eine neue Kundennummer oder Adresse bekommen hat, gilt der Widerspruch trotzdem für den Partner. Haben zwei Partner dieselbe Adresse und bekommt nur einer eine Kundennummer, meldet jede Abmeldung über diese Adresse auch den Partner mit der Nummer ab, auch aus einer späteren Mail. Hebe den Widerspruch dann auf der Kontaktseite auf; er kann bei der nächsten Abmeldung unter der Adresse wieder entstehen.
 
 Für einen ganzen Bereich:
 

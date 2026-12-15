@@ -84,19 +84,13 @@ async function sendEntry(db: Db, waveId: string, email: string): Promise<SentEnt
 }
 
 /**
- * A club with a circular of "Mitglieder" that went out through Graph (or Resend): one mail to the
- * family address of the members 1 and 2, one to member 3. As personal mails, the family gets two
- * mails; `family` is one of them.
+ * The mails of a club's wave go out: one to the family address of the members 1 and 2, one to
+ * member 3. As personal mails, the family gets two mails; `family` is one of them.
  *
- * @param provider The provider of the occasion's sender.
- * @param kind The kind of the occasion.
+ * @param club A club with a circular of "Mitglieder" (`setUpWaveClub`, `setUpWaveClubOn`).
  * @returns The club, the wave and its two sent entries.
  */
-async function setUpSentWave(
-	provider: 'graph' | 'resend' = 'graph',
-	kind: OccasionKind = 'circular',
-): Promise<SentWave> {
-	const club = await setUpWaveClub({ kind, provider });
+async function sendTestWave(club: WaveClub): Promise<SentWave> {
 	const { db } = club;
 	const contactIds = {
 		1: await member(db, '1', FAMILY),
@@ -109,5 +103,21 @@ async function setUpSentWave(
 	return { club, contactIds, family, single, waveId };
 }
 
-export { FAMILY, SENT_AT, SINGLE, setUpSentWave };
+/**
+ * A club with a circular of "Mitglieder" that went out through Graph (or Resend): one mail to the
+ * family address of the members 1 and 2, one to member 3. As personal mails, the family gets two
+ * mails; `family` is one of them.
+ *
+ * @param provider The provider of the occasion's sender.
+ * @param kind The kind of the occasion.
+ * @returns The club, the wave and its two sent entries.
+ */
+async function setUpSentWave(
+	provider: 'graph' | 'resend' = 'graph',
+	kind: OccasionKind = 'circular',
+): Promise<SentWave> {
+	return sendTestWave(await setUpWaveClub({ kind, provider }));
+}
+
+export { FAMILY, SENT_AT, SINGLE, sendTestWave, setUpSentWave };
 export type { SentEntry, SentWave };

@@ -4,7 +4,7 @@ import { describe, expect, it } from 'vite-plus/test';
 import { getImportState } from '@/server/contacts/import-state';
 import { confirmMemberImport, previewMemberImport } from '@/server/contacts/import/members';
 import { memberPayload } from '@/server/contacts/import/testing';
-import { insertContact, setUpClub, userWith } from '@/server/contacts/testing';
+import { insertContact, renumberPartner, setUpClub, userWith } from '@/server/contacts/testing';
 import type { Db } from '@/server/db/client';
 import { areas, auditLog, contactOptOuts, contacts, occasions } from '@/server/db/schema';
 import { createTestDb } from '@/server/db/test-db';
@@ -451,5 +451,99 @@ describe(describeUnsubscribe, () => {
 			valid: false,
 		});
 		expect(queries).toStrictEqual([]);
+	});
+});
+
+/**
+ * The keys of the partners' opt-outs, in alphabetical order.
+ *
+ * @param db The database.
+ * @returns The keys.
+ */
+async function partnerOptOutKeys(db: Db): Promise<string[]> {
+	const rows = await db
+		.select({ key: contactOptOuts.contactKey })
+		.from(contactOptOuts)
+		.where(eq(contactOptOuts.kind, 'partner'));
+	return rows.map(({ key }) => key).toSorted();
+}
+
+describe('unsubscribing with the link of a mail from before a key change', () => {
+	it('opts a partner out under its new key', async () => {
+		const h = await household();
+		await renumberPartner(h.db, h.ids.firma, '100001');
+		await unsubscribe(h.db, await deriveUndoKey(APP_SECRET), h.payload, 'occasion', NOW);
+
+		await expect(marks(h, [h.ids.firma])).resolves.toStrictEqual([[true, false]]);
+		// The key of the link stays opted out, too: never fewer opt-outs than before.
+		await expect(partnerOptOutKeys(h.db)).resolves.toStrictEqual([`email:${FAMILY}`, 'nr:100001']);
+	});
+
+	it('follows several changes to the current key', async () => {
+		const h = await household();
+		await renumberPartner(h.db, h.ids.firma, '100001');
+		await renumberPartner(h.db, h.ids.firma, '100002');
+		await unsubscribe(h.db, await deriveUndoKey(APP_SECRET), h.payload, 'occasion', NOW);
+
+		await expect(marks(h, [h.ids.firma])).resolves.toStrictEqual([[true, false]]);
+		await expect(partnerOptOutKeys(h.db)).resolves.toStrictEqual([`email:${FAMILY}`, 'nr:100002']);
+	});
+
+	it('opts out the partner that keeps the old key and the one that left it', async () => {
+		const h = await household();
+		const other = await insertContact(h.db, { email: FAMILY, kind: 'partner', lastName: 'Zweit' });
+		await renumberPartner(h.db, h.ids.firma, '100001');
+		await unsubscribe(h.db, await deriveUndoKey(APP_SECRET), h.payload, 'occasion', NOW);
+
+		await expect(marks(h, [h.ids.firma, other])).resolves.toStrictEqual([
+			[true, false],
+			[true, false],
+		]);
+	});
+
+	it('works as before once the partner is gone', async () => {
+		const h = await household();
+		await renumberPartner(h.db, h.ids.firma, '100001');
+		await h.db.delete(contacts).where(eq(contacts.id, h.ids.firma));
+		await unsubscribe(h.db, await deriveUndoKey(APP_SECRET), h.payload, 'occasion', NOW);
+
+		await expect(partnerOptOutKeys(h.db)).resolves.toStrictEqual([`email:${FAMILY}`]);
+	});
+
+	it('logs each opted-out key and bumps the stock version of the kind', async () => {
+		const h = await household();
+		await renumberPartner(h.db, h.ids.firma, '100001');
+		const before = await stockVersions(h.db);
+		await unsubscribe(h.db, await deriveUndoKey(APP_SECRET), h.payload, 'occasion', NOW);
+
+		const audit = await unsubscribeAudit(h.db);
+		const targets = audit.map((entry) => entry[2]);
+
+		// The old address names no contact any more, so it has no target.
+		expect(targets).toStrictEqual(['member:4711', 'member:4712', null, 'partner:100001']);
+		await expect(stockVersions(h.db)).resolves.toStrictEqual([before[0] + 1, before[1] + 1]);
+	});
+
+	it('gives no undo value when every key had the opt-out already', async () => {
+		const h = await household();
+		const key = await deriveUndoKey(APP_SECRET);
+		await renumberPartner(h.db, h.ids.firma, '100001');
+		await unsubscribe(h.db, key, h.payload, 'occasion', NOW);
+
+		await expect(unsubscribe(h.db, key, h.payload, 'occasion', NOW)).resolves.toStrictEqual({
+			undo: null,
+		});
+	});
+
+	it('takes both opt-outs back with the undo value', async () => {
+		const h = await household();
+		const key = await deriveUndoKey(APP_SECRET);
+		await renumberPartner(h.db, h.ids.firma, '100001');
+		const undo = undoOf(await unsubscribe(h.db, key, h.payload, 'occasion', NOW));
+
+		await expect(undoUnsubscribe(h.db, key, undo, NOW)).resolves.toBe(true);
+
+		await expect(partnerOptOutKeys(h.db)).resolves.toStrictEqual([]);
+		await expect(marks(h, [h.ids.firma])).resolves.toStrictEqual([[false, false]]);
 	});
 });

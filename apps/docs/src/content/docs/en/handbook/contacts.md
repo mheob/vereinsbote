@@ -44,7 +44,7 @@ The suppression hangs on the member number, on the customer number or, for a par
 
 ## Record opt-outs
 
-An opt-out applies only to the mails of one area or of a single occasion, for example only the birthday mails. One is also recorded when someone unsubscribes through the unsubscribe link of a mail. An opt-out does not hold back invoices; a suppression does. Like the suppression, opt-outs hang on the number or address and survive every import.
+An opt-out applies only to the mails of one area or of a single occasion, for example only the birthday mails. One is also recorded when someone unsubscribes through the unsubscribe link of a mail. An opt-out does not hold back invoices; a suppression does. Like the suppression, opt-outs hang on the number or address and survive every import. If someone unsubscribes through the link of an older mail after the partner got a new customer number or address, the opt-out still applies to the partner. If two partners share an address and only one of them gets a customer number, every unsubscribe through that address also opts out the partner with the number, even from a later mail. Lift the opt-out on the contact page then; it can come back with the next unsubscribe through the address.
 
 For a whole area:
 

@@ -6,6 +6,7 @@ import type { Db } from '@/server/db/client';
 import type { ContactRecord } from '@/server/db/schema';
 import {
 	auditLog,
+	contactKeyChanges,
 	contactOptOuts,
 	contacts,
 	contactSuppressions,
@@ -725,6 +726,72 @@ describe('the key of a partner', () => {
 		await expect(db.select().from(contacts)).resolves.toStrictEqual([]);
 		await expect(suppressedKeys(db)).resolves.toStrictEqual(['nr:100009']);
 		await expect(optOutKeys(db)).resolves.toStrictEqual([`nr:100009 ${partnersAreaId}`]);
+	});
+});
+
+/**
+ * The recorded key changes as `from > to`, in alphabetical order.
+ *
+ * @param db The test database.
+ * @returns The changes.
+ */
+async function keyChanges(db: Db): Promise<string[]> {
+	const rows = await db.select().from(contactKeyChanges);
+	return rows.map(({ fromKey, toKey }) => `${fromKey} > ${toKey}`).toSorted();
+}
+
+describe('the log of the key changes of a partner', () => {
+	it('records the old key when the key of a partner changes', async () => {
+		const db = await createTestDb();
+		const { editor } = await partnerClub(db);
+		const { contactId } = await createPartner(db, editor, stadtwerke);
+
+		await expect(keyChanges(db)).resolves.toStrictEqual([]);
+
+		await updatePartner(db, editor, contactId, { ...stadtwerke, email: 'info@stadtwerke.example' });
+		await updatePartner(db, editor, contactId, {
+			...stadtwerke,
+			customerNumber: '100009',
+			email: 'info@stadtwerke.example',
+		});
+		await updatePartner(db, editor, contactId, {
+			...stadtwerke,
+			customerNumber: '100010',
+			email: 'info@stadtwerke.example',
+		});
+
+		await expect(keyChanges(db)).resolves.toStrictEqual([
+			'email:info@stadtwerke.example > nr:100009',
+			'email:presse@stadtwerke.example > email:info@stadtwerke.example',
+			'nr:100009 > nr:100010',
+		]);
+
+		const rows = await db.select().from(contactKeyChanges);
+
+		expect(new Set(rows.map((row) => `${row.contactId} ${row.kind}`))).toStrictEqual(
+			new Set([`${contactId} partner`]),
+		);
+	});
+
+	it('records nothing when the key stays', async () => {
+		const db = await createTestDb();
+		const { editor } = await partnerClub(db);
+		const { contactId } = await createPartner(db, editor, stadtwerke);
+		await updatePartner(db, editor, contactId, { ...stadtwerke, organization: 'Stadtwerke Süd' });
+
+		await expect(keyChanges(db)).resolves.toStrictEqual([]);
+	});
+
+	it('records the change of a partner when another partner keeps the old key', async () => {
+		const db = await createTestDb();
+		const { editor } = await partnerClub(db);
+		const { contactId } = await createPartner(db, editor, stadtwerke);
+		await createPartner(db, editor, { ...stadtwerke, organization: 'Stadtwerke Nord' });
+		await updatePartner(db, editor, contactId, { ...stadtwerke, customerNumber: '100009' });
+
+		await expect(keyChanges(db)).resolves.toStrictEqual([
+			'email:presse@stadtwerke.example > nr:100009',
+		]);
 	});
 });
 
