@@ -69,7 +69,7 @@ If a mail to a contact came back as undeliverable, the contact's page shows the 
 2. Fill in the fields. A name or an organization is needed, and a customer number or an e-mail address. Invoices go to the "Invoice e-mail (optional)", otherwise to the email (see [Invoices](/en/handbook/invoices/)). Under "Tags", you add a tag with Enter.
 3. Choose "Save". Vereinsbote refuses a customer number that another partner already has.
 
-On a partner's page, you change it with "Edit". "Delete" asks first; with "Yes, delete" the partner is gone. Its suppression and opt-outs are kept and apply again as soon as there is a partner with the same customer number or e-mail address.
+On a partner's page, you change it with "Edit". "Delete" asks first; with "Yes, delete" the partner is gone. The dialog stays open while Vereinsbote deletes, also on the Escape key. If the partner was already deleted in another tab, the page still goes to the partner list. Its suppression and opt-outs are kept and apply again as soon as there is a partner with the same customer number or e-mail address.
 
 ## Orphaned entries
 

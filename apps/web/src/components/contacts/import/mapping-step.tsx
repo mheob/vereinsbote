@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react';
-import { useCallback, useMemo, useRef, useState, useTransition } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState, useTransition } from 'react';
 import type { FormProps, Key } from 'react-aria-components';
 import {
 	Button,
@@ -610,6 +610,7 @@ function FilterRules({
 }>): ReactNode {
 	const t = useT();
 	const addRef = useRef<HTMLButtonElement>(null);
+	const [focusRequests, setFocusRequests] = useState(0);
 	const columns = useMemo(
 		() => headers.map((header) => ({ id: header, label: header })),
 		[headers],
@@ -627,11 +628,15 @@ function FilterRules({
 	const onRemove = useCallback(
 		(key: number) => {
 			onChange(rows.filter((row) => row.key !== key));
-			// The pressed button is gone; the focus goes to where rules are added.
-			addRef.current?.focus();
+			// The pressed button is gone; the focus goes to where rules are added, once the rules are
+			// shown: at the limit that button is disabled until then.
+			setFocusRequests((count) => count + 1);
 		},
 		[onChange, rows],
 	);
+	useEffect(() => {
+		if (focusRequests > 0) addRef.current?.focus();
+	}, [focusRequests]);
 	return (
 		<fieldset className="flex flex-col gap-4">
 			<legend className={legendClass}>{t('import.filtersTitle')}</legend>

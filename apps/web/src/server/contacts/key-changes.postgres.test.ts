@@ -134,8 +134,12 @@ describe.skipIf(serverUrl === '')(
 				'occasion',
 				NOW,
 			);
-			await waitForLockWaiters(db, 1);
-			await running.finish();
+			try {
+				await waitForLockWaiters(db, 1);
+			} finally {
+				// The lock goes even when the wait fails, so the call and the test do not hang.
+				await running.finish();
+			}
 			await unsubscribing;
 
 			const rows = await db
@@ -166,8 +170,12 @@ describe.skipIf(serverUrl === '')(
 				hard: true,
 				source: 'graph',
 			});
-			await waitForLockWaiters(db, 1);
-			await running.finish();
+			try {
+				await waitForLockWaiters(db, 1);
+			} finally {
+				// The lock goes even when the wait fails, so the call and the test do not hang.
+				await running.finish();
+			}
 
 			await expect(bounce).resolves.toBe('marked');
 

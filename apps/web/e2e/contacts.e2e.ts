@@ -323,6 +323,26 @@ test('imports partners from a Windows-1252 CSV with semicolons', async () => {
 	await expect(admin.getByText(/^Letzter Import am /u)).toBeVisible();
 });
 
+/** The most filter rules an import takes. */
+const MAX_FILTER_RULES = 50;
+
+// oxlint-disable-next-line max-statements -- one flow, step by step, as the admin sees it
+test('keeps the focus when the last allowed filter rule is removed', async () => {
+	await openPage(admin, '/contacts/import/partners');
+	await upload(admin, { buffer: partnerExportCsv(), mimeType: 'text/csv', name: 'partner.csv' });
+	const add = admin.getByRole('button', { name: 'Regel hinzufügen' });
+	await expect(admin.getByLabel('Nr. zuordnen')).toContainText('Kundennummer');
+	for (let rule = 1; rule <= MAX_FILTER_RULES; rule += 1) {
+		// oxlint-disable-next-line no-await-in-loop -- one rule after the other, like a user adds them
+		await add.click();
+	}
+	// At the limit the button is disabled; removing a rule enables it and takes the focus.
+	await expect(add).toBeDisabled();
+	await admin.getByRole('button', { name: `Regel ${MAX_FILTER_RULES} entfernen` }).click();
+	await expect(add).toBeEnabled();
+	await expect(add).toBeFocused();
+});
+
 // oxlint-disable-next-line max-statements -- one flow, step by step, as the admin sees it
 test('deletes a partner missing from the export only when it is ticked', async () => {
 	await openPage(admin, '/contacts/import/partners');
