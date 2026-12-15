@@ -25,7 +25,7 @@ function privacyDocuments(
 }
 
 export { GENERIC_PROFILE } from './profile';
-export { DEFAULT_RETENTION } from './record-of-processing';
+export { DEFAULT_RETENTION, SIGN_IN_PERIODS } from './record-of-processing';
 export { privacyDocuments };
 export type { Inline, Paragraph, PrivacyDocument, PrivacyDocumentId, Section } from './document';
 export type { PrivacyLocale, PrivacyProfile } from './profile';

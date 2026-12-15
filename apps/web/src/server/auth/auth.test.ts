@@ -654,6 +654,17 @@ describe('passwordless sign-in', () => {
 			expect(rows[0]?.identifier).not.toContain(token);
 			await expect(verifyLoginLink(auth, token)).resolves.toMatchObject({ userId: id });
 		});
+
+		it('keeps the address typed by an unknown visitor in the link record', async () => {
+			// The record of processing names this record for everyone who enters an address.
+			const { db, mailer, auth } = await setupCapturing();
+			await requestLink(auth, 'fremd@example.org');
+			const rows = await db.select({ value: verification.value }).from(verification);
+
+			expect(mailer.sent).toHaveLength(0);
+			expect(rows).toHaveLength(1);
+			expect(rows[0]?.value).toContain('fremd@example.org');
+		});
 	});
 
 	describe('login link window', () => {

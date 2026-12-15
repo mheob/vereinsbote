@@ -1,6 +1,16 @@
-import { DEFAULT_RETENTION as TEMPLATE_DEFAULT_RETENTION } from '@vereinsbote/privacy';
+import {
+	DEFAULT_RETENTION as TEMPLATE_DEFAULT_RETENTION,
+	SIGN_IN_PERIODS,
+} from '@vereinsbote/privacy';
 import { describe, expect, it } from 'vite-plus/test';
 
+import {
+	LOGIN_LINK_TTL_SECONDS,
+	SESSION_REFRESH_AGE_SECONDS,
+	SESSION_TTL_SECONDS,
+} from '@/server/auth/auth';
+import { STALE_RATE_LIMIT_MS } from '@/server/auth/prune';
+import { LOGIN_LINK_WINDOW_SECONDS } from '@/server/auth/sign-in-limits';
 import type { ContactKind } from '@/server/contacts/fields';
 import { setUpClub } from '@/server/contacts/testing';
 import type { Db } from '@/server/db/client';
@@ -268,5 +278,22 @@ describe('the default retention periods of the templates', () => {
 	it('are the app’s defaults', () => {
 		// The website shows the templates without an instance; they must state the app's defaults.
 		expect(TEMPLATE_DEFAULT_RETENTION).toStrictEqual(DEFAULT_RETENTION);
+	});
+});
+
+const MS_PER_SECOND = 1000;
+const SECONDS_PER_MINUTE = 60;
+const SECONDS_PER_DAY = 86_400;
+
+describe('the sign-in periods of the templates', () => {
+	it('are the app’s', () => {
+		// The record names these periods of the short-lived sign-in data; they must be the ones the app uses.
+		expect(SIGN_IN_PERIODS).toStrictEqual({
+			loginLinkMinutes: LOGIN_LINK_TTL_SECONDS / SECONDS_PER_MINUTE,
+			loginLinkWindowSeconds: LOGIN_LINK_WINDOW_SECONDS,
+			rateLimitIdleSeconds: STALE_RATE_LIMIT_MS / MS_PER_SECOND,
+			sessionDays: SESSION_TTL_SECONDS / SECONDS_PER_DAY,
+			sessionRefreshDays: SESSION_REFRESH_AGE_SECONDS / SECONDS_PER_DAY,
+		});
 	});
 });
