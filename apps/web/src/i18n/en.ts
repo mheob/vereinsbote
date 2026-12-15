@@ -23,6 +23,7 @@ export const en: Record<keyof typeof de, string> = {
 	'areas.createTitle': 'Create an area',
 	'areas.created': 'The area {area} has been created.',
 	'areas.exists': 'This area already exists.',
+	'areas.gone': 'This area no longer exists.',
 	'areas.nameColumn': 'Name',
 	'areas.nameInvalid': 'Please enter a name of at most 60 characters.',
 	'areas.nameLabel': 'Name',
@@ -155,6 +156,7 @@ export const en: Record<keyof typeof de, string> = {
 	'contact.bounceTitle': 'Invalid e-mail',
 	'contact.clearBounce': 'Clear the marking',
 	'contact.detailsTitle': 'Details',
+	'contact.forbidden': 'You are no longer allowed to do this.',
 	'contact.gone': 'This contact no longer exists.',
 	'contact.invoiceBounceText':
 		'A mail to the invoice e-mail came back as undeliverable on {date}. Invoices do not go to this address until the marking is cleared or the address is changed.',

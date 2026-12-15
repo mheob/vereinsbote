@@ -5,6 +5,7 @@ import { useCallback, useMemo, useTransition } from 'react';
 import { Button, Cell, Column, Row, Table, TableBody, TableHeader } from 'react-aria-components';
 
 import type { Announce } from '@/components/announcements';
+import { changeFailureMessage } from '@/components/contacts/change-failure';
 import { FAILED, settle } from '@/components/settle';
 import { linkClass, secondaryButtonClass } from '@/components/styles';
 import { useHydrated } from '@/components/use-hydrated';
@@ -68,7 +69,7 @@ function ClearBounceButton({
 			await router.invalidate();
 			onCleared();
 			if (result.ok) announce(t('overview.bounceCleared', { name: bounce.name }), 'status');
-			else announce(t('contact.gone'), 'alert');
+			else announce(t(changeFailureMessage(result)), 'alert');
 		});
 	}, [announce, bounce.contactId, bounce.name, clear, onCleared, router, t]);
 	return (

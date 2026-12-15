@@ -13,6 +13,8 @@ import { useLocale, useT } from '@/i18n/use-t';
 import { formatClubDate } from '@/server/contacts/calendar';
 import type { ContactDetail } from '@/server/contacts/contacts';
 
+import { changeFailureMessage } from './change-failure';
+
 type BounceMark = NonNullable<ContactDetail['bounce']>;
 
 /**
@@ -53,7 +55,7 @@ function MarkSection({
 			const result = await settle(clear({ data: { contactId, field } }));
 			if (result === undefined) return;
 			if (result === FAILED || !result.ok) {
-				announce(t(result === FAILED ? 'auth.requestFailed' : 'contact.gone'), 'alert');
+				announce(t(changeFailureMessage(result)), 'alert');
 				return;
 			}
 			await router.invalidate();

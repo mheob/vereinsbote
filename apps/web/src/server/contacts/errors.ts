@@ -1,4 +1,6 @@
 /* oxlint-disable max-classes-per-file -- the typed refusals of the contact modules live together */
+import { ForbiddenError } from '@/server/permissions/principal';
+
 /** No contact has the id, e.g. it was deleted in another tab. The message names no contact data. */
 class ContactNotFoundError extends Error {
 	public constructor() {
@@ -47,12 +49,36 @@ type ContactGone = Readonly<{ ok: false; failure: 'contactNotFound' }>;
 
 const CONTACT_GONE: ContactGone = { failure: 'contactNotFound', ok: false };
 
+/**
+ * The refusal of a change to a contact the user may no longer make: the right was taken away
+ * while the page was open. An expected refusal, so it comes back as a result, never thrown.
+ */
+type ContactForbidden = Readonly<{ ok: false; failure: 'forbidden' }>;
+
+const CONTACT_FORBIDDEN: ContactForbidden = { failure: 'forbidden', ok: false };
+
+/**
+ * Maps the refusals every change to a contact can meet, a contact that is gone and a missing
+ * right, to their results. A server function calls it in its `catch`, handles its own refusals
+ * first and throws what is left.
+ *
+ * @param error What the change threw.
+ * @returns The result, or null for any other error.
+ */
+function contactRefusal(error: unknown): ContactForbidden | ContactGone | null {
+	if (error instanceof ContactNotFoundError) return CONTACT_GONE;
+	if (error instanceof ForbiddenError) return CONTACT_FORBIDDEN;
+	return null;
+}
+
 export {
+	CONTACT_FORBIDDEN,
 	CONTACT_GONE,
 	ContactNotFoundError,
 	NotProtectedFieldError,
 	UnknownAreaError,
 	UnknownCustomFieldError,
 	UnknownOccasionError,
+	contactRefusal,
 };
-export type { ContactGone };
+export type { ContactForbidden, ContactGone };

@@ -41,6 +41,7 @@ import type { PartnerFieldErrors } from '@/server/contacts/partner-form';
 import { invalidPartnerFields } from '@/server/contacts/partner-form';
 import type { PartnerForm as PartnerFormData } from '@/server/contacts/partners';
 
+import { changeFailureMessage } from './change-failure';
 import type { DateFieldSegments } from './partner-input';
 import {
 	customFieldName,
@@ -299,7 +300,7 @@ export function PartnerForm({
 				if (result === FAILED) announce(t('auth.requestFailed'), 'alert');
 				else if (result.ok) await onSaved(result.contactId);
 				else if ('fields' in result) setErrors({ fields: result.fields });
-				else announce(t('contact.gone'), 'alert');
+				else announce(t(changeFailureMessage(result)), 'alert');
 			});
 		},
 		[announce, contactId, dateFields, form, isPending, onSaved, save, t, tagInput, tags],
