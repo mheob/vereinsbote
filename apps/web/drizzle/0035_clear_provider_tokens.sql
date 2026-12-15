@@ -1,0 +1,2 @@
+-- The app never reads the tokens Microsoft issues at sign-in and no longer stores them (hooks in auth.ts); this clears the ones stored before. Repeatable, changes no schema, leaves the account id, provider, user and scope alone.
+UPDATE "account" SET "access_token" = NULL, "access_token_expires_at" = NULL, "id_token" = NULL, "refresh_token" = NULL, "refresh_token_expires_at" = NULL WHERE "access_token" IS NOT NULL OR "access_token_expires_at" IS NOT NULL OR "id_token" IS NOT NULL OR "refresh_token" IS NOT NULL OR "refresh_token_expires_at" IS NOT NULL;

@@ -284,6 +284,8 @@ describe('the default retention periods of the templates', () => {
 const MS_PER_SECOND = 1000;
 const SECONDS_PER_MINUTE = 60;
 const SECONDS_PER_DAY = 86_400;
+/** Better Auth fixes the validity of the record of a started sign-in; `sign-in-state.test.ts` reads that record and compares it. */
+const OAUTH_STATE_MINUTES = 10;
 
 describe('the sign-in periods of the templates', () => {
 	it('are the app’s', () => {
@@ -291,6 +293,7 @@ describe('the sign-in periods of the templates', () => {
 		expect(SIGN_IN_PERIODS).toStrictEqual({
 			loginLinkMinutes: LOGIN_LINK_TTL_SECONDS / SECONDS_PER_MINUTE,
 			loginLinkWindowSeconds: LOGIN_LINK_WINDOW_SECONDS,
+			oauthStateMinutes: OAUTH_STATE_MINUTES,
 			rateLimitIdleSeconds: STALE_RATE_LIMIT_MS / MS_PER_SECOND,
 			sessionDays: SESSION_TTL_SECONDS / SECONDS_PER_DAY,
 			sessionRefreshDays: SESSION_REFRESH_AGE_SECONDS / SECONDS_PER_DAY,

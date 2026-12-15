@@ -665,9 +665,117 @@ describe('the short-lived sign-in data in the record', () => {
 		expect(SIGN_IN_PERIODS).toStrictEqual({
 			loginLinkMinutes: 15,
 			loginLinkWindowSeconds: 60,
+			oauthStateMinutes: 10,
 			rateLimitIdleSeconds: 120,
 			sessionDays: 7,
 			sessionRefreshDays: 1,
 		});
+	});
+});
+
+/** An instance that signs in through Microsoft, as against `VERCEL` (off) and the generic profile (unknown). */
+const WITH_MICROSOFT: PrivacyProfile = { ...VERCEL, microsoftLogin: true };
+
+/**
+ * The items of a section of the record that name Microsoft.
+ *
+ * @param profile The profile.
+ * @param heading The German heading of the section.
+ * @returns The items in German.
+ */
+function microsoftItems(profile: PrivacyProfile, heading: Heading): string[] {
+	return listOf(profile, heading).filter((item) => item.includes('Microsoft'));
+}
+
+/**
+ * The items of a section of the English record that name Microsoft.
+ *
+ * @param profile The profile.
+ * @param heading The English heading of the section.
+ * @returns The items in English.
+ */
+function englishMicrosoftItems(profile: PrivacyProfile, heading: string): string[] {
+	return englishTextOf(profile, heading)
+		.split('\n')
+		.filter((item) => item.includes('Microsoft'));
+}
+
+describe('the Microsoft sign-in data in the record', () => {
+	const { oauthStateMinutes } = SIGN_IN_PERIODS;
+
+	it('names the Microsoft account link and the sign-in record as a data category', () => {
+		const items = microsoftItems(WITH_MICROSOFT, 'Datenkategorien');
+
+		expect(items).toHaveLength(1);
+		expect(items[0]).toMatch(/^Anmeldung über Microsoft Entra ID: /u);
+		expect(items[0]).toMatch(
+			/Kennung des Kontos bei Microsoft.*speichert keine Token von Microsoft.*auch ohne eingeladen zu sein.*ohne E-Mail-Adresse/su,
+		);
+		// After the other data and before the files.
+		expect(listOf(WITH_MICROSOFT, 'Datenkategorien').at(-2)).toBe(items[0]);
+	});
+
+	it('names the Microsoft account link and the sign-in record in English', () => {
+		const items = englishMicrosoftItems(WITH_MICROSOFT, 'Categories of data');
+
+		expect(items).toHaveLength(1);
+		expect(items[0]).toMatch(/^Sign-in through Microsoft Entra ID: /u);
+		expect(items[0]).toMatch(
+			/identifier of the account at Microsoft.*stores no tokens from Microsoft.*even without being invited.*without an e-mail address/su,
+		);
+	});
+
+	it('marks the data category as if set up when the profile does not know', () => {
+		const german = microsoftItems(GENERIC_PROFILE, 'Datenkategorien');
+		const english = englishMicrosoftItems(GENERIC_PROFILE, 'Categories of data');
+
+		expect(german).toHaveLength(1);
+		expect(german[0]).toMatch(/^Anmeldung über Microsoft Entra ID \(falls eingerichtet\): /u);
+		expect(english).toHaveLength(1);
+		expect(english[0]).toMatch(/^Sign-in through Microsoft Entra ID \(if set up\): /u);
+	});
+
+	it('states the periods of the Microsoft sign-in data after the fixed ones', () => {
+		expect(listOf(WITH_MICROSOFT, 'Löschfristen').slice(-2)).toStrictEqual([
+			'Verknüpfung mit dem Microsoft-Konto: keine eigene Frist; sie bleibt, solange der Benutzer gespeichert ist (siehe „Benutzer der App“)',
+			`Datensätze des Anmeldevorgangs bei Microsoft (Rücksprungadresse, Prüfwerte, ohne E-Mail-Adresse): ${oauthStateMinutes} Minuten gültig; abgelaufene löscht die Zeitsteuerung bei ihrem nächsten Lauf`,
+		]);
+		expect(englishMicrosoftItems(WITH_MICROSOFT, 'Retention periods')).toStrictEqual([
+			'Link to the Microsoft account: no period of its own; it stays as long as the user is stored (see "Users of the app")',
+			`Records of the sign-in flow at Microsoft (return address, check values, without an e-mail address): valid for ${oauthStateMinutes} minutes; the scheduler deletes expired ones at its next run`,
+		]);
+	});
+
+	it('marks the periods as if set up when the profile does not know', () => {
+		const german = microsoftItems(GENERIC_PROFILE, 'Löschfristen');
+		const english = englishMicrosoftItems(GENERIC_PROFILE, 'Retention periods');
+
+		expect(german).toHaveLength(2);
+		expect(german[0]).toMatch(
+			/^Verknüpfung mit dem Microsoft-Konto \(falls eingerichtet\): keine eigene Frist/u,
+		);
+		expect(german[1]).toMatch(
+			/^Datensätze des Anmeldevorgangs bei Microsoft \(falls eingerichtet\) \(Rücksprungadresse/u,
+		);
+		expect(english).toHaveLength(2);
+		expect(english.join('\n')).toMatch(
+			/Microsoft account \(if set up\): no period.*sign-in flow at Microsoft \(if set up\) \(return address/su,
+		);
+	});
+
+	it('names no Microsoft data when the instance does not sign in through Microsoft', () => {
+		expect(microsoftItems(VERCEL, 'Datenkategorien')).toStrictEqual([]);
+		expect(microsoftItems(VERCEL, 'Löschfristen')).toStrictEqual([]);
+		expect(englishMicrosoftItems(VERCEL, 'Categories of data')).toStrictEqual([]);
+		expect(englishMicrosoftItems(VERCEL, 'Retention periods')).toStrictEqual([]);
+	});
+
+	it.each(PROFILES)('keeps the fixed periods in front of them (profile %#)', (profile) => {
+		const [first] = listOf(profile, 'Löschfristen');
+
+		expect(first).toMatch(/^Versandprotokoll /u);
+		expect(listOf(profile, 'Löschfristen')).toContainEqual(
+			expect.stringContaining('Benutzer der App: keine Frist'),
+		);
 	});
 });
