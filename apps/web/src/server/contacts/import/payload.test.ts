@@ -184,30 +184,27 @@ describe(decodeImportPayload, () => {
 		const whole = await gzip(new Uint8Array(128 * 1024 * 1024));
 		const bytes = new Uint8Array(await whole.arrayBuffer());
 		const read = { bytes: 0 };
-		/**
-		 * The compressed bomb, 1 KiB per turn of the event loop, counting what is taken.
-		 *
-		 * @yields {Uint8Array} The next kibibyte.
-		 */
-		async function* slowly(): AsyncGenerator<Uint8Array<ArrayBuffer>> {
-			for (let offset = 0; offset < bytes.byteLength; offset += 1024) {
-				// A turn of the event loop lets the abort of the unpacking reach this stream.
-				// oxlint-disable-next-line no-await-in-loop -- the pace is the point
-				await setTimeout(0);
-				const chunk = bytes.slice(offset, offset + 1024);
-				read.bytes += chunk.byteLength;
-				yield chunk;
-			}
-		}
 		class CountingBlob extends Blob {
 			public override stream(): ReadableStream<Uint8Array<ArrayBuffer>> {
-				return new ReadableStream<Uint8Array<ArrayBuffer>>({
-					// The unpacking cancels the stream at the limit; the next chunk then finds it closed.
-					async start(controller) {
-						for await (const chunk of slowly()) controller.enqueue(chunk);
-						controller.close();
+				let offset = 0;
+				// Pulled, not pushed: the stream hands out a kibibyte only when the unpacking asks
+				// for it, so the count is what the unpacking took, whatever the speed of the machine.
+				return new ReadableStream<Uint8Array<ArrayBuffer>>(
+					{
+						async pull(controller) {
+							// The pace gives the abort time to reach this stream, also on a busy machine.
+							// oxlint-disable-next-line no-await-in-loop -- the pace is the point
+							await setTimeout(5);
+							const chunk = bytes.slice(offset, offset + 1024);
+							offset += chunk.byteLength;
+							read.bytes += chunk.byteLength;
+							controller.enqueue(chunk);
+							// oxlint-disable-next-line vitest/no-conditional-in-test -- the end of the source
+							if (offset >= bytes.byteLength) controller.close();
+						},
 					},
-				});
+					{ highWaterMark: 0 },
+				);
 			}
 		}
 
