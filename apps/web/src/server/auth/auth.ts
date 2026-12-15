@@ -104,9 +104,9 @@ const NO_PROVIDER_TOKENS = {
  *
  * @returns The data Better Auth merges into the row.
  */
-// oxlint-disable-next-line typescript/require-await -- the hook type is async, dropping fields needs no I/O
-async function dropProviderTokens(): Promise<{ data: typeof NO_PROVIDER_TOKENS }> {
-	return { data: NO_PROVIDER_TOKENS };
+// oxlint-disable-next-line typescript/promise-function-async -- the hook type returns a promise, dropping fields needs no I/O, and an async function without await trips Sonar (S7503)
+function dropProviderTokens(): Promise<{ data: typeof NO_PROVIDER_TOKENS }> {
+	return Promise.resolve({ data: NO_PROVIDER_TOKENS });
 }
 
 /** The message of `createSessionFor` when the user gets no session. */
