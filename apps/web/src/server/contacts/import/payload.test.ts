@@ -1,3 +1,5 @@
+import { setTimeout } from 'node:timers/promises';
+
 import { describe, expect, it } from 'vite-plus/test';
 
 import {
@@ -176,6 +178,45 @@ describe(decodeImportPayload, () => {
 
 		expect(bomb.size).toBeLessThan(MAX_COMPRESSED_PAYLOAD_BYTES);
 		await expect(decodeImportPayload(bomb)).rejects.toMatchObject({ reason: 'tooLarge' });
+	});
+
+	it('aborts the unpacking at the limit instead of unpacking everything and checking after', async () => {
+		const whole = await gzip(new Uint8Array(128 * 1024 * 1024));
+		const bytes = new Uint8Array(await whole.arrayBuffer());
+		const read = { bytes: 0 };
+		/**
+		 * The compressed bomb, 1 KiB per turn of the event loop, counting what is taken.
+		 *
+		 * @yields {Uint8Array} The next kibibyte.
+		 */
+		async function* slowly(): AsyncGenerator<Uint8Array<ArrayBuffer>> {
+			for (let offset = 0; offset < bytes.byteLength; offset += 1024) {
+				// A turn of the event loop lets the abort of the unpacking reach this stream.
+				// oxlint-disable-next-line no-await-in-loop -- the pace is the point
+				await setTimeout(0);
+				const chunk = bytes.slice(offset, offset + 1024);
+				read.bytes += chunk.byteLength;
+				yield chunk;
+			}
+		}
+		class CountingBlob extends Blob {
+			public override stream(): ReadableStream<Uint8Array<ArrayBuffer>> {
+				return new ReadableStream<Uint8Array<ArrayBuffer>>({
+					// The unpacking cancels the stream at the limit; the next chunk then finds it closed.
+					async start(controller) {
+						for await (const chunk of slowly()) controller.enqueue(chunk);
+						controller.close();
+					},
+				});
+			}
+		}
+
+		await expect(decodeImportPayload(new CountingBlob([bytes]))).rejects.toMatchObject({
+			reason: 'tooLarge',
+		});
+
+		// 16 MiB of zeros are a few KiB of gzip; unpacking all 128 MiB would have read it all.
+		expect(read.bytes).toBeLessThan(bytes.byteLength / 2);
 	});
 
 	it.each([

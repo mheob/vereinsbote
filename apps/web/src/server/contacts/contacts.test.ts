@@ -567,6 +567,29 @@ describe(listContacts, () => {
 		});
 	});
 
+	it('holds no protected value in the list, not even for a user who sees them', async () => {
+		const db = await createTestDb();
+		const { admin } = await setUpClub(db);
+		await insertContact(db, {
+			birthDate: '1980-05-17',
+			city: 'Neustadt',
+			entryDate: '1999-03-01',
+			exitDate: '2030-01-01',
+			firstName: 'Anna',
+			kind: 'member',
+			lastName: 'Abel',
+			memberNumber: '7',
+			postalCode: '67433',
+			street: 'Lindenweg 3',
+		});
+		const page = await list(db, admin, { kind: 'member' });
+
+		expect(page.items).toHaveLength(1);
+		expect(JSON.stringify(page)).not.toMatch(
+			/1980-05-17|1999-03-01|2030-01-01|Lindenweg|Neustadt|67433/u,
+		);
+	});
+
 	it('cuts the search to its maximum length', async () => {
 		const db = await createTestDb();
 		const { admin } = await setUpClub(db);

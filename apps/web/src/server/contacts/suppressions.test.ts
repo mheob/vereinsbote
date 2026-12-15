@@ -61,6 +61,19 @@ async function contactAudit(db: Db): Promise<(typeof auditLog.$inferSelect)[]> {
 }
 
 /**
+ * Checks that a refused call left no trace: no suppression, no opt-out, no log entry, and the
+ * stock versions as they were.
+ *
+ * @param db The test database.
+ */
+async function expectNothingWritten(db: Db): Promise<void> {
+	await expect(db.select().from(contactSuppressions)).resolves.toStrictEqual([]);
+	await expect(db.select().from(contactOptOuts)).resolves.toStrictEqual([]);
+	await expect(contactAudit(db)).resolves.toStrictEqual([]);
+	await expect(stockVersions(db)).resolves.toStrictEqual([0, 0]);
+}
+
+/**
  * An opt-out row of a partner for one area.
  *
  * @param key The contact key.
@@ -118,6 +131,7 @@ describe(setSuppression, () => {
 			expect(setSuppression(db, principal, id, true)).rejects.toBeInstanceOf(ForbiddenError),
 		);
 		await Promise.all(refused);
+		await expectNothingWritten(db);
 
 		await expect(setSuppression(db, editor, id, true)).resolves.toBeUndefined();
 
@@ -144,6 +158,8 @@ describe(setSuppression, () => {
 		});
 
 		await expect(optOut).rejects.toBeInstanceOf(ContactNotFoundError);
+
+		await expectNothingWritten(db);
 	});
 
 	it('keeps a suppression when the member is deleted and applies it on return', async () => {
@@ -299,6 +315,8 @@ describe(setOptOut, () => {
 		await expect(
 			setOptOut(db, reader, { areaId: partnersAreaId, contactId: id, optedOut: true }),
 		).rejects.toBeInstanceOf(ForbiddenError);
+
+		await expectNothingWritten(db);
 	});
 });
 
@@ -648,6 +666,8 @@ describe(setOccasionOptOut, () => {
 				optedOut: true,
 			}),
 		).rejects.toBeInstanceOf(ContactNotFoundError);
+
+		await expectNothingWritten(c.db);
 	});
 
 	it('survives an import and keeps the member out of the occasion', async () => {

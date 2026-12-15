@@ -37,31 +37,42 @@ describe('contacts table', () => {
 		]);
 	});
 
-	it('refuses wrong combinations of kind and numbers', async () => {
+	it('refuses wrong combinations of kind and numbers, each by its own constraint', async () => {
 		const db = await createTestDb();
 		const refused = [
-			{ kind: 'member' as const },
-			{ customerNumber: 'K-1', kind: 'member' as const, memberNumber: '1' },
-			{ email: 'x@example.org', kind: 'partner' as const, memberNumber: '1' },
-			{ kind: 'partner' as const },
-		];
-		for (const values of refused) {
+			// Without a number or address the generated key is null; its not-null rule answers first.
+			[{ kind: 'member' as const }, 'contact_key'],
+			[
+				{ customerNumber: 'K-1', kind: 'member' as const, memberNumber: '1' },
+				'contacts_customer_number_check',
+			],
+			[
+				{ email: 'x@example.org', kind: 'partner' as const, memberNumber: '1' },
+				'contacts_member_number_check',
+			],
+			[{ kind: 'partner' as const }, 'contact_key'],
+		] as const;
+		for (const [values, constraint] of refused) {
 			// oxlint-disable-next-line no-await-in-loop -- one attempt after the other on the single test connection
-			await expect(db.insert(contacts).values(values)).rejects.toThrow(Error);
+			await expect(causeMessageOf(db.insert(contacts).values(values))).resolves.toContain(
+				constraint,
+			);
 		}
 
 		await expect(db.select().from(contacts)).resolves.toHaveLength(0);
 	});
 
-	it('keeps member numbers and customer numbers unique', async () => {
+	it('keeps member numbers and customer numbers unique, each by its own index', async () => {
 		const db = await createTestDb();
 		await insertContact(db, { kind: 'member', memberNumber: '1' });
 		await insertContact(db, { customerNumber: 'K-1', kind: 'partner' });
 
-		await expect(insertContact(db, { kind: 'member', memberNumber: '1' })).rejects.toThrow(Error);
-		await expect(insertContact(db, { customerNumber: 'K-1', kind: 'partner' })).rejects.toThrow(
-			Error,
-		);
+		await expect(
+			causeMessageOf(insertContact(db, { kind: 'member', memberNumber: '1' })),
+		).resolves.toContain('contacts_member_number_idx');
+		await expect(
+			causeMessageOf(insertContact(db, { customerNumber: 'K-1', kind: 'partner' })),
+		).resolves.toContain('contacts_customer_number_idx');
 	});
 
 	it('allows an opt-out for an area once per contact', async () => {

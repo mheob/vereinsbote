@@ -149,6 +149,19 @@ describe(loadContactAccess, () => {
 		expect(visibleLists(access)).toStrictEqual({ member: [], partner: [] });
 	});
 
+	it('gives an admin with read in another area no protected field', async () => {
+		const db = await createTestDb();
+		const { admin, membersAreaId } = await setUpClub(db);
+		// The setup gave the admin `edit` in the members area; take it away, read elsewhere.
+		await setAreaLevel(db, admin, { areaId: membersAreaId, level: null, userId: admin.userId });
+		const { areaId } = await createArea(db, admin, 'Jugend');
+		await setAreaLevel(db, admin, { areaId, level: 'read', userId: admin.userId });
+		const access = await accessOfUser(db, admin.userId);
+
+		expect(access).toMatchObject({ canList: true, canManage: { member: false, partner: false } });
+		expect(visibleLists(access)).toStrictEqual({ member: [], partner: [] });
+	});
+
 	it('gives nobody management while the contact areas are not set', async () => {
 		const db = await createTestDb();
 		const admin = await userWith(db, {}, { isAdmin: true });
