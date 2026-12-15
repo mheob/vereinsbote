@@ -18,14 +18,13 @@ import { assertCanManage, loadContactAccess } from './access';
 import type { ContactGone } from './errors';
 import { CONTACT_GONE, ContactNotFoundError } from './errors';
 import type { Gender } from './fields';
-import { customFieldKey, protectedFieldOf } from './fields';
+import { customFieldKey, PARTNER_PROTECTED_FIELDS, protectedFieldOf } from './fields';
 import { bumpStockVersion, lockImportState } from './import-state';
-import { recordKeyChange } from './key-changes';
 import type { PartnerFieldErrors, PartnerInput, PartnerValues } from './partner-form';
 import { checkPartnerInput, normalizeTags } from './partner-form';
 import type { CustomFieldRecord } from './settings';
 import { listCustomFields } from './settings';
-import { auditTarget, copyContactKey, rekeyContactKey } from './suppressions';
+import { auditTarget, followKey } from './suppressions';
 
 /** The form has fields the server refuses; `fields` names them, never their values. */
 class PartnerInputInvalidError extends Error {
@@ -46,11 +45,8 @@ class CustomerNumberTakenError extends Error {
 	}
 }
 
-/** The protected built-in fields the form can carry, in form order. */
-const PROTECTED_INPUT_FIELDS = ['birthDate', 'street', 'postalCode', 'city'] as const;
-
 /** A protected built-in field of the partner form. */
-type PartnerProtectedField = (typeof PROTECTED_INPUT_FIELDS)[number];
+type PartnerProtectedField = (typeof PARTNER_PROTECTED_FIELDS)[number];
 
 /** The result of saving the partner form; refused fields come back with their reason. */
 type PartnerSaveResult =
@@ -121,7 +117,7 @@ interface StoredPartner {
  */
 function assertMayWrite(access: ContactAccess, input: Readonly<PartnerInput>): void {
 	const visible = access.visible.partner;
-	const hiddenField = PROTECTED_INPUT_FIELDS.some((field) => {
+	const hiddenField = PARTNER_PROTECTED_FIELDS.some((field) => {
 		const key = protectedFieldOf(field);
 		return input[field] !== undefined && key !== null && !visible.has(key);
 	});
@@ -209,7 +205,7 @@ function columnsOf(
 	stored: PartnerColumns | null,
 	existingTags: readonly string[],
 ): PartnerColumns {
-	const kept = (field: (typeof PROTECTED_INPUT_FIELDS)[number]): string | null => {
+	const kept = (field: PartnerProtectedField): string | null => {
 		const value = values[field];
 		return value === undefined ? (stored?.[field] ?? null) : value;
 	};
@@ -334,34 +330,6 @@ async function loadPartner(tx: Db, contactId: string): Promise<StoredPartner> {
 	const { contactKey: key, id, kind, ...columns } = row;
 	if (kind !== 'partner') throw new ForbiddenError('Forbidden');
 	return { columns, id, key };
-}
-
-/**
- * Lets the suppression, the opt-outs and the bounce marks follow a partner whose key changed, and
- * logs the change (`recordKeyChange`: an unsubscribe link of an older mail finds the partner by its
- * old key). When another partner still has the old key (the same address), it keeps them and the
- * partner gets copies.
- *
- * @param tx The transaction; the partner already has its new key.
- * @param change The partner and its old and new key.
- * @param change.contactId The partner.
- * @param change.from The old key.
- * @param change.to The new key.
- */
-async function followKey(
-	tx: Db,
-	change: Readonly<{ contactId: string; from: string; to: string }>,
-): Promise<void> {
-	const { contactId, from, to } = change;
-	const [other] = await tx
-		.select({ id: contacts.id })
-		.from(contacts)
-		.where(and(eq(contacts.kind, 'partner'), eq(contacts.contactKey, from)))
-		.limit(1);
-	await (other === undefined
-		? rekeyContactKey(tx, 'partner', from, to)
-		: copyContactKey(tx, 'partner', from, to));
-	await recordKeyChange(tx, { contactId, from, kind: 'partner', to });
 }
 
 /**
@@ -580,7 +548,7 @@ async function getPartnerForm(
 	const access = await loadContactAccess(db, principal);
 	assertCanManage(access, 'partner');
 	const visible = access.visible.partner;
-	const protectedFields = PROTECTED_INPUT_FIELDS.filter((field) => {
+	const protectedFields = PARTNER_PROTECTED_FIELDS.filter((field) => {
 		const key = protectedFieldOf(field);
 		return key !== null && visible.has(key);
 	});

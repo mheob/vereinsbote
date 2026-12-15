@@ -18,8 +18,8 @@ import { assertCanList, loadContactAccess } from './access';
 import { todayInClubZone } from './calendar';
 import type { DisplayName } from './display-name';
 import { displayName } from './display-name';
-import type { ContactKind, CustomFieldType, FieldKey, Gender } from './fields';
-import { customFieldKey, protectedFieldOf } from './fields';
+import type { ContactKind, CustomFieldType, FieldKey, Gender, ProtectedValueField } from './fields';
+import { customFieldKey, PROTECTED_VALUE_FIELDS, protectedFieldOf } from './fields';
 import type { ContactFilters } from './filters';
 import { filterConditions, searchCondition, suppressionOfContact } from './filters';
 import { CONTACTS_PAGE_SIZE } from './list-query';
@@ -61,24 +61,6 @@ interface ContactListPage {
 	/** Whether the user may filter by exit, i.e. sees the members' exit date. */
 	readonly canFilterExit: boolean;
 }
-
-/** The columns of the protected built-in fields. */
-type ProtectedValueField =
-	| 'birthDate'
-	| 'city'
-	| 'entryDate'
-	| 'exitDate'
-	| 'postalCode'
-	| 'street';
-
-const PROTECTED_VALUE_FIELDS = [
-	'birthDate',
-	'entryDate',
-	'exitDate',
-	'street',
-	'postalCode',
-	'city',
-] as const satisfies readonly ProtectedValueField[];
 
 /** A contact as one user may see it. */
 interface ContactDetail {
@@ -445,10 +427,4 @@ async function getContact(
 
 export { getContact, listContacts, listGroups };
 export type { ContactFilters } from './filters';
-export type {
-	ContactDetail,
-	ContactListItem,
-	ContactListPage,
-	ContactListQuery,
-	ProtectedValueField,
-};
+export type { ContactDetail, ContactListItem, ContactListPage, ContactListQuery };
