@@ -491,7 +491,7 @@ describe(areaDashboards, () => {
 		await areaDashboards(c.db, c.reader, NOW);
 		const reads = queries.filter((query) => query.includes('from "protected_field_areas"'));
 
-		// The access loads the fields of each kind; the dashboard asks for the members' once.
-		expect(reads).toHaveLength(3);
+		// The access reads the areas of the protected fields of both kinds in one statement; the dashboard asks for the members' once.
+		expect(reads).toHaveLength(2);
 	});
 });
