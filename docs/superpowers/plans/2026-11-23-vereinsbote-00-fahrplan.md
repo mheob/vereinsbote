@@ -119,11 +119,11 @@ Die Details stehen in Teilplan 1 unter „Global Constraints“ und „Task 1“
     - Der Zip-Bomb-Test soll Streaming-Abbruch von Entpacken-dann-Prüfen unterscheiden; CSV mit Semikolon und Dezimalkomma; Arbeitsmappe im 1904-Datumssystem.
     - PostgreSQL: Test-Sperre in `finally` freigeben; Warnungsfilter auch über `warning.name`; gleichzeitige Claims der Warn-Mail; Teilfehler beim Versand (eine von zwei Mails).
     - E2E: Ansicht ohne Kontaktzugriff, Warnbanner, Seitenwechsel der Liste, unbekannter Kontakt, Widerspruch aufheben, Bereichswechsel mit echter Änderung; axe auch für blockierte Vorschau, Blattwahl, Import ohne Recht, Zusatzfeld- und Filterfelder und die Liste „Nicht mehr im Export“; Zählungen exakt statt mit `toContainText`.
-  - **Code-Pflege:**
-    - Drei parallele Listen geschützter Spalten (`PROTECTED_VALUE_FIELDS`, `PROTECTED_INPUT_FIELDS`, `PROTECTED_FIELD_OF`) und den Typ `ProtectedValueField` aus einer Quelle ableiten; `isKeyMapped` steht doppelt (`rows.ts`, `build-payload.ts`).
-    - Den Partner-Import für Schlüsselwechsel über `followKey` führen (eine Regel statt einer Invariante über Module).
-    - `functions/contact-settings.ts` importiert `protectedFieldRows` aus `components/`, `list-query.ts` ganz `partner-form.ts` für eine Konstante; `search-result.ts` leiht den Typ `Translate` aus dem Import-Assistenten (gemeinsamen Typ in `@/i18n` anlegen); die Kontaktliste nutzt den Fehlertext `auth.requestFailed`.
-    - `testing.ts` nutzt `node:crypto` statt `crypto.randomUUID()`; `setCustomFieldProtection` protokolliert auch unveränderte Werte; der Kommentar zu `MAX_DELETE_IDS` stimmt nicht; die Statuszeile des Import-Assistenten wiederholt die Überschrift; Tippfehler „without a area“ in `contacts-table.test.ts`.
+  - **Code-Pflege:** – **Erledigt** (Issue #37), bis auf die zwei unten genannten Punkte:
+    - ~~Drei parallele Listen geschützter Spalten … aus einer Quelle ableiten; `isKeyMapped` steht doppelt.~~ `PROTECTED_VALUE_FIELDS` in `fields.ts` ist die eine Quelle; `isKeyMapped` steht nur noch in `fields.ts`.
+    - ~~Den Partner-Import für Schlüsselwechsel über `followKey` führen.~~ `followKey` liegt in `suppressions.ts`, Formular und Import nutzen sie.
+    - ~~Modulgrenzen~~: `protectedFieldRows` liegt in `server/contacts/field-rows.ts`, `MAX_TAGS` und `MAX_TAG_LENGTH` in `fields.ts`; `Translate` war schon in `@/i18n/translate`. Bewusst nicht geändert: Die Kontaktliste behält `auth.requestFailed`, denn das ist der eine allgemeine Fehlertext der ganzen App.
+    - ~~Kleinpunkte~~: `testing.ts` nutzt `crypto.randomUUID()`, `setCustomFieldProtection` ändert und protokolliert nichts, wenn der Schutz schon so steht, der Kommentar zu `MAX_DELETE_IDS` stimmt; der Tippfehler war schon behoben. Bewusst nicht geändert: Die Statuszeile des Import-Assistenten nennt weiter die Überschrift, die Ansage ist gewollt und das E2E-Skript prüft sie.
 
 - **Nacharbeit aus Teilplan 4** (nicht blockierend; aufgreifen, wenn ein Teilplan die Stelle ohnehin berührt, spätestens vor der Veröffentlichung):
   - Widersprüche für einen Anlass zeigt die Kontaktseite nicht (nur die für Bereiche); Bearbeitende können sie weder sehen noch aufheben. – **Erledigt in Teilplan 5a** (PR #19, gemergt): Die Kontaktseite zeigt sie und setzt und hebt sie auf (`edit` im Bereich der Kontaktart).

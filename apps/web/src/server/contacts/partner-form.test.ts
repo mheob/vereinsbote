@@ -1,12 +1,11 @@
 import { describe, expect, it } from 'vite-plus/test';
 
+import { MAX_TAG_LENGTH, MAX_TAGS } from './fields';
 import type { PartnerInput } from './partner-form';
 import {
 	checkPartnerInput,
 	invalidPartnerFields,
 	MAX_PARTNER_INPUT_LENGTH,
-	MAX_TAG_LENGTH,
-	MAX_TAGS,
 	normalizeTags,
 	partnerInputSchema,
 } from './partner-form';

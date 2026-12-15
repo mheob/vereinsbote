@@ -20,7 +20,7 @@ import type { Announce } from '@/components/announcements';
 import { CloseIcon } from '@/components/icons';
 import { inputClass, optionClass, popoverClass } from '@/components/styles';
 import { useT } from '@/i18n/use-t';
-import { MAX_TAG_LENGTH } from '@/server/contacts/partner-form';
+import { MAX_TAG_LENGTH } from '@/server/contacts/fields';
 
 import { tagSuggestionsFor, withTag } from './partner-input';
 

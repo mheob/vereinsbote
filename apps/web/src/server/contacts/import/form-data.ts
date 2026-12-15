@@ -10,7 +10,10 @@ import { CONTACT_KINDS } from '@/server/contacts/fields';
 
 import { MAX_IMPORT_ROWS } from './payload';
 
-/** A confirm deletes at most as many partners as an import has rows. */
+/**
+ * A request names at most this many partners to delete, as many as a file may have rows. Partners
+ * missing from a larger stock are not all deleted by one confirm; more ids are refused.
+ */
 const MAX_DELETE_IDS = MAX_IMPORT_ROWS;
 
 /** What a preview or a confirm sends; a preview has no version, deletions or ids. */

@@ -295,7 +295,8 @@ async function setFieldAreas(
 /**
  * Switches a custom field between `base` (every user who sees contacts sees it) and
  * `protected` (it follows the field protection). Going to `base` drops the field's own area
- * assignment, so a later `protected` starts from the area of the kind again.
+ * assignment, so a later `protected` starts from the area of the kind again. Setting the protection
+ * a field already has changes and logs nothing.
  *
  * @param db The database.
  * @param actor Who changes it; must be an admin.
@@ -310,16 +311,21 @@ async function setCustomFieldProtection(
 ): Promise<void> {
 	assertAdmin(actor);
 	await db.transaction(async (tx) => {
-		const [updated] = await tx
+		const [stored] = await tx
+			.select({ kind: customFields.kind, protection: customFields.protection })
+			.from(customFields)
+			.where(eq(customFields.id, input.customFieldId))
+			.for('update');
+		if (stored === undefined) throw new UnknownCustomFieldError();
+		if (stored.protection === input.protection) return;
+		await tx
 			.update(customFields)
 			.set({ protection: input.protection })
-			.where(eq(customFields.id, input.customFieldId))
-			.returning({ kind: customFields.kind });
-		if (updated === undefined) throw new UnknownCustomFieldError();
+			.where(eq(customFields.id, input.customFieldId));
 		if (input.protection === 'base') {
 			await tx
 				.delete(protectedFieldAreas)
-				.where(ownAreasOf(updated.kind, customFieldKey(input.customFieldId)));
+				.where(ownAreasOf(stored.kind, customFieldKey(input.customFieldId)));
 		}
 		await writeAudit(tx, {
 			action: 'contacts.settings_changed',

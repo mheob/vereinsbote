@@ -12,8 +12,7 @@ import type { DisplayName } from '@/server/contacts/display-name';
 import { displayName } from '@/server/contacts/display-name';
 import type { FieldKey } from '@/server/contacts/fields';
 import { getImportState } from '@/server/contacts/import-state';
-import { recordKeyChange } from '@/server/contacts/key-changes';
-import { contactKey, rekeyContactKey } from '@/server/contacts/suppressions';
+import { contactKey, followKey } from '@/server/contacts/suppressions';
 import type { Db } from '@/server/db/client';
 import { contacts } from '@/server/db/schema';
 import type { Principal } from '@/server/permissions/principal';
@@ -563,10 +562,8 @@ async function previewPartnerImport(
 }
 
 /**
- * Moves the suppression and the opt-outs of each partner taken over from its address to its
- * customer number, and logs the change of its key (`recordKeyChange`). No other partner keeps the old key: the partner was the only one without
- * number that had the address, and a later row with the address matches it instead of creating
- * another one.
+ * Lets the suppression, the opt-outs and the bounce marks of each partner taken over follow it
+ * from its address to its customer number (`followKey`, the rule of the partner form too).
  *
  * @param tx The transaction; the partners already have their numbers.
  * @param changed The changed partners.
@@ -576,14 +573,7 @@ async function rekeyTakenOver(tx: Db, changed: readonly ChangedPartner[]): Promi
 		const to = contactKey(values);
 		if (takenOver && to !== null) {
 			// oxlint-disable-next-line no-await-in-loop -- a transaction runs one statement at a time
-			await rekeyContactKey(tx, 'partner', stored.contactKey, to);
-			// oxlint-disable-next-line no-await-in-loop -- a transaction runs one statement at a time
-			await recordKeyChange(tx, {
-				contactId: stored.id,
-				from: stored.contactKey,
-				kind: 'partner',
-				to,
-			});
+			await followKey(tx, { contactId: stored.id, from: stored.contactKey, to });
 		}
 	}
 }

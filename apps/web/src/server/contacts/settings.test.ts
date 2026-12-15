@@ -583,6 +583,20 @@ describe('a setting changed in another tab', () => {
 		await expect(areasOf(db, 'member', key)).resolves.toStrictEqual([membersAreaId]);
 	});
 
+	it('logs nothing when the protection stays as it is', async () => {
+		const db = await createTestDb();
+		const { admin } = await setUpClub(db);
+		const customFieldId = await insertNote(db);
+		const before = await settingsChanges(db);
+
+		await setCustomFieldProtection(db, admin, { customFieldId, protection: 'protected' });
+
+		await expect(settingsChanges(db)).resolves.toBe(before);
+		await expect(listCustomFields(db, 'member')).resolves.toMatchObject([
+			{ id: customFieldId, protection: 'protected' },
+		]);
+	});
+
 	it('refuses the protection of an unknown custom field and changes nothing', async () => {
 		const db = await createTestDb();
 		const { admin } = await setUpClub(db);
