@@ -130,7 +130,14 @@ export const Route = createFileRoute('/contacts/')({
 											) : null}
 										</div>
 									) : null}
-									<ContactList announce={announce} initial={data.list} kind={kind} />
+									{/* The list keeps its page as state (search and page change replace it); each load of the
+									loader builds it anew, so a cached page never outlives a change elsewhere. */}
+									<ContactList
+										announce={announce}
+										initial={data.list}
+										key={data.loadedAt}
+										kind={kind}
+									/>
 								</>
 							) : null}
 						</TabPanel>
@@ -139,10 +146,6 @@ export const Route = createFileRoute('/contacts/')({
 			</>
 		);
 	},
-	// The list keeps its first page as its own state (search and page change replace it), so a
-	// cached page would stay on screen after a change elsewhere, e.g. a deleted partner. Each
-	// visit loads the list anew.
-	gcTime: 0,
 	head: (context: ContactsTitleContext) => contactsPageHead(context, 'contacts.title'),
 	validateSearch: contactsSearch,
 
@@ -159,6 +162,6 @@ export const Route = createFileRoute('/contacts/')({
 			searchContacts({ data: { filters: {}, kind, page: 1, query: '' } }),
 			context.access.canManage[kind] ? loadOrphanCount({ data: { kind } }) : null,
 		]);
-		return { list, orphans };
+		return { list, loadedAt: Date.now(), orphans };
 	},
 });

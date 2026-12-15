@@ -3,7 +3,7 @@ import { createServerFn } from '@tanstack/react-start';
 import { z } from 'zod';
 
 import type { ContactDetail } from '@/server/contacts/contacts';
-import type { ContactGone } from '@/server/contacts/errors';
+import type { ContactForbidden, ContactGone } from '@/server/contacts/errors';
 import { contactListQuerySchema } from '@/server/contacts/list-query';
 import { partnerInputSchema } from '@/server/contacts/partner-form';
 import type { PartnerForm, PartnerSaveResult } from '@/server/contacts/partners';
@@ -17,8 +17,8 @@ import type { PartnerForm, PartnerSaveResult } from '@/server/contacts/partners'
 /** HTTP status of the contact pages for a signed-in user without access to contacts. */
 const HTTP_FORBIDDEN = 403;
 
-/** The result of a change to a contact. */
-type ContactChangeResult = Readonly<{ ok: true }> | ContactGone;
+/** The result of a change to a contact; the contact may be gone, or the right taken away. */
+type ContactChangeResult = Readonly<{ ok: true }> | ContactGone | ContactForbidden;
 
 /** The result of an opt-out; its area may be gone as well. */
 type OptOutResult = ContactChangeResult | Readonly<{ ok: false; failure: 'areaNotFound' }>;
@@ -117,21 +117,20 @@ const loadContact = createServerFn({ method: 'GET' })
 const submitSuppression = createServerFn({ method: 'POST' })
 	.validator(suppressionRequest)
 	.handler(async ({ data }): Promise<ContactChangeResult> => {
-		const [
-			{ requireRequestPrincipal },
-			{ setSuppression },
-			{ CONTACT_GONE, ContactNotFoundError },
-		] = await Promise.all([
-			import('@/platform/request-principal'),
-			import('@/server/contacts/suppressions'),
-			import('@/server/contacts/errors'),
-		]);
+		const [{ requireRequestPrincipal }, { setSuppression }, { contactRefusal }] = await Promise.all(
+			[
+				import('@/platform/request-principal'),
+				import('@/server/contacts/suppressions'),
+				import('@/server/contacts/errors'),
+			],
+		);
 		const { context, principal } = await requireRequestPrincipal();
 		try {
 			await setSuppression(context.db, principal, data.contactId, data.suppressed);
 			return { ok: true };
 		} catch (error) {
-			if (error instanceof ContactNotFoundError) return CONTACT_GONE;
+			const refusal = contactRefusal(error);
+			if (refusal !== null) return refusal;
 			throw error;
 		}
 	});
@@ -144,18 +143,18 @@ const submitSuppression = createServerFn({ method: 'POST' })
 const submitClearBounce = createServerFn({ method: 'POST' })
 	.validator(clearBounceRequest)
 	.handler(async ({ data }): Promise<ContactChangeResult> => {
-		const [{ requireRequestPrincipal }, { clearBounce }, { CONTACT_GONE, ContactNotFoundError }] =
-			await Promise.all([
-				import('@/platform/request-principal'),
-				import('@/server/bounces/bounces'),
-				import('@/server/contacts/errors'),
-			]);
+		const [{ requireRequestPrincipal }, { clearBounce }, { contactRefusal }] = await Promise.all([
+			import('@/platform/request-principal'),
+			import('@/server/bounces/bounces'),
+			import('@/server/contacts/errors'),
+		]);
 		const { context, principal } = await requireRequestPrincipal();
 		try {
 			await clearBounce(context.db, principal, data.contactId, data.field);
 			return { ok: true };
 		} catch (error) {
-			if (error instanceof ContactNotFoundError) return CONTACT_GONE;
+			const refusal = contactRefusal(error);
+			if (refusal !== null) return refusal;
 			throw error;
 		}
 	});
@@ -164,24 +163,22 @@ const submitClearBounce = createServerFn({ method: 'POST' })
 const submitOptOut = createServerFn({ method: 'POST' })
 	.validator(optOutRequest)
 	.handler(async ({ data }): Promise<OptOutResult> => {
-		const [
-			{ requireRequestPrincipal },
-			{ setOptOut },
-			{ CONTACT_GONE, ContactNotFoundError, UnknownAreaError },
-		] = await Promise.all([
-			import('@/platform/request-principal'),
-			import('@/server/contacts/suppressions'),
-			import('@/server/contacts/errors'),
-		]);
+		const [{ requireRequestPrincipal }, { setOptOut }, { UnknownAreaError, contactRefusal }] =
+			await Promise.all([
+				import('@/platform/request-principal'),
+				import('@/server/contacts/suppressions'),
+				import('@/server/contacts/errors'),
+			]);
 		const { context, principal } = await requireRequestPrincipal();
 		try {
 			await setOptOut(context.db, principal, data);
 			return { ok: true };
 		} catch (error) {
-			if (error instanceof ContactNotFoundError) return CONTACT_GONE;
 			if (error instanceof UnknownAreaError) {
 				return { failure: 'areaNotFound', ok: false };
 			}
+			const refusal = contactRefusal(error);
+			if (refusal !== null) return refusal;
 			throw error;
 		}
 	});
@@ -193,7 +190,7 @@ const submitOccasionOptOut = createServerFn({ method: 'POST' })
 		const [
 			{ requireRequestPrincipal },
 			{ setOccasionOptOut },
-			{ CONTACT_GONE, ContactNotFoundError, UnknownOccasionError },
+			{ UnknownOccasionError, contactRefusal },
 		] = await Promise.all([
 			import('@/platform/request-principal'),
 			import('@/server/contacts/suppressions'),
@@ -204,10 +201,11 @@ const submitOccasionOptOut = createServerFn({ method: 'POST' })
 			await setOccasionOptOut(context.db, principal, data);
 			return { ok: true };
 		} catch (error) {
-			if (error instanceof ContactNotFoundError) return CONTACT_GONE;
 			if (error instanceof UnknownOccasionError) {
 				return { failure: 'occasionNotFound', ok: false };
 			}
+			const refusal = contactRefusal(error);
+			if (refusal !== null) return refusal;
 			throw error;
 		}
 	});
@@ -253,31 +251,44 @@ const loadPartnerForm = createServerFn({ method: 'GET' })
  */
 const submitPartner = createServerFn({ method: 'POST' })
 	.validator(partnerRequest)
-	.handler(async ({ data }): Promise<PartnerSaveResult> => {
-		const [{ requireRequestPrincipal }, { savePartner }] = await Promise.all([
+	.handler(async ({ data }): Promise<PartnerSaveResult | ContactForbidden> => {
+		const [
+			{ requireRequestPrincipal },
+			{ savePartner },
+			{ CONTACT_FORBIDDEN },
+			{ ForbiddenError },
+		] = await Promise.all([
 			import('@/platform/request-principal'),
 			import('@/server/contacts/partners'),
+			import('@/server/contacts/errors'),
+			import('@/server/permissions/principal'),
 		]);
 		const { context, principal } = await requireRequestPrincipal();
-		return savePartner(context.db, principal, data);
+		try {
+			return await savePartner(context.db, principal, data);
+		} catch (error) {
+			// The right was taken away while the form was open.
+			if (error instanceof ForbiddenError) return CONTACT_FORBIDDEN;
+			throw error;
+		}
 	});
 
 /** Deletes a partner; its suppression and opt-outs stay with its key. */
 const submitDeletePartner = createServerFn({ method: 'POST' })
 	.validator(contactRequest)
 	.handler(async ({ data }): Promise<ContactChangeResult> => {
-		const [{ requireRequestPrincipal }, { deletePartner }, { CONTACT_GONE, ContactNotFoundError }] =
-			await Promise.all([
-				import('@/platform/request-principal'),
-				import('@/server/contacts/partners'),
-				import('@/server/contacts/errors'),
-			]);
+		const [{ requireRequestPrincipal }, { deletePartner }, { contactRefusal }] = await Promise.all([
+			import('@/platform/request-principal'),
+			import('@/server/contacts/partners'),
+			import('@/server/contacts/errors'),
+		]);
 		const { context, principal } = await requireRequestPrincipal();
 		try {
 			await deletePartner(context.db, principal, data.contactId);
 			return { ok: true };
 		} catch (error) {
-			if (error instanceof ContactNotFoundError) return CONTACT_GONE;
+			const refusal = contactRefusal(error);
+			if (refusal !== null) return refusal;
 			throw error;
 		}
 	});

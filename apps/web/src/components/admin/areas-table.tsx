@@ -48,6 +48,12 @@ function RenameForm({
 			const name = areaNameField(formData);
 			try {
 				const result = await rename({ data: { areaId: area.id, name } });
+				if (!result.ok && result.failure === 'gone') {
+					// The area was removed in another tab: the table loads anew without it.
+					await router.invalidate();
+					announce(t('areas.gone'), 'alert');
+					return null;
+				}
 				if (!result.ok) return { failure: result.failure };
 				await router.invalidate();
 				if (name !== area.name) {

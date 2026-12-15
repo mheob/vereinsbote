@@ -21,6 +21,7 @@ export const de = {
 	'areas.createTitle': 'Bereich anlegen',
 	'areas.created': 'Der Bereich {area} wurde angelegt.',
 	'areas.exists': 'Diesen Bereich gibt es schon.',
+	'areas.gone': 'Diesen Bereich gibt es nicht mehr.',
 	'areas.nameColumn': 'Name',
 	'areas.nameInvalid': 'Bitte gib einen Namen mit höchstens 60 Zeichen ein.',
 	'areas.nameLabel': 'Name',
@@ -155,6 +156,7 @@ export const de = {
 	'contact.bounceTitle': 'E-Mail ungültig',
 	'contact.clearBounce': 'Markierung aufheben',
 	'contact.detailsTitle': 'Angaben',
+	'contact.forbidden': 'Dafür hast du kein Recht mehr.',
 	'contact.gone': 'Diesen Kontakt gibt es nicht mehr.',
 	'contact.invoiceBounceText':
 		'Eine Mail an die Rechnungs-E-Mail kam am {date} als unzustellbar zurück. Rechnungen gehen nicht an diese Adresse, bis die Markierung aufgehoben ist oder sie geändert wird.',

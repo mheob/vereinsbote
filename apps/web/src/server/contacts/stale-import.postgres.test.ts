@@ -1,13 +1,16 @@
-import { eq, sql } from 'drizzle-orm';
+import { eq, inArray, sql } from 'drizzle-orm';
 import { afterAll, beforeAll, describe, expect, it } from 'vite-plus/test';
 
 import { setUpClub } from '@/server/contacts/testing';
 import type { Db, DbHandle } from '@/server/db/client';
 import { runMigrations } from '@/server/db/migrate';
 import { openPgDb } from '@/server/db/pg-client';
-import { auditLog } from '@/server/db/schema';
+import { isPgDeprecation } from '@/server/db/postgres-testing';
+import { auditLog, systemState } from '@/server/db/schema';
 import { parseEnv } from '@/server/env';
 import { CapturingMailer } from '@/server/mail/testing';
+import { setState } from '@/server/system-state';
+import type { TickContext } from '@/server/tick/tick';
 import { runTick } from '@/server/tick/tick';
 import { insertUser } from '@/server/users/repo';
 
@@ -54,14 +57,36 @@ function refusing(
 	return mailer;
 }
 
+/**
+ * Forgets the week's claim, the wait and the log entry of an earlier test.
+ *
+ * @param db The database.
+ */
+async function forgetWarnings(db: Db): Promise<void> {
+	await db
+		.delete(systemState)
+		.where(inArray(systemState.key, ['stale_import_warned_at', 'stale_import_retry_at']));
+	await db.delete(auditLog).where(eq(auditLog.action, 'import.stale_warning'));
+}
+
 describe.skipIf(serverUrl === '')(
 	'the stale-data warning on PostgreSQL (skipped without TEST_POSTGRES_URL)',
 	() => {
 		const name = `vereinsbote_test_${crypto.randomUUID().replaceAll('-', '')}`;
+		const pgWarnings: string[] = [];
+		/**
+		 * Collects the warnings of node-postgres.
+		 *
+		 * @param warning A process warning.
+		 */
+		const onWarning = (warning: Readonly<Error>): void => {
+			if (isPgDeprecation(warning)) pgWarnings.push(warning.message);
+		};
 		let server: DbHandle | undefined;
 		let handle: DbHandle | undefined;
 
 		beforeAll(async () => {
+			process.on('warning', onWarning);
 			server = openPgDb(serverUrl);
 			await server.db.execute(sql.raw(`create database "${name}"`));
 			const url = new URL(serverUrl);
@@ -82,6 +107,7 @@ describe.skipIf(serverUrl === '')(
 		}, SETUP_TIMEOUT_MS);
 
 		afterAll(async () => {
+			process.off('warning', onWarning);
 			await handle?.end();
 			await server?.db.execute(sql.raw(`drop database if exists "${name}" with (force)`));
 			await server?.end();
@@ -113,6 +139,47 @@ describe.skipIf(serverUrl === '')(
 
 			expect(delivered.sent.map((mail) => mail.to)).toStrictEqual(['admin@example.org']);
 			expect(entries).toMatchObject([{ details: { failed: 1, sent: 1 } }]);
+		});
+
+		it('claims the week once when two runs warn at the same time', async () => {
+			const db = testDb();
+			await forgetWarnings(db);
+			const delivered = new CapturingMailer();
+			const step = createStaleImportWarningStep(() => delivered);
+			// Both runs read the admins first and claim afterwards; the tick's lock is not in the way.
+			const ctx: TickContext = {
+				db,
+				deadline: Number.MAX_SAFE_INTEGER,
+				env,
+				now: () => NOW,
+				storage: null,
+				subrequests: null,
+			};
+			await Promise.all([step.run(ctx), step.run(ctx)]);
+			const entries = await db
+				.select({ details: auditLog.details })
+				.from(auditLog)
+				.where(eq(auditLog.action, 'import.stale_warning'));
+
+			expect(delivered.sent.map((mail) => mail.to).toSorted()).toStrictEqual([
+				'admin@example.org',
+				'second-admin@example.org',
+			]);
+			expect(entries).toMatchObject([{ details: { failed: 0, sent: 2 } }]);
+			expect(pgWarnings).toStrictEqual([]);
+		});
+
+		it('warns although the last warning is dated in the future', async () => {
+			const db = testDb();
+			await forgetWarnings(db);
+			await setState(db, 'stale_import_warned_at', {
+				at: new Date(NOW.getTime() + 30 * DAY_MS).toISOString(),
+			});
+			const delivered = new CapturingMailer();
+			const steps = [createStaleImportWarningStep(() => delivered)];
+			await runTick({ db, env, now: () => NOW, steps, storage: null });
+
+			expect(delivered.sent).toHaveLength(2);
 		});
 	},
 );

@@ -6,7 +6,7 @@ import { afterAll, beforeAll, describe, expect, it } from 'vite-plus/test';
 import type { Db, DbHandle } from '@/server/db/client';
 import { runMigrations } from '@/server/db/migrate';
 import { openPgDb } from '@/server/db/pg-client';
-import { waitForLockWaiters } from '@/server/db/postgres-testing';
+import { isPgDeprecation, waitForLockWaiters } from '@/server/db/postgres-testing';
 import { contacts, contactSuppressions } from '@/server/db/schema';
 import type { Principal } from '@/server/permissions/principal';
 
@@ -50,7 +50,7 @@ describe.skipIf(serverUrl === '')(
 		 * @param warning A process warning.
 		 */
 		const onWarning = (warning: Readonly<Error>): void => {
-			if (warning.message.includes('pg@9')) pgWarnings.push(warning.message);
+			if (isPgDeprecation(warning)) pgWarnings.push(warning.message);
 		};
 		let server: DbHandle | undefined;
 		let handle: DbHandle | undefined;
@@ -123,16 +123,19 @@ describe.skipIf(serverUrl === '')(
 				createPartner(db, principal, { ...stadtwerke, organization: 'Stadtwerke Süd' }),
 				setSuppression(db, principal, contactId, true),
 			]);
-			await waitForLockWaiters(db, 2);
-			const whileImporting = await db
-				.select({ id: contacts.id })
-				.from(contacts)
-				.where(eq(contacts.organization, 'Stadtwerke Süd'));
+			try {
+				await waitForLockWaiters(db, 2);
+				const whileImporting = await db
+					.select({ id: contacts.id })
+					.from(contacts)
+					.where(eq(contacts.organization, 'Stadtwerke Süd'));
 
-			expect(whileImporting).toStrictEqual([]);
-
-			release.resolve(true);
-			await partnerImport;
+				expect(whileImporting).toStrictEqual([]);
+			} finally {
+				// The lock goes even when a check fails, so the changes and the test do not hang.
+				release.resolve(true);
+				await partnerImport;
+			}
 			await changes;
 
 			await expect(
@@ -167,9 +170,13 @@ describe.skipIf(serverUrl === '')(
 			});
 			await changed.promise;
 			const suppression = setSuppression(db, principal, contactId, true);
-			await waitForLockWaiters(db, 1);
-			release.resolve(true);
-			await change;
+			try {
+				await waitForLockWaiters(db, 1);
+			} finally {
+				// The lock goes even when the wait fails, so the suppression and the test do not hang.
+				release.resolve(true);
+				await change;
+			}
 			await suppression;
 			const keys = await db
 				.select({ key: contactSuppressions.contactKey })
