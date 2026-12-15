@@ -36,6 +36,7 @@ import { useLocale, useT } from '@/i18n/use-t';
 import { formatClubDate } from '@/server/contacts/calendar';
 import type { ContactDetail } from '@/server/contacts/contacts';
 
+import { changeFailureMessage } from './change-failure';
 import { LabelledCheckbox } from './import/labelled-checkbox';
 import { matchingChoices } from './occasion-choices';
 
@@ -51,9 +52,9 @@ type OptOutArea = Readonly<{ id: string; name: string }>;
 function failureMessage(
 	result: Exclude<OccasionOptOutResult | OptOutResult, { ok: true }> | typeof FAILED,
 ): MessageKey {
-	if (result === FAILED) return 'auth.requestFailed';
-	if (result.failure === 'areaNotFound') return 'contact.areaGone';
-	return result.failure === 'occasionNotFound' ? 'contact.occasionGone' : 'contact.gone';
+	if (result !== FAILED && result.failure === 'areaNotFound') return 'contact.areaGone';
+	if (result !== FAILED && result.failure === 'occasionNotFound') return 'contact.occasionGone';
+	return changeFailureMessage(result);
 }
 
 /**
@@ -121,6 +122,7 @@ function SuppressionSection({
 /**
  * The opt-out of one area as a checkbox „Widerspruch für {area}“. A change is saved at once and
  * shown until the saved state arrives; a refused or failed save falls back to the stored state.
+ * While a save runs the checkbox is read-only, so there is one save at a time.
  *
  * @param props The props.
  * @param props.announce Announces the result.
@@ -145,9 +147,13 @@ function OptOutCheckbox({
 	const router = useRouter();
 	const save = useServerFn(submitOptOut);
 	const [optedOut, showOptedOut] = useOptimistic(since !== null);
+	const [isPending, startPending] = useTransition();
 	const onChange = useCallback(
 		(next: boolean) => {
-			startTransition(async () => {
+			// One save at a time: a second click before the first result is in would race it, and the
+			// announcements could arrive in the wrong order.
+			if (isPending) return;
+			startPending(async () => {
 				showOptedOut(next);
 				const result = await settle(save({ data: { areaId: area.id, contactId, optedOut: next } }));
 				if (result === undefined) return;
@@ -162,11 +168,12 @@ function OptOutCheckbox({
 				announce(t(failureMessage(result)), 'alert');
 			});
 		},
-		[announce, area, contactId, router, save, showOptedOut, t],
+		[announce, area, contactId, isPending, router, save, showOptedOut, t],
 	);
 	return (
 		<li className="flex flex-wrap items-center gap-x-3">
 			<LabelledCheckbox
+				isReadOnly={isPending}
 				isSelected={optedOut}
 				label={t('contact.optOut', { area: area.name })}
 				onChange={onChange}

@@ -1,10 +1,12 @@
-import type { Locator, Page, Request } from '@playwright/test';
+import type { Locator, Page, Request, Route } from '@playwright/test';
 
+import { E2E_DATABASE_URL } from './env';
 import type { MemberExportRow } from './fixtures/member-export';
 import { memberExportRows, memberExportXlsx, XLSX_MIME } from './fixtures/member-export';
 import { partnerExportCsv } from './fixtures/partner-export';
 import { expectNoA11yViolations } from './helpers/a11y';
 import { newAdminContext } from './helpers/admin-session';
+import { setLastMemberImport } from './helpers/database';
 import { openPage } from './helpers/open-page';
 import { signIn } from './helpers/sign-in';
 import { expect, test } from './helpers/test';
@@ -43,6 +45,22 @@ const KEPT_MEMBERS = 30;
 
 /** The status of a page the user may not open. */
 const HTTP_FORBIDDEN = 403;
+
+/** Milliseconds in a week, for aging the last import. */
+const WEEK_MS = 604_800_000;
+
+/**
+ * An instant some weeks ago.
+ *
+ * @param weeks How many weeks.
+ * @returns The instant.
+ */
+function weeksAgo(weeks: number): Date {
+	return new Date(Date.now() - weeks * WEEK_MS);
+}
+
+/** The status of a page that does not exist. */
+const HTTP_NOT_FOUND = 404;
 
 /** A file as the file chooser gives it. */
 type UploadFile = Readonly<{ name: string; mimeType: string; buffer: Buffer }>;
@@ -113,6 +131,44 @@ function countCell(page: Page, kind: 'Mitgliedern' | 'Partnern', label: string):
 async function tick(page: Page, label: string): Promise<void> {
 	await page.getByText(label, { exact: true }).click();
 	await expect(page.getByRole('checkbox', { name: label })).toBeChecked();
+}
+
+/** What `holdPosts` gives: how many saves were sent, and the ends of the hold. */
+type PostHold = Readonly<{
+	/** How many saves (POST calls of server functions) the page sent. */
+	count: () => number;
+	/** Lets the held saves go on. */
+	release: () => void;
+	/** Takes the hold away. */
+	stop: () => Promise<void>;
+}>;
+
+/**
+ * Holds every save (POST call of a server function) of a page until `release`, so a test can act
+ * while one is on its way.
+ *
+ * @param page The page.
+ * @returns The hold.
+ */
+// oxlint-disable-next-line typescript/prefer-readonly-parameter-types -- see upload
+async function holdPosts(page: Page): Promise<PostHold> {
+	const gate = Promise.withResolvers<boolean>();
+	let sent = 0;
+	const hold = async (route: Route): Promise<void> => {
+		if (route.request().method() === 'POST') {
+			sent += 1;
+			await gate.promise;
+		}
+		await route.continue();
+	};
+	await page.route('**/_serverFn/**', hold);
+	return {
+		count: () => sent,
+		release: () => {
+			gate.resolve(true);
+		},
+		stop: async () => page.unroute('**/_serverFn/**', hold),
+	};
 }
 
 // oxlint-disable-next-line max-statements -- one flow, step by step, as the admin sees it
@@ -280,6 +336,26 @@ test('imports partners from a Windows-1252 CSV with semicolons', async () => {
 	await expect(admin.getByText(/^Letzter Import am /u)).toBeVisible();
 });
 
+/** The most filter rules an import takes. */
+const MAX_FILTER_RULES = 50;
+
+// oxlint-disable-next-line max-statements -- one flow, step by step, as the admin sees it
+test('keeps the focus when the last allowed filter rule is removed', async () => {
+	await openPage(admin, '/contacts/import/partners');
+	await upload(admin, { buffer: partnerExportCsv(), mimeType: 'text/csv', name: 'partner.csv' });
+	const add = admin.getByRole('button', { name: 'Regel hinzufügen' });
+	await expect(admin.getByLabel('Nr. zuordnen')).toContainText('Kundennummer');
+	for (let rule = 1; rule <= MAX_FILTER_RULES; rule += 1) {
+		// oxlint-disable-next-line no-await-in-loop -- one rule after the other, like a user adds them
+		await add.click();
+	}
+	// At the limit the button is disabled; removing a rule enables it and takes the focus.
+	await expect(add).toBeDisabled();
+	await admin.getByRole('button', { name: `Regel ${MAX_FILTER_RULES} entfernen` }).click();
+	await expect(add).toBeEnabled();
+	await expect(add).toBeFocused();
+});
+
 // oxlint-disable-next-line max-statements -- one flow, step by step, as the admin sees it
 test('deletes a partner missing from the export only when it is ticked', async () => {
 	await openPage(admin, '/contacts/import/partners');
@@ -363,6 +439,36 @@ test('shows a member, suppresses it and records an opt-out', async () => {
 	await admin.getByRole('link', { name: 'Zurück zur Kontaktliste' }).click();
 	const name = `${first.firstName} ${first.lastName}`;
 	await expect(admin.getByRole('row', { name })).toContainText('Gesperrt');
+});
+
+// oxlint-disable-next-line max-statements -- one flow, step by step, as the admin sees it
+test('removes an opt-out with one save, however often the box is clicked', async () => {
+	await openMember(admin, firstMember());
+	const optOut = admin.getByRole('checkbox', { name: 'Widerspruch für Finanzen' });
+	await expect(optOut).toBeChecked();
+	const hold = await holdPosts(admin);
+	// Two clicks while the first save is on its way: the second must not send another save.
+	const box = admin.getByText('Widerspruch für Finanzen', { exact: true });
+	await box.click();
+	await expect(optOut).not.toBeChecked();
+	await box.click();
+	hold.release();
+	await expect(admin.getByRole('status')).toHaveText('Widerspruch für Finanzen aufgehoben.');
+	await hold.stop();
+	expect(hold.count()).toBe(1);
+	await expect(optOut).not.toBeChecked();
+	await expect(admin.getByText('Finanzen, seit ')).toHaveCount(0);
+	await expectNoA11yViolations(admin);
+	// Records it again, so the contact is as the later tests expect.
+	await tick(admin, 'Widerspruch für Finanzen');
+	await expect(admin.getByRole('status')).toHaveText('Widerspruch für Finanzen gespeichert.');
+});
+
+test('answers a contact that does not exist with the page "not found"', async () => {
+	const response = await admin.goto('/contacts/00000000-0000-4000-8000-000000000000');
+	expect(response?.status()).toBe(HTTP_NOT_FOUND);
+	await expect(admin.getByRole('heading', { name: 'Seite nicht gefunden' })).toBeVisible();
+	await expectNoA11yViolations(admin);
 });
 
 // oxlint-disable-next-line max-statements -- one flow, step by step, as the admin sees it
@@ -451,6 +557,57 @@ test('creates, edits and deletes a partner with tags', async () => {
 	await admin.reload();
 	await expect(admin.getByRole('button', { name: 'Suchen' })).toBeEnabled();
 	await expect(admin.getByRole('status')).toHaveText('');
+});
+
+/**
+ * Creates a partner with the form and waits for its page.
+ *
+ * @param page The page of a signed-in user.
+ * @param firm The name of the firm.
+ * @param email The address.
+ */
+// oxlint-disable-next-line typescript/prefer-readonly-parameter-types -- see upload
+async function createPartner(page: Page, firm: string, email: string): Promise<void> {
+	await openPage(page, '/contacts/new');
+	await page.getByLabel('Firma').fill(firm);
+	await page.getByLabel('E-Mail', { exact: true }).fill(email);
+	await page.getByRole('button', { name: 'Speichern' }).click();
+	await expect(page.getByRole('heading', { name: firm })).toBeVisible();
+}
+
+// oxlint-disable-next-line max-statements -- one flow, step by step, as the admin sees it
+test('keeps the delete dialog open while the partner is being deleted', async () => {
+	await createPartner(admin, 'Escape GmbH', 'escape@example.org');
+	await admin.getByRole('button', { name: 'Löschen' }).click();
+	const dialog = admin.getByRole('dialog', { name: 'Escape GmbH löschen?' });
+	await expect(dialog).toBeVisible();
+	const hold = await holdPosts(admin);
+	await admin.getByRole('button', { name: 'Ja, löschen' }).click();
+	await expect.poll(hold.count).toBe(1);
+	// Escape does not close the dialog while the deletion is on its way.
+	await admin.keyboard.press('Escape');
+	await expect(dialog).toBeVisible();
+	hold.release();
+	await expect(admin.getByRole('status')).toHaveText('Escape GmbH wurde gelöscht.');
+	await hold.stop();
+	await expect(admin).toHaveURL(/\/contacts\?kind=partner$/u);
+});
+
+// oxlint-disable-next-line max-statements -- one flow, step by step, as the admin sees it in two tabs
+test('leaves the page of a partner that was deleted in another tab', async () => {
+	await createPartner(admin, 'Gone GmbH', 'gone@example.org');
+	const other = await admin.context().newPage();
+	await openPage(other, new URL(admin.url()).pathname);
+	await other.getByRole('button', { name: 'Löschen' }).click();
+	await other.getByRole('button', { name: 'Ja, löschen' }).click();
+	await expect(other.getByRole('status')).toHaveText('Gone GmbH wurde gelöscht.');
+	await other.close();
+	// The first tab still shows the partner; deleting it finds nobody, and the page leaves for the list.
+	await admin.getByRole('button', { name: 'Löschen' }).click();
+	await admin.getByRole('button', { name: 'Ja, löschen' }).click();
+	await expect(admin).toHaveURL(/\/contacts\?kind=partner$/u);
+	await expect(admin.getByRole('status')).toHaveText('Gone GmbH wurde gelöscht.');
+	await expect(admin.getByRole('table').getByText('Gone GmbH')).toHaveCount(0);
 });
 
 // oxlint-disable-next-line max-statements -- one flow, step by step, as a reader of „Finanzen“ sees it
@@ -576,6 +733,33 @@ test('saves the areas and the period for old data', async () => {
 });
 
 // oxlint-disable-next-line max-statements -- one flow, step by step, as the admin sees it
+test('saves one change of a field row at a time', async () => {
+	await openPage(admin, '/admin/contact-settings');
+	const forFinance = 'Geburtsdatum (Mitglieder) für Finanzen';
+	const forMembers = 'Geburtsdatum (Mitglieder) für Mitglieder';
+	const checkbox = (name: string): Locator => admin.getByRole('checkbox', { exact: true, name });
+	await expect(checkbox(forFinance)).toBeChecked();
+	await expect(checkbox(forMembers)).not.toBeChecked();
+	const hold = await holdPosts(admin);
+	await toggleBox(admin, forMembers);
+	await expect.poll(hold.count).toBe(1);
+	// The second click of the row, while the first save is on its way, changes nothing.
+	await toggleBox(admin, forFinance);
+	hold.release();
+	await expect(admin.getByRole('status')).toHaveText(
+		'Geburtsdatum (Mitglieder): Finanzen, Mitglieder',
+	);
+	await hold.stop();
+	expect(hold.count()).toBe(1);
+	await expect(checkbox(forFinance)).toBeChecked();
+	await expect(checkbox(forMembers)).toBeChecked();
+	await expectNoA11yViolations(admin);
+	// Back to how the later tests expect it.
+	await toggleBox(admin, forMembers);
+	await expect(admin.getByRole('status')).toHaveText('Geburtsdatum (Mitglieder): Finanzen');
+});
+
+// oxlint-disable-next-line max-statements -- one flow, step by step, as the admin sees it
 test('makes a custom field from an import a base field and protects it again', async () => {
 	await admin.goto('/admin/contact-settings');
 	await expect(
@@ -635,4 +819,27 @@ test('refuses a field that became a base field in another tab', async () => {
 	await expect(stale.getByLabel('Schutz von Typ')).toContainText('Basisfeld');
 	await expectNoA11yViolations(stale);
 	await stale.close();
+});
+
+// oxlint-disable-next-line max-statements -- one flow, step by step, as the admin sees it
+test('warns that the member data is old, and stops after a newer import', async () => {
+	const previous = await setLastMemberImport(E2E_DATABASE_URL, weeksAgo(9));
+	try {
+		await openPage(admin, '/');
+		const notice = admin.getByRole('region', {
+			name: /^Die Mitgliederdaten sind älter als 6 Wochen/u,
+		});
+		await expect(notice).toBeVisible();
+		await expect(notice.getByRole('link', { name: 'Jetzt importieren' })).toHaveAttribute(
+			'href',
+			'/contacts/import/members',
+		);
+		await expectNoA11yViolations(admin);
+		// A newer import is within the period again: the notice is gone.
+		await setLastMemberImport(E2E_DATABASE_URL, weeksAgo(1));
+		await openPage(admin, '/');
+		await expect(admin.getByText(/^Die Mitgliederdaten sind älter als/u)).toHaveCount(0);
+	} finally {
+		await setLastMemberImport(E2E_DATABASE_URL, previous);
+	}
 });

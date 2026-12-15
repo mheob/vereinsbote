@@ -21,6 +21,14 @@ class AreaExistsError extends Error {
 	}
 }
 
+/** No area has the id, e.g. it was removed in another tab. The message names no data. */
+class AreaNotFoundError extends Error {
+	public constructor() {
+		super('The area does not exist.');
+		this.name = 'AreaNotFoundError';
+	}
+}
+
 /** The name is empty or longer than `MAX_AREA_NAME_LENGTH` after trimming. */
 class AreaNameInvalidError extends Error {
 	public constructor() {
@@ -116,6 +124,7 @@ async function createArea(db: Db, actor: Principal, name: string): Promise<{ are
  * @throws {ForbiddenError} When the actor is no admin.
  * @throws {AreaNameInvalidError} When the name is empty or too long.
  * @throws {AreaExistsError} When another area has the name.
+ * @throws {AreaNotFoundError} When no area has the id.
  */
 // oxlint-disable-next-line max-params -- the plan's interface fixes these parameters
 async function renameArea(db: Db, actor: Principal, areaId: string, name: string): Promise<void> {
@@ -128,7 +137,7 @@ async function renameArea(db: Db, actor: Principal, areaId: string, name: string
 				.from(areas)
 				.where(eq(areas.id, areaId))
 				.for('update');
-			if (current === undefined) throw new Error('The area does not exist.');
+			if (current === undefined) throw new AreaNotFoundError();
 			if (current.name === trimmed) return;
 			await tx.update(areas).set({ name: trimmed }).where(eq(areas.id, areaId));
 			await writeAudit(tx, {
@@ -190,7 +199,7 @@ async function setAreaNoticeEmail(
 			.from(areas)
 			.where(eq(areas.id, areaId))
 			.for('update');
-		if (current === undefined) throw new Error('The area does not exist.');
+		if (current === undefined) throw new AreaNotFoundError();
 		if (current.noticeEmail === stored) return;
 		await tx.update(areas).set({ noticeEmail: stored }).where(eq(areas.id, areaId));
 		await writeAudit(tx, {
@@ -227,6 +236,7 @@ async function areaNoticeEmails(db: Db, actor: Principal): Promise<Record<string
 export {
 	AreaExistsError,
 	AreaNameInvalidError,
+	AreaNotFoundError,
 	AreaNoticeEmailInvalidError,
 	areaNoticeEmails,
 	createArea,

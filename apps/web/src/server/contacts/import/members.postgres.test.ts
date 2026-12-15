@@ -156,9 +156,13 @@ describe.skipIf(serverUrl === '')(
 				confirm(fileA, previewA.stockVersion),
 				confirm(fileB, previewB.stockVersion),
 			]);
-			await waitForLockWaiters(db, 2);
-			release.resolve(true);
-			await gate;
+			try {
+				await waitForLockWaiters(db, 2);
+			} finally {
+				// The gate opens even when the wait fails, so the confirms and the test do not hang.
+				release.resolve(true);
+				await gate;
+			}
 			const settled = await results;
 			const stored = await storedNumbers(db);
 

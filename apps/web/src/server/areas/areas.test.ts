@@ -1,4 +1,4 @@
-import { desc } from 'drizzle-orm';
+import { desc, eq } from 'drizzle-orm';
 import { describe, expect, it } from 'vite-plus/test';
 
 import type { Db } from '@/server/db/client';
@@ -11,6 +11,7 @@ import { insertUser } from '@/server/users/repo';
 import {
 	AreaExistsError,
 	AreaNameInvalidError,
+	AreaNotFoundError,
 	AreaNoticeEmailInvalidError,
 	areaNoticeEmails,
 	createArea,
@@ -133,6 +134,15 @@ describe(renameArea, () => {
 		await renameArea(db, a, areaId, 'Vorstand');
 
 		await expect(areaNames(db)).resolves.toStrictEqual(['Vorstand']);
+	});
+
+	it('says so when the area was removed meanwhile, with a typed error', async () => {
+		const db = await createTestDb();
+		const a = await admin(db);
+		const { areaId } = await createArea(db, a, 'Vorstand');
+		await db.delete(areas).where(eq(areas.id, areaId));
+
+		await expect(renameArea(db, a, areaId, 'Neu')).rejects.toBeInstanceOf(AreaNotFoundError);
 	});
 
 	it('rejects an invalid name and non-admins', async () => {

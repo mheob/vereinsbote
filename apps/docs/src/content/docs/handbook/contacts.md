@@ -69,7 +69,7 @@ Kam eine Mail an einen Kontakt als unzustellbar zurück, zeigt seine Seite den A
 2. Fülle die Felder aus. Nötig sind ein Name oder eine Firma und eine Kundennummer oder eine E-Mail-Adresse. An die „Rechnungs-E-Mail (optional)“ gehen Rechnungen, sonst an die E-Mail (siehe [Rechnungen](/handbook/invoices/)). Unter „Schlagworte“ übernimmst du ein Schlagwort mit der Eingabetaste.
 3. Wähle „Speichern“. Eine Kundennummer, die schon ein anderer Partner hat, lehnt der Vereinsbote ab.
 
-Auf der Seite eines Partners änderst du ihn mit „Bearbeiten“. „Löschen“ fragt nach; mit „Ja, löschen“ ist der Partner weg. Seine Sperre und seine Widersprüche bleiben gespeichert und gelten wieder, sobald es einen Partner mit derselben Kundennummer oder E-Mail-Adresse gibt.
+Auf der Seite eines Partners änderst du ihn mit „Bearbeiten“. „Löschen“ fragt nach; mit „Ja, löschen“ ist der Partner weg. Solange der Vereinsbote löscht, bleibt der Dialog offen, auch mit der Escape-Taste. War der Partner in einem anderen Tab schon gelöscht, springt die Seite trotzdem zur Partnerliste. Seine Sperre und seine Widersprüche bleiben gespeichert und gelten wieder, sobald es einen Partner mit derselben Kundennummer oder E-Mail-Adresse gibt.
 
 ## Verwaiste Einträge
 

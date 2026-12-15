@@ -15,6 +15,9 @@ type AreaNoticeResult = Readonly<{ ok: true } | { ok: false; failure: 'invalid' 
 
 type AreaNameResult = Readonly<{ ok: true } | { ok: false; failure: AreaNameFailure }>;
 
+/** The result of a rename; the area may be gone, removed in another tab. */
+type AreaRenameResult = AreaNameResult | Readonly<{ ok: false; failure: 'gone' }>;
+
 const createRequest = z.object({ name: z.string() });
 const noticeRequest = z.object({ areaId: z.uuid(), email: z.string() });
 const renameRequest = z.object({ areaId: z.uuid(), name: z.string() });
@@ -54,10 +57,10 @@ const submitCreateArea = createServerFn({ method: 'POST' })
 		}
 	});
 
-/** Renames an area; a refused name comes back with its reason. */
+/** Renames an area; a refused name comes back with its reason, an area that is gone as `gone`. */
 const submitRenameArea = createServerFn({ method: 'POST' })
 	.validator(renameRequest)
-	.handler(async ({ data }): Promise<AreaNameResult> => {
+	.handler(async ({ data }): Promise<AreaRenameResult> => {
 		const [{ requireRequestPrincipal }, areas] = await Promise.all([
 			import('@/platform/request-principal'),
 			import('@/server/areas/areas'),
@@ -67,6 +70,7 @@ const submitRenameArea = createServerFn({ method: 'POST' })
 			await areas.renameArea(context.db, principal, data.areaId, data.name);
 			return { ok: true };
 		} catch (error) {
+			if (error instanceof areas.AreaNotFoundError) return { failure: 'gone', ok: false };
 			if (error instanceof areas.AreaExistsError) return { failure: 'exists', ok: false };
 			if (error instanceof areas.AreaNameInvalidError) return { failure: 'invalid', ok: false };
 			throw error;
@@ -93,4 +97,4 @@ const submitAreaNoticeEmail = createServerFn({ method: 'POST' })
 	});
 
 export { loadAreasPage, submitAreaNoticeEmail, submitCreateArea, submitRenameArea };
-export type { AreaNameFailure };
+export type { AreaNameFailure, AreaRenameResult };
