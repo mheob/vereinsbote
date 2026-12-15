@@ -18,6 +18,13 @@ const MS_PER_DAY = 86_400_000;
 const DAYS_PER_WEEK = 7;
 const WEEK_MS = DAYS_PER_WEEK * MS_PER_DAY;
 
+/**
+ * How far ahead of the tick's clock a recorded time may lie before it counts as wrong: a retry
+ * never waits longer than `WARNING_RETRY_MS`, so a later one, like a claim from the future, came
+ * from a clock that ran ahead.
+ */
+const CLOCK_AHEAD_MS = WARNING_RETRY_MS;
+
 /** The warning goes out at most once in this time. */
 const STALE_WARNING_INTERVAL_MS = WEEK_MS;
 
@@ -68,8 +75,9 @@ async function claimWeek(db: Db, now: Date): Promise<boolean> {
 		.values({ key: 'stale_import_warned_at', value: { at: now.toISOString() } })
 		.onConflictDoUpdate({
 			set: { updatedAt: sql`now()`, value: sql`excluded.value` },
-			// A value without a readable time counts as old.
-			setWhere: sql`coalesce((${systemState.value}->>'at')::timestamptz, '-infinity') <= ${new Date(now.getTime() - STALE_WARNING_INTERVAL_MS).toISOString()}::timestamptz`,
+			// A value without a readable time counts as old, and so does one dated beyond the tick's
+			// clock (a clock that ran ahead once): it must not block the warning until it is reached.
+			setWhere: sql`coalesce((${systemState.value}->>'at')::timestamptz, '-infinity') <= ${new Date(now.getTime() - STALE_WARNING_INTERVAL_MS).toISOString()}::timestamptz or (${systemState.value}->>'at')::timestamptz > ${new Date(now.getTime() + CLOCK_AHEAD_MS).toISOString()}::timestamptz`,
 			target: systemState.key,
 		})
 		.returning({ key: systemState.key });
@@ -138,11 +146,13 @@ function warningMail(
  *
  * @param db The database.
  * @param now The tick's instant.
- * @returns True within an hour of that try.
+ * @returns True within an hour of that try; a time beyond that hour is wrong and does not wait.
  */
 async function isWaiting(db: Db, now: Date): Promise<boolean> {
 	const retry = await getState<RetryMarker>(db, 'stale_import_retry_at');
-	return retry !== null && Date.parse(retry.at) > now.getTime();
+	if (retry === null) return false;
+	const until = Date.parse(retry.at);
+	return until > now.getTime() && until <= now.getTime() + CLOCK_AHEAD_MS;
 }
 
 /**

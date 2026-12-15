@@ -10,7 +10,7 @@ import { insertContact } from '@/server/contacts/testing';
 import type { Db, DbHandle } from '@/server/db/client';
 import { runMigrations } from '@/server/db/migrate';
 import { openPgDb } from '@/server/db/pg-client';
-import { waitForLockWaiters } from '@/server/db/postgres-testing';
+import { isPgDeprecation, waitForLockWaiters } from '@/server/db/postgres-testing';
 import { attachments, outboxEntries, waveContacts, waves } from '@/server/db/schema';
 import type { Principal } from '@/server/permissions/principal';
 import { testEnv } from '@/server/sending/testing';
@@ -96,7 +96,7 @@ describe.skipIf(serverUrl === '')('waves on PostgreSQL (skipped without TEST_POS
 	 * @param warning A process warning.
 	 */
 	const onWarning = (warning: Readonly<Error>): void => {
-		if (warning.message.includes('pg@9')) pgWarnings.push(warning.message);
+		if (isPgDeprecation(warning)) pgWarnings.push(warning.message);
 	};
 	let server: DbHandle | undefined;
 	let first: DbHandle | undefined;

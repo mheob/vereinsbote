@@ -6,7 +6,7 @@ import { afterAll, beforeAll, describe, expect, it } from 'vite-plus/test';
 import type { Db, DbHandle } from '@/server/db/client';
 import { runMigrations } from '@/server/db/migrate';
 import { openPgDb } from '@/server/db/pg-client';
-import { waitForLockWaiters } from '@/server/db/postgres-testing';
+import { isPgDeprecation, waitForLockWaiters } from '@/server/db/postgres-testing';
 import { contacts, contactSuppressions } from '@/server/db/schema';
 import type { Principal } from '@/server/permissions/principal';
 
@@ -50,7 +50,7 @@ describe.skipIf(serverUrl === '')(
 		 * @param warning A process warning.
 		 */
 		const onWarning = (warning: Readonly<Error>): void => {
-			if (warning.message.includes('pg@9')) pgWarnings.push(warning.message);
+			if (isPgDeprecation(warning)) pgWarnings.push(warning.message);
 		};
 		let server: DbHandle | undefined;
 		let handle: DbHandle | undefined;

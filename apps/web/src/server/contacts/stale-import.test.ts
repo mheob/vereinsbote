@@ -6,6 +6,7 @@ import { auditLog, systemState } from '@/server/db/schema';
 import { createTestDb } from '@/server/db/test-db';
 import { parseEnv } from '@/server/env';
 import { CapturingMailer } from '@/server/mail/testing';
+import { setState } from '@/server/system-state';
 import { runTick } from '@/server/tick/tick';
 import { insertUser } from '@/server/users/repo';
 
@@ -147,6 +148,34 @@ describe(createStaleImportWarningStep, () => {
 		await tickAt(db, daysAfter(NOW, 7), mailer);
 
 		expect(mailer.sent).toHaveLength(2);
+	});
+
+	it('warns although the last warning is dated in the future', async () => {
+		const db = await createTestDb();
+		await setUpClub(db);
+		await lastImportedWeeksAgo(db, 9);
+		// A clock that ran ahead once: without a limit the week would stay claimed for a month.
+		await setState(db, 'stale_import_warned_at', { at: daysAfter(NOW, 30).toISOString() });
+		const mailer = new CapturingMailer();
+		await tickAt(db, NOW, mailer);
+
+		expect(mailer.sent).toHaveLength(1);
+
+		// The week is claimed again, from now on: the next day sends nothing.
+		await tickAt(db, daysAfter(NOW, 1), mailer);
+
+		expect(mailer.sent).toHaveLength(1);
+	});
+
+	it('does not wait for a retry that is dated further than the wait lasts', async () => {
+		const db = await createTestDb();
+		await setUpClub(db);
+		await lastImportedWeeksAgo(db, 9);
+		await setState(db, 'stale_import_retry_at', { at: daysAfter(NOW, 30).toISOString() });
+		const mailer = new CapturingMailer();
+		await tickAt(db, NOW, mailer);
+
+		expect(mailer.sent).toHaveLength(1);
 	});
 
 	it('gives the week back when nobody was reached and tries again an hour later', async () => {

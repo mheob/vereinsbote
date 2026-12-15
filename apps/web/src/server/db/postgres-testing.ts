@@ -33,4 +33,17 @@ async function waitForLockWaiters(db: Db, count: number): Promise<void> {
 	}
 }
 
-export { waitForLockWaiters };
+/**
+ * Whether a process warning is node-postgres complaining about queries queued on one connection
+ * (deprecated in pg@9). Matched by its text, and by its name too, so a changed wording of the
+ * library does not hide it: a deprecation warning that names the library or `client.query()`.
+ *
+ * @param warning A process warning.
+ * @returns True for the warning of node-postgres.
+ */
+function isPgDeprecation(warning: Readonly<Error>): boolean {
+	if (warning.message.includes('pg@9')) return true;
+	return warning.name === 'DeprecationWarning' && /\bpg\b|client\.query\(\)/u.test(warning.message);
+}
+
+export { isPgDeprecation, waitForLockWaiters };
