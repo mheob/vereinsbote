@@ -4,6 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vite-plus/test'
 import type { Env } from '@/server/env';
 import { parseEnv } from '@/server/env';
 import type { ErrorReport } from '@/server/monitoring/browser-event';
+import { guardConsoleError } from '@/server/monitoring/console-guard';
 import type * as Door from '@/server/monitoring/report';
 
 const KEY = '0123456789abcdef0123456789abcdef';
@@ -303,6 +304,22 @@ describe('the door', () => {
 
 		expect(body).toContain('"runtime":"browser"');
 		expect(body).toContain('"source":"browser error"');
+	});
+
+	it('lets its lines through the console guard unchanged', async () => {
+		const log = quietLog();
+		const { logCondition, reportError } = await freshDoor();
+		try {
+			guardConsoleError();
+			reportError('page render failed', failure(), 'E_RENDER');
+			logCondition('tick chain failed', 'E_X', 2);
+		} finally {
+			// The guard sits on the spy, which the next test replaces: put the spy back.
+			Reflect.set(console, 'error', log);
+		}
+
+		expect(log).toHaveBeenNthCalledWith(1, 'page render failed', 'E_RENDER');
+		expect(log).toHaveBeenNthCalledWith(2, 'tick chain failed', 'E_X', 2);
 	});
 
 	it('flushes at once without a monitor', async () => {

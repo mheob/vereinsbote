@@ -111,6 +111,18 @@ describe('the door at every site', () => {
 		expect(redacted).toStrictEqual([]);
 	});
 
+	it('installs the console guard for production builds only', async () => {
+		await expect(read('server.ts')).resolves.toMatch(
+			/if \(import\.meta\.env\.PROD\) \{\s*guardConsoleError\(\);\s*\}/u,
+		);
+	});
+
+	it('installs the console guard when the Node plugin starts, before the first request loads the entry', async () => {
+		await expect(read('platform/node-server.ts')).resolves.toMatch(
+			/if \(import\.meta\.env\.PROD\) \{\s*guardConsoleError\(\);\s*\}/u,
+		);
+	});
+
 	it('keeps the Node plugin out of platform/context, which would bundle the whole app into it', async () => {
 		const plugin = await read('platform/node-server.ts');
 
