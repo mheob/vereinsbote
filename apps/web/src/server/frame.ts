@@ -46,10 +46,11 @@ async function frameNotice(
 	principal: Principal,
 	{ canImport, now }: Readonly<{ canImport: boolean; now: Date }>,
 ): Promise<FrameNotice | null> {
-	const { membersAreaId } = await getContactSettings(db);
+	const settings = await getContactSettings(db);
+	const { membersAreaId } = settings;
 	const readsMembers = membersAreaId !== null && canAccessArea(principal, membersAreaId, 'read');
 	if (!readsMembers && !principal.isAdmin) return null;
-	const freshness = await getImportFreshness(db, now);
+	const freshness = await getImportFreshness(db, now, settings);
 	if (freshness.lastImportAt === null) return { canImport, kind: 'firstImport' };
 	if (!freshness.stale) return null;
 	return {

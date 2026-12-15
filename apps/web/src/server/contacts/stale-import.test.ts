@@ -72,6 +72,25 @@ describe(getImportFreshness, () => {
 	});
 });
 
+describe('getImportFreshness with the settings at hand', () => {
+	it('does not read them again', async () => {
+		const queries: string[] = [];
+		const db = await createTestDb({
+			logQuery: (query) => {
+				queries.push(query);
+			},
+		});
+		await lastImportedWeeksAgo(db, 5);
+		queries.length = 0;
+
+		const freshness = await getImportFreshness(db, NOW, { staleImportWeeks: 4 });
+
+		expect(freshness).toMatchObject({ stale: true, weeks: 4 });
+		expect(queries).toHaveLength(1);
+		expect(queries[0]).not.toContain('contact_settings');
+	});
+});
+
 describe(createStaleImportWarningStep, () => {
 	it('warns nobody before the first import', async () => {
 		const db = await createTestDb();

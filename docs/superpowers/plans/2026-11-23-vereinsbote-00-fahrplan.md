@@ -92,12 +92,12 @@ Die Details stehen in Teilplan 1 unter „Global Constraints“ und „Task 1“
   - Teilplan 8: Anleitung zu RBAC for Applications (nur `Mail.Send` und `Mail.Read`), Ablaufdatum des Secrets, Resend-Key mit „Sending access“ und Webhook. Vor der Veröffentlichung einmal gegen einen echten Tenant und ein echtes Resend-Konto prüfen (bisher nur gegen Nachbau-Server getestet): behält Exchange die eigene Message-ID, wie sehen NDRs aus, kommen `List-Unsubscribe` und Ein-Klick-Abmeldung an. Nach 4b weiter offen: das Format der NDRs im Posteingang (bisher nur aus `graph-step.test.ts` angenommen) und ob Exchange die Message-ID beim MIME-Versand behält, sonst Zuordnung über eine eigene `X-`-Kopfzeile. – Die Anleitungen stehen in Teilplan 8, PR 3 (#115, gemergt als #127: `providers/entra`, `providers/resend`); die Prüfung gegen einen echten Tenant und ein echtes Resend-Konto bleibt offen (#49, #50).
 
 - **Nacharbeit aus Teilplan 2** (zurückgestellte Funde der Task-Reviews und des Abschluss-Reviews, nicht blockierend; aufgreifen, wenn ein Teilplan die Stelle ohnehin berührt, spätestens vor der Veröffentlichung):
-  - **Leistung:**
-    - `loadContactAccess` braucht 9 Abfragen in 5 Runden und läuft pro Seite mehrfach (Rahmen, `beforeLoad`, Loader, Partnerformular). Einstellungen, Zusatzfelder und Feldzuordnungen in einer Abfrage bündeln.
-    - Gruppen- und Schlagwortlisten nur für die passende Kontaktart abfragen; die Seitenzahl vor den Zugriffsabfragen prüfen.
-    - Kontakt-Einstellungen werden pro Dokument doppelt gelesen (Rahmen und Warnschritt).
-    - Das Partnerformular erst bei „Bearbeiten“ laden statt bei jedem Aufruf der Detailseite.
-    - `keepLeadingZeros` legt für jede Zelle eine Attribut-Map an (10 000 × 200 Zellen ≈ 2,5 s); zuerst das `s`-Attribut prüfen.
+  - **Leistung:** – **Erledigt** (Issue #34), bis auf den ausgeschlossenen Punkt unten:
+    - ~~`loadContactAccess` braucht 9 Abfragen in 5 Runden.~~ Eine Runde mit drei Abfragen (`loadFieldProtectionInputs`: Einstellungen, Zusatzfelder und eigene Bereiche der geschützten Felder beider Arten); ein Benutzer ohne Bereich braucht keine. Ausgeschlossen: Der Zugriff läuft weiter pro Aufruf (Rahmen, `beforeLoad`, Loader), denn jeder Server-Aufruf ist eine eigene Anfrage; ein Cache über Aufrufe hinweg hielte Rechte länger als nötig.
+    - ~~Gruppen- und Schlagwortlisten nur für die passende Kontaktart; die Seitenzahl vor den Zugriffsabfragen prüfen.~~ Die Listen waren schon je Art; die Seitenzahl wird jetzt zuerst geprüft, und die Abfragen der Liste laufen in einer Runde.
+    - ~~Kontakt-Einstellungen werden pro Dokument doppelt gelesen.~~ Der Rahmen reicht die gelesenen Einstellungen an `getImportFreshness` weiter; der Warnschritt liest sie einmal.
+    - ~~Das Partnerformular erst bei „Bearbeiten“ laden.~~ `ContactDetails` lädt es beim Drücken und bei jeder Bearbeitung neu.
+    - ~~`keepLeadingZeros` legt für jede Zelle eine Attribut-Map an.~~ Das `s`-Attribut wird zuerst mit einem Muster gelesen; nur Zellen mit einem Nullformat bekommen ihre Attribute gelesen.
     - ~~Die Lesebibliotheken (`papaparse`, `read-excel-file`, `fflate`) landen als nie ausgeführter Code in den Server-Bundles (≈ 250 KB). Eine Client-only-Grenze um das Einlesen ziehen, falls das wächst.~~ Erledigt in Teilplan 3b (Task 18): dynamischer `import()` hinter `import.meta.env.SSR`, Bundle-Check in `ci.yml` (auch für Tiptap).
   - **Robustheit und Bedienung:**
     - Gruppen auf eigenen Zeilen einer Zelle verschmelzen, weil die Bereinigung Zeilenumbrüche vor dem Aufteilen zu Leerzeichen macht.

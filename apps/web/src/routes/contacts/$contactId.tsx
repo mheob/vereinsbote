@@ -3,7 +3,7 @@ import type { ReactNode } from 'react';
 
 import { useAnnouncer } from '@/components/announcements';
 import { ContactDetails } from '@/components/contacts/contact-details';
-import { loadContact, loadPartnerForm } from '@/functions/contacts';
+import { loadContact } from '@/functions/contacts';
 import type { ContactsTitleContext } from '@/i18n/page-title';
 import { contactsPageHead } from '@/i18n/page-title';
 
@@ -25,7 +25,6 @@ export const Route = createFileRoute('/contacts/$contactId')({
 				announce={announce}
 				announcement={announcement}
 				contact={data.contact}
-				form={data.form}
 				// Another contact is another page: no edit state of the one before.
 				key={data.contact.id}
 			/>
@@ -36,10 +35,6 @@ export const Route = createFileRoute('/contacts/$contactId')({
 	loader: async ({ context, params }) => {
 		if (!context.access.canList) return null;
 		const contact = await loadContact({ data: { contactId: params.contactId } });
-		const form =
-			contact.kind === 'partner' && contact.canManage
-				? await loadPartnerForm({ data: { contactId: contact.id } })
-				: null;
-		return { contact, form };
+		return { contact };
 	},
 });

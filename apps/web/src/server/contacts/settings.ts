@@ -99,13 +99,13 @@ async function saveContactAreas(
 }
 
 /**
- * Lists the custom fields of a kind, oldest first.
+ * Lists the custom fields of a kind, or of both, oldest first.
  *
  * @param db The database.
- * @param kind The kind.
+ * @param kind The kind, or null for both.
  * @returns The custom fields.
  */
-async function listCustomFields(db: Db, kind: ContactKind): Promise<CustomFieldRecord[]> {
+async function selectCustomFields(db: Db, kind: ContactKind | null): Promise<CustomFieldRecord[]> {
 	// Fields created in one transaction share `now()`; the name keeps their order stable.
 	return db
 		.select({
@@ -117,13 +117,89 @@ async function listCustomFields(db: Db, kind: ContactKind): Promise<CustomFieldR
 			type: customFields.type,
 		})
 		.from(customFields)
-		.where(eq(customFields.kind, kind))
+		.where(kind === null ? undefined : eq(customFields.kind, kind))
 		.orderBy(customFields.createdAt, sql`lower(${customFields.name})`, customFields.id);
+}
+
+/**
+ * Lists the custom fields of a kind, oldest first.
+ *
+ * @param db The database.
+ * @param kind The kind.
+ * @returns The custom fields.
+ */
+async function listCustomFields(db: Db, kind: ContactKind): Promise<CustomFieldRecord[]> {
+	return selectCustomFields(db, kind);
+}
+
+/** What the field protection of both kinds is made of, read in one round. */
+interface FieldProtectionInputs {
+	readonly custom: readonly Readonly<CustomFieldRecord>[];
+	/** The own areas of the protected fields, sorted by area name. */
+	readonly overrides: readonly Readonly<{
+		areaId: string;
+		fieldKey: string;
+		kind: ContactKind;
+	}>[];
+	readonly settings: Readonly<ContactSettings>;
+}
+
+/**
+ * Reads the settings, the custom fields and the own areas of the protected fields of both kinds:
+ * three statements in one round, whatever the number of kinds.
+ *
+ * @param db The database.
+ * @returns The parts of the field protection.
+ */
+async function loadFieldProtectionInputs(db: Db): Promise<FieldProtectionInputs> {
+	const [settings, custom, overrides] = await Promise.all([
+		getContactSettings(db),
+		selectCustomFields(db, null),
+		db
+			.select({
+				areaId: protectedFieldAreas.areaId,
+				fieldKey: protectedFieldAreas.fieldKey,
+				kind: protectedFieldAreas.kind,
+			})
+			.from(protectedFieldAreas)
+			.innerJoin(areas, eq(areas.id, protectedFieldAreas.areaId))
+			.orderBy(sql`lower(${areas.name})`, areas.name),
+	]);
+	return { custom, overrides, settings };
 }
 
 /**
  * Which areas see each protected field of a kind: the field's own areas, else the area of the
  * kind. Custom fields with the protection `base` are not in the result.
+ *
+ * @param inputs The parts of the field protection.
+ * @param kind The kind.
+ * @returns The effective area ids per protected field, sorted by area name.
+ */
+function fieldAreasOf(
+	inputs: FieldProtectionInputs,
+	kind: ContactKind,
+): ReadonlyMap<FieldKey, readonly string[]> {
+	const kindArea = kindAreaId(inputs.settings, kind);
+	const fallback = kindArea === null ? [] : [kindArea];
+	const keys: FieldKey[] = [
+		...BUILTIN_PROTECTED_FIELDS[kind],
+		...inputs.custom
+			.filter((field) => field.kind === kind && field.protection === 'protected')
+			.map((field) => customFieldKey(field.id)),
+	];
+	const result = new Map<FieldKey, readonly string[]>();
+	for (const key of keys) {
+		const own = inputs.overrides
+			.filter((row) => row.kind === kind && row.fieldKey === key)
+			.map((row) => row.areaId);
+		result.set(key, own.length === 0 ? fallback : own);
+	}
+	return result;
+}
+
+/**
+ * Which areas see each protected field of a kind (`fieldAreasOf`).
  *
  * @param db The database.
  * @param kind The kind.
@@ -133,30 +209,7 @@ async function getFieldAreas(
 	db: Db,
 	kind: ContactKind,
 ): Promise<ReadonlyMap<FieldKey, readonly string[]>> {
-	const [settings, custom, overrides] = await Promise.all([
-		getContactSettings(db),
-		listCustomFields(db, kind),
-		db
-			.select({ areaId: protectedFieldAreas.areaId, fieldKey: protectedFieldAreas.fieldKey })
-			.from(protectedFieldAreas)
-			.innerJoin(areas, eq(areas.id, protectedFieldAreas.areaId))
-			.where(eq(protectedFieldAreas.kind, kind))
-			.orderBy(sql`lower(${areas.name})`, areas.name),
-	]);
-	const kindArea = kindAreaId(settings, kind);
-	const fallback = kindArea === null ? [] : [kindArea];
-	const keys: FieldKey[] = [
-		...BUILTIN_PROTECTED_FIELDS[kind],
-		...custom
-			.filter((field) => field.protection === 'protected')
-			.map((field) => customFieldKey(field.id)),
-	];
-	const result = new Map<FieldKey, readonly string[]>();
-	for (const key of keys) {
-		const own = overrides.filter((row) => row.fieldKey === key).map((row) => row.areaId);
-		result.set(key, own.length === 0 ? fallback : own);
-	}
-	return result;
+	return fieldAreasOf(await loadFieldProtectionInputs(db), kind);
 }
 
 /**
@@ -171,13 +224,13 @@ async function areaFieldKeys(
 	db: Db,
 	areaId: string,
 ): Promise<Record<ContactKind, ReadonlySet<FieldKey>>> {
-	const [member, partner] = await Promise.all([
-		getFieldAreas(db, 'member'),
-		getFieldAreas(db, 'partner'),
-	]);
+	const inputs = await loadFieldProtectionInputs(db);
 	const keysOf = (fieldAreas: ReadonlyMap<FieldKey, readonly string[]>): ReadonlySet<FieldKey> =>
 		new Set([...fieldAreas].filter(([, areaIds]) => areaIds.includes(areaId)).map(([key]) => key));
-	return { member: keysOf(member), partner: keysOf(partner) };
+	return {
+		member: keysOf(fieldAreasOf(inputs, 'member')),
+		partner: keysOf(fieldAreasOf(inputs, 'partner')),
+	};
 }
 
 /**
@@ -362,11 +415,13 @@ async function setStaleImportWeeks(db: Db, actor: Principal, weeks: number): Pro
 
 export {
 	areaFieldKeys,
+	fieldAreasOf,
 	FieldAreasEmptyError,
 	getContactSettings,
 	getFieldAreas,
 	kindAreaId,
 	listCustomFields,
+	loadFieldProtectionInputs,
 	saveContactAreas,
 	setContactAreas,
 	setCustomFieldProtection,
@@ -374,4 +429,4 @@ export {
 	setStaleImportWeeks,
 	StaleImportWeeksInvalidError,
 };
-export type { ContactSettings, CustomFieldRecord };
+export type { ContactSettings, CustomFieldRecord, FieldProtectionInputs };
