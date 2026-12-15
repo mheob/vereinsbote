@@ -227,4 +227,4 @@ function createPruneAuthRecordsStep(batchSize: number = PRUNE_BATCH_SIZE): TickS
 
 const pruneAuthRecords = createPruneAuthRecordsStep();
 
-export { createPruneAuthRecordsStep, pruneAuthRecords };
+export { createPruneAuthRecordsStep, pruneAuthRecords, STALE_RATE_LIMIT_MS };

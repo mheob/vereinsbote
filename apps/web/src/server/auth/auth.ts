@@ -497,8 +497,11 @@ async function createSessionFor(auth: Auth, userId: string): Promise<{ setCookie
 }
 
 export {
+	LOGIN_LINK_TTL_SECONDS,
 	LoginLinkInvalidError,
 	SESSION_NOT_CREATED,
+	SESSION_REFRESH_AGE_SECONDS,
+	SESSION_TTL_SECONDS,
 	createAuth,
 	createSessionFor,
 	handleAuthRequest,
