@@ -273,9 +273,7 @@ const unchangedSecret = (
 	previous: Uint8Array | undefined,
 ): readonly string[] => {
 	const same =
-		previous !== undefined &&
-		current.length === previous.length &&
-		current.every((byte, index) => byte === previous[index]);
+		previous?.length === current.length && current.every((byte, index) => byte === previous[index]);
 	return same ? ['APP_SECRET_PREVIOUS'] : [];
 };
 
