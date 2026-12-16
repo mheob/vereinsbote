@@ -3,7 +3,7 @@ import type { Locator, Page, Request, Route } from '@playwright/test';
 import { E2E_DATABASE_URL } from './env';
 import type { MemberExportRow } from './fixtures/member-export';
 import { memberExportRows, memberExportXlsx, XLSX_MIME } from './fixtures/member-export';
-import { partnerExportCsv } from './fixtures/partner-export';
+import { partnerExportCsv, windows1252 } from './fixtures/partner-export';
 import { expectNoA11yViolations } from './helpers/a11y';
 import { newAdminContext } from './helpers/admin-session';
 import { setLastMemberImport } from './helpers/database';
@@ -760,6 +760,38 @@ test('saves one change of a field row at a time', async () => {
 });
 
 // oxlint-disable-next-line max-statements -- one flow, step by step, as the admin sees it
+test('checks the new custom field, a filter rule and a blocked preview for violations', async () => {
+	await openPage(admin, '/contacts/import/partners');
+	// The same number twice: the preview refuses the file and says where.
+	const csv = windows1252(
+		[
+			'Nr.;Nachname;Vorname;E-Mail;Typ',
+			'200001;Muster GmbH;-;info@muster.example;Kontakt',
+			'200001;Beispiel AG;-;info@beispiel.example;Kontakt',
+		].join('\r\n'),
+	);
+	await upload(admin, { buffer: csv, mimeType: 'text/csv', name: 'doppelt.csv' });
+	await expect(admin.getByLabel('Nr. zuordnen')).toContainText('Kundennummer');
+	await admin.getByLabel('Typ zuordnen').click();
+	await admin.getByRole('option', { name: 'Neues Zusatzfeld' }).click();
+	await expect(admin.getByLabel('Name des Zusatzfelds für Typ')).toHaveValue('Typ');
+	await expectNoA11yViolations(admin);
+	// A rule that keeps both rows, so the preview still sees the duplicate.
+	await admin.getByRole('button', { name: 'Regel hinzufügen' }).click();
+	await admin.getByLabel('Spalte', { exact: true }).click();
+	await admin.getByRole('option', { exact: true, name: 'Typ' }).click();
+	await admin.getByLabel('Wert', { exact: true }).fill('Kontakt');
+	await expectNoA11yViolations(admin);
+	await toPreview(admin);
+	await expect(admin.getByRole('heading', { name: 'Import nicht möglich' })).toBeVisible();
+	await expect(admin.getByText('Zeile 3: Die Nummer steht schon in Zeile 2.')).toBeVisible();
+	await expect(admin.getByRole('button', { name: 'Import bestätigen' })).toHaveCount(0);
+	await expectNoA11yViolations(admin);
+	await admin.getByRole('button', { name: 'Zurück zur Zuordnung' }).click();
+	await expect(admin.getByRole('heading', { name: 'Schritt 2 von 4: Zuordnung' })).toBeFocused();
+});
+
+// oxlint-disable-next-line max-statements -- one flow, step by step, as the admin sees it
 test('makes a custom field from an import a base field and protects it again', async () => {
 	await admin.goto('/admin/contact-settings');
 	await expect(
@@ -819,6 +851,60 @@ test('refuses a field that became a base field in another tab', async () => {
 	await expect(stale.getByLabel('Schutz von Typ')).toContainText('Basisfeld');
 	await expectNoA11yViolations(stale);
 	await stale.close();
+});
+
+// oxlint-disable-next-line max-statements -- one flow, step by step, as the admin and Uli see it
+test('shows the page "no access" to a user without any contact right', async () => {
+	const uli = signedInUli();
+	await openPage(admin, '/admin/users');
+	await admin.getByLabel('Finanzen für Uli').click();
+	await admin.getByRole('option', { name: 'Kein Zugriff' }).click();
+	await expect(admin.getByRole('status')).toHaveText('Finanzen für Uli: Kein Zugriff');
+	try {
+		const response = await uli.goto('/contacts');
+		expect(response?.status()).toBe(HTTP_FORBIDDEN);
+		await expect(uli).toHaveTitle('Kein Zugriff – Vereinsbote');
+		await expect(uli.getByRole('heading', { name: 'Kein Zugriff' })).toBeVisible();
+		await expect(uli.getByText('Du hast keinen Zugriff auf Kontakte.')).toBeVisible();
+		await expect(uli.getByRole('tab')).toHaveCount(0);
+		await expect(
+			uli
+				.getByRole('navigation', { name: 'Hauptnavigation' })
+				.getByRole('link', { name: 'Kontakte' }),
+		).toHaveCount(0);
+		await expectNoA11yViolations(uli);
+	} finally {
+		await admin.getByLabel('Finanzen für Uli').click();
+		await admin.getByRole('option', { name: 'Lesen' }).click();
+		await expect(admin.getByRole('status')).toHaveText('Finanzen für Uli: Lesen');
+	}
+});
+
+// oxlint-disable-next-line max-statements -- one flow, step by step, as the admin and Uli see it
+test('moves the partners area to another area and back', async () => {
+	await openPage(admin, '/admin/contact-settings');
+	const areasForm = admin.getByRole('form', { name: 'Bereiche' });
+	const partnersArea = areasForm.getByLabel('Partner-Bereich');
+	await expect(partnersArea).toContainText('Finanzen');
+	await partnersArea.click();
+	await admin.getByRole('option', { name: 'Mitglieder' }).click();
+	await areasForm.getByRole('button', { name: 'Speichern' }).click();
+	await expect(admin.getByRole('status')).toHaveText('Die Bereiche sind gespeichert.');
+	await expectNoA11yViolations(admin);
+	await admin.reload();
+	await expect(
+		admin.getByRole('form', { name: 'Bereiche' }).getByLabel('Partner-Bereich'),
+	).toContainText('Mitglieder');
+	// Back to „Finanzen“: the later projects send to the partners of that area.
+	const again = admin.getByRole('form', { name: 'Bereiche' });
+	await again.getByLabel('Partner-Bereich').click();
+	await admin.getByRole('option', { name: 'Finanzen' }).click();
+	await again.getByRole('button', { name: 'Speichern' }).click();
+	await expect(admin.getByRole('status')).toHaveText('Die Bereiche sind gespeichert.');
+	await admin.reload();
+	await expect(
+		admin.getByRole('form', { name: 'Bereiche' }).getByLabel('Partner-Bereich'),
+	).toContainText('Finanzen');
 });
 
 // oxlint-disable-next-line max-statements -- one flow, step by step, as the admin sees it
