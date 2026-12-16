@@ -268,7 +268,7 @@ Was das Design dem Builder überlässt (Design 11), hier festgelegt:
   - Docker: Klon, `git checkout release`, Compose, Reverse Proxy.
   - #52 prüft die Anleitungen für Vercel und Cloudflare am echten Deployment, bis 1.0.0 mit `main` als Produktions-Branch (Design 6.4).
 - [ ] **Step 3: Erster Start, Umgebungsvariablen, Bilder-Speicher, Rauchtest** aus README „Environment variables“, „Image storage“, „Manual smoke test before the first deploy“.
-- [ ] **Step 4: Updates** (Design 6.3): `gh repo sync <besitzer>/<fork> -b release` als Weg; der Knopf „Sync fork“ nur, wenn #122 belegt, dass er `release` holt; Migrationen beim Deploy; Abschnitt „Upgrade-Hinweise“ (bei 1.0.0 leer, mit Erklärung) und Link auf die GitHub Releases.
+- [ ] **Step 4: Updates** (Design 6.3): `gh repo sync <besitzer>/<fork> -b release` als Weg; der Knopf „Sync fork“ als zweiter Weg (#122 hat belegt, dass er den gleichnamigen Branch `release` holt, #169); Migrationen beim Deploy; Abschnitt „Upgrade-Hinweise“ (bei 1.0.0 leer, mit Erklärung) und Link auf die GitHub Releases.
 - [ ] **Step 5:** Sidebar ergänzen, `pages.ts` ergänzen, Suche im Test auf „Vercel“ umstellen. Build, `docs:check`, Test der Sprachen. Commit `docs(install): add the installation and update guides`.
 
 ### Task 7: Anbieter
