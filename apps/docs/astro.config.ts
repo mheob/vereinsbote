@@ -3,6 +3,7 @@ import { defineConfig } from 'astro/config';
 import starlightLinksValidator from 'starlight-links-validator';
 
 import { writeHeaders } from './src/lib/headers';
+import { writeSecurityTxt } from './src/lib/security-txt';
 
 /**
  * A section of the sidebar: its pages in one folder, each labelled by its title in each language.
@@ -97,6 +98,12 @@ export default defineConfig({
 		{
 			hooks: { 'astro:build:done': async ({ dir }) => writeHeaders(dir) },
 			name: 'vereinsbote:headers',
+		},
+		// After the build: `/.well-known/security.txt`, written now because its `Expires` must not go
+		// stale in a file in `public/`.
+		{
+			hooks: { 'astro:build:done': async ({ dir }) => writeSecurityTxt(dir) },
+			name: 'vereinsbote:security-txt',
 		},
 	],
 	site: 'https://vereinsbote.de',
