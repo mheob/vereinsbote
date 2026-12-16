@@ -175,6 +175,38 @@ for (const path of [
 	});
 }
 
+test('robots.txt allows the crawlers and the AI tools', async ({ request }) => {
+	const response = await request.get('/robots.txt');
+	const body = await response.text();
+
+	await expect(response).toBeOK();
+	expect(response.headers()['content-type']).toContain('text/plain');
+	expect(body).toMatch(/^User-agent: \*$/mu);
+	expect(body).toMatch(/^Allow: \/$/mu);
+	expect(body).not.toMatch(/^Disallow:/mu);
+	expect(body).toMatch(/^Content-Signal: search=yes, ai-input=yes, ai-train=yes$/mu);
+});
+
+test('robots.txt names the sitemap and the sitemap exists', async ({ request }) => {
+	const response = await request.get('/robots.txt');
+	const body = await response.text();
+
+	expect(body).toMatch(/^Sitemap: https:\/\/vereinsbote\.de\/sitemap-index\.xml$/mu);
+	await expect(await request.get('/sitemap-index.xml')).toBeOK();
+});
+
+test('security.txt names the private reporting and expires in the future', async ({ request }) => {
+	const response = await request.get('/.well-known/security.txt');
+	const body = await response.text();
+
+	await expect(response).toBeOK();
+	expect(response.headers()['content-type']).toContain('text/plain');
+	expect(body).toContain('Contact: https://github.com/mheob/vereinsbote/security/advisories/new');
+	expect(body).toContain('Canonical: https://vereinsbote.de/.well-known/security.txt');
+	const expires = /^Expires: (?<date>\S+)$/mu.exec(body)?.groups?.date;
+	expect(new Date(expires ?? '').getTime()).toBeGreaterThan(Date.now());
+});
+
 test('the language switch leads to the English page', async ({ page }) => {
 	await page.goto('/legal/imprint/');
 	await page.getByRole('combobox', { name: 'Sprache wählen' }).selectOption({ label: 'English' });
