@@ -152,21 +152,26 @@ for (const { path, label } of [
 	});
 }
 
-for (const path of ['/legal/imprint/', '/en/legal/imprint/', '/legal/privacy-policy/']) {
+for (const path of [
+	'/legal/imprint/',
+	'/en/legal/imprint/',
+	'/legal/privacy-policy/',
+	'/en/legal/privacy-policy/',
+]) {
 	test(`${path} shows the contact address as a link, but not in the clear in the HTML`, async ({
 		page,
 		request,
 	}) => {
 		const response = await request.get(path);
 		const html = await response.text();
-		expect(html).not.toContain('alex-boehm.dev');
-		expect(html).not.toMatch(/vereinsbote@/u);
+		expect(html).not.toContain('mail@vereinsbote.de');
+		expect(html).not.toMatch(/mail@/u);
 
 		await page.goto(path);
-		const link = page.getByRole('main').getByRole('link', { name: /@alex-boehm\.dev$/u });
+		const link = page.getByRole('main').getByRole('link', { name: 'mail@vereinsbote.de' });
 
 		await expect(link).toHaveCount(1);
-		await expect(link).toHaveAttribute('href', /^mailto:[^@]+@alex-boehm\.dev$/u);
+		await expect(link).toHaveAttribute('href', 'mailto:mail@vereinsbote.de');
 	});
 }
 
