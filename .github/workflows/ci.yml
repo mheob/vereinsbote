@@ -22,7 +22,7 @@ env:
   # `vp install` runs `prepare` (`vp config`); CI needs no Git hooks.
   VP_GIT_HOOKS: "0"
 
-# Every action is pinned to the commit of its release (Renovate updates the pins, see README).
+# Every action is pinned to the commit of its release (Renovate updates the pins, see CONTRIBUTING.md).
 # setup-vp installs Vite+, Node from .node-version and pnpm from `packageManager`, restores the
 # dependency cache and installs with the lockfile as it is.
 jobs:
@@ -108,7 +108,7 @@ jobs:
         run: vp test --coverage
       # Pushes to main and pull requests of this repository only: other pushes would analyze the
       # same code twice, and pull requests from forks get no secrets. Needs the repository secret
-      # SONAR_TOKEN and Automatic Analysis switched off (see README, "Security scanning").
+      # SONAR_TOKEN and Automatic Analysis switched off (see CONTRIBUTING.md, "Security scanning").
       - name: SonarQube Cloud scan
         if: >-
           (github.event_name == 'push' && github.ref == 'refs/heads/main') || (github.event_name == 'pull_request' &&
@@ -306,7 +306,7 @@ jobs:
           path: apps/web/test-results
           retention-days: 7
 
-  # The Cloudflare build in workerd, as in the README's local smoke test: `wrangler dev` with the
+  # The Cloudflare build in workerd, as in the local smoke test of CONTRIBUTING.md: `wrangler dev` with the
   # built Worker against PostgreSQL through Neon's WebSocket proxy, the fake providers beside it as
   # Sentry. The services come from docker/compose.dev.yml (profile `cloudflare`), so they keep the
   # digests pinned there and the proxy reaches PostgreSQL by its Compose name `postgres`. The values

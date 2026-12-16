@@ -1,6 +1,6 @@
 # The Node build of the app (apps/web/dist/node) in a small image. Build context: the repository
 # root, see compose.yml. Migrations are part of the build and run when the server starts.
-# Base images are pinned by digest; Renovate keeps tag and digest up to date (see README). No
+# Base images are pinned by digest; Renovate keeps tag and digest up to date (see CONTRIBUTING.md). No
 # `# syntax=` line: Docker's built-in Dockerfile frontend handles the cache mount below, and an
 # external frontend would be one more image to pin.
 

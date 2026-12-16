@@ -1,6 +1,6 @@
 # AGENTS.md
 
-Instructions for coding agents (Claude Code, Codex and others). Humans: see [CONTRIBUTING.md](CONTRIBUTING.md). Local setup: see [README.md](README.md). Installing and running an instance: the docs website ([vereinsbote.de](https://vereinsbote.de), sources in `apps/docs`). Detail per area lives in `docs/agents/`: read its file (see "Where to look") before you touch the area.
+Instructions for coding agents (Claude Code, Codex and others). Humans: see [CONTRIBUTING.md](CONTRIBUTING.md) (local setup, tests, CI, releases); [README.md](README.md) is the short introduction. Installing and running an instance: the docs website ([vereinsbote.de](https://vereinsbote.de), sources in `apps/docs`). Detail per area lives in `docs/agents/`: read its file (see "Where to look") before you touch the area.
 
 ## Project
 
@@ -27,7 +27,7 @@ Run them from the repository root.
 | --- | --- |
 | Install (also installs the Git hooks) | `pnpm install` |
 | Dev services (PostgreSQL, Mailpit) | `docker compose -f docker/compose.dev.yml up -d` |
-| Migrate the dev database | `vp run --filter web db:migrate` (needs `apps/web/.env` loaded, see README) |
+| Migrate the dev database | `vp run --filter web db:migrate` (needs `apps/web/.env` loaded, see CONTRIBUTING.md) |
 | Dev server, http://localhost:3000 | `vp dev` |
 | Change `APP_SECRET`: seal the stored credentials under the new secret (the old one is `APP_SECRET_PREVIOUS`; it also keeps old unsubscribe links working) | `vp run --filter web secrets:rekey` (needs `DATABASE_URL`, `APP_SECRET`, `APP_SECRET_PREVIOUS`; docs website, "Security") |
 | Format, lint, types | `vp check` (`vp check --fix` fixes what it can) |
@@ -61,7 +61,7 @@ A change is done when `vp check` reports 0 errors and 0 warnings and `vp test` p
 - **TDD:** write the failing test first, see it fail, then implement. Test data is always invented (`example.org`, `.test`); build import files in the test. E2E files import `test` from `apps/web/e2e/helpers/test.ts`, never from `@playwright/test`, and open a signed-in user's page they act on with `openPage` (`apps/web/e2e/helpers/open-page.ts`), never with a bare `page.goto`.
 - GitHub Actions are pinned by commit SHA, container images by digest. Do not weaken `minimumReleaseAge`, `trustPolicy`, `strictDepBuilds` or `blockExoticSubdeps` in `pnpm-workspace.yaml`.
 - **Every user-facing change gets a changeset** (English, `patch` fix, `minor` feature, `major` breaking). Never edit `apps/web/package.json`'s `version` or `apps/web/CHANGELOG.md`.
-- A change to commands, setup, conventions, architecture or operations updates `README.md`, `AGENTS.md` and `CONTRIBUTING.md` in the same change.
+- A change to commands, setup, conventions, architecture or operations updates `README.md`, `AGENTS.md` and `CONTRIBUTING.md` in the same change (development facts belong in `CONTRIBUTING.md`; the README stays a short introduction).
 - A change to behavior, settings or flows updates the docs website (`apps/docs`) in the same change, in both languages.
 
 ## Commits

@@ -8,7 +8,7 @@ const isCi = process.env.CI !== undefined;
 /**
  * The smoke test of the Cloudflare build (`vp run --filter web smoke:cloudflare`): the files
  * `e2e/smoke/*.smoke.ts` against the built Worker under `wrangler dev`, which runs already, with
- * the fake providers beside it (README, "Local smoke test of the Cloudflare build"; the CI job
+ * the fake providers beside it (CONTRIBUTING.md, "Local smoke test of the Cloudflare build"; the CI job
  * `cloudflare-smoke`). No `webServer`: the Worker needs the Compose profile `cloudflare` and a
  * migrated database, which the caller sets up. The E2E config (`playwright.config.ts`) names its
  * files one by one, so neither config runs the other's files.

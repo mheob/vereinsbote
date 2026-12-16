@@ -5,7 +5,7 @@ description: How to contribute to Vereinsbote – setup, checks, commits and pul
 
 Contributions are welcome: bug reports, translations, docs and code. The guide for contributors is in the repository, in English like every file for developers:
 
-- [`CONTRIBUTING.md`](https://github.com/mheob/vereinsbote/blob/main/CONTRIBUTING.md): setup, workflow, commits, pull requests, translations and accessibility.
+- [`CONTRIBUTING.md`](https://github.com/mheob/vereinsbote/blob/main/CONTRIBUTING.md): setup, workflow, tests, CI, commits, pull requests, releases, translations and accessibility.
 - [`AGENTS.md`](https://github.com/mheob/vereinsbote/blob/main/AGENTS.md): the project's rules in brief, also for coding agents, with pointers to the areas under `docs/agents/`.
 - [`SECURITY.md`](https://github.com/mheob/vereinsbote/blob/main/SECURITY.md): report security vulnerabilities confidentially, never in a public issue.
 

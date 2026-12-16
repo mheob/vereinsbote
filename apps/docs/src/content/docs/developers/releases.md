@@ -20,4 +20,4 @@ Vereine deployen ihren Fork aus dem Branch `release`. Er trägt nur veröffentli
 
 Diese Website zeigt ab 1.0.0 den Stand von `release`, vorher den von `main`. Eine Änderung an der Doku ist also mit der nächsten Version zu sehen.
 
-Die Einzelheiten zu Workflow, App-Token und Regelsatz für `release` stehen in der [README](https://github.com/mheob/vereinsbote#releases) und in [`docs/agents/supply-chain-releases.md`](https://github.com/mheob/vereinsbote/blob/main/docs/agents/supply-chain-releases.md).
+Die Einzelheiten zu Workflow, App-Token und Regelsatz für `release` stehen in der [`CONTRIBUTING.md`](https://github.com/mheob/vereinsbote/blob/main/CONTRIBUTING.md#releases) und in [`docs/agents/supply-chain-releases.md`](https://github.com/mheob/vereinsbote/blob/main/docs/agents/supply-chain-releases.md).
