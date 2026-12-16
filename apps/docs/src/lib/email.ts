@@ -2,7 +2,7 @@
  * The contact address of the operator, as the imprint and the privacy policy show it. It lives
  * here only; the pages use `<EmailLink />`, which never writes it in the clear.
  */
-const CONTACT_ADDRESS = 'vereinsbote@alex-boehm.dev';
+const CONTACT_ADDRESS = 'mail@vereinsbote.de';
 
 /**
  * Writes every character as a numeric character reference (`&#97;`). A browser reads the text back
