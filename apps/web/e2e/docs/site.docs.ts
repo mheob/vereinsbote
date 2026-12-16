@@ -139,6 +139,37 @@ for (const { label, path } of [
 	});
 }
 
+for (const { path, label } of [
+	{ label: 'E-Mail:', path: '/legal/imprint/' },
+	{ label: 'E-mail:', path: '/en/legal/imprint/' },
+	{ label: 'Alexander Böhm', path: '/legal/privacy-policy/' },
+]) {
+	test(`${path} names the operator and no gap is left`, async ({ page }) => {
+		await page.goto(path);
+
+		await expect(page.getByRole('main')).toContainText(label);
+		await expect(page.locator('mark.gap')).toHaveCount(0);
+	});
+}
+
+for (const path of ['/legal/imprint/', '/en/legal/imprint/', '/legal/privacy-policy/']) {
+	test(`${path} shows the contact address as a link, but not in the clear in the HTML`, async ({
+		page,
+		request,
+	}) => {
+		const response = await request.get(path);
+		const html = await response.text();
+		expect(html).not.toContain('alex-boehm.dev');
+		expect(html).not.toMatch(/vereinsbote@/u);
+
+		await page.goto(path);
+		const link = page.getByRole('main').getByRole('link', { name: /@alex-boehm\.dev$/u });
+
+		await expect(link).toHaveCount(1);
+		await expect(link).toHaveAttribute('href', /^mailto:[^@]+@alex-boehm\.dev$/u);
+	});
+}
+
 test('the language switch leads to the English page', async ({ page }) => {
 	await page.goto('/legal/imprint/');
 	await page.getByRole('combobox', { name: 'Sprache wählen' }).selectOption({ label: 'English' });

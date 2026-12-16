@@ -21,8 +21,8 @@ const DOCS_PAGES: readonly DocsPage[] = [
 	{ kind: 'handbook page with screenshots', path: '/handbook/templates/' },
 	{ kind: 'handbook page with screenshots', path: '/en/handbook/sending/' },
 	{ kind: 'privacy templates with gaps', path: '/privacy/templates/' },
-	{ kind: 'legal page with gaps', path: '/legal/imprint/' },
-	{ kind: 'legal page with gaps', path: '/en/legal/privacy-policy/' },
+	{ kind: 'legal page', path: '/legal/imprint/' },
+	{ kind: 'legal page', path: '/en/legal/privacy-policy/' },
 	{ kind: 'page not found', path: '/does-not-exist/' },
 ];
 

@@ -1,0 +1,7 @@
+---
+// The operator's contact address as a link, written as character references so that a scraper
+// does not find it in the HTML (see `mailtoLinkHtml`). No script: the policy allows none.
+import { CONTACT_ADDRESS, mailtoLinkHtml } from '@/lib/email';
+---
+
+<Fragment set:html={mailtoLinkHtml(CONTACT_ADDRESS)} />
