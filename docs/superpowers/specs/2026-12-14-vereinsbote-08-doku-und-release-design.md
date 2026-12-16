@@ -143,7 +143,7 @@ Teilplan 8 bringt:
 ### 6.3 Updates
 
 - **Sync:** `gh repo sync <besitzer>/<fork> -b release`, oder auf GitHub der Knopf „Sync fork“ auf der Startseite des Forks (Standard-Branch `release`, 6.1). Danach baut die Plattform von selbst; die Migrationen laufen beim Deploy.
-- **Offen, vor dem Schreiben der Anleitung zu prüfen (Owner-Schritt 4):** GitHubs Doku sagt nicht, ob der Knopf den Standard-Branch des Forks mit dem gleichnamigen Branch des Originals (`release`) abgleicht oder mit dessen Standard-Branch (`main`). Das Zweite holte unveröffentlichten Code. Bis ein Test-Fork das klärt, nennt die Anleitung nur `gh repo sync … -b release` **[Claude]**.
+- **Geprüft (Owner-Schritt 4, #122, 2026-12-16):** Der Knopf gleicht den Standard-Branch des Forks mit dem **gleichnamigen** Branch des Originals ab, nicht mit dessen `main`. Gemessen an einem Test-Fork mit dem Stand-in-Branch `sync-test` (der Name `release` ging nicht, weil nur die App ihn anlegen darf). Der Fork braucht dafür einen eigenen `release` (Forken ohne „Copy the `main` branch only“). Die Anleitung nennt den Knopf deshalb neben `gh repo sync … -b release` **[Claude]**.
 - **Upgrade-Hinweise:** eine Seite „Updates“ mit dem Ablauf und einem Abschnitt pro Major-Version (was ein Betreiber vor oder nach dem Update tun muss). Bei 1.0.0 gibt es noch keinen. Das Änderungsprotokoll verlinkt sie auf die GitHub Releases.
 
 ### 6.4 Der Branch `release` im Release-Workflow
@@ -367,7 +367,7 @@ Reihenfolge: PR 1 jederzeit; PR 2 vor 3 bis 6; PR 6 zuletzt. Jeder PR bekommt ei
 
 - `release.yml` läuft nur im Original (`github.repository`).
 - Der Fork bekommt `release` als Standard-Branch, vor dem Import.
-- Bis der Test-Fork den Sync-Knopf belegt, nennt die Anleitung nur `gh repo sync -b release`.
+- Der Test-Fork (#122) hat den Sync-Knopf belegt: Er holt den gleichnamigen Branch des Originals. Die Anleitung nennt ihn neben `gh repo sync -b release`.
 - Eigener Job `release-branch`, der bei jedem Lauf auf den neuesten Tag vorrückt; Reparatur per `workflow_dispatch`.
 - Für Docker ist der Fork optional.
 - Keine Builds für andere Branches beim Cloudflare-Worker der App.

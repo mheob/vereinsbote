@@ -17,9 +17,9 @@ gh repo sync <besitzer>/<fork> -b release
 
 Danach baut Vercel oder Cloudflare den neuen Stand von `release` und liefert ihn aus.
 
-:::note
-Auf der Startseite des Forks bietet GitHub auch den Knopf „Sync fork“. GitHubs Doku sagt nicht, ob er `release` mit dem `release` des Originals abgleicht oder mit dessen `main`. Bis das geprüft ist, nimm den Befehl oben.
-:::
+Ohne GitHub CLI geht es auch auf GitHub: Öffne die Startseite deines Forks, wähle **Sync fork** und dann **Update branch**. Da `release` der Standard-Branch deines Forks ist (siehe [Fork anlegen](/install/fork/)), gleicht der Knopf ihn mit dem Branch `release` des Originals ab, nicht mit dessen `main`; unveröffentlichter Code kommt dabei nicht mit. Das ist an einem Test-Fork geprüft (siehe „Quellen“). Der Fork braucht dafür einen eigenen Branch `release`; den hat er, wenn du beim Forken „Copy the `main` branch only“ abgewählt hast.
+
+Hat jemand im Fork etwas an `release` geändert, verwirf diese Änderungen nicht, ohne zu fragen, wer sie gemacht hat.
 
 ## Docker
 
@@ -41,3 +41,4 @@ Was sich in jeder Version geändert hat, steht in den [Releases auf GitHub](http
 
 - [gh repo sync](https://cli.github.com/manual/gh_repo_sync) (GitHub CLI Manual), gelesen am 2026-12-14
 - [Syncing a fork](https://docs.github.com/en/pull-requests/collaborating-with-pull-requests/working-with-forks/syncing-a-fork) (GitHub Docs), gelesen am 2026-12-14
+- Eigene Prüfung am 2026-12-16 in einem Test-Fork: „Sync fork“ auf dem Standard-Branch holte den gleichnamigen Branch des Originals, nicht dessen `main`
