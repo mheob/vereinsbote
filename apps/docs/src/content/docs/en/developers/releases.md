@@ -20,4 +20,4 @@ Clubs deploy their fork from the branch `release`. It holds only released versio
 
 From 1.0.0 on, this website shows the state of `release`, before that the state of `main`. A change to the docs is therefore visible with the next version.
 
-The details of the workflow, the app token and the ruleset for `release` are in the [README](https://github.com/mheob/vereinsbote#releases) and in [`docs/agents/supply-chain-releases.md`](https://github.com/mheob/vereinsbote/blob/main/docs/agents/supply-chain-releases.md).
+The details of the workflow, the app token and the ruleset for `release` are in the [`CONTRIBUTING.md`](https://github.com/mheob/vereinsbote/blob/main/CONTRIBUTING.md#releases) and in [`docs/agents/supply-chain-releases.md`](https://github.com/mheob/vereinsbote/blob/main/docs/agents/supply-chain-releases.md).

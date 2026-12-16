@@ -9,4 +9,4 @@ Every user-facing change comes with a changeset: a small Markdown file that says
 
 A change without a user-facing effect (docs, tests, CI, dependency updates) needs no changeset. To pass the `pre-push` check on such a branch anyway, run `pnpm changeset --empty`.
 
-On `main`, the Release workflow collects the changesets in a "version packages" pull request. Merging it bumps the version of `web`, writes `apps/web/CHANGELOG.md`, tags the release and creates the GitHub Release. See the README, section "Releases".
+On `main`, the Release workflow collects the changesets in a "version packages" pull request. Merging it bumps the version of `web`, writes `apps/web/CHANGELOG.md`, tags the release and creates the GitHub Release. See CONTRIBUTING.md, section "Releases".

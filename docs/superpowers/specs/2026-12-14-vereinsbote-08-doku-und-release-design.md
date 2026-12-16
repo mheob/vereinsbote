@@ -262,10 +262,7 @@ Die Gliederung, auf beiden Sprachen gleich **[Claude]**:
 
 ### 7.6 README und Repo-Doku
 
-- **README** (Englisch) behält:
-  - was der Vereinsbote ist, mit Link auf `vereinsbote.de`,
-  - lokale Entwicklung, E2E, den lokalen Rauchtest der Cloudflare-Build und die Fake-Provider,
-  - CI, Security Scanning, Releases, Supply Chain, Mitwirken, Sicherheit, Lizenz.
+- **README** (Englisch) ist ein kurzer Einstieg: was der Vereinsbote ist, Link auf `vereinsbote.de` mit den Bereichen der Website, ein Schnellstart für Entwickler, Sicherheit, Lizenz. Alles für die Entwicklung steht in `CONTRIBUTING.md`: lokale Entwicklung, Tests und E2E, den lokalen Rauchtest der Cloudflare-Build, die Fake-Provider, die Beispiel-Mails, CI, Security Scanning, Releases, Supply Chain, Pull Requests und Merge (so seit der Überarbeitung am 2026-12-16).
 - **Auf die Website ziehen um**, in Deutsch und Englisch:
   - Environment variables, Builds and deployment (ohne den lokalen Rauchtest), Image storage, Operations, Error monitoring.
   - Der Teil von Brand, Templates, Contacts und Sending, der Verhalten für Benutzer beschreibt, geht ins Handbuch.

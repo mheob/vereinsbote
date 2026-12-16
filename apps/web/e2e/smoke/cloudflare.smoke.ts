@@ -6,7 +6,7 @@ import { expect, test } from '../helpers/test';
 import { SMOKE_SETUP_TOKEN, SMOKE_WORKER } from './env';
 
 /*
- * The checks of the README's local smoke test of the Cloudflare build, against the built Worker in
+ * The checks of the local smoke test of the Cloudflare build (CONTRIBUTING.md), against the built Worker in
  * workerd (`wrangler dev`, see `playwright.smoke.config.ts`): the database through the Neon driver,
  * a redirect and the not-found page through the request middleware, a server function with a
  * transaction and a session, the local R2 bucket, the cron handler and the browser's error report
@@ -96,7 +96,7 @@ test('an unknown image of the local R2 bucket answers 404', async ({ request }) 
 });
 
 test('the cron handler runs a tick', async ({ request }) => {
-	// wrangler's local trigger of a scheduled event; `/__scheduled` does not reach this build (README).
+	// wrangler's local trigger of a scheduled event; `/__scheduled` does not reach this build (CONTRIBUTING.md).
 	const response = await request.post(
 		`/cdn-cgi/local/explorer/api/local/scheduled?worker=${SMOKE_WORKER}`,
 		{ data: { cron: '*/15 * * * *' } },

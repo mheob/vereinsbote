@@ -1,6 +1,6 @@
 /*
  * `vp run --filter web mail:sample`: sends the sample mails to Mailpit (`DEV_SMTP_URL`) for a look
- * at the mail design, in the Mailpit inbox or, through its relay, in real mail clients (README).
+ * at the mail design, in the Mailpit inbox or, through its relay, in real mail clients (CONTRIBUTING.md).
  */
 import { buildSampleMails } from './sample-mails';
 import { openSmtpTransport } from './smtp-transport';

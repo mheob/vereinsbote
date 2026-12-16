@@ -5,7 +5,7 @@ description: Wie du zum Vereinsboten beiträgst – Einrichtung, Prüfungen, Com
 
 Beiträge sind willkommen: Fehlerberichte, Übersetzungen, Doku und Code. Die Anleitung für Mitwirkende steht im Repository und ist englisch, wie alle Dateien für Entwickler:
 
-- [`CONTRIBUTING.md`](https://github.com/mheob/vereinsbote/blob/main/CONTRIBUTING.md): Einrichtung, Arbeitsablauf, Commits, Pull Requests, Übersetzungen und Barrierefreiheit.
+- [`CONTRIBUTING.md`](https://github.com/mheob/vereinsbote/blob/main/CONTRIBUTING.md): Einrichtung, Arbeitsablauf, Tests, CI, Commits, Pull Requests, Releases, Übersetzungen und Barrierefreiheit.
 - [`AGENTS.md`](https://github.com/mheob/vereinsbote/blob/main/AGENTS.md): die Regeln des Projekts in Kürze, auch für Coding-Agents, mit Verweisen auf die Bereiche unter `docs/agents/`.
 - [`SECURITY.md`](https://github.com/mheob/vereinsbote/blob/main/SECURITY.md): Sicherheitslücken meldest du vertraulich, nie in einem öffentlichen Issue.
 

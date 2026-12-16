@@ -26,7 +26,7 @@ env:
   # `vp install` runs `prepare` (`vp config`); CI needs no Git hooks.
   VP_GIT_HOOKS: "0"
 
-# Every action is pinned to the commit of its release (Renovate updates the pins, see README).
+# Every action is pinned to the commit of its release (Renovate updates the pins, see CONTRIBUTING.md).
 jobs:
   release:
     name: Release

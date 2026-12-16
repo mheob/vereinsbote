@@ -1,6 +1,6 @@
 /*
  * The settings of the Cloudflare smoke test (`playwright.smoke.config.ts`). The built Worker runs
- * under `wrangler dev` (README, "Local smoke test of the Cloudflare build"; the CI job
+ * under `wrangler dev` (CONTRIBUTING.md, "Local smoke test of the Cloudflare build"; the CI job
  * `cloudflare-smoke`), started with these values; none is a real secret.
  */
 
