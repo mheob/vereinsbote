@@ -1,0 +1,6 @@
+# The documentation of an open-source project: crawlers and AI tools may read, index and learn from it.
+User-agent: *
+Allow: /
+Content-Signal: search=yes, ai-input=yes, ai-train=yes
+
+Sitemap: https://vereinsbote.de/sitemap-index.xml
