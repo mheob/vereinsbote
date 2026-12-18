@@ -5,8 +5,8 @@ description: Send mails through Resend, with your own domain, an API key for sen
 
 Resend is a service for sending only. It fits if your club has no Microsoft 365 or does not want to send from its mailboxes.
 
-:::caution
-The steps follow Resend's docs. They have not been tested with a real account yet ([#50](https://github.com/mheob/vereinsbote/issues/50)).
+:::note
+The steps were checked on 2026-12-18 with a real Resend account, a sending subdomain and the Free plan: sending, the webhook, the unsubscribe link and a calendar entry ([#50](https://github.com/mheob/vereinsbote/issues/50)).
 :::
 
 ## Plan and limits
@@ -24,10 +24,10 @@ A domain's region determines where Resend sends the mails from, not where it sto
 
 ## 1. The domain
 
-1. Under **Domains**, add the domain your club sends from, and choose the region **Ireland (eu-west-1)**. You cannot change the region later; you would have to delete the domain and create it again ([Regions](https://resend.com/docs/dashboard/domains/regions)).
-2. Enter the DNS records for DKIM and SPF (`TXT` and `MX`) at your DNS provider exactly as Resend shows them on the **Records** tab. The return path is on `send.<your-domain>`. If your domain is at Cloudflare, turn off the proxy for the records ([Add a domain](https://resend.com/docs/add-a-domain)).
+1. Under **Domains**, add the domain your club sends from, and choose the region **Ireland (eu-west-1)**. You cannot change the region later; you would have to delete the domain and create it again ([Regions](https://resend.com/docs/dashboard/domains/regions)). A subdomain such as `bote.<your-domain>` works too and leaves the mail of your main domain (for example Microsoft 365) untouched. Under the advanced options, leave **click tracking** and **open tracking** off: click tracking would rewrite the unsubscribe link in every mail.
+2. Enter the DNS records for DKIM and SPF (`TXT` and `MX`) at your DNS provider exactly as Resend shows them on the **Records** tab. The return path is on `send.<your-domain>`. Resend shows the names relative to the zone you manage: for a domain `bote.<zone>`, the return path appears as `send.bote`, and a DNS provider such as IONOS expects exactly that in its host field. If your domain is at Cloudflare, turn off the proxy for the records ([Add a domain](https://resend.com/docs/add-a-domain)).
 3. The verification often takes 15 minutes, rarely up to 72 hours.
-4. **DMARC:** Resend advises starting with a cautious policy and requesting reports, for example a `TXT` record on `_dmarc.<your-domain>` with `v=DMARC1; p=none; rua=mailto:<dmarc@your-domain>;`, and moving to `p=quarantine` later ([DMARC](https://resend.com/docs/dashboard/domains/dmarc)).
+4. **DMARC:** Resend advises starting with a cautious policy and requesting reports, for example a `TXT` record on `_dmarc.<your-domain>` (for the subdomain `bote.<zone>`: `_dmarc.bote`; the `_dmarc` that Resend shows without it would be the main domain's record) with `v=DMARC1; p=none; rua=mailto:<dmarc@your-domain>;`, and moving to `p=quarantine` later ([DMARC](https://resend.com/docs/dashboard/domains/dmarc)).
 
 If Vereinsbote sends before the domain is verified, Resend refuses, and the connection counts as faulty.
 
@@ -39,6 +39,7 @@ Under **API Keys**, create a key with the permission **Sending access** and rest
 
 1. Under **Administration → Sending** → **Add a connection**, choose the type **Resend** and enter the **API key**, plus **Mails per minute** and **Daily limit**.
 2. Create a sender with an address of your domain. Only the test mail of the self test shows whether the key is correct: Resend cannot be checked without sending.
+3. Resend replaces the `Message-ID` of a mail with its own (`…@eu-west-1.amazonses.com`). That does no harm: Vereinsbote matches bounces and complaints by Resend's mail ID. Every mail carries the headers `List-Unsubscribe` and `List-Unsubscribe-Post` (one-click) when the occasion has an unsubscribe link; whether a mail program such as Gmail offers its own unsubscribe button is up to it, and new senders often do not get one at first.
 
 ## 4. The webhook for bounces and complaints
 

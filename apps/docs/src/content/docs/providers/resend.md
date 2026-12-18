@@ -5,8 +5,8 @@ description: Mails über Resend verschicken, mit eigener Domain, einem API-Key n
 
 Resend ist ein Dienst nur für den Versand. Er passt, wenn dein Verein kein Microsoft 365 hat oder nicht aus dessen Postfächern verschicken will.
 
-:::caution
-Die Schritte folgen Resends Doku. Mit einem echten Konto sind sie noch nicht geprüft ([#50](https://github.com/mheob/vereinsbote/issues/50)).
+:::note
+Die Schritte wurden am 2026-12-18 mit einem echten Resend-Konto, einer Sende-Subdomain und dem Free-Tarif geprüft: Versand, Webhook, Abmeldelink und Kalendereintrag ([#50](https://github.com/mheob/vereinsbote/issues/50)).
 :::
 
 ## Tarif und Grenzen
@@ -24,10 +24,10 @@ Die Region einer Domain bestimmt, von wo Resend die Mails verschickt, nicht, wo 
 
 ## 1. Die Domain
 
-1. Unter **Domains** die Domain hinzufügen, von der dein Verein verschickt, und die Region **Ireland (eu-west-1)** wählen. Die Region lässt sich später nicht ändern; dafür müsstest du die Domain löschen und neu anlegen ([Regions](https://resend.com/docs/dashboard/domains/regions)).
-2. Die DNS-Einträge für DKIM und SPF (`TXT` und `MX`) genau so beim DNS-Anbieter eintragen, wie Resend sie im Reiter **Records** zeigt. Der Return-Path liegt auf `send.<deine-domain>`. Liegt deine Domain bei Cloudflare, schalte bei den Einträgen den Proxy aus ([Add a domain](https://resend.com/docs/add-a-domain)).
+1. Unter **Domains** die Domain hinzufügen, von der dein Verein verschickt, und die Region **Ireland (eu-west-1)** wählen. Die Region lässt sich später nicht ändern; dafür müsstest du die Domain löschen und neu anlegen ([Regions](https://resend.com/docs/dashboard/domains/regions)). Eine Subdomain wie `bote.<deine-domain>` geht auch und lässt die Mails deiner Hauptdomain (etwa Microsoft 365) unberührt. Lass unter den erweiterten Optionen **Click Tracking** und **Open Tracking** aus: Click Tracking würde den Abmeldelink in jeder Mail umschreiben.
+2. Die DNS-Einträge für DKIM und SPF (`TXT` und `MX`) genau so beim DNS-Anbieter eintragen, wie Resend sie im Reiter **Records** zeigt. Der Return-Path liegt auf `send.<deine-domain>`. Resend zeigt die Namen relativ zur Zone, die du verwaltest: Bei der Domain `bote.<zone>` erscheint der Return-Path als `send.bote`, und genau das erwartet ein DNS-Anbieter wie IONOS im Feld für den Host. Liegt deine Domain bei Cloudflare, schalte bei den Einträgen den Proxy aus ([Add a domain](https://resend.com/docs/add-a-domain)).
 3. Die Prüfung dauert oft 15 Minuten, selten bis zu 72 Stunden.
-4. **DMARC:** Resend rät, mit einer zurückhaltenden Regel zu beginnen und Berichte anzufordern, etwa einem `TXT`-Eintrag auf `_dmarc.<deine-domain>` mit `v=DMARC1; p=none; rua=mailto:<dmarc@deine-domain>;`, und später auf `p=quarantine` zu gehen ([DMARC](https://resend.com/docs/dashboard/domains/dmarc)).
+4. **DMARC:** Resend rät, mit einer zurückhaltenden Regel zu beginnen und Berichte anzufordern, etwa einem `TXT`-Eintrag auf `_dmarc.<deine-domain>` (für die Subdomain `bote.<zone>`: `_dmarc.bote`; das `_dmarc` ohne den Zusatz, das Resend zeigt, wäre der Eintrag der Hauptdomain) mit `v=DMARC1; p=none; rua=mailto:<dmarc@deine-domain>;`, und später auf `p=quarantine` zu gehen ([DMARC](https://resend.com/docs/dashboard/domains/dmarc)).
 
 Verschickt der Vereinsbote, bevor die Domain bestätigt ist, lehnt Resend ab, und die Anbindung gilt als gestört.
 
@@ -39,6 +39,7 @@ Unter **API Keys** einen Key mit der Berechtigung **Sending access** anlegen und
 
 1. Unter **Verwaltung → Versand** → **Anbindung anlegen** die Art **Resend** wählen und den **API-Key** eintragen, dazu **Mails pro Minute** und **Tageslimit**.
 2. Einen Absender mit einer Adresse deiner Domain anlegen. Ob der Key stimmt, zeigt erst die Testmail des Selbsttests: Resend lässt sich ohne Versand nicht prüfen.
+3. Resend ersetzt die `Message-ID` einer Mail durch eine eigene (`…@eu-west-1.amazonses.com`). Das schadet nicht: Der Vereinsbote ordnet Rückläufer und Beschwerden über Resends Mail-ID zu. Jede Mail trägt die Kopfzeilen `List-Unsubscribe` und `List-Unsubscribe-Post` (Ein-Klick), wenn der Anlass einen Abmeldelink hat; ob ein Mailprogramm wie Gmail einen eigenen Abmelde-Knopf anbietet, entscheidet es selbst, und neue Absender bekommen ihn anfangs oft nicht.
 
 ## 4. Der Webhook für Rückläufer und Beschwerden
 
