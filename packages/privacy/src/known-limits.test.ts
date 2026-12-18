@@ -89,12 +89,12 @@ describe('the known limits', () => {
 		expect(sectionText(GENERIC_PROFILE, MAILBOXES)).toMatch(/Gesendete Elemente.*Archivpostfach/su);
 	});
 
-	it('says that the bounce reports stay in the inbox of a Graph sender', () => {
+	it('says that the bounce reports stay in the inbox or in Junk Email of a Graph sender', () => {
 		expect(sectionText(VERCEL, MAILBOXES)).toContain(
-			'Rückläufer-Berichte (Unzustellbarkeitsberichte) kommen im Posteingang des Absenderpostfachs an; die App liest sie dort nur und verschiebt oder löscht sie nicht. Sie enthalten in der Regel die Adresse des Empfängers und die ursprüngliche Mail. Wie lange Kopien und Berichte dort bleiben, regelt der Verein in Microsoft 365.',
+			'Rückläufer-Berichte (Unzustellbarkeitsberichte) kommen im Posteingang oder, wenn Exchange sie als Spam wertet, im Ordner „Junk-E-Mail“ des Absenderpostfachs an; die App liest sie dort nur und verschiebt oder löscht sie nicht. Sie enthalten in der Regel die Adresse des Empfängers und die ursprüngliche Mail. Wie lange Kopien und Berichte dort bleiben, regelt der Verein in Microsoft 365.',
 		);
 		expect(sectionText(VERCEL, 'Copies of sent mails', 'en')).toContain(
-			'Bounce reports (non-delivery reports) arrive in the inbox of the mailbox of the sender; the app only reads them there and neither moves nor deletes them. They usually contain the address of the recipient and the original mail. The club decides in Microsoft 365 how long copies and reports stay there.',
+			'Bounce reports (non-delivery reports) arrive in the inbox of the mailbox of the sender or, when Exchange rates them as spam, in its "Junk Email" folder; the app only reads them there and neither moves nor deletes them. They usually contain the address of the recipient and the original mail. The club decides in Microsoft 365 how long copies and reports stay there.',
 		);
 	});
 

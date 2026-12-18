@@ -405,8 +405,10 @@ async function startFakeProviders(
 	): boolean {
 		const { mailbox, rest, url } = target;
 		if (request.method !== 'GET') return false;
-		const inboxRead = rest === 'mailFolders/inbox/messages';
-		if (!inboxRead && rest !== 'messages') return false;
+		// The bounce query reads the whole mailbox with a filter (the NDRs may sit in Junk Email);
+		// the restriction test reads one message without one.
+		if (rest !== 'messages') return false;
+		const inboxRead = url.searchParams.has('$filter');
 		requests.push({ method: 'GET', path: url.pathname });
 		if (mailboxReadable(mailbox)) {
 			send(response, HTTP_OK, inboxRead ? inbox(mailbox, url.searchParams) : { value: [] });

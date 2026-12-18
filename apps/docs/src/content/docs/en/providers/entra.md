@@ -7,8 +7,8 @@ If your club uses Microsoft 365, you set up two app registrations in Microsoft E
 
 This page describes only what Vereinsbote needs. Each step links to Microsoft Learn, where the details of the interface are.
 
-:::caution
-The steps follow Microsoft Learn. They have not been tested in a real tenant yet ([#49](https://github.com/mheob/vereinsbote/issues/49)).
+:::note
+The steps follow Microsoft Learn and were tried in a real Microsoft 365 tenant on 2026-12-18 ([#49](https://github.com/mheob/vereinsbote/issues/49)): sending, bounces, the unsubscribe link and the restriction to the sender mailboxes.
 :::
 
 ## What you need
@@ -32,7 +32,7 @@ Optional. Without it, everyone signs in with a link by e-mail.
 
 3. **Verified address:** under **Token configuration** → **Add optional claim**, choose the token type **ID** and add the claim `verified_primary_email` ([Microsoft Learn](https://learn.microsoft.com/en-us/entra/identity-platform/optional-claims), [list of claims](https://learn.microsoft.com/en-us/entra/identity-platform/optional-claims-reference)). Vereinsbote matches a sign-in only by an address that Microsoft reports as verified. Without the claim, it refuses the sign-in.
 4. **Consent:** Vereinsbote asks for the permissions `openid`, `profile`, `email`, `offline_access` and `User.Read`. So that not every person has to consent the first time, choose **Grant admin consent** under **API permissions** ([Microsoft Learn](https://learn.microsoft.com/en-us/entra/identity/enterprise-apps/grant-admin-consent)).
-5. **Client secret:** under **Certificates & secrets** → **Client secrets** → **New client secret** ([Microsoft Learn](https://learn.microsoft.com/en-us/entra/identity-platform/how-to-add-credentials)). A secret is valid for 24 months at most; Microsoft recommends less than 12. Copy the value right away, because it is never shown again.
+5. **Client secret:** under **Certificates & secrets** → **Client secrets** → **New client secret** ([Microsoft Learn](https://learn.microsoft.com/en-us/entra/identity-platform/how-to-add-credentials)). A secret is valid for 24 months at most; Microsoft recommends less than 12. Copy the value right away, because it is never shown again. Take the **Value** column, not the **Secret ID**: with the ID, Entra refuses the sign-in.
 6. **Set the variables** (see [Environment variables](/en/install/environment-variables/)) and deploy again:
    - `MS_LOGIN_CLIENT_ID`: the **Application (client) ID** from the app's overview page.
    - `MS_LOGIN_CLIENT_SECRET`: the value of the secret.
@@ -46,14 +46,14 @@ Microsoft advises replacing client secrets with certificates in production. So f
 
 ## Sending through Microsoft Graph
 
-Vereinsbote sends as an app, with no signed-in person, from the mailboxes you set up as senders. It needs two permissions: `Mail.Send` to send and `Mail.Read` to read the bounce reports in the sender's inbox. It changes nothing in the mailbox.
+Vereinsbote sends as an app, with no signed-in person, from the mailboxes you set up as senders. It needs two permissions: `Mail.Send` to send and `Mail.Read` to read the bounce reports in the sender's mailbox. It changes nothing in the mailbox.
 
 **Shared mailboxes** work well as senders: they need no license up to 50 GB, and signing in to them stays blocked ([Microsoft Learn](https://learn.microsoft.com/en-us/microsoft-365/admin/email/about-shared-mailboxes)).
 
 ### 1. Register the app
 
 1. Register a second app, such as "Vereinsbote sending", with **Single tenant only** and without a redirect URI ([Microsoft Learn](https://learn.microsoft.com/en-us/entra/identity-platform/quickstart-register-app)).
-2. Create a client secret as above and copy the value right away. **Note the expiry date**: you enter it in Vereinsbote.
+2. Create a client secret as above and copy the value (the **Value** column, not the secret ID) right away. **Note the expiry date**: you enter it in Vereinsbote.
 3. **No application permissions in Entra.** Under **API permissions**, add neither `Mail.Send` nor `Mail.Read` as an application permission, and remove them if they are already there. Permissions from Entra apply to all mailboxes of the tenant, in addition to the restriction in Exchange ([Microsoft Learn](https://learn.microsoft.com/en-us/exchange/permissions-exo/application-rbac)).
 
 ### 2. Restrict the permissions to the sender mailboxes
@@ -106,7 +106,12 @@ According to Microsoft, it takes 30 minutes to 2 hours until the assignments tak
 2. Create a sender with the address of a marked mailbox.
 3. The **Self test** sends you a test mail and checks the restriction. Under **Mailbox for the restriction test**, you give a mailbox of your tenant that is not a sender (empty: your own address). The result you want is "Restriction works: reading other mailboxes is forbidden." If it reports "Restriction missing: other mailboxes are readable", the app still has permissions from Entra (section 1, step 3), or the assignments are not in effect yet.
 
-### 4. Renew the secret
+### 4. What Exchange does with the mails
+
+- **Bounces:** Vereinsbote matches a bounce report (non-delivery report) by the Message-ID of the mail; Exchange keeps it on sending. Exchange sometimes files reports in the **Junk Email** folder instead of the inbox, so Vereinsbote reads the whole mailbox of the sender.
+- **Unsubscribing:** The `List-Unsubscribe` line reaches the recipient, the `List-Unsubscribe-Post` line for the one-click unsubscribe does not: Exchange Online removes it on sending. Mail programs that show an "Unsubscribe" button of their own (such as Proton Mail) then open Vereinsbote's unsubscribe page, where the person confirms. Outlook shows no button; the link at the end of the mail remains. The same goes for custom `X-` headers, which Exchange removes as well.
+
+### 5. Renew the secret
 
 Vereinsbote warns all admins by e-mail 30, 14, 7 and 1 day before it expires, and the start page shows it from 30 days on. Then create a new secret in Entra, enter it with its new expiry date in the connection, and delete the old one only after that. If the secret expires, sending for this connection stops, and if its sender is the system sender, no sign-in link goes out either.
 

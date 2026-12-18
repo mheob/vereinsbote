@@ -7,8 +7,8 @@ Nutzt dein Verein Microsoft 365, richtest du in Microsoft Entra zwei App-Registr
 
 Diese Seite beschreibt nur, was der Vereinsbote braucht. Jeder Schritt verweist auf Microsoft Learn; dort stehen die Einzelheiten der Oberfläche.
 
-:::caution
-Die Schritte folgen Microsoft Learn. In einem echten Tenant sind sie noch nicht geprüft ([#49](https://github.com/mheob/vereinsbote/issues/49)).
+:::note
+Die Schritte folgen Microsoft Learn und wurden am 18.12.2026 in einem echten Microsoft-365-Tenant durchgespielt ([#49](https://github.com/mheob/vereinsbote/issues/49)): Versand, Rückläufer, Abmeldelink und die Beschränkung auf die Absenderpostfächer.
 :::
 
 ## Was du brauchst
@@ -32,7 +32,7 @@ Freiwillig. Ohne sie melden sich alle mit einem Link per Mail an.
 
 3. **Bestätigte Adresse:** unter **Token configuration** → **Add optional claim** den Token-Typ **ID** wählen und den Claim `verified_primary_email` hinzufügen ([Microsoft Learn](https://learn.microsoft.com/en-us/entra/identity-platform/optional-claims), [Liste der Claims](https://learn.microsoft.com/en-us/entra/identity-platform/optional-claims-reference)). Der Vereinsbote ordnet eine Anmeldung nur über eine Adresse zu, die Microsoft als bestätigt meldet. Ohne den Claim lehnt er sie ab.
 4. **Zustimmung:** Der Vereinsbote fragt die Rechte `openid`, `profile`, `email`, `offline_access` und `User.Read` an. Damit nicht jede Person beim ersten Mal zustimmen muss, wähle unter **API permissions** **Grant admin consent** ([Microsoft Learn](https://learn.microsoft.com/en-us/entra/identity/enterprise-apps/grant-admin-consent)).
-5. **Client-Secret:** unter **Certificates & secrets** → **Client secrets** → **New client secret** ([Microsoft Learn](https://learn.microsoft.com/en-us/entra/identity-platform/how-to-add-credentials)). Ein Secret gilt höchstens 24 Monate; Microsoft empfiehlt weniger als 12. Kopiere den Wert sofort, er wird danach nie wieder angezeigt.
+5. **Client-Secret:** unter **Certificates & secrets** → **Client secrets** → **New client secret** ([Microsoft Learn](https://learn.microsoft.com/en-us/entra/identity-platform/how-to-add-credentials)). Ein Secret gilt höchstens 24 Monate; Microsoft empfiehlt weniger als 12. Kopiere den Wert sofort, er wird danach nie wieder angezeigt. Nimm die Spalte **Value**, nicht die **Secret ID**: Mit der ID lehnt Entra die Anmeldung ab.
 6. **Variablen setzen** (siehe [Umgebungsvariablen](/install/environment-variables/)) und neu ausliefern:
    - `MS_LOGIN_CLIENT_ID`: die **Application (client) ID** von der Übersichtsseite der App.
    - `MS_LOGIN_CLIENT_SECRET`: der Wert des Secrets.
@@ -46,14 +46,14 @@ Microsoft rät, Client-Secrets in der Produktion durch Zertifikate zu ersetzen. 
 
 ## Versand über Microsoft Graph
 
-Der Vereinsbote verschickt als App, ohne angemeldete Person, aus den Postfächern, die du als Absender einrichtest. Er braucht zwei Rechte: `Mail.Send` zum Versenden und `Mail.Read`, um im Posteingang des Absenders die Unzustellbarkeitsberichte zu lesen. Er verändert dabei nichts im Postfach.
+Der Vereinsbote verschickt als App, ohne angemeldete Person, aus den Postfächern, die du als Absender einrichtest. Er braucht zwei Rechte: `Mail.Send` zum Versenden und `Mail.Read`, um im Postfach des Absenders die Unzustellbarkeitsberichte zu lesen. Er verändert dabei nichts im Postfach.
 
 Als Absender eignen sich **freigegebene Postfächer** (Shared Mailboxes): Sie brauchen bis 50 GB keine Lizenz, und ihre Anmeldung bleibt gesperrt ([Microsoft Learn](https://learn.microsoft.com/en-us/microsoft-365/admin/email/about-shared-mailboxes)).
 
 ### 1. Die App registrieren
 
 1. Eine zweite App registrieren, etwa „Vereinsbote Versand“, mit **Single tenant only** und ohne Redirect URI ([Microsoft Learn](https://learn.microsoft.com/en-us/entra/identity-platform/quickstart-register-app)).
-2. Ein Client-Secret anlegen wie oben und den Wert sofort kopieren. **Merk dir das Ablaufdatum**: Du trägst es im Vereinsboten ein.
+2. Ein Client-Secret anlegen wie oben und den Wert (die Spalte **Value**, nicht die Secret ID) sofort kopieren. **Merk dir das Ablaufdatum**: Du trägst es im Vereinsboten ein.
 3. **Keine Anwendungsberechtigungen in Entra.** Füge unter **API permissions** weder `Mail.Send` noch `Mail.Read` als Anwendungsberechtigung hinzu, und entferne sie, falls sie schon dort stehen. Rechte aus Entra gelten für alle Postfächer des Tenants, zusätzlich zur Beschränkung in Exchange ([Microsoft Learn](https://learn.microsoft.com/en-us/exchange/permissions-exo/application-rbac)).
 
 ### 2. Die Rechte auf die Absenderpostfächer beschränken
@@ -106,7 +106,12 @@ Bis die Zuweisungen wirken, vergehen laut Microsoft 30 Minuten bis 2 Stunden. Ei
 2. Einen Absender mit der Adresse eines markierten Postfachs anlegen.
 3. Der **Selbsttest** schickt dir eine Testmail und prüft die Beschränkung. Unter **Postfach für den Beschränkungstest** gibst du ein Postfach deines Tenants an, das kein Absender ist (leer: deine eigene Adresse). Das gewünschte Ergebnis ist „Beschränkung wirkt: Das Lesen fremder Postfächer ist verboten.“ Meldet er „Beschränkung fehlt: fremde Postfächer sind lesbar“, hat die App noch Rechte aus Entra (Abschnitt 1, Schritt 3), oder die Zuweisungen wirken noch nicht.
 
-### 4. Das Secret erneuern
+### 4. Was Exchange mit den Mails macht
+
+- **Rückläufer:** Der Vereinsbote ordnet einen Unzustellbarkeitsbericht über die Message-ID der Mail zu; Exchange behält sie beim Versand. Exchange legt Berichte manchmal in den Ordner **Junk-E-Mail** statt in den Posteingang. Der Vereinsbote liest deshalb das ganze Postfach des Absenders.
+- **Abmelden:** Die Abmelde-Zeile `List-Unsubscribe` kommt beim Empfänger an, die Zeile `List-Unsubscribe-Post` für die Ein-Klick-Abmeldung nicht: Exchange Online entfernt sie beim Versand. Mail-Programme, die einen eigenen „Abmelden“-Knopf zeigen (etwa Proton Mail), öffnen dann die Abmeldeseite des Vereinsboten, auf der die Person die Abmeldung bestätigt. Outlook zeigt keinen Knopf; der Link am Ende der Mail bleibt. Gleiches gilt für eigene `X-`-Kopfzeilen, die Exchange ebenfalls entfernt.
+
+### 5. Das Secret erneuern
 
 Der Vereinsbote warnt alle Admins per Mail 30, 14, 7 und 1 Tag vor dem Ablauf, und die Startseite zeigt es ab 30 Tagen. Leg dann in Entra ein neues Secret an, trag es mit seinem neuen Ablaufdatum in der Anbindung ein und lösch erst danach das alte. Läuft das Secret ab, steht der Versand dieser Anbindung, und ist ihr Absender der für Systemmails, geht auch kein Anmelde-Link mehr hinaus.
 
