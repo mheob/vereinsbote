@@ -7,7 +7,7 @@ import {
 	classifyGraphResponse,
 	createGraphTransport,
 	graphEndpoints,
-	inboxBouncesUrl,
+	mailboxBouncesUrl,
 	mailboxUrl,
 	parseNdr,
 } from '@/server/sending/graph';
@@ -472,6 +472,44 @@ function plainBody(content: string): Record<string, unknown> {
 }
 
 describe(parseNdr, () => {
+	/*
+	 * The two NDRs a real Exchange Online tenant sent (#49), with invented addresses: the message
+	 * text is German, the status stands only in the text (no `Status:` header) and the original
+	 * Message-ID comes back in `In-Reply-To` and `References`.
+	 */
+	it('reads the NDR of a recipient domain that does not exist', () => {
+		const content = [
+			'Fehler bei der Nachrichtenzustellung an folgende Empfänger oder Gruppen:',
+			'',
+			'nobody@no-such-domain.test (nobody@no-such-domain.test)',
+			'Ihre Nachricht konnte nicht zugestellt werden. Das DNS hat gemeldet, dass die Domäne des Empfängers nicht vorhanden ist.',
+			'',
+			'Diagnoseinformationen für Administratoren:',
+			'',
+			"Remote server returned '550 5.4.310 DNS domain no-such-domain.test does not exist [Message=InfoDomainNonexistent]'",
+		].join('\r\n');
+
+		const report = parseNdr(ndr(plainBody(content)));
+
+		expect(report).toMatchObject({ hard: true, originalMessageId: '<orig-1@example.org>' });
+	});
+
+	it('reads the NDR of an unknown address at another provider', () => {
+		const content = [
+			'Ihre Nachricht an nobody@example.net konnte nicht zugestellt werden.',
+			'Unbekannte Empfängeradresse',
+			'',
+			'Wenn Sie E-Mail-Administrator sind, lesen Sie unten den Abschnitt Weitere Informationen.',
+			'Statuscode: 550 5.1.1',
+			'',
+			'Beheben von Problemen mit der E-Mail-Zustellung für den Fehlercode 5.1.1 in Office 365',
+		].join('\r\n');
+
+		const report = parseNdr(ndr(plainBody(content)));
+
+		expect(report).toMatchObject({ hard: true });
+	});
+
 	it('reads a hard bounce report', () => {
 		expect(parseNdr(ndr())).toStrictEqual({
 			hard: true,
@@ -535,14 +573,17 @@ describe('graph transport fetchBounces', () => {
 		expect(result?.until).toStrictEqual(new Date('2026-11-25T09:45:00Z'));
 	});
 
-	it('asks for reports of the inbox since a date', async () => {
+	// Exchange puts NDRs into Junk Email (SCL 9, checked against a real tenant, #49): the query
+	// reads the whole mailbox, not the inbox folder.
+	it('asks for reports of the whole mailbox since a date', async () => {
 		const { deps, requests } = setup(() => json(200, { value: [] }));
 
 		await createGraphTransport(SETTINGS, MAILBOX, deps).fetchBounces?.(since, 50);
 
-		const request = requestTo(requests, '/mailFolders/inbox/messages');
+		const request = requestTo(requests, '/messages?');
 
-		expect(request.url).toBe(inboxBouncesUrl(MAILBOX_URL, since, 50));
+		expect(new URL(request.url).pathname).toBe(`${new URL(MAILBOX_URL).pathname}/messages`);
+
 		expect(request.url).toContain('REPORT.IPM.Note.NDR');
 		expect(request.url).toContain('2026-11-25T08%3A00%3A00.000Z');
 		expect(request.headers.get('authorization')).toBe(`Bearer ${TOKEN}`);
@@ -550,10 +591,10 @@ describe('graph transport fetchBounces', () => {
 	});
 
 	it('asks for everything without a date', () => {
-		expect(inboxBouncesUrl(MAILBOX_URL, null, 10)).toContain('1970-01-01T00%3A00%3A00.000Z');
+		expect(mailboxBouncesUrl(MAILBOX_URL, null, 10)).toContain('1970-01-01T00%3A00%3A00.000Z');
 	});
 
-	it('returns no date for an empty inbox', async () => {
+	it('returns no date for an empty mailbox', async () => {
 		const { deps } = setup(() => json(200, { value: [] }));
 
 		await expect(

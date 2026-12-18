@@ -1273,7 +1273,7 @@ async function bounceThroughResend(eva: Page, connectionId: string): Promise<voi
 test('a hard bounce marks the contacts and an editor clears the marking', async () => {
 	test.setTimeout(FLOW_TIMEOUT_MS);
 	const eva = signedInEva();
-	// Graph: the tick reads the sender's inbox, readable now; the report names the mail that bounced.
+	// Graph: the tick reads the sender's mailbox (an NDR may sit in Junk Email), readable now; the report names the mail that bounced.
 	const [family] = await messagesTo(FAMILY_ADDRESS);
 	const { messageId } = await messageDetails(family?.id ?? '');
 	await setSenders([SENDER_ADDRESS]);

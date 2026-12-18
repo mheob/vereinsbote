@@ -226,15 +226,17 @@ function parseNdr(message: unknown): BounceReport | null {
 }
 
 /**
- * The address of the bounce query: reports of the inbox since a date, oldest first, so that the
- * latest date seen is a safe cursor.
+ * The address of the bounce query: reports of the whole mailbox since a date, oldest first, so
+ * that the latest date seen is a safe cursor. Not the inbox folder: Exchange files an NDR in
+ * Junk Email when its spam filter rates it high (SCL 9 in a real tenant, #49), and `/messages`
+ * covers every folder. The filter on the message class keeps the answer to reports.
  *
  * @param mailboxPath The mailbox address (`{graph}/users/{mailbox}`, see `mailboxUrl`).
  * @param since Only reports received at or after this time; `null` for all.
  * @param limit The most messages to return.
  * @returns The full URL.
  */
-function inboxBouncesUrl(mailboxPath: string, since: Date | null, limit: number): string {
+function mailboxBouncesUrl(mailboxPath: string, since: Date | null, limit: number): string {
 	const filter =
 		`receivedDateTime ge ${(since ?? EPOCH).toISOString()} and ` +
 		`singleValueExtendedProperties/any(ep: ep/id eq 'String 0x001A' and ep/value eq '${NDR_CLASS}')`;
@@ -247,7 +249,7 @@ function inboxBouncesUrl(mailboxPath: string, since: Date | null, limit: number)
 		`$orderby=${encodeURIComponent('receivedDateTime asc')}`,
 		`$top=${limit}`,
 	].join('&');
-	return `${mailboxPath}/mailFolders/inbox/messages?${query}`;
+	return `${mailboxPath}/messages?${query}`;
 }
 
 function mailboxUrl(endpoints: GraphEndpoints, mailbox: string): string {
@@ -485,7 +487,7 @@ function createGraphTransport(
 	): Promise<{ reports: BounceReport[]; until: Date | null }> {
 		const token = await session.token();
 		if (!token.ok) throw new Error(token.failure.code);
-		const called = await callWithTimeout(deps, inboxBouncesUrl(base, since, limit), {
+		const called = await callWithTimeout(deps, mailboxBouncesUrl(base, since, limit), {
 			body: null,
 			headers: {
 				authorization: `Bearer ${token.value}`,
@@ -548,7 +550,7 @@ export {
 	classifyGraphResponse,
 	createGraphTransport,
 	graphEndpoints,
-	inboxBouncesUrl,
+	mailboxBouncesUrl,
 	mailboxUrl,
 	parseNdr,
 };

@@ -28,7 +28,7 @@ const REPORTED_AT = '2026-11-26T09:05:00.000Z';
 const HTTP_FORBIDDEN = 403;
 const HTTP_NOT_FOUND = 404;
 const TOKEN_PATH = '/oauth2/v2.0/token';
-const INBOX = /\/users\/(?<mailbox>[^/]+)\/mailFolders\/inbox\/messages/u;
+const INBOX = /\/users\/(?<mailbox>[^/]+)\/messages\?/u;
 
 /** A message of a Graph inbox, as the bounce query selects it. */
 interface GraphMessage {
