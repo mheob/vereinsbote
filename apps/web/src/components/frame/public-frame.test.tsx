@@ -38,14 +38,16 @@ describe(PublicFrame, () => {
 });
 
 describe(PublicCard, () => {
-	it('centres the page on a card under the app name', () => {
+	it('centres the page on a card under the logo', () => {
 		const html = renderToStaticMarkup(
 			<LocaleProvider locale="de">
 				<PublicCard>{CONTENT}</PublicCard>
 			</LocaleProvider>,
 		);
 
-		expect(html).toMatch(/Vereinsbote.*rounded-card[^>]*>.*Inhalt/u);
+		expect(html).toMatch(
+			/<svg[^>]*aria-hidden="true".*Vereins<span class="text-brand">Bote<\/span>.*rounded-card[^>]*>.*Inhalt/u,
+		);
 		expect(html).toContain('max-w-md');
 	});
 });

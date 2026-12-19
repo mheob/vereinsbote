@@ -60,6 +60,14 @@ describe(Sidebar, () => {
 		);
 	});
 
+	it('shows the logo, and only the mark when collapsed', async () => {
+		const expanded = await render(NAV, 'expanded');
+		const collapsed = await render(NAV, 'collapsed');
+
+		expect(expanded).toMatch(/class="fill-brand".*Vereins<span class="text-brand">Bote<\/span>/u);
+		expect(collapsed).toMatch(/<span class="sr-only">Vereins<span class="text-brand">Bote/u);
+	});
+
 	it('keeps every name for screen readers when collapsed', async () => {
 		const html = await render(NAV, 'collapsed');
 

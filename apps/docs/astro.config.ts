@@ -42,6 +42,9 @@ export default defineConfig({
 				en: { label: 'English', lang: 'en' },
 				root: { label: 'Deutsch', lang: 'de' },
 			},
+			// The app's mark (`apps/web/src/components/ui/app-icon.ts`) next to the title, in the colours of
+			// the light or dark theme; `public/favicon.svg` is the same mark as the tab icon.
+			logo: { dark: './src/assets/logo-dark.svg', light: './src/assets/logo-light.svg' },
 			// Fails the build on a broken internal link, in either language.
 			plugins: [starlightLinksValidator()],
 			// The sidebar grows with the pages: a section appears with its first page. A `slug` item

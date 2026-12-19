@@ -1,8 +1,8 @@
 import { createLink } from '@tanstack/react-router';
-import { Send } from 'lucide-react';
 import type { ReactNode } from 'react';
 import { Link as AriaLink } from 'react-aria-components';
 
+import { AppMark, AppWordmark } from '@/components/ui/app-logo';
 import { Tooltip } from '@/components/ui/tooltip';
 import { useT } from '@/i18n/use-t';
 import type { SidebarState } from '@/preferences/preferences';
@@ -155,7 +155,6 @@ export function Sidebar({
 	onNavigate?: () => void;
 	state: SidebarState;
 }>): ReactNode {
-	const t = useT();
 	const collapsed = state === 'collapsed';
 	return (
 		<aside
@@ -163,12 +162,8 @@ export function Sidebar({
 			data-state={state}
 		>
 			<div className="flex h-10 items-center gap-3 px-1.5">
-				<span className="flex size-8 shrink-0 items-center justify-center rounded-control bg-brand text-on-brand">
-					<Send aria-hidden="true" className="size-4" />
-				</span>
-				<span className={collapsed ? 'sr-only' : 'text-lg font-bold tracking-tight'}>
-					{t('app.name')}
-				</span>
+				<AppMark className="size-8" />
+				<AppWordmark className={collapsed ? 'sr-only' : 'text-lg font-extrabold tracking-tight'} />
 			</div>
 			{sidebarGroups(nav).map((group) => (
 				<Group collapsed={collapsed} group={group} key={group.id} onNavigate={onNavigate} />

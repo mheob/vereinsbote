@@ -10,6 +10,8 @@ export const de = {
 	'app.home': 'Zur Startseite',
 	'app.name': 'Vereinsbote',
 	'app.pageTitle': '{page} – Vereinsbote',
+	'app.wordmarkAccent': 'Bote',
+	'app.wordmarkLead': 'Vereins',
 	'areas.createSubmit': 'Anlegen',
 	'areas.createTitle': 'Bereich anlegen',
 	'areas.created': 'Der Bereich {area} wurde angelegt.',

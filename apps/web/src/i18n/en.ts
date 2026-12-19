@@ -12,6 +12,8 @@ export const en: Record<keyof typeof de, string> = {
 	'app.home': 'Go to the home page',
 	'app.name': 'Vereinsbote',
 	'app.pageTitle': '{page} – Vereinsbote',
+	'app.wordmarkAccent': 'Bote',
+	'app.wordmarkLead': 'Vereins',
 	'areas.createSubmit': 'Create',
 	'areas.createTitle': 'Create an area',
 	'areas.created': 'The area {area} has been created.',
