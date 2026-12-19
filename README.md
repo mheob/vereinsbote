@@ -1,3 +1,10 @@
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="apps/docs/src/assets/logo-dark.svg">
+    <img src="apps/docs/src/assets/logo-light.svg" alt="" width="96" height="96">
+  </picture>
+</p>
+
 # Vereinsbote
 
 Vereinsbote is an open-source web app a club uses to send e-mails to its members and partners. One instance serves one club. The interface is available in German (default) and English, in light and dark mode.

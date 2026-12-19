@@ -1,6 +1,12 @@
+import { readFile } from 'node:fs/promises';
+
 import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it } from 'vite-plus/test';
 
+import { LocaleProvider } from '@/i18n/use-t';
+
+import { APP_ICON_LINK, MARK_PATHS } from './app-icon';
+import { AppMark, AppWordmark } from './app-logo';
 import { Badge } from './badge';
 import { buttonClass } from './button';
 import { Card, CardBody, CardFooter, CardHeader } from './card';
@@ -176,5 +182,48 @@ describe(Tooltip, () => {
 
 		expect(html).toContain('href="/contacts"');
 		expect(html).not.toContain('role="tooltip"');
+	});
+});
+
+describe(AppMark, () => {
+	it('draws the stamp with VB in the theme colours only, hidden from screen readers', () => {
+		const html = renderToStaticMarkup(<AppMark className="size-8" />);
+
+		expect(html).toMatch(/^<svg[^>]*aria-hidden="true"[^>]*class="[^"]*\bsize-8\b/u);
+		expect(html).toContain('viewBox="0 0 64 64"');
+		expect(html).toContain('class="fill-brand"');
+		expect(html).toContain('class="stroke-on-brand"');
+		expect(html).not.toMatch(/#[\da-f]{3,6}\b/iu);
+
+		for (const path of Object.values(MARK_PATHS)) expect(html).toContain(path);
+	});
+});
+
+describe(AppWordmark, () => {
+	it('writes VereinsBote with „Bote“ in the brand colour', () => {
+		const html = renderToStaticMarkup(
+			<LocaleProvider locale="en">
+				<AppWordmark className="text-lg" />
+			</LocaleProvider>,
+		);
+
+		expect(html).toBe('<span class="text-lg">Vereins<span class="text-brand">Bote</span></span>');
+	});
+});
+
+describe('the app icon', () => {
+	it('is the mark as an SVG link', () => {
+		expect(APP_ICON_LINK).toMatchObject({ rel: 'icon', type: 'image/svg+xml' });
+		expect(APP_ICON_LINK.href).not.toBe('');
+	});
+
+	it('draws the same mark and follows the light or dark mode of the system', async () => {
+		const svg = await readFile(new URL('../../assets/app-icon.svg', import.meta.url), 'utf8');
+
+		for (const path of Object.values(MARK_PATHS)) expect(svg).toContain(path);
+
+		expect(svg).toMatch(/@media \(prefers-color-scheme: ?dark\)/u);
+		expect(svg).toContain('#4058f7');
+		expect(svg).toContain('#7592ff');
 	});
 });

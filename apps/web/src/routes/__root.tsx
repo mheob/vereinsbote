@@ -7,6 +7,7 @@ import { z } from 'zod';
 
 import { ErrorReporterMount } from '@/components/monitoring/error-reporter-mount';
 import { PageFrame } from '@/components/page-frame';
+import { APP_ICON_LINK } from '@/components/ui/app-icon';
 import type { Locale } from '@/i18n/locale';
 import { DEFAULT_LOCALE, intlLocale } from '@/i18n/locale';
 import { pageHead } from '@/i18n/page-title';
@@ -91,7 +92,7 @@ const loadFrame = createServerFn({ method: 'GET' })
 
 export const Route = createRootRoute({
 	head: (context) => ({
-		links: [{ href: appCss, rel: 'stylesheet' }],
+		links: [{ href: appCss, rel: 'stylesheet' }, APP_ICON_LINK],
 		meta: [
 			// oxlint-disable-next-line unicorn/text-encoding-identifier-case -- HTML only allows the label "utf-8".
 			{ charSet: 'utf-8' },
