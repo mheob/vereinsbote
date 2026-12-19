@@ -62,20 +62,27 @@ function BounceBadge({
  * @param props The props.
  * @param props.entry The link.
  * @param props.collapsed Whether the sidebar shows icons only.
+ * @param props.onNavigate Called when the link is followed (the drawer closes).
  * @returns The list item.
  */
 // oxlint-disable-next-line typescript/prefer-readonly-parameter-types -- the entry holds Lucide's icon component, a library type that cannot be made deeply readonly
 function Entry({
 	collapsed,
 	entry,
-}: Readonly<{ collapsed: boolean; entry: SidebarEntry }>): ReactNode {
+	onNavigate,
+}: Readonly<{ collapsed: boolean; entry: SidebarEntry; onNavigate?: () => void }>): ReactNode {
 	const t = useT();
 	const label = t(entry.labelKey);
 	const Icon = entry.icon;
 	return (
 		<li>
 			<Tooltip isDisabled={!collapsed} label={label}>
-				<NavLink activeOptions={entry.activeOptions} className={ENTRY} to={entry.to}>
+				<NavLink
+					activeOptions={entry.activeOptions}
+					className={ENTRY}
+					onPress={onNavigate}
+					to={entry.to}
+				>
 					<Icon aria-hidden="true" className="size-5 shrink-0" />
 					<span className={collapsed ? 'sr-only' : 'min-w-0 flex-1 truncate'}>{label}</span>
 					{entry.badge === undefined ? null : (
@@ -94,13 +101,15 @@ function Entry({
  * @param props The props.
  * @param props.group The group.
  * @param props.collapsed Whether the sidebar shows icons only.
+ * @param props.onNavigate Called when a link is followed.
  * @returns The navigation.
  */
 // oxlint-disable-next-line typescript/prefer-readonly-parameter-types -- the entry holds Lucide's icon component, a library type that cannot be made deeply readonly
 function Group({
 	collapsed,
 	group,
-}: Readonly<{ collapsed: boolean; group: SidebarGroup }>): ReactNode {
+	onNavigate,
+}: Readonly<{ collapsed: boolean; group: SidebarGroup; onNavigate?: () => void }>): ReactNode {
 	const t = useT();
 	const name = t(group.labelKey);
 	return (
@@ -118,7 +127,7 @@ function Group({
 			)}
 			<ul className="flex flex-col gap-1">
 				{group.entries.map((entry) => (
-					<Entry collapsed={collapsed} entry={entry} key={entry.id} />
+					<Entry collapsed={collapsed} entry={entry} key={entry.id} onNavigate={onNavigate} />
 				))}
 			</ul>
 		</nav>
@@ -134,17 +143,23 @@ function Group({
  * @param props The props.
  * @param props.nav The links the user may follow (`loadFrameInfo`).
  * @param props.state Expanded or collapsed.
+ * @param props.onNavigate Called when a link is followed (the drawer closes).
  * @returns The sidebar.
  */
 export function Sidebar({
 	nav,
+	onNavigate,
 	state,
-}: Readonly<{ nav: FrameInfo['nav']; state: SidebarState }>): ReactNode {
+}: Readonly<{
+	nav: FrameInfo['nav'];
+	onNavigate?: () => void;
+	state: SidebarState;
+}>): ReactNode {
 	const t = useT();
 	const collapsed = state === 'collapsed';
 	return (
 		<aside
-			className={`${collapsed ? 'w-[68px]' : 'w-[250px]'} flex shrink-0 flex-col gap-4 border-r border-line bg-surface px-3 py-4 transition-[width] motion-reduce:transition-none print:hidden`}
+			className={`${collapsed ? 'w-[68px]' : 'w-[250px]'} flex min-h-full shrink-0 flex-col gap-4 border-r border-line bg-surface px-3 py-4 transition-[width] motion-reduce:transition-none print:hidden`}
 			data-state={state}
 		>
 			<div className="flex h-10 items-center gap-3 px-1.5">
@@ -156,7 +171,7 @@ export function Sidebar({
 				</span>
 			</div>
 			{sidebarGroups(nav).map((group) => (
-				<Group collapsed={collapsed} group={group} key={group.id} />
+				<Group collapsed={collapsed} group={group} key={group.id} onNavigate={onNavigate} />
 			))}
 		</aside>
 	);

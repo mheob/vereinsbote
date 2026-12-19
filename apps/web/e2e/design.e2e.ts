@@ -174,24 +174,21 @@ test('an admin sets up the brand', async () => {
 	await other.close();
 });
 
-// oxlint-disable-next-line max-statements -- one navigation, checked at each stop
-test('the admin navigation marks only the current page', async () => {
+test('the administration in the sidebar marks only the current page', async () => {
 	await openPage(admin, '/admin/brand');
 	const adminNav = admin.getByRole('navigation', { name: 'Verwaltung' });
-	await expect(adminNav.getByRole('link', { name: 'CD' })).toHaveAttribute('aria-current', 'page');
-	await expect(adminNav.locator('[aria-current="page"]')).toHaveCount(1);
-	const mainNav = admin.getByRole('navigation', { name: 'Hauptnavigation' });
-	await expect(mainNav.getByRole('link', { name: 'Verwaltung' })).not.toHaveAttribute(
+	await expect(adminNav.getByRole('link', { name: 'Corporate Design' })).toHaveAttribute(
 		'aria-current',
+		'page',
 	);
-	await admin.getByRole('link', { name: 'Benutzer' }).click();
+	await expect(admin.locator('[aria-current="page"]')).toHaveCount(1);
+	await adminNav.getByRole('link', { name: 'Benutzer' }).click();
 	await expect(admin).toHaveURL(/\/admin\/users$/u);
 	await expect(adminNav.getByRole('link', { name: 'Benutzer' })).toHaveAttribute(
 		'aria-current',
 		'page',
 	);
-	await expect(adminNav.getByRole('link', { name: 'CD' })).not.toHaveAttribute('aria-current');
-	await expect(mainNav.getByRole('link', { name: 'Verwaltung' })).not.toHaveAttribute(
+	await expect(adminNav.getByRole('link', { name: 'Corporate Design' })).not.toHaveAttribute(
 		'aria-current',
 	);
 });

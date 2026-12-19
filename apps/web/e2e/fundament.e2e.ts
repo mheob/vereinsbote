@@ -60,8 +60,8 @@ test('setup, invitation, sign-in, permissions, blocking and sign-out', async ({
 	await expect(page).toHaveURL(/\/admin\/users$/u);
 	await expect(page.getByRole('heading', { exact: true, name: 'Benutzer' })).toBeVisible();
 	await expect(page).toHaveTitle('Benutzer – Vereinsbote');
-	// The setup signed the admin in, so the header offers to sign out.
-	await expect(page.getByRole('button', { name: 'Abmelden' })).toBeVisible();
+	// The setup signed the admin in, so the top bar has the user menu.
+	await expect(page.getByRole('button', { name: 'Benutzermenü' })).toBeVisible();
 	await expectNoA11yViolations(page);
 
 	await page.getByLabel('Name').fill('Kim');
@@ -94,7 +94,7 @@ test('setup, invitation, sign-in, permissions, blocking and sign-out', async ({
 	await expect(kim).toHaveTitle('Anmeldung bestätigen – Vereinsbote');
 	const confirm = kim.getByRole('button', { exact: true, name: 'Anmelden' });
 	await expect(confirm).toBeEnabled();
-	await expect(kim.getByRole('button', { name: 'Abmelden' })).toHaveCount(0);
+	await expect(kim.getByRole('button', { name: 'Benutzermenü' })).toHaveCount(0);
 	await expectNoA11yViolations(kim);
 	await confirm.click();
 	await expect(kim.getByRole('heading', { name: 'Deine Bereiche' })).toBeVisible();
@@ -136,21 +136,22 @@ test('setup, invitation, sign-in, permissions, blocking and sign-out', async ({
 	expect(navigationCalls).not.toHaveLength(0);
 	expect(navigationCalls.filter((body) => body.includes('"signedIn"'))).toStrictEqual([]);
 	await expect(page).toHaveTitle('Bereiche – Vereinsbote');
-	await expect(page.getByRole('button', { name: 'Abmelden' })).toBeVisible();
+	await expect(page.getByRole('button', { name: 'Benutzermenü' })).toBeVisible();
 	await expectNoA11yViolations(page);
 
 	// Signing out in another tab ends the session of this one as well: its next navigation lands
-	// on the sign-in page, whose header no longer offers to sign out.
+	// on the sign-in page, which has no user menu.
 	const otherTab = await page.context().newPage();
 	await openPage(otherTab, '/admin/users');
-	await otherTab.getByRole('button', { name: 'Abmelden' }).click();
+	await otherTab.getByRole('button', { name: 'Benutzermenü' }).click();
+	await otherTab.getByRole('menuitem', { name: 'Abmelden' }).click();
 	await expect(otherTab).toHaveURL(/\/login$/u);
-	await expect(otherTab.getByRole('button', { name: 'Abmelden' })).toHaveCount(0);
+	await expect(otherTab.getByRole('button', { name: 'Benutzermenü' })).toHaveCount(0);
 	await otherTab.close();
 	await page.getByRole('link', { name: 'Benutzer' }).click();
 	await expect(page).toHaveURL(/\/login$/u);
 	await expect(page.getByRole('button', { name: 'Anmeldelink anfordern' })).toBeVisible();
-	await expect(page.getByRole('button', { name: 'Abmelden' })).toHaveCount(0);
+	await expect(page.getByRole('button', { name: 'Benutzermenü' })).toHaveCount(0);
 	await page.goto('/admin/users');
 	await expect(page).toHaveURL(/\/login$/u);
 });
@@ -255,5 +256,5 @@ test('sends the security headers with API responses and built assets', async ({
 // session it saves (one sign-in link per address and minute).
 test('signs the admin in by link for the later projects', async ({ page }, testInfo) => {
 	await saveAdminSession(page, testInfo);
-	await expect(page.getByRole('button', { name: 'Abmelden' })).toBeVisible();
+	await expect(page.getByRole('button', { name: 'Benutzermenü' })).toBeVisible();
 });

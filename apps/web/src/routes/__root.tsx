@@ -23,9 +23,9 @@ const frameRequest = z.object({ withSession: z.boolean() });
 /**
  * What the frame of every page needs from the server: the language of the request (the `locale`
  * cookie, then `Accept-Language`, then German), the theme and the state of the sidebar (the
- * `theme` and `sidebar` cookies), whether it has a valid session, for the user menu, and for a
- * signed-in user the navigation and the notice about the member data (`loadFrameInfo`). A failed
- * check counts as signed out and is logged by code: the pages check the session themselves, so the
+ * `theme` and `sidebar` cookies), whether it has a valid session and the user's name, for the user
+ * menu, and for a signed-in user the navigation and the notice about the member data
+ * (`loadFrameInfo`). A failed check counts as signed out and is logged by code: the pages check the session themselves, so the
  * frame should not turn every page into an error page. A public page for the recipients of a mail
  * (an unsubscribe link) reads no session: its frame has the language and the look only. The server
  * modules are imported inside the handler, so they stay out of the client bundle.
@@ -42,6 +42,7 @@ const loadFrame = createServerFn({ method: 'GET' })
 			sidebar: SidebarState;
 			signedIn: boolean;
 			theme: ThemePreference;
+			userName: string | null;
 		}> => {
 			const [
 				{ getRequest },
@@ -72,17 +73,18 @@ const loadFrame = createServerFn({ method: 'GET' })
 			// A flag only, never the DSN. `getAppServices` opens storage but no database on Cloudflare;
 			// a failing read means "no", so the frame (and the login page) stays up.
 			const reportErrors = await readReportErrors(getAppServices);
-			if (!data.withSession) return { ...base, frame: null, reportErrors, signedIn: false };
+			const signedOut = { ...base, frame: null, reportErrors, signedIn: false, userName: null };
+			if (!data.withSession) return signedOut;
 			try {
 				const { auth, db } = await getAppContext();
 				const user = await getSessionUser(auth, db, headers);
-				if (user === null) return { ...base, frame: null, reportErrors, signedIn: false };
+				if (user === null) return signedOut;
 				const principal = await loadPrincipal(db, user.id);
 				const frame = principal === null ? null : await loadFrameInfo(db, principal, new Date());
-				return { ...base, frame, reportErrors, signedIn: true };
+				return { ...base, frame, reportErrors, signedIn: true, userName: user.name };
 			} catch (error) {
 				reportError('frame check failed', error, errorLabelWithCause(error));
-				return { ...base, frame: null, reportErrors, signedIn: false };
+				return signedOut;
 			}
 		},
 	);
@@ -132,7 +134,13 @@ export const Route = createRootRoute({
 						    browser's, in the server render as well. */}
 						<I18nProvider locale={intlLocale(locale)}>
 							<RouterProvider navigate={navigate}>
-								<PageFrame frame={data?.frame ?? null} signedIn={data?.signedIn ?? false}>
+								<PageFrame
+									frame={data?.frame ?? null}
+									sidebar={data?.sidebar ?? 'expanded'}
+									signedIn={data?.signedIn ?? false}
+									theme={theme}
+									userName={data?.userName ?? null}
+								>
 									{children}
 								</PageFrame>
 							</RouterProvider>
