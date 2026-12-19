@@ -5,6 +5,7 @@ import { useActionState } from 'react';
 import { FieldError, Form, Input, Label, TextField } from 'react-aria-components';
 import { z } from 'zod';
 
+import { PublicCard } from '@/components/frame/public-frame';
 import { signInErrorMessage } from '@/components/sign-in-error';
 import { inputClass } from '@/components/styles';
 import { SubmitButton } from '@/components/submit-button';
@@ -120,8 +121,8 @@ export const Route = createFileRoute('/login')({
 		const [message, submit] = useActionState(loginAction, null);
 
 		return (
-			<div className="mx-auto flex max-w-md flex-col gap-6 p-6">
-				<h1 className="text-2xl font-bold">{t('auth.title')}</h1>
+			<PublicCard>
+				<h1 className="text-2xl font-bold tracking-tight">{t('auth.title')}</h1>
 				{error === undefined ? null : (
 					<p className="text-danger" role="alert">
 						{t(signInErrorMessage(error))}
@@ -148,7 +149,7 @@ export const Route = createFileRoute('/login')({
 					</Form>
 				) : null}
 				<output aria-live="polite">{message === null ? '' : t(message.key, message.params)}</output>
-			</div>
+			</PublicCard>
 		);
 	},
 	head: (context) => pageHead(context, 'auth.title'),

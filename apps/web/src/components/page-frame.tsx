@@ -8,12 +8,10 @@ import type { FrameInfo } from '@/server/frame';
 import { StaleImportBanner } from './contacts/stale-import-banner';
 import { isSecurePage, storeSidebar } from './frame/apply-preferences';
 import { MobileDrawer } from './frame/mobile-drawer';
+import { PublicFrame } from './frame/public-frame';
 import { Sidebar } from './frame/sidebar';
 import { sidebarGroups } from './frame/sidebar-model';
-import { ThemeMenu } from './frame/theme-menu';
 import { TopBar } from './frame/top-bar';
-import { UserMenu } from './frame/user-menu';
-import { LanguageSwitcher } from './language-switcher';
 
 /** What the root loader resolved for the frame. */
 type FrameProps = Readonly<{
@@ -106,37 +104,9 @@ function SignedInFrame({
 }
 
 /**
- * The frame of a page without the navigation: the public pages (sign-in, setup, unsubscribe, error
- * pages) and a signed-in user the server found no access for. Language and theme at the top right,
- * the user menu for a signed-in user.
- *
- * @param props The props.
- * @param props.children The page.
- * @param props.theme The theme the server rendered.
- * @param props.userName The user's name when signed in, else null.
- * @returns The frame.
- */
-function PlainFrame({
-	children,
-	theme,
-	userName,
-}: Readonly<{ children: ReactNode; theme: ThemePreference; userName: string | null }>): ReactNode {
-	return (
-		<div className="min-h-dvh bg-canvas text-fg">
-			<SkipLink />
-			<header className="flex items-center justify-end gap-2 p-4 print:hidden">
-				<LanguageSwitcher />
-				<ThemeMenu current={theme} />
-				{userName === null ? null : <UserMenu userName={userName} />}
-			</header>
-			<main id="main-content">{children}</main>
-		</div>
-	);
-}
-
-/**
  * The frame of every page: for a signed-in user with access the sidebar, the top bar and the
- * content; otherwise a plain frame with language and theme. A print holds the main content only.
+ * content; otherwise the public frame with language and theme. A print holds the main content
+ * only.
  *
  * @param props The frame's props.
  * @param props.children The page.
@@ -163,8 +133,11 @@ export function PageFrame({
 		);
 	}
 	return (
-		<PlainFrame theme={theme} userName={signedIn ? userName : null}>
-			{children}
-		</PlainFrame>
+		<div className="min-h-dvh bg-canvas text-fg">
+			<SkipLink />
+			<PublicFrame theme={theme} userName={signedIn ? userName : null}>
+				{children}
+			</PublicFrame>
+		</div>
 	);
 }

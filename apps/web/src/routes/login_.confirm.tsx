@@ -4,6 +4,7 @@ import type { ReactNode } from 'react';
 import { useActionState, useId } from 'react';
 import { z } from 'zod';
 
+import { PublicCard } from '@/components/frame/public-frame';
 import { PostForm } from '@/components/post-form';
 import { FAILED, settle } from '@/components/settle';
 import { SubmitButton } from '@/components/submit-button';
@@ -88,8 +89,8 @@ export const Route = createFileRoute('/login_/confirm')({
 		);
 		const onSubmit = useFormSubmit(submitForm);
 		return (
-			<div className="mx-auto flex max-w-md flex-col gap-6 p-6">
-				<h1 className="text-2xl font-bold" id={headingId}>
+			<PublicCard>
+				<h1 className="text-2xl font-bold tracking-tight" id={headingId}>
 					{t('auth.confirmTitle')}
 				</h1>
 				<p id={textId}>{t('auth.confirmText')}</p>
@@ -108,7 +109,7 @@ export const Route = createFileRoute('/login_/confirm')({
 					)}
 					<SubmitButton isPending={isPending}>{t('auth.confirmSubmit')}</SubmitButton>
 				</PostForm>
-			</div>
+			</PublicCard>
 		);
 	},
 	head: (context) => pageHead(context, 'auth.confirmTitle'),

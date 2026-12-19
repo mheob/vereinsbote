@@ -12,6 +12,7 @@ import {
 import { Button, Label, RadioGroup } from 'react-aria-components';
 
 import { Choice } from '@/components/admin/brand/choice';
+import { PublicCard } from '@/components/frame/public-frame';
 import { PostForm } from '@/components/post-form';
 import { FAILED, settle } from '@/components/settle';
 import { secondaryButtonClass } from '@/components/styles';
@@ -41,8 +42,6 @@ type Outcome =
 	| Readonly<{ kind: 'undone' }>
 	| Readonly<{ kind: 'already' }>;
 
-const pageClass = 'mx-auto flex max-w-md flex-col gap-6 p-6';
-
 /**
  * A page with a heading and a text.
  *
@@ -53,10 +52,10 @@ const pageClass = 'mx-auto flex max-w-md flex-col gap-6 p-6';
  */
 function MessagePage({ text, title }: Readonly<{ title: string; text: string }>): ReactNode {
 	return (
-		<div className={pageClass}>
-			<h1 className="text-2xl font-bold">{title}</h1>
+		<PublicCard>
+			<h1 className="text-2xl font-bold tracking-tight">{title}</h1>
 			<p>{text}</p>
-		</div>
+		</PublicCard>
 	);
 }
 
@@ -154,8 +153,8 @@ function ChoicePage({ page, token }: Readonly<{ page: ChoiceData; token: string 
 
 	const defaultScope: Scope = page.occasionName === null ? 'area' : 'occasion';
 	return (
-		<div className={pageClass}>
-			<h1 className="text-2xl font-bold">{t('unsubscribe.title')}</h1>
+		<PublicCard>
+			<h1 className="text-2xl font-bold tracking-tight">{t('unsubscribe.title')}</h1>
 			<p id={textId}>{t('unsubscribe.intro', { club: page.clubName })}</p>
 			{outcome.kind === 'done' ? (
 				<>
@@ -204,7 +203,7 @@ function ChoicePage({ page, token }: Readonly<{ page: ChoiceData; token: string 
 					{t(failure.key)}
 				</p>
 			)}
-		</div>
+		</PublicCard>
 	);
 }
 

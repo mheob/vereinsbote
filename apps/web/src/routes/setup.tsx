@@ -5,6 +5,7 @@ import { useActionState, useCallback, useEffect, useId, useMemo, useRef } from '
 import { FieldError, Input, Label, TextField } from 'react-aria-components';
 import { z } from 'zod';
 
+import { PublicCard } from '@/components/frame/public-frame';
 import { PostForm } from '@/components/post-form';
 import { inputClass, linkClass } from '@/components/styles';
 import { SubmitButton } from '@/components/submit-button';
@@ -219,8 +220,13 @@ export const Route = createFileRoute('/setup')({
 		const messageKey = formMessageKey(state?.failure ?? null);
 
 		return (
-			<div className="mx-auto flex max-w-md flex-col gap-6 p-6">
-				<h1 className="text-2xl font-bold" id={headingId} ref={headingRef} tabIndex={-1}>
+			<PublicCard>
+				<h1
+					className="text-2xl font-bold tracking-tight"
+					id={headingId}
+					ref={headingRef}
+					tabIndex={-1}
+				>
 					{t('setup.title')}
 				</h1>
 				{/* Always present, so switching to the completed setup is announced. */}
@@ -290,7 +296,7 @@ export const Route = createFileRoute('/setup')({
 						<SubmitButton isPending={isPending}>{t('setup.submit')}</SubmitButton>
 					</PostForm>
 				)}
-			</div>
+			</PublicCard>
 		);
 	},
 	head: (context) => pageHead(context, 'setup.title'),
