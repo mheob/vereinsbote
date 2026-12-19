@@ -1,6 +1,6 @@
 # Vereinsbote
 
-Vereinsbote is an open-source web app a club uses to send e-mails to its members and partners. One instance serves one club. The interface is available in German (default) and English.
+Vereinsbote is an open-source web app a club uses to send e-mails to its members and partners. One instance serves one club. The interface is available in German (default) and English, in light and dark mode.
 
 It runs on Vercel, Cloudflare Workers or Node/Docker. Admins design the club's mails once (logo, colors, layout); volunteers send circulars, invitations and invoices to the right people, and automatic mails such as birthday greetings go out on their own. Members can unsubscribe at any time.
 

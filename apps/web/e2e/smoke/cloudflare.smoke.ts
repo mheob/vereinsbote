@@ -1,4 +1,5 @@
 /* oxlint-disable no-restricted-imports -- the E2E folder has no alias, and the smoke test shares the helpers of `e2e/` */
+import type { Page } from '@playwright/test';
 import { z } from 'zod';
 
 import { resetSentry, sentryEnvelopes } from '../helpers/providers';
@@ -77,6 +78,18 @@ test('the sign-in page renders', async ({ page }) => {
 	await expect(page.getByRole('button', { name: 'Anmeldelink anfordern' })).toBeEnabled();
 });
 
+/**
+ * Signs out through the user menu of the top bar. The click waits for the menu's button, which is
+ * pending until the page is hydrated.
+ *
+ * @param page The signed-in page.
+ */
+// oxlint-disable-next-line typescript/prefer-readonly-parameter-types -- Playwright's page is a handle on the browser, mutable by design
+async function signOut(page: Page): Promise<void> {
+	await page.getByRole('button', { name: 'Benutzermenü' }).click();
+	await page.getByRole('menuitem', { name: 'Abmelden' }).click();
+}
+
 test('the setup creates the first admin, who signs out again', async ({ page }) => {
 	await page.goto('/setup');
 	await expect(page.getByRole('button', { name: 'Einrichtung abschließen' })).toBeEnabled();
@@ -86,7 +99,7 @@ test('the setup creates the first admin, who signs out again', async ({ page }) 
 	await page.getByRole('button', { name: 'Einrichtung abschließen' }).click();
 	await expect(page).toHaveURL(/\/admin\/users$/u);
 	await expect(page.getByRole('heading', { exact: true, name: 'Benutzer' })).toBeVisible();
-	await page.getByRole('button', { name: 'Abmelden' }).click();
+	await signOut(page);
 	await expect(page).toHaveURL(/\/login$/u);
 });
 

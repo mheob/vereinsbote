@@ -7,7 +7,7 @@ Unter „Verwaltung“ richten Admins den Vereinsboten für den Verein ein: wer 
 
 ## Wer darf das?
 
-- Alle Seiten unter „Verwaltung“: die Admin-Rolle. Nur Admins sehen „Verwaltung“ in der Navigation; wer keine Admin-Rolle hat, liest „Kein Zugriff“.
+- Alle Seiten unter „Verwaltung“: die Admin-Rolle. Nur Admins sehen die Gruppe „Verwaltung“ in der Seitenleiste; wer keine Admin-Rolle hat, liest „Kein Zugriff“.
 - Die Admin-Rolle gibt keinen Zugriff auf einen Bereich. Wer als Admin auch Kontakte importiert, Vorlagen schreibt oder versendet, braucht dafür eine Stufe im Bereich, wie alle anderen.
 - Es bleibt immer ein aktiver Admin: „Der letzte aktive Admin kann nicht gesperrt werden und die Admin-Rolle nicht verlieren.“
 
@@ -29,7 +29,7 @@ Jeder Benutzer hat je Bereich eine Stufe. Die Stufen bauen aufeinander auf: Wer 
 Es gibt keine Passwörter und keine Selbstregistrierung: Wer den Vereinsboten nutzt, lädst du ein, und er meldet sich mit einem Link per Mail an ([Anmelden](/handbook/sign-in/)).
 
 1. Öffne „Verwaltung“ und „Benutzer“ und geh zu „Benutzer einladen“.
-2. Trag „Name“ und „E-Mail“ ein. Hake „Admin“ an, wenn der Benutzer selbst verwalten soll.
+2. Trag „Name“ und „E-Mail“ ein. Schalte „Admin“ ein, wenn der Benutzer selbst verwalten soll.
 3. Wähle unter „Sprache“ die Sprache der Einladung; vorgeschlagen ist deine.
 4. Wähle „Einladen“. Der Benutzer steht mit dem Status „Eingeladen“ in der Tabelle und bekommt eine Einladung mit einem Link zur Anmeldung. Nach seiner ersten Anmeldung ist er „Aktiv“.
 
@@ -92,7 +92,7 @@ Ist der letzte Mitglieder-Import älter, sehen die Admins und alle mit „Lesen�
 
 ![Die Seite „Versand“ der Verwaltung: die Tabelle „Anbindungen“ mit „Vereins-Graph“ (Microsoft Graph, „Secret läuft in 10 Tagen ab“) und „Vereins-Resend“ („In Ordnung“), darunter die Tabelle „Absender“ mit Adresse, Anbindung, Bereichen, offenen, unklaren und fehlgeschlagenen Mails und „Heute versendet“; verein@verein.test ist der Systemabsender](../../../assets/screenshots/de/senders.png)
 
-Mails gehen über eine Anbindung an einen Mail-Anbieter (Microsoft Graph oder Resend) und einen Absender darauf hinaus. Wie du eine Anbindung einrichtest, steht in den Anleitungen [Microsoft Entra](/providers/entra/) und [Resend](/providers/resend/). Unter „Verwaltung“ und „Versand“ siehst du:
+Mails gehen über eine Anbindung an einen Mail-Anbieter (Microsoft Graph oder Resend) und einen Absender darauf hinaus. Wie du eine Anbindung einrichtest, steht in den Anleitungen [Microsoft Entra](/providers/entra/) und [Resend](/providers/resend/). Unter „Verwaltung“ und „Versand-Einstellungen“ siehst du auf der Seite „Versand“:
 
 - Unter „Anbindungen“ jede Anbindung mit „Art“ und „Zustand“, zum Beispiel „In Ordnung“, „Secret läuft in 10 Tagen ab“ oder „Gestört seit …“, und der Zahl ihrer Absender.
 - Unter „Absender“ jeden Absender mit „Anbindung“, „Bereiche“, den Mails, die „Offen“, „Unklar“ oder „Fehlgeschlagen“ sind, und „Heute versendet“, zum Beispiel „4 von 4“ oder „22, ohne Limit“.

@@ -64,7 +64,7 @@ If you have not chosen, Vereinsbote shows the language of your browser, otherwis
 
 ## Sign out
 
-1. Choose "Sign out" at the top right.
+1. Choose the round button with your initials at the top right (the user menu) and in it "Sign out".
 2. Vereinsbote ends your sign-in in this browser and shows the page "Sign in".
 
-Sign out when you work on a device that others use too. If signing out fails, the text "That did not work. Please try again." appears next to the button, and you stay signed in.
+Sign out when you work on a device that others use too. If signing out fails, the text "That did not work. Please try again." appears below the button, and you stay signed in.

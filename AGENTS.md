@@ -50,7 +50,8 @@ A change is done when `vp check` reports 0 errors and 0 warnings and `vp test` p
 
 - **Everything that is code is English:** identifiers, file names, URL paths, HTML ids, CSS classes, cookie names, test titles. Only visible text is translated.
 - Imports in `apps/web/src` use `@/`, never `../`. UI text lives only in `i18n/de.ts` and `i18n/en.ts` (every key in both; `useT()`, `translate()`); the one exception: the texts of the privacy templates in `packages/privacy`, which are content for the app and the website. Paths from `paths.ts`.
-- WCAG 2.2 AA: React Aria Components, errors at the field, an axe check per page in E2E. Forms use `PostForm` and `SubmitButton`.
+- WCAG 2.2 AA: React Aria Components, errors at the field, an axe check per page in E2E (light and dark). Forms use `PostForm` and `SubmitButton`.
+- **Look:** colours, radii and shadows only from the tokens in `styles.css` (`bg-surface`, `text-fg-muted`, `border-line`, never a palette class like `bg-blue-600`; the palette guard test fails on one); pages from the building blocks in `components/ui/` (`Page`, `PageHeader`, `Card`, `buttonClass`, `Badge`, `Notice`, `EmptyState`, `Switch`, `Checkbox`). Details: `docs/agents/frontend.md`, „Design system“.
 - Server functions validate with zod, authorize from `requireRequestPrincipal` and return expected refusals as results, never thrown. Search terms and filter values go by POST, never into a URL.
 - **No secrets, e-mail addresses or tokens** in logs, URLs, error messages or error events; log codes only (`errorLabel`). Errors are logged only through the door in `apps/web/src/server/monitoring/report.ts`, never with `console.error`: `reportError` for a caught, unexpected error (it logs and, with `SENTRY_DSN`, sends a message-free event), `logCondition` for a known operating condition (it logs only). A library's own `console.error` is cut to labels in production builds by the guard in `monitoring/console-guard.ts` (a text with data it cannot recognize). Credentials only through `encryptSecret` with its associated data; the app stores no OAuth tokens of Microsoft (hooks in `auth.ts` null them).
 - Contact data leaves the server only filtered by `loadContactAccess` (never call it inside a transaction). Addresses go through `normalizeEmail`, "today" is `todayInClubZone`.
@@ -78,7 +79,7 @@ Read the file when you touch the area. All in `docs/agents/`.
 - [domain.md](docs/agents/domain.md): glossary German to code.
 - [stack.md](docs/agents/stack.md): dependencies, toolchain, libraries.
 - [commands.md](docs/agents/commands.md): PostgreSQL, S3, E2E, snapshots, coverage.
-- [frontend.md](docs/agents/frontend.md): routes, components, i18n, page frame, forms, CSP.
+- [frontend.md](docs/agents/frontend.md): routes, components, i18n, page frame, forms, CSP, the design system (tokens, `components/ui`, sidebar, theme).
 - [server-platform.md](docs/agents/server-platform.md): server functions, public routes, Cloudflare, logging, migrations.
 - [mail-templates.md](docs/agents/mail-templates.md): `apps/web/src/mail/**`, templates, editor, HTML import.
 - [media.md](docs/agents/media.md): images, attachments, storages, S3 variables.

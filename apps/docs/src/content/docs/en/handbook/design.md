@@ -7,7 +7,7 @@ Under "Administration", admins decide what the club's mails look like. The "Bran
 
 ## Who can do this?
 
-- "Brand" and "Layouts" are pages for admins. Without the admin role, "Administration" is not in your navigation; if you open one of these pages anyway, it shows "No access".
+- "Brand" and "Layouts" are pages for admins. Without the admin role, "Administration" is not in your sidebar; if you open one of these pages anyway, it shows "No access".
 - The admin role alone gives no access to areas. Which layout a template uses is chosen by whoever has the level "Edit" in the template's area (see [Templates](/en/handbook/templates/)).
 
 ## Set up the brand
@@ -16,7 +16,7 @@ As long as nobody has saved the brand, the mails look neutral, and the start pag
 
 ![The "Brand" page under "Administration": on the left the club name and header logo fields with the alternative text, on the right the preview of an invitation to the Sommerfest with the logo in the "Desktop" view.](../../../../assets/screenshots/en/brand.png)
 
-1. Open "Administration" → "Brand". The settings are on the left, the "Preview" of a sample mail on the right, switchable between "Desktop", "Mobile" and "Plain text". On narrow screens you switch between the tabs "Settings" and "Preview".
+1. Open "Administration" → "Corporate design" (the page is called "Brand"). The settings are on the left, the "Preview" of a sample mail on the right, switchable between "Desktop", "Mobile" and "Plain text". On narrow screens you switch between the tabs "Settings" and "Preview".
 2. Under "Club name", enter the name of the club, at most 100 characters.
 3. Under "Logos", drop the "Header logo" and, if you like, the "Footer logo (optional)" onto the area "Drop an image here", or pick it with "Choose an image". SVG works here too; your browser scales the image to at most 1200 pixels wide.
 4. Give each logo an alternative text (at most 200 characters). It describes the image for people who cannot see it.

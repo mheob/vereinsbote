@@ -64,7 +64,7 @@ Hast du nichts gewählt, zeigt der Vereinsbote die Sprache deines Browsers, sons
 
 ## Abmelden
 
-1. Wähle oben rechts „Abmelden“.
+1. Wähle ganz rechts oben den runden Knopf mit deinen Initialen (das Benutzermenü) und darin „Abmelden“.
 2. Der Vereinsbote beendet deine Anmeldung in diesem Browser und zeigt die Seite „Anmelden“.
 
-Melde dich ab, wenn du an einem Gerät arbeitest, das auch andere nutzen. Klappt das Abmelden nicht, steht daneben „Das hat nicht geklappt. Bitte versuche es noch einmal.“, und du bleibst angemeldet.
+Melde dich ab, wenn du an einem Gerät arbeitest, das auch andere nutzen. Klappt das Abmelden nicht, steht unter dem Knopf „Das hat nicht geklappt. Bitte versuche es noch einmal.“, und du bleibst angemeldet.

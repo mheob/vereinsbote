@@ -7,7 +7,7 @@ Under "Administration", admins set Vereinsbote up for the club: who uses it, wit
 
 ## Who can do this?
 
-- All pages under "Administration": the admin role. Only admins see "Administration" in the navigation; whoever has no admin role reads "No access".
+- All pages under "Administration": the admin role. Only admins see the group "Administration" in the sidebar; whoever has no admin role reads "No access".
 - The admin role gives no access to an area. An admin who also imports contacts, writes templates or sends needs a level in the area for it, like everybody else.
 - There is always an active admin left: "The last active admin cannot be disabled or lose the admin role."
 
@@ -29,7 +29,7 @@ Each user has one level per area. The levels build on each other: whoever has "S
 There are no passwords and no self-registration: you invite whoever uses Vereinsbote, and they sign in with a link by mail ([Signing in](/en/handbook/sign-in/)).
 
 1. Open "Administration" and "Users" and go to "Invite a user".
-2. Enter "Name" and "Email". Tick "Admin" if the user should administer too.
+2. Enter "Name" and "Email". Switch on "Admin" if the user should administer too.
 3. Under "Language", choose the language of the invitation; yours is proposed.
 4. Choose "Invite". The user appears in the table with the status "Invited" and gets an invitation with a link to sign in. After the first sign-in, the status is "Active".
 
@@ -92,7 +92,7 @@ When the last member import is older, the admins and everybody with "Read" in th
 
 ![The administration's page "Sending": the table "Connections" with "Vereins-Graph" (Microsoft Graph, "Secret expires in 10 days") and "Vereins-Resend" ("OK"), below it the table "Senders" with address, connection, areas, open, unclear and failed mails and "Sent today"; verein@verein.test is the system sender](../../../../assets/screenshots/en/senders.png)
 
-Mails go out through a connection to a mail provider (Microsoft Graph or Resend) and a sender on it. How to set up a connection is in the guides [Microsoft Entra](/en/providers/entra/) and [Resend](/en/providers/resend/). Under "Administration" and "Sending" you see:
+Mails go out through a connection to a mail provider (Microsoft Graph or Resend) and a sender on it. How to set up a connection is in the guides [Microsoft Entra](/en/providers/entra/) and [Resend](/en/providers/resend/). Under "Administration" and "Sending settings" you see on the page "Sending":
 
 - Under "Connections", each connection with its "Type" and "State", for example "OK", "Secret expires in 10 days" or "Disturbed since …", and the number of its senders.
 - Under "Senders", each sender with its "Connection", "Areas", the mails that are "Open", "Unclear" or "Failed", and "Sent today", for example "4 of 4" or "22, no limit".
