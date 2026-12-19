@@ -1,0 +1,157 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<title>Kontakt-Einstellungen mit Sidebar-Umschalter</title>
+<style>
+  * { box-sizing: border-box; }
+  body { margin: 0; font-family: 'Inter', system-ui, sans-serif; background: #e9ecf1; color: #1d2939; padding: 24px; }
+  h2 { margin: 0 0 4px; font-size: 22px; }
+  .sub { color: #667085; margin: 0 0 16px; }
+  .toggle { display: inline-flex; gap: 4px; background: #e4e7ec; border-radius: 10px; padding: 3px; margin-bottom: 14px; }
+  .toggle button { border: 0; background: transparent; padding: 5px 12px; border-radius: 8px; font: inherit; font-size: 13px; cursor: pointer; color: #475467; }
+  .toggle button.on { background: #fff; color: #101828; box-shadow: 0 1px 2px rgba(16,24,40,.1); }
+
+  .app { --bg:#f2f4f7; --surface:#fff; --border:#e4e7ec; --text:#101828; --muted:#667085; --brand:#465fff; --brand-soft:#ecf0ff; --hover:#f2f4f7; --ok:#027a48; --bad:#b42318; --off:#d0d5dd;
+         display: flex; height: 760px; border-radius: 12px; overflow: hidden; background: var(--bg); color: var(--text); font-size: 14px; border: 1px solid var(--border); }
+  .app.dark { --bg:#0c111d; --surface:#161b26; --border:#272f3f; --text:#f2f4f7; --muted:#98a2b3; --brand:#7592ff; --brand-soft:#1c2442; --hover:#1f2635; --ok:#6ce9a6; --bad:#fda29b; --off:#3a4357; }
+  .sb { width: 250px; background: var(--surface); border-right: 1px solid var(--border); padding: 18px 14px; display: flex; flex-direction: column; gap: 4px; flex-shrink: 0; transition: width .2s; overflow: hidden; }
+  .app.slim .sb { width: 68px; padding: 18px 10px; }
+  .logo { display: flex; align-items: center; gap: 10px; font-weight: 700; font-size: 17px; padding: 2px 8px 16px; white-space: nowrap; }
+  .logo i { width: 30px; height: 30px; border-radius: 9px; background: var(--brand); display: grid; place-items: center; color: #fff; flex-shrink: 0; }
+  .app.dark .logo i { color: #0c111d; }
+  .grp { font-size: 11px; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); padding: 14px 10px 6px; white-space: nowrap; }
+  .app.slim .grp { font-size: 0; border-top: 1px solid var(--border); margin: 10px 6px 4px; padding: 0; }
+  .nav { display: flex; align-items: center; gap: 12px; padding: 9px 10px; border-radius: 9px; color: var(--muted); font-weight: 500; white-space: nowrap; }
+  .nav svg { width: 19px; height: 19px; flex-shrink: 0; }
+  .nav.on { background: var(--brand-soft); color: var(--brand); }
+  .nav .badge { margin-left: auto; background: var(--bad); color: var(--surface); border-radius: 99px; font-size: 11px; padding: 1px 7px; font-weight: 700; }
+  .app.slim .nav { font-size: 0; gap: 0; justify-content: center; padding: 11px; }
+  .app.slim .nav .badge, .app.slim .logo span { display: none; }
+  .app.slim .logo { padding-left: 0; padding-right: 0; justify-content: center; }
+  .main { flex: 1; display: flex; flex-direction: column; min-width: 0; }
+  .top { height: 60px; background: var(--surface); border-bottom: 1px solid var(--border); display: flex; align-items: center; gap: 12px; padding: 0 22px; flex-shrink: 0; }
+  .ib { width: 36px; height: 36px; border: 1px solid var(--border); border-radius: 10px; display: grid; place-items: center; color: var(--muted); cursor: pointer; background: var(--surface); }
+  .ib.round { border-radius: 99px; }
+  .ib svg { width: 17px; height: 17px; }
+  .crumb { color: var(--muted); }
+  .crumb b { color: var(--text); font-weight: 600; }
+  .sp { margin-left: auto; }
+  .lang { border: 1px solid var(--border); border-radius: 99px; padding: 6px 12px; color: var(--muted); font-size: 13px; }
+  .av { width: 34px; height: 34px; border-radius: 99px; background: var(--brand-soft); color: var(--brand); display: grid; place-items: center; font-weight: 700; font-size: 13px; }
+  .content { padding: 22px; overflow: auto; display: flex; flex-direction: column; gap: 18px; }
+  .ph h1 { margin: 0; font-size: 22px; }
+  .ph p { margin: 2px 0 0; color: var(--muted); }
+  .cols { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; }
+  .cardx { background: var(--surface); border: 1px solid var(--border); border-radius: 16px; }
+  .ch { padding: 16px 20px; border-bottom: 1px solid var(--border); }
+  .ch h3 { margin: 0; font-size: 16px; }
+  .ch p { margin: 3px 0 0; color: var(--muted); }
+  .cb { padding: 18px 20px; display: flex; flex-direction: column; gap: 14px; }
+  .cf { padding: 12px 20px; border-top: 1px solid var(--border); display: flex; justify-content: flex-end; gap: 8px; }
+  .fld label { display: block; font-size: 13px; font-weight: 600; margin-bottom: 6px; }
+  .inp { height: 40px; border: 1px solid var(--border); border-radius: 10px; padding: 0 12px; display: flex; align-items: center; justify-content: space-between; color: var(--text); background: var(--surface); }
+  .inp svg { width: 14px; height: 14px; color: var(--muted); }
+  .hint { color: var(--muted); font-size: 12px; margin-top: 6px; }
+  .btn { border-radius: 10px; padding: 9px 16px; font-weight: 600; border: 1px solid var(--brand); background: var(--brand); color: #fff; }
+  .app.dark .btn { color: #0c111d; }
+  table { width: 100%; border-collapse: collapse; }
+  th { text-align: center; font-size: 12px; color: var(--muted); font-weight: 600; padding: 10px 20px; background: var(--hover); border-top: 1px solid var(--border); border-bottom: 1px solid var(--border); }
+  th:first-child, td:first-child { text-align: left; }
+  td { padding: 12px 20px; border-bottom: 1px solid var(--border); text-align: center; }
+  td:first-child { font-weight: 600; }
+  tr:last-child td { border-bottom: 0; }
+  .box { width: 18px; height: 18px; border-radius: 6px; border: 1.5px solid var(--muted); display: inline-block; vertical-align: middle; }
+  .box.on { background: var(--brand); border-color: var(--brand); position: relative; }
+  .box.on::after { content: ''; position: absolute; left: 5px; top: 1.5px; width: 4px; height: 9px; border: solid #fff; border-width: 0 2px 2px 0; transform: rotate(45deg); }
+  .app.dark .box.on::after { border-color: #0c111d; }
+  .sw { display: flex; align-items: center; gap: 12px; }
+  .sw i { width: 40px; height: 22px; border-radius: 99px; background: var(--off); position: relative; flex-shrink: 0; }
+  .sw i::after { content: ''; position: absolute; width: 16px; height: 16px; border-radius: 99px; background: #fff; top: 3px; left: 3px; box-shadow: 0 1px 2px rgba(0,0,0,.25); }
+  .sw.on i { background: var(--brand); }
+  .sw.on i::after { left: 21px; }
+  .sw b { display: block; font-weight: 600; }
+  .sw small { color: var(--muted); }
+  .empty { text-align: center; padding: 18px; color: var(--muted); border: 1px dashed var(--border); border-radius: 12px; }
+  .num { display: flex; gap: 10px; align-items: center; }
+  .num .inp { width: 90px; }
+</style>
+</head>
+<body>
+<h2>Kontakt-Einstellungen: Karten, Schalter, Sidebar zum Ein- und Ausklappen</h2>
+<p class="sub">Der Knopf links oben in der Leiste klappt die Sidebar ein und aus. Aufgeklappt wie vorher, eingeklappt nur Icons. Der Zustand würde gemerkt.</p>
+<div class="toggle"><button class="on" onclick="theme(this,false)">Hell</button><button onclick="theme(this,true)">Dunkel</button></div>
+
+<div class="app" id="app">
+  <aside class="sb">
+    <div class="logo"><i><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m22 2-7 20-4-9-9-4Z"/><path d="M22 2 11 13"/></svg></i><span>Vereinsbote</span></div>
+    <div class="nav"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="9"/><rect x="14" y="3" width="7" height="5"/><rect x="14" y="12" width="7" height="9"/><rect x="3" y="16" width="7" height="5"/></svg>Start</div>
+    <div class="nav"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.9M16 3.1a4 4 0 0 1 0 7.8"/></svg>Kontakte</div>
+    <div class="nav"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="m7 10 5 5 5-5"/><path d="M12 15V3"/></svg>Mitglieder importieren</div>
+    <div class="nav"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/></svg>Anlässe</div>
+    <div class="nav"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="4" width="20" height="16" rx="2"/><path d="m22 7-10 6L2 7"/></svg>Versand<span class="badge">3</span></div>
+    <div class="nav"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6M8 13h8M8 17h5"/></svg>Vorlagen</div>
+    <div class="nav"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="9" cy="9" r="2"/><path d="m21 15-3.1-3.1a2 2 0 0 0-2.8 0L6 21"/></svg>Bilder</div>
+    <div class="grp">Verwaltung</div>
+    <div class="nav"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg>Benutzer</div>
+    <div class="nav"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7h18M3 12h18M3 17h18"/></svg>Bereiche</div>
+    <div class="nav on"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>Kontakt-Einstellungen</div>
+    <div class="nav"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="13.5" cy="6.5" r="2.5"/><circle cx="6.5" cy="12" r="2.5"/><circle cx="17.5" cy="15.5" r="2.5"/><path d="M12 22a10 10 0 1 1 10-10"/></svg>Corporate Design</div>
+    <div class="nav"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>Datenschutz</div>
+  </aside>
+  <div class="main">
+    <div class="top">
+      <span class="ib" onclick="document.getElementById('app').classList.toggle('slim')" title="Sidebar ein-/ausklappen"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M9 3v18"/></svg></span>
+      <span class="crumb">Verwaltung / <b>Kontakt-Einstellungen</b></span><span class="sp"></span>
+      <span class="lang">DE · EN</span>
+      <span class="ib round"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg></span>
+      <span class="av">AB</span>
+    </div>
+    <div class="content">
+      <div class="ph"><h1>Kontakt-Einstellungen</h1><p>Wer welche Kontaktdaten sieht und wie lange Importe gelten</p></div>
+
+      <div class="cols">
+        <div class="cardx">
+          <div class="ch"><h3>Bereiche</h3><p>Wer im Mitglieder-Bereich bearbeiten darf, importiert Mitglieder. Wer im Partner-Bereich bearbeiten darf, pflegt Partner.</p></div>
+          <div class="cb">
+            <div class="fld"><label>Mitglieder-Bereich</label><div class="inp">Mitglieder<svg viewBox="0 0 16 16" fill="none"><path d="m4 6 4 4 4-4" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></div></div>
+            <div class="fld"><label>Partner-Bereich</label><div class="inp">Finanzen<svg viewBox="0 0 16 16" fill="none"><path d="m4 6 4 4 4-4" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></div></div>
+          </div>
+          <div class="cf"><span class="btn">Speichern</span></div>
+        </div>
+        <div class="cardx">
+          <div class="ch"><h3>Frist für alte Daten</h3><p>Ist der letzte Mitglieder-Import älter, erscheint ein Hinweis.</p></div>
+          <div class="cb">
+            <div class="fld"><label>Wochen</label><div class="num"><div class="inp"><span>8</span></div><span class="muted" style="color:var(--muted)">Wochen</span></div></div>
+            <div class="sw on"><i></i><div><b>Hinweis auf der Startseite zeigen</b><small>Gilt für alle Benutzer mit Zugriff auf Mitglieder</small></div></div>
+          </div>
+          <div class="cf"><span class="btn">Speichern</span></div>
+        </div>
+      </div>
+
+      <div class="cardx">
+        <div class="ch"><h3>Geschützte Felder</h3><p>Wer in einem angekreuzten Bereich lesen darf, sieht das Feld. Jedes Feld braucht mindestens einen Bereich.</p></div>
+        <table>
+          <tr><th>Feld der Mitglieder</th><th>Finanzen</th><th>Mitglieder</th></tr>
+          <tr><td>Geburtsdatum</td><td><i class="box"></i></td><td><i class="box on"></i></td></tr>
+          <tr><td>Eintrittsdatum</td><td><i class="box"></i></td><td><i class="box on"></i></td></tr>
+          <tr><td>Adresse</td><td><i class="box"></i></td><td><i class="box on"></i></td></tr>
+        </table>
+        <div class="cf"><span class="btn">Speichern</span></div>
+      </div>
+
+      <div class="cardx">
+        <div class="ch"><h3>Zusatzfelder</h3></div>
+        <div class="cb"><div class="empty">Es gibt noch keine Zusatzfelder. Sie entstehen beim Import.</div></div>
+      </div>
+    </div>
+  </div>
+</div>
+<script>
+function theme(btn, dark) {
+  document.getElementById('app').classList.toggle('dark', dark);
+  document.querySelectorAll('.toggle button').forEach(function (b) { b.classList.toggle('on', b === btn); });
+}
+</script>
+</body>
+</html>
