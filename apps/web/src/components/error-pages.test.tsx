@@ -55,6 +55,10 @@ describe('the router defaults', () => {
 		expect(html).not.toContain('token-123');
 	});
 
+	it('shows the error page on the card of the public pages', async () => {
+		await expect(render('/', 'de')).resolves.toMatch(/rounded-card[^>]*>.*<h1/u);
+	});
+
 	it('shows an unknown path as a translated not-found page', async () => {
 		const html = await render('/no-such-page', 'en');
 

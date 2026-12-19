@@ -36,7 +36,7 @@ type OnFailure = (failure: InvoiceFlowFailure['failure']) => void;
 const ACCEPTED_FILE_TYPES = ['.pdf', '.xml', 'application/pdf', 'application/xml', 'text/xml'];
 
 const dropZoneClass =
-	'flex flex-col items-start gap-3 rounded-md border-2 border-dashed border-gray-600 p-6 data-drop-target:border-blue-700 data-drop-target:bg-blue-50 data-focus-visible:outline-2 data-focus-visible:outline-offset-2 data-focus-visible:outline-blue-700';
+	'flex flex-col items-start gap-3 rounded-md border-2 border-dashed border-line-strong p-6 data-drop-target:border-brand data-drop-target:bg-brand-soft data-focus-visible:outline-2 data-focus-visible:outline-offset-2 data-focus-visible:outline-focus';
 
 /** The last refusal at the drop zone, numbered so that the same text is read again. */
 type DropError = Readonly<{ id: number; text: string }> | null;
@@ -247,7 +247,7 @@ export function FileDrop({
 				</FileTrigger>
 			</DropZone>
 			{error === null ? null : (
-				<p className="max-w-2xl text-red-700" id={errorId} key={error.id} role="alert">
+				<p className="max-w-2xl text-danger" id={errorId} key={error.id} role="alert">
 					{error.text}
 				</p>
 			)}
@@ -323,10 +323,10 @@ export function RemoveFiles({
 		<DialogTrigger isOpen={isAsking} onOpenChange={setIsAsking}>
 			{button}
 			<ModalOverlay
-				className="fixed inset-0 z-10 flex items-center justify-center bg-black/50 p-4"
+				className="fixed inset-0 z-10 flex items-center justify-center bg-overlay p-4"
 				isDismissable={false}
 			>
-				<Modal className="w-full max-w-md rounded-md bg-white p-6 shadow-lg">
+				<Modal className="w-full max-w-md rounded-md bg-surface p-6 shadow-lg">
 					<Dialog
 						aria-describedby={textId}
 						className="flex flex-col gap-4 outline-none"

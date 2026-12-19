@@ -49,7 +49,7 @@ export function LabelledCheckbox({
 				)}
 			</CheckboxButton>
 			{description === undefined ? null : (
-				<Text className="max-w-2xl text-sm text-gray-700" slot="description">
+				<Text className="max-w-2xl text-sm text-fg-muted" slot="description">
 					{description}
 				</Text>
 			)}

@@ -4,6 +4,7 @@ import { useCallback, useState, useTransition } from 'react';
 
 import type { Announce } from '@/components/announcements';
 import { settle } from '@/components/settle';
+import { Card } from '@/components/ui/card';
 import { searchContacts } from '@/functions/contacts';
 import { useT } from '@/i18n/use-t';
 import type { ContactListPage } from '@/server/contacts/contacts';
@@ -82,7 +83,7 @@ export function ContactList({
 	);
 	const { result } = state;
 	return (
-		<>
+		<Card as="div">
 			<ContactSearch
 				canFilterExit={result.canFilterExit}
 				choices={kind === 'member' ? result.groups : result.tags}
@@ -98,6 +99,6 @@ export function ContactList({
 				pagedBy={state.pagedBy}
 				pages={pageCount(result.total)}
 			/>
-		</>
+		</Card>
 	);
 }

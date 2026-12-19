@@ -41,7 +41,7 @@ const ACCEPTED_FILE_TYPES = [
 ];
 
 const dropZoneClass =
-	'flex flex-col items-start gap-3 rounded-md border-2 border-dashed border-gray-600 p-6 data-drop-target:border-blue-700 data-drop-target:bg-blue-50 data-focus-visible:outline-2 data-focus-visible:outline-offset-2 data-focus-visible:outline-blue-700';
+	'flex flex-col items-start gap-3 rounded-md border-2 border-dashed border-line-strong p-6 data-drop-target:border-brand data-drop-target:bg-brand-soft data-focus-visible:outline-2 data-focus-visible:outline-offset-2 data-focus-visible:outline-focus';
 
 /** Why the last read failed, at the file or at the sheet select; `id` makes a repeat new. */
 type ReadError = Readonly<{ at: 'file' | 'sheet'; id: number; message: Message }> | null;
@@ -107,7 +107,7 @@ function SheetChoiceFields({
 					<SelectValue />
 					<ChevronIcon />
 				</Button>
-				<Text className="text-sm text-gray-700" slot="description">
+				<Text className="text-sm text-fg-muted" slot="description">
 					{t('import.sheetsFound')}
 				</Text>
 				<Popover className={popoverClass}>
@@ -122,7 +122,7 @@ function SheetChoiceFields({
 			</Select>
 			{error === null ? null : (
 				// The read ends after the focus is back on the select: an alert has the error read out.
-				<p className="text-sm text-red-700" id={errorId} key={error.id} role="alert">
+				<p className="text-sm text-danger" id={errorId} key={error.id} role="alert">
 					{error.text}
 				</p>
 			)}
@@ -230,7 +230,7 @@ export function FileStep({ onRead }: Readonly<{ onRead: (file: ReadFile) => void
 			</DropZone>
 			{fileError === null ? null : (
 				// An alert of its own, at the field: the status region of the page tells the steps.
-				<p className="text-red-700" id={errorId} key={fileError.id} role="alert">
+				<p className="text-danger" id={errorId} key={fileError.id} role="alert">
 					{t(fileError.message.key, fileError.message.params)}
 				</p>
 			)}

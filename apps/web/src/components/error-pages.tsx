@@ -4,10 +4,12 @@ import type { ReactNode } from 'react';
 import type { MessageKey } from '@/i18n/translate';
 import { useT } from '@/i18n/use-t';
 
+import { PublicCard } from './frame/public-frame';
 import { linkClass } from './styles';
 
 /**
- * A page that stands in for one that cannot be shown: a heading, a short text and a link home.
+ * A page that stands in for one that cannot be shown: a heading, a short text and a link home,
+ * on the card of the public pages.
  *
  * @param props The props.
  * @param props.title The key of the heading.
@@ -20,13 +22,13 @@ function StandInPage({
 }: Readonly<{ text: MessageKey; title: MessageKey }>): ReactNode {
 	const t = useT();
 	return (
-		<div className="mx-auto flex max-w-md flex-col gap-4 p-6">
-			<h1 className="text-2xl font-bold">{t(title)}</h1>
-			<p>{t(text)}</p>
+		<PublicCard>
+			<h1 className="text-2xl font-bold tracking-tight">{t(title)}</h1>
+			<p className="text-fg-muted">{t(text)}</p>
 			<Link className={`self-start ${linkClass}`} to="/">
 				{t('app.home')}
 			</Link>
-		</div>
+		</PublicCard>
 	);
 }
 

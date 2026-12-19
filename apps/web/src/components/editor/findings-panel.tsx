@@ -6,7 +6,7 @@ import { useT } from '@/i18n/use-t';
 import type { Warning } from '@/mail/checks/block-checks';
 
 const jumpClass =
-	'text-left font-semibold text-blue-700 underline data-focus-visible:outline-2 data-focus-visible:outline-offset-2 data-focus-visible:outline-blue-700';
+	'text-left font-semibold text-brand underline data-focus-visible:outline-2 data-focus-visible:outline-offset-2 data-focus-visible:outline-focus';
 
 /**
  * One hint with its jump to the block.
@@ -65,12 +65,12 @@ export function FindingsPanel({
 	return (
 		<section
 			aria-labelledby="editor-findings"
-			className="flex flex-col gap-2 rounded-md bg-amber-50 p-4"
+			className="flex flex-col gap-2 rounded-md bg-warning-soft p-4"
 		>
 			<h2 className="text-lg font-semibold" id="editor-findings">
 				{t('editor.findings')}
 			</h2>
-			<p className="text-sm text-gray-700">{t('editor.findingsHelp')}</p>
+			<p className="text-sm text-fg-muted">{t('editor.findingsHelp')}</p>
 			<ul className="flex list-disc flex-col gap-1 pl-5">
 				{keyed.map(({ key, warning }) => (
 					<Finding key={key} onJump={onJump} warning={warning} />

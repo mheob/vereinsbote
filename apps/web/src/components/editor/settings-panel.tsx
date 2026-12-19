@@ -32,7 +32,7 @@ const STANDARD = 'standard';
 const OWN = 'own';
 
 const triggerClass =
-	'flex items-center gap-2 rounded-md text-xl font-bold data-focus-visible:outline-2 data-focus-visible:outline-offset-2 data-focus-visible:outline-blue-700';
+	'flex items-center gap-2 rounded-md text-xl font-bold data-focus-visible:outline-2 data-focus-visible:outline-offset-2 data-focus-visible:outline-focus';
 
 /** What the import of an own layout needs besides the template's salutation texts. */
 interface LayoutImportContext {
@@ -99,7 +99,7 @@ function LayoutSelect({
 				<SelectValue />
 				<ChevronIcon />
 			</Button>
-			{error === null ? null : <p className="text-sm text-red-700">{error}</p>}
+			{error === null ? null : <p className="text-sm text-danger">{error}</p>}
 			<Popover className={popoverClass}>
 				<ListBox className="outline-none">
 					<ListBoxItem className={optionClass} id={STANDARD}>
@@ -190,7 +190,7 @@ export function SettingsPanel({
 	const { body } = input;
 	return (
 		<Disclosure
-			className="rounded-md border border-gray-600 p-4"
+			className="rounded-md border border-line-strong p-4"
 			isExpanded={isExpanded}
 			onExpandedChange={onExpandedChange}
 		>

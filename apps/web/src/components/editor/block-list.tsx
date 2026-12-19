@@ -30,9 +30,9 @@ const NOT_FOUND = -1;
 const BLOCK_DRAG_TYPE = 'application/vnd.vereinsbote.block';
 
 const rowClass =
-	'flex items-center gap-2 border-b border-gray-300 px-2 py-1.5 outline-none last:border-b-0 data-dragging:opacity-50 data-focus-visible:outline-2 data-focus-visible:-outline-offset-2 data-focus-visible:outline-blue-700 data-selected:bg-blue-50';
+	'flex items-center gap-2 border-b border-line px-2 py-1.5 outline-none last:border-b-0 data-dragging:opacity-50 data-focus-visible:outline-2 data-focus-visible:-outline-offset-2 data-focus-visible:outline-focus data-selected:bg-brand-soft';
 const iconButtonClass =
-	'flex size-8 shrink-0 items-center justify-center rounded-md border border-gray-600 data-focus-visible:outline-2 data-focus-visible:outline-offset-2 data-focus-visible:outline-blue-700 data-hovered:bg-gray-100';
+	'flex size-8 shrink-0 items-center justify-center rounded-md border border-line-strong data-focus-visible:outline-2 data-focus-visible:outline-offset-2 data-focus-visible:outline-focus data-hovered:bg-surface-muted';
 
 const ROW_ACTIONS = ['up', 'down', 'duplicate', 'remove'] as const;
 type RowAction = (typeof ROW_ACTIONS)[number];
@@ -108,7 +108,7 @@ function RowMenu({
 			<Popover className={popoverClass} placement="bottom end">
 				<Menu className="outline-none" disabledKeys={disabledKeys} onAction={onAction}>
 					{ROW_ACTIONS.map((key) => (
-						<MenuItem className={`${optionClass} data-disabled:text-gray-500`} id={key} key={key}>
+						<MenuItem className={`${optionClass} data-disabled:text-fg-muted`} id={key} key={key}>
 							{t(ROW_ACTION_LABELS[key])}
 						</MenuItem>
 					))}
@@ -149,7 +149,7 @@ function AddBlockMenu({
 		},
 		[actions, column, types],
 	);
-	if (!view.canAdd) return <p className="text-sm text-gray-700">{t('editor.tooManyBlocks')}</p>;
+	if (!view.canAdd) return <p className="text-sm text-fg-muted">{t('editor.tooManyBlocks')}</p>;
 	return (
 		<MenuTrigger>
 			<Button className={`self-start ${secondaryButtonClass}`}>{label}</Button>
@@ -224,7 +224,7 @@ export function BlockList({
 		// oxlint-disable-next-line typescript/prefer-readonly-parameter-types -- React Aria's drop target is a library type
 		(target: DropTarget) => (
 			<DropIndicator
-				className="mx-2 h-0.5 rounded-full data-drop-target:bg-blue-700"
+				className="mx-2 h-0.5 rounded-full data-drop-target:bg-brand"
 				target={target}
 			/>
 		),
@@ -249,7 +249,7 @@ export function BlockList({
 		[actions],
 	);
 	const emptyState = useCallback(
-		() => <p className="px-2 py-1.5 text-gray-700">{emptyText}</p>,
+		() => <p className="px-2 py-1.5 text-fg-muted">{emptyText}</p>,
 		[emptyText],
 	);
 	return (
@@ -259,7 +259,7 @@ export function BlockList({
 		>
 			<GridList
 				aria-label={label}
-				className="rounded-md border border-gray-600 bg-white"
+				className="rounded-md border border-line-strong bg-surface"
 				disallowEmptySelection
 				dragAndDropHooks={isReadOnly ? undefined : dragAndDropHooks}
 				onAction={onAction}
@@ -279,7 +279,7 @@ export function BlockList({
 							)}
 							<span className="min-w-0 flex-1 truncate">{line}</span>
 							{problems.blockIds.has(block.id) ? (
-								<Text className="text-sm font-semibold text-red-700" slot="description">
+								<Text className="text-sm font-semibold text-danger" slot="description">
 									{t('editor.blockProblem')}
 								</Text>
 							) : null}

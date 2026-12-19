@@ -146,7 +146,7 @@ export function SalutationFields({
 			</RadioGroup>
 			<fieldset className="flex flex-col gap-3">
 				<legend className="font-semibold">{t('editor.salutationTexts')}</legend>
-				<p className="text-sm text-gray-700">{t('editor.salutationTextsHelp')}</p>
+				<p className="text-sm text-fg-muted">{t('editor.salutationTextsHelp')}</p>
 				{SALUTATION_CASES.map((salutationCase) => (
 					<SalutationText
 						error={errors.get(`salutation.${salutationCase}`) ?? null}

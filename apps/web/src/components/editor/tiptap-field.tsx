@@ -7,7 +7,7 @@ import { useEffect, useId, useMemo, useRef, useState } from 'react';
 
 /** The look of the editable area; a refused field gets a red border. */
 const contentClass =
-	'rounded-md border border-gray-600 bg-white px-3 py-2 focus:outline-2 focus:outline-offset-2 focus:outline-blue-700 aria-invalid:border-red-700 aria-readonly:bg-gray-50';
+	'rounded-md border border-line-strong bg-paper text-paper-fg px-3 py-2 focus:outline-2 focus:outline-offset-2 focus:outline-focus aria-invalid:border-danger aria-readonly:border-dashed';
 
 interface TiptapFieldProps<T> {
 	/** The visible label; the editable area is labelled by it. */
@@ -159,12 +159,12 @@ export function TiptapField<T>(props: TiptapFieldProps<T>): ReactNode {
 				{editor === null || beside === undefined ? null : beside(editor)}
 			</div>
 			{description === null ? null : (
-				<p className="text-sm text-gray-700" id={descriptionId}>
+				<p className="text-sm text-fg-muted" id={descriptionId}>
 					{description}
 				</p>
 			)}
 			{error === null ? null : (
-				<p className="text-sm text-red-700" id={errorId}>
+				<p className="text-sm text-danger" id={errorId}>
 					{error}
 				</p>
 			)}

@@ -10,7 +10,7 @@ import { DashboardPart, LineList } from './dashboard-parts';
 import { importLines, lastRunText, outboxLines, tickDisturbanceText } from './dashboard-texts';
 
 /** A notice that wants an admin's attention. */
-const noticeClass = 'flex flex-col gap-2 border-l-4 border-amber-600 bg-amber-50 px-4 py-3';
+const noticeClass = 'flex flex-col gap-2 border-l-4 border-warning bg-warning-soft px-4 py-3';
 
 /**
  * The last run of the tick (Design 10.1): its age and instant, a disturbance when it is older than
@@ -38,7 +38,7 @@ function TickPart({
 		<DashboardPart heading={t('dashboard.tick.heading')}>
 			<p>{lastRunText(lastTick, now, locale)}</p>
 			{disturbance === null ? null : (
-				<p className="border-l-4 border-red-700 bg-red-50 px-4 py-3 font-semibold text-red-800">
+				<p className="border-l-4 border-danger bg-danger-soft px-4 py-3 font-semibold text-danger">
 					{disturbance}
 				</p>
 			)}

@@ -93,7 +93,7 @@ function PartnerDialogBody({
 	if (state === 'failed' || state === 'forbidden') {
 		return (
 			<>
-				<p className="text-red-700" role="alert">
+				<p className="text-danger" role="alert">
 					{t(state === 'failed' ? 'auth.requestFailed' : 'invoices.noCreateRight')}
 				</p>
 				<Button className={`self-end ${secondaryButtonClass}`} slot="close">
@@ -157,10 +157,10 @@ export function PartnerDialog({
 				{trigger}
 			</Button>
 			<ModalOverlay
-				className="fixed inset-0 z-10 flex items-center justify-center overflow-y-auto bg-black/50 p-4"
+				className="fixed inset-0 z-10 flex items-center justify-center overflow-y-auto bg-overlay p-4"
 				isDismissable={false}
 			>
-				<Modal className="max-h-full w-full max-w-3xl overflow-y-auto rounded-md bg-white p-6 shadow-lg">
+				<Modal className="max-h-full w-full max-w-3xl overflow-y-auto rounded-md bg-surface p-6 shadow-lg">
 					<Dialog aria-labelledby={headingId} className="flex flex-col gap-4 outline-none">
 						<Heading className="text-xl font-bold" id={headingId} slot="title">
 							{title}

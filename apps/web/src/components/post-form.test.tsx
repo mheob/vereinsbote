@@ -76,6 +76,15 @@ describe(SubmitButton, () => {
 		expect(html).not.toContain('tabindex="-1"');
 	});
 
+	it('is primary by default and takes another variant', () => {
+		const label = 'Speichern';
+
+		expect(renderToStaticMarkup(<SubmitButton>{label}</SubmitButton>)).toContain('bg-brand');
+		expect(renderToStaticMarkup(<SubmitButton variant="danger">{label}</SubmitButton>)).toContain(
+			'bg-danger',
+		);
+	});
+
 	it('guards the rename button the same way', async () => {
 		await expect(source('admin/areas-table.tsx')).resolves.toContain('isPending={!hydrated}');
 	});

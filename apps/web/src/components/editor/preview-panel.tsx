@@ -267,7 +267,7 @@ export function PreviewPanel({
 					templateId={page.template.id}
 				/>
 			)}
-			<p className="text-sm text-gray-700">{t('editor.previewValuesNote')}</p>
+			<p className="text-sm text-fg-muted">{t('editor.previewValuesNote')}</p>
 			{waiting ? (
 				<div className="flex flex-col items-start gap-2">
 					<output className="block">{t(waitingText(contact, realState))}</output>

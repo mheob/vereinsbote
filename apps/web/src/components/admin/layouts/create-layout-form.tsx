@@ -114,7 +114,7 @@ export function CreateLayoutForm({
 			>
 				<Label className="font-semibold">{t('layouts.nameLabel')}</Label>
 				<Input className={inputClass} ref={nameRef} />
-				<FieldError className="text-sm text-red-700" />
+				<FieldError className="text-sm text-danger" />
 			</TextField>
 			<HtmlImportForm
 				appOrigin={page.appOrigin}

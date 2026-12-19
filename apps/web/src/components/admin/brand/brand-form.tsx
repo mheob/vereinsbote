@@ -30,7 +30,7 @@ const MAX_NAME_LENGTH = 100;
 const WIDE_QUERY = '(min-width: 1024px)';
 
 const tabClass =
-	'cursor-default border-b-2 border-transparent px-4 py-2 font-semibold data-focus-visible:outline-2 data-focus-visible:outline-offset-2 data-focus-visible:outline-blue-700 data-selected:border-blue-700';
+	'cursor-default border-b-2 border-transparent px-4 py-2 font-semibold data-focus-visible:outline-2 data-focus-visible:outline-offset-2 data-focus-visible:outline-focus data-selected:border-brand';
 
 /**
  * The message under each refused field, ready for the form's `validationErrors`.
@@ -150,7 +150,7 @@ export function BrandForm({ page }: Readonly<{ page: Readonly<BrandPage> }>): Re
 				<Announcements announcement={announcement} />
 				{changed ? (
 					<div className="flex flex-wrap items-center gap-3" role="alert">
-						<p className="text-red-700">{t('brand.changed')}</p>
+						<p className="text-danger">{t('brand.changed')}</p>
 						<Button className={secondaryButtonClass} onPress={reload}>
 							{t('brand.reload')}
 						</Button>
@@ -172,7 +172,7 @@ export function BrandForm({ page }: Readonly<{ page: Readonly<BrandPage> }>): Re
 	// panel is mounted at a time: the draft lives in this component, and the preview frame exists once.
 	return (
 		<Tabs>
-			<TabList aria-label={t('brand.tabsLabel')} className="mb-6 flex border-b border-gray-600">
+			<TabList aria-label={t('brand.tabsLabel')} className="mb-6 flex border-b border-line-strong">
 				<Tab className={tabClass} id="settings">
 					{t('brand.tabSettings')}
 				</Tab>

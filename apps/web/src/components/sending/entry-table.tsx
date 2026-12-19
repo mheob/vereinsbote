@@ -13,9 +13,9 @@ import { ResendEntryDialog } from './resend-entry-dialog';
 
 const headerCellClass = 'px-3 py-2 text-left font-semibold whitespace-nowrap';
 const cellClass =
-	'px-3 py-2 align-top outline-none data-focus-visible:outline-2 data-focus-visible:-outline-offset-2 data-focus-visible:outline-blue-700';
+	'px-3 py-2 align-top outline-none data-focus-visible:outline-2 data-focus-visible:-outline-offset-2 data-focus-visible:outline-focus';
 const rowClass =
-	'border-b border-gray-300 outline-none data-focus-visible:outline-2 data-focus-visible:-outline-offset-2 data-focus-visible:outline-blue-700';
+	'border-b border-line outline-none data-focus-visible:outline-2 data-focus-visible:-outline-offset-2 data-focus-visible:outline-focus';
 
 /**
  * The recipient of an entry: the contact's name as the link to its page (or „Kontakt gelöscht“),
@@ -40,9 +40,9 @@ function Recipient({ entry }: Readonly<{ entry: EntryRow }>): ReactNode {
 					{recipientName}
 				</Link>
 			)}
-			<span className="block text-sm text-gray-700">{recipientEmail}</span>
+			<span className="block text-sm text-fg-muted">{recipientEmail}</span>
 			{more > 0 ? (
-				<span className="block text-sm text-gray-700">
+				<span className="block text-sm text-fg-muted">
 					{more === 1 ? t('overview.mergedOne') : t('overview.merged', { count: more })}
 				</span>
 			) : null}
@@ -91,9 +91,9 @@ export function EntryTable({
 		<div className="overflow-x-auto">
 			<Table
 				aria-label={t('overview.entriesCaption')}
-				className="w-full border-collapse outline-none data-focus-visible:outline-2 data-focus-visible:outline-blue-700"
+				className="w-full border-collapse outline-none data-focus-visible:outline-2 data-focus-visible:outline-focus"
 			>
-				<TableHeader className="border-b border-gray-600">
+				<TableHeader className="border-b border-line-strong">
 					<Column className={headerCellClass} isRowHeader>
 						{t('overview.recipientColumn')}
 					</Column>

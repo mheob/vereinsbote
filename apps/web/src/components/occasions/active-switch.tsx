@@ -14,9 +14,9 @@ import { CATCH_UP_DAYS } from '@/server/date-rules/limits';
 import type { OccasionFailure } from '@/server/occasions/failures';
 
 const trackClass =
-	'flex h-6 w-11 shrink-0 items-center rounded-full border-2 border-gray-600 bg-white p-0.5 transition-colors group-data-disabled:opacity-60 group-data-focus-visible:outline-2 group-data-focus-visible:outline-offset-2 group-data-focus-visible:outline-blue-700 group-data-selected:border-blue-700 group-data-selected:bg-blue-700 motion-reduce:transition-none';
+	'flex h-6 w-11 shrink-0 items-center rounded-full border-2 border-line-strong bg-surface p-0.5 transition-colors group-data-disabled:opacity-60 group-data-focus-visible:outline-2 group-data-focus-visible:outline-offset-2 group-data-focus-visible:outline-focus group-data-selected:border-brand group-data-selected:bg-brand motion-reduce:transition-none';
 const knobClass =
-	'size-4 rounded-full bg-gray-600 transition-transform group-data-selected:translate-x-5 group-data-selected:bg-white motion-reduce:transition-none';
+	'size-4 rounded-full bg-line-strong transition-transform group-data-selected:translate-x-5 group-data-selected:bg-on-brand motion-reduce:transition-none';
 
 /**
  * The message for a refused switch.
@@ -100,7 +100,7 @@ export function ActiveSwitch({
 				</span>
 				{t('occasions.activeLabel')}
 			</SwitchButton>
-			<Text className="text-sm text-gray-700" slot="description">
+			<Text className="text-sm text-fg-muted" slot="description">
 				{t('occasions.activeHelp', { days: CATCH_UP_DAYS })}
 			</Text>
 		</SwitchField>

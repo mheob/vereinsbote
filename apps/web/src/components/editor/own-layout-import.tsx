@@ -11,7 +11,7 @@ import type { Brand } from '@/mail/brand/brand-schema';
 import type { SalutationTexts } from '@/mail/placeholders/salutation';
 
 const triggerClass =
-	'flex items-center gap-2 rounded-md font-semibold data-focus-visible:outline-2 data-focus-visible:outline-offset-2 data-focus-visible:outline-blue-700';
+	'flex items-center gap-2 rounded-md font-semibold data-focus-visible:outline-2 data-focus-visible:outline-offset-2 data-focus-visible:outline-focus';
 
 /**
  * „Eigenes Layout importieren“ in the settings of a template of blocks: the HTML frame of this
@@ -72,7 +72,7 @@ export function OwnLayoutImport({
 			</Heading>
 			<DisclosurePanel>
 				<div className="flex flex-col gap-3 pt-3">
-					<p className="text-sm text-gray-700">{t('editor.layoutImportHelp')}</p>
+					<p className="text-sm text-fg-muted">{t('editor.layoutImportHelp')}</p>
 					<HtmlImportForm
 						appOrigin={appOrigin}
 						brand={brand}

@@ -70,10 +70,10 @@ export function HrefField({
 		>
 			<Label className="font-semibold">{label}</Label>
 			<Input className={inputClass} data-problem-focus={focusKey} />
-			<Text className="text-sm text-gray-700" slot="description">
+			<Text className="text-sm text-fg-muted" slot="description">
 				{t('editor.hrefHelp')}
 			</Text>
-			<FieldError className="text-sm text-red-700">{message}</FieldError>
+			<FieldError className="text-sm text-danger">{message}</FieldError>
 		</TextField>
 	);
 }

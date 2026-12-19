@@ -14,8 +14,6 @@ import {
 import type { Key } from 'react-aria-components';
 import {
 	Button,
-	CheckboxButton,
-	CheckboxField,
 	Dialog,
 	DialogTrigger,
 	Heading,
@@ -30,17 +28,14 @@ import {
 } from 'react-aria-components';
 
 import type { Announce } from '@/components/announcements';
-import { CheckIcon, ChevronIcon } from '@/components/icons';
+import { ChevronIcon } from '@/components/icons';
 import { FAILED, settle } from '@/components/settle';
-import {
-	checkboxBoxClass,
-	checkboxClass,
-	dangerButtonClass,
-	optionClass,
-	popoverClass,
-	secondaryButtonClass,
-	selectButtonClass,
-} from '@/components/styles';
+import { optionClass, popoverClass, selectButtonClass } from '@/components/styles';
+import type { BadgeTone } from '@/components/ui/badge';
+import { Badge } from '@/components/ui/badge';
+import { buttonClass } from '@/components/ui/button';
+import { Card } from '@/components/ui/card';
+import { Checkbox } from '@/components/ui/checkbox';
 import {
 	submitAdmin,
 	submitDisable,
@@ -56,8 +51,16 @@ import type { UserRow } from '@/server/users/users';
 /** The options of every level select, from no access to the highest level. */
 const LEVEL_CHOICES: readonly LevelChoice[] = [NO_ACCESS, ...ACCESS_LEVELS];
 
-const cellClass = 'px-3 py-2 align-middle';
-const headerCellClass = 'px-3 py-2 text-left font-semibold whitespace-nowrap';
+const cellClass = 'px-4 py-3 align-middle';
+const headerCellClass = 'px-4 py-3 text-left font-semibold whitespace-nowrap';
+const columnHeaderClass =
+	'bg-surface-muted px-4 py-2.5 text-left text-xs font-semibold tracking-wide whitespace-nowrap text-fg-muted uppercase';
+
+const STATUS_TONES: Readonly<Record<UserRow['status'], BadgeTone>> = {
+	active: 'success',
+	disabled: 'neutral',
+	invited: 'brand',
+};
 
 type AreaColumn = Readonly<{ id: string; name: string }>;
 
@@ -170,17 +173,11 @@ function AdminCheckbox({
 		[announce, router, save, showAdmin, t, user],
 	);
 	return (
-		<CheckboxField
+		<Checkbox
 			aria-label={t('users.adminLabel', { name: user.name })}
 			isSelected={shown}
 			onChange={onChange}
-		>
-			<CheckboxButton className={checkboxClass}>
-				{({ isSelected }) => (
-					<span className={checkboxBoxClass}>{isSelected ? <CheckIcon /> : null}</span>
-				)}
-			</CheckboxButton>
-		</CheckboxField>
+		/>
 	);
 }
 
@@ -231,25 +228,25 @@ function DisableAction({
 	}, [announce, onDisabled, router, save, t, user]);
 	return (
 		<DialogTrigger isOpen={isOpen} onOpenChange={setIsOpen}>
-			<Button aria-describedby={describedBy} className={dangerButtonClass}>
+			<Button aria-describedby={describedBy} className={buttonClass('danger', 'sm')}>
 				{t('users.disable')}
 			</Button>
 			{/* While the user is being disabled, the dialog stays until the result is in. */}
 			<ModalOverlay
-				className="fixed inset-0 z-10 flex items-center justify-center bg-black/50 p-4"
+				className="fixed inset-0 z-10 flex items-center justify-center bg-overlay p-4"
 				isDismissable={!isPending}
 			>
-				<Modal className="w-full max-w-md rounded-md bg-white p-6 shadow-lg">
+				<Modal className="w-full max-w-md rounded-card border border-line bg-surface p-6 shadow-card">
 					<Dialog className="flex flex-col gap-4 outline-none">
 						<Heading className="text-xl font-bold" slot="title">
 							{t('users.disableTitle', { name: user.name })}
 						</Heading>
 						<p>{t('users.disableText', { name: user.name })}</p>
 						<div className="flex justify-end gap-3">
-							<Button className={secondaryButtonClass} slot="close">
+							<Button className={buttonClass('secondary')} slot="close">
 								{t('users.cancel')}
 							</Button>
-							<Button className={dangerButtonClass} isPending={isPending} onPress={confirm}>
+							<Button className={buttonClass('danger')} isPending={isPending} onPress={confirm}>
 								{t('users.disableConfirm')}
 							</Button>
 						</div>
@@ -301,7 +298,7 @@ function EnableAction({
 	return (
 		<Button
 			aria-describedby={describedBy}
-			className={secondaryButtonClass}
+			className={buttonClass('secondary', 'sm')}
 			isPending={isPending}
 			onPress={enable}
 		>
@@ -361,7 +358,7 @@ function ResendInvitationAction({
 	return (
 		<Button
 			aria-describedby={describedBy}
-			className={secondaryButtonClass}
+			className={buttonClass('secondary', 'sm')}
 			isPending={isPending}
 			onPress={onPress}
 		>
@@ -401,15 +398,15 @@ function UserTableRow({
 		headerRef.current?.focus();
 	}, [user.status]);
 	return (
-		<tr className="border-b border-gray-300">
+		<tr className="border-t border-line">
 			<th className={headerCellClass} id={headerId} ref={headerRef} scope="row" tabIndex={-1}>
 				{user.name}
 			</th>
 			<td className={cellClass}>{user.email}</td>
 			<td className={cellClass}>
-				{t(`users.status.${user.status}`)}
+				<Badge tone={STATUS_TONES[user.status]}>{t(`users.status.${user.status}`)}</Badge>
 				{user.status === 'invited' && user.invitationFailed ? (
-					<span className="block text-sm text-red-700">{t('users.invitationFailed')}</span>
+					<span className="mt-1 block text-sm text-danger">{t('users.invitationFailed')}</span>
 				) : null}
 			</td>
 			<td className={cellClass}>
@@ -421,7 +418,7 @@ function UserTableRow({
 				</td>
 			))}
 			<td className={cellClass}>
-				<div className="flex gap-2">
+				<div className="flex items-center gap-2">
 					{user.status === 'invited' ? (
 						<ResendInvitationAction
 							announce={announce}
@@ -471,41 +468,43 @@ export function UsersTable({
 }>): ReactNode {
 	const t = useT();
 	return (
-		<div className="overflow-x-auto">
-			<table className="border-collapse">
-				<caption className="mb-2 text-left text-lg font-semibold">
-					{t('users.tableCaption')}
-				</caption>
-				<thead>
-					<tr className="border-b border-gray-600">
-						<th className={headerCellClass} scope="col">
-							{t('users.nameColumn')}
-						</th>
-						<th className={headerCellClass} scope="col">
-							{t('users.emailColumn')}
-						</th>
-						<th className={headerCellClass} scope="col">
-							{t('users.statusColumn')}
-						</th>
-						<th className={headerCellClass} scope="col">
-							{t('users.adminColumn')}
-						</th>
-						{areas.map((area) => (
-							<th className={headerCellClass} key={area.id} scope="col">
-								{area.name}
+		<Card as="div">
+			<div className="relative overflow-x-auto">
+				<table className="w-full border-collapse">
+					<caption className="border-b border-line px-5 py-4 text-left text-base font-semibold">
+						{t('users.tableCaption')}
+					</caption>
+					<thead>
+						<tr>
+							<th className={columnHeaderClass} scope="col">
+								{t('users.nameColumn')}
 							</th>
+							<th className={columnHeaderClass} scope="col">
+								{t('users.emailColumn')}
+							</th>
+							<th className={columnHeaderClass} scope="col">
+								{t('users.statusColumn')}
+							</th>
+							<th className={columnHeaderClass} scope="col">
+								{t('users.adminColumn')}
+							</th>
+							{areas.map((area) => (
+								<th className={columnHeaderClass} key={area.id} scope="col">
+									{area.name}
+								</th>
+							))}
+							<th className={columnHeaderClass} scope="col">
+								{t('users.actionsColumn')}
+							</th>
+						</tr>
+					</thead>
+					<tbody>
+						{users.map((user) => (
+							<UserTableRow announce={announce} areas={areas} key={user.id} user={user} />
 						))}
-						<th className={headerCellClass} scope="col">
-							{t('users.actionsColumn')}
-						</th>
-					</tr>
-				</thead>
-				<tbody>
-					{users.map((user) => (
-						<UserTableRow announce={announce} areas={areas} key={user.id} user={user} />
-					))}
-				</tbody>
-			</table>
-		</div>
+					</tbody>
+				</table>
+			</div>
+		</Card>
 	);
 }

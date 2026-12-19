@@ -20,7 +20,7 @@ export function EditorFieldPlaceholder({
 			<div className="flex items-start gap-2">
 				<div
 					aria-hidden="true"
-					className={`min-w-0 flex-1 rounded-md border border-gray-600 bg-white px-3 py-2 ${multiline ? 'min-h-24' : 'min-h-10.5'}`}
+					className={`min-w-0 flex-1 rounded-md border border-line-strong bg-paper px-3 py-2 ${multiline ? 'min-h-24' : 'min-h-10.5'}`}
 				/>
 			</div>
 		</div>

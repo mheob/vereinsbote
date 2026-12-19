@@ -241,7 +241,7 @@ export function InvoiceFlow({
 			documentType,
 			names,
 		);
-		return <p className="max-w-2xl font-semibold text-red-700">{t(problem.key, problem.params)}</p>;
+		return <p className="max-w-2xl font-semibold text-danger">{t(problem.key, problem.params)}</p>;
 	}
 	return (
 		<div className="flex flex-col gap-8">

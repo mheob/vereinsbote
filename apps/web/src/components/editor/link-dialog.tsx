@@ -88,10 +88,10 @@ function LinkForm({ editor, onDone }: Readonly<{ editor: Editor; onDone: () => v
 			>
 				<Label className="font-semibold">{t('editor.href')}</Label>
 				<Input className={inputClass} />
-				<Text className="text-sm text-gray-700" slot="description">
+				<Text className="text-sm text-fg-muted" slot="description">
 					{t('editor.hrefHelp')}
 				</Text>
-				<FieldError className="text-sm text-red-700">{t('editor.hrefInvalid')}</FieldError>
+				<FieldError className="text-sm text-danger">{t('editor.hrefInvalid')}</FieldError>
 			</TextField>
 			{needsText ? (
 				<TextField
@@ -102,7 +102,7 @@ function LinkForm({ editor, onDone }: Readonly<{ editor: Editor; onDone: () => v
 				>
 					<Label className="font-semibold">{t('editor.linkText')}</Label>
 					<Input className={inputClass} />
-					<Text className="text-sm text-gray-700" slot="description">
+					<Text className="text-sm text-fg-muted" slot="description">
 						{t('editor.linkTextHelp')}
 					</Text>
 				</TextField>
@@ -147,12 +147,12 @@ export function LinkDialog({
 	}, [onOpenChange]);
 	return (
 		<ModalOverlay
-			className="fixed inset-0 z-10 flex items-center justify-center bg-black/50 p-4"
+			className="fixed inset-0 z-10 flex items-center justify-center bg-overlay p-4"
 			isDismissable
 			isOpen={isOpen}
 			onOpenChange={onOpenChange}
 		>
-			<Modal className="w-full max-w-md rounded-md bg-white p-6 shadow-lg">
+			<Modal className="w-full max-w-md rounded-md bg-surface p-6 shadow-lg">
 				<Dialog className="flex flex-col gap-4 outline-none">
 					<Heading className="text-xl font-bold" slot="title">
 						{t('editor.linkTitle')}

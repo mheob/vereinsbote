@@ -6,7 +6,7 @@ import { inputClass } from '@/components/styles';
 import type { TextFieldName } from './sender-values';
 
 const fieldClass = 'flex max-w-xl flex-col gap-1';
-const errorClass = 'text-sm text-red-700';
+const errorClass = 'text-sm text-danger';
 
 /**
  * A text field of the form.

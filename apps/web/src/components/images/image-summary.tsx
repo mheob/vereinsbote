@@ -8,7 +8,7 @@ import { formatBytes } from './image-size';
 
 /** The border and focus ring of a library item (a row of the grid list). */
 const imageItemClass =
-	'flex flex-col gap-3 rounded-md border border-gray-600 bg-white p-3 outline-none data-focus-visible:outline-2 data-focus-visible:outline-offset-2 data-focus-visible:outline-blue-700 data-selected:border-2 data-selected:border-blue-700 data-selected:bg-blue-50';
+	'flex flex-col gap-3 rounded-md border border-line-strong bg-surface p-3 outline-none data-focus-visible:outline-2 data-focus-visible:outline-offset-2 data-focus-visible:outline-focus data-selected:border-2 data-selected:border-brand data-selected:bg-brand-soft';
 
 /** The grid of the items: one column on a phone, up to three on a wide screen. */
 const imageGridClass = 'grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3';
@@ -39,7 +39,7 @@ function ImageSummary({ image }: Readonly<{ image: Readonly<LibraryImage> }>): R
 		<div className="flex gap-3">
 			<img
 				alt={image.name}
-				className="h-24 w-32 shrink-0 rounded-sm bg-gray-100 object-contain"
+				className="h-24 w-32 shrink-0 rounded-sm bg-surface-muted object-contain"
 				height={image.height}
 				loading="lazy"
 				src={mediaPath(image.id, image.type)}
@@ -47,10 +47,10 @@ function ImageSummary({ image }: Readonly<{ image: Readonly<LibraryImage> }>): R
 			/>
 			<div className="flex min-w-0 flex-col gap-1">
 				<span className="font-semibold wrap-break-word">{image.name}</span>
-				<span className="text-sm text-gray-700">
+				<span className="text-sm text-fg-muted">
 					{`${t('images.dimensions', { height: image.height, width: image.width })}, ${formatBytes(image.bytes, locale)}`}
 				</span>
-				<span className="text-sm text-gray-700">
+				<span className="text-sm text-fg-muted">
 					{t(usageKey(image.usedBy.length), { count: image.usedBy.length })}
 				</span>
 			</div>

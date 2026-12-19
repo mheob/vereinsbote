@@ -101,7 +101,7 @@ function PickerBody({
 			) : null}
 			<Announcements announcement={announcement} />
 			{failed ? (
-				<p className="text-red-700" role="alert">
+				<p className="text-danger" role="alert">
 					{t('auth.requestFailed')}
 				</p>
 			) : null}
@@ -172,12 +172,12 @@ export function ImagePickerDialog({
 	);
 	return (
 		<ModalOverlay
-			className="fixed inset-0 z-10 flex items-center justify-center bg-black/50 p-4"
+			className="fixed inset-0 z-10 flex items-center justify-center bg-overlay p-4"
 			isDismissable
 			isOpen={isOpen}
 			onOpenChange={onOpenChange}
 		>
-			<Modal className="w-full max-w-4xl rounded-md bg-white p-6 shadow-lg">
+			<Modal className="w-full max-w-4xl rounded-md bg-surface p-6 shadow-lg">
 				<PickerBody areaId={areaId} onCancel={close} onSelect={select} />
 			</Modal>
 		</ModalOverlay>

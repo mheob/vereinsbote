@@ -153,7 +153,7 @@ export function FooterSection({
 				value={footer.privacyUrl}
 			/>
 			{recommendsLegalLinks(draft) ? (
-				<p className="text-sm font-semibold text-amber-900">{t('brand.legalRecommended')}</p>
+				<p className="text-sm font-semibold text-warning">{t('brand.legalRecommended')}</p>
 			) : null}
 			<FooterText
 				field="websiteUrl"

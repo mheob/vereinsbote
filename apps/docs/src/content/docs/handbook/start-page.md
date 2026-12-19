@@ -14,15 +14,22 @@ Die Startseite „Deine Bereiche“ zeigt dir nach der Anmeldung, was in deinen 
 
 ## Die Navigation
 
-Oben steht die Navigation. Sie zeigt nur, was du mit deinen Stufen nutzen kannst:
+Links steht die Seitenleiste mit der Navigation. Sie zeigt nur, was du mit deinen Stufen nutzen kannst:
 
 - „Start“: die Startseite.
 - „Kontakte“: die Mitglieder und Partner, ab „Lesen“ in einem Bereich, siehe [Kontakte](/handbook/contacts/).
 - „Mitglieder importieren“ und „Partner importieren“: mit „Bearbeiten“ im Mitglieder- bzw. Partner-Bereich, siehe [Importieren](/handbook/imports/).
 - „Anlässe“, „Versand“, „Vorlagen“ und „Bilder“: mit einer Stufe in einem Bereich. Gibt es Rückläufer, die du sehen darfst, steht ihre Zahl rot neben „Versand“.
-- „Verwaltung“: nur für Admins.
+- „Verwaltung“: nur für Admins, als eigene Gruppe unten in der Seitenleiste, siehe [Verwaltung](/handbook/administration/).
 
-Rechts daneben wechselst du die Sprache und meldest dich ab, siehe [Anmelden](/handbook/sign-in/).
+## Die Oberfläche
+
+- **Seitenleiste ein- und ausklappen:** Der Knopf ganz links in der Kopfleiste klappt die Seitenleiste ein. Eingeklappt zeigt sie nur die Symbole; zeigst du auf eines, erscheint sein Name. Dein Browser merkt sich die Wahl. Auf schmalen Bildschirmen steht dort stattdessen der Menüknopf: Er öffnet die Navigation als Menü über der Seite.
+- **Wo du bist:** Neben dem Knopf steht der Name der Seite, in der Verwaltung mit „Verwaltung /“ davor.
+- **Darstellung:** Der Knopf rechts oben mit Bildschirm, Sonne oder Mond (je nach Wahl) wählt „System“ (wie dein Gerät eingestellt ist), „Hell“ oder „Dunkel“. Auch das merkt sich dein Browser. Gedruckt wird immer hell.
+- **Benutzermenü:** Der runde Knopf mit deinen Initialen ganz rechts zeigt deinen Namen und „Abmelden“. Daneben wechselst du die Sprache, siehe [Anmelden](/handbook/sign-in/).
+
+Die Wahl der Darstellung und der Seitenleiste speichert dein Browser in den Cookies `theme` und `sidebar`. Sie enthalten keine Daten über dich und gelten ein Jahr.
 
 ## Ein Abschnitt je Bereich
 

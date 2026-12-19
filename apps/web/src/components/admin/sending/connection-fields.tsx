@@ -23,11 +23,11 @@ import {
 } from '@/server/sending/limits';
 
 const fieldClass = 'flex max-w-xl flex-col gap-1';
-const errorClass = 'text-sm text-red-700';
+const errorClass = 'text-sm text-danger';
 const dateInputClass =
-	'flex w-fit rounded-md border border-gray-600 px-3 py-2 data-focus-within:outline-2 data-focus-within:outline-offset-2 data-focus-within:outline-blue-700 data-invalid:border-red-700';
+	'flex w-fit rounded-md border border-line-strong px-3 py-2 data-focus-within:outline-2 data-focus-within:outline-offset-2 data-focus-within:outline-focus data-invalid:border-danger';
 const segmentClass =
-	'rounded-sm px-0.5 tabular-nums outline-none data-focused:bg-blue-700 data-focused:text-white data-placeholder:text-gray-600';
+	'rounded-sm px-0.5 tabular-nums outline-none data-focused:bg-brand data-focused:text-on-brand data-placeholder:text-fg-muted';
 
 /** The form fields by their name in the form. */
 type FieldName =

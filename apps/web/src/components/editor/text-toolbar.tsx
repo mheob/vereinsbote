@@ -15,7 +15,7 @@ import { LinkDialog } from './link-dialog';
 import { PlaceholderDialog } from './placeholder-menu';
 
 const toggleClass =
-	'rounded-md border border-gray-600 px-2 py-1 font-semibold data-focus-visible:outline-2 data-focus-visible:outline-offset-2 data-focus-visible:outline-blue-700 data-hovered:bg-gray-100 data-selected:border-blue-700 data-selected:bg-blue-700 data-selected:text-white';
+	'rounded-md border border-line-strong px-2 py-1 font-semibold data-focus-visible:outline-2 data-focus-visible:outline-offset-2 data-focus-visible:outline-focus data-hovered:bg-surface-muted data-selected:border-brand data-selected:bg-brand data-selected:text-on-brand';
 
 /** The formatting of the selection, as the toolbar shows it. */
 interface Formatting {

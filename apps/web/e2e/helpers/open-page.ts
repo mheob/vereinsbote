@@ -2,14 +2,14 @@ import type { Page } from '@playwright/test';
 import { expect } from '@playwright/test';
 
 /**
- * The button every page of a signed-in user shows, in German and in English. It is pending
- * (`aria-disabled`) until React has hydrated the page (`useHydrated` in `SignOutButton`).
+ * The button of the user menu every page of a signed-in user shows, in German and in English. It
+ * is pending (`aria-disabled`) until React has hydrated the page (`useHydrated` in `UserMenu`).
  */
-const SIGN_OUT = /^(?:Abmelden|Sign out)$/u;
+const USER_MENU = /^(?:Benutzermenü|User menu)$/u;
 
 /**
  * Waits until a freshly loaded page of a signed-in user takes input. Two things have to be over:
- * React hydrating the page, which the button „Abmelden“ tells, and the work React does right
+ * React hydrating the page, which the button „Benutzermenü“ tells, and the work React does right
  * after, such as React Aria rebuilding the rows of a table on the client. A click before that can
  * get lost: when React replaces the row between `mousedown` and `mouseup`, the browser fires no
  * `click` (#137). The idle callback runs once the browser has no task left, so after that work.
@@ -18,7 +18,7 @@ const SIGN_OUT = /^(?:Abmelden|Sign out)$/u;
  */
 // oxlint-disable-next-line typescript/prefer-readonly-parameter-types -- Playwright's page is a handle on the browser, mutable by design
 async function waitUntilReady(page: Page): Promise<void> {
-	await expect(page.getByRole('button', { name: SIGN_OUT })).toBeEnabled();
+	await expect(page.getByRole('button', { name: USER_MENU })).toBeEnabled();
 	await page.evaluate(async () => {
 		const { promise, resolve } = Promise.withResolvers<IdleDeadline>();
 		requestAnimationFrame(() => {
@@ -31,7 +31,7 @@ async function waitUntilReady(page: Page): Promise<void> {
 /**
  * Opens a path in a signed-in user's page and waits until the page takes input. Use it instead
  * of `page.goto` wherever the test acts on the page next; a page without a signed-in user has no
- * button „Abmelden“ and waits for its own controls.
+ * button „Benutzermenü“ and waits for its own controls.
  *
  * @param page The page of a signed-in user.
  * @param path The path to open.

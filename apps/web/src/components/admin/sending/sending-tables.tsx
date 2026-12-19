@@ -20,12 +20,12 @@ const DISTURBANCE_STATES = {
 } as const;
 
 const tableClass =
-	'w-full border-collapse outline-none data-focus-visible:outline-2 data-focus-visible:outline-blue-700';
+	'w-full border-collapse outline-none data-focus-visible:outline-2 data-focus-visible:outline-focus';
 const headerCellClass = 'px-3 py-2 text-left font-semibold whitespace-nowrap';
 const cellClass =
-	'px-3 py-2 align-top outline-none data-focus-visible:outline-2 data-focus-visible:-outline-offset-2 data-focus-visible:outline-blue-700';
+	'px-3 py-2 align-top outline-none data-focus-visible:outline-2 data-focus-visible:-outline-offset-2 data-focus-visible:outline-focus';
 const rowClass =
-	'border-b border-gray-300 outline-none data-focus-visible:outline-2 data-focus-visible:-outline-offset-2 data-focus-visible:outline-blue-700';
+	'border-b border-line outline-none data-focus-visible:outline-2 data-focus-visible:-outline-offset-2 data-focus-visible:outline-focus';
 
 /** One thing that is wrong with, or worth knowing about, a connection. */
 interface State {
@@ -140,7 +140,7 @@ export function ConnectionsTable({
 	return (
 		<div className="overflow-x-auto">
 			<Table aria-label={t('sending.connectionsCaption')} className={tableClass}>
-				<TableHeader className="border-b border-gray-600">
+				<TableHeader className="border-b border-line-strong">
 					<Column className={headerCellClass} isRowHeader>
 						{t('sending.nameColumn')}
 					</Column>
@@ -165,7 +165,7 @@ export function ConnectionsTable({
 								<ul>
 									{connectionStates(item, t, locale).map((state) => (
 										<li
-											className={state.isWarning ? 'font-semibold text-red-700' : undefined}
+											className={state.isWarning ? 'font-semibold text-danger' : undefined}
 											key={state.text}
 										>
 											{state.text}
@@ -201,7 +201,7 @@ export function SendersTable({
 	return (
 		<div className="overflow-x-auto">
 			<Table aria-label={t('sending.sendersCaption')} className={tableClass}>
-				<TableHeader className="border-b border-gray-600">
+				<TableHeader className="border-b border-line-strong">
 					<Column className={headerCellClass} isRowHeader>
 						{t('sending.addressColumn')}
 					</Column>
@@ -222,7 +222,7 @@ export function SendersTable({
 							<Cell className={cellClass}>
 								<SenderLink email={item.email} id={item.id} />
 								{item.isSystem ? (
-									<span className="ml-2 rounded-sm border border-gray-600 px-1.5 text-sm">
+									<span className="ml-2 rounded-sm border border-line-strong px-1.5 text-sm">
 										{t('sending.systemSender')}
 									</span>
 								) : null}

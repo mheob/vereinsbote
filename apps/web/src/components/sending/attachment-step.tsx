@@ -217,12 +217,12 @@ export function AttachmentStep({
 						{t('send.attachmentAdd')}
 					</Button>
 				</FileTrigger>
-				<p className="max-w-2xl text-sm text-gray-700" id={helpId}>
+				<p className="max-w-2xl text-sm text-fg-muted" id={helpId}>
 					{t('send.attachmentsHelp')}
 					{graph ? ` ${t('send.attachmentsGraphNote')}` : ''}
 				</p>
 				{error === null ? null : (
-					<p className="text-red-700" id={errorId} key={error.id} role="alert">
+					<p className="text-danger" id={errorId} key={error.id} role="alert">
 						{error.text}
 					</p>
 				)}
@@ -232,7 +232,7 @@ export function AttachmentStep({
 					{t('send.attachmentsLabel')}
 				</h3>
 				{othersListed ? (
-					<p className="max-w-2xl text-sm text-gray-700">{t('send.attachmentsOthersHelp')}</p>
+					<p className="max-w-2xl text-sm text-fg-muted">{t('send.attachmentsOthersHelp')}</p>
 				) : null}
 				{attachments.length === 0 ? (
 					<p>{t('send.attachmentsEmpty')}</p>
@@ -254,7 +254,7 @@ export function AttachmentStep({
 			<EventSection announce={announce} state={event} />
 			<div aria-live="polite">
 				{tooLarge ? (
-					<p className="max-w-2xl font-semibold text-red-700">{t('send.graphTooLarge')}</p>
+					<p className="max-w-2xl font-semibold text-danger">{t('send.graphTooLarge')}</p>
 				) : null}
 			</div>
 		</div>

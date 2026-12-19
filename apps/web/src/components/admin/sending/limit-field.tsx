@@ -52,7 +52,7 @@ export function LimitField({
 					{help}
 				</Text>
 			)}
-			<FieldError className="text-sm text-red-700" />
+			<FieldError className="text-sm text-danger" />
 		</NumberField>
 	);
 }

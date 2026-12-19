@@ -41,7 +41,7 @@ export function Announcements({
 				{announcement?.tone === 'status' ? announcement.text : null}
 			</output>
 			{announcement?.tone === 'alert' ? (
-				<p className="text-red-700" key={announcement.id} role="alert">
+				<p className="text-danger" key={announcement.id} role="alert">
 					{announcement.text}
 				</p>
 			) : null}

@@ -39,9 +39,9 @@ function FieldLoadError({
 		<fieldset className="m-0 flex min-w-0 flex-col gap-1 border-0 p-0">
 			<legend className="p-0 font-semibold">{label}</legend>
 			<div
-				className={`flex flex-wrap items-center gap-3 rounded-md border border-red-700 bg-white px-3 py-2 ${multiline ? 'min-h-24' : 'min-h-10.5'}`}
+				className={`flex flex-wrap items-center gap-3 rounded-md border border-danger bg-surface px-3 py-2 ${multiline ? 'min-h-24' : 'min-h-10.5'}`}
 			>
-				<p className="text-red-700" role="alert">
+				<p className="text-danger" role="alert">
 					{t('editor.fieldLoadFailed')}
 				</p>
 				<Button className={secondaryButtonClass} onPress={onRetry}>

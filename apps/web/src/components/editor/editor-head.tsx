@@ -109,12 +109,12 @@ export function EditorHead({
 					>
 						<Label className="font-semibold">{t('templates.nameLabel')}</Label>
 						<Input className={inputClass} data-problem-focus="name" />
-						<FieldError className="text-sm text-red-700">{nameError}</FieldError>
+						<FieldError className="text-sm text-danger">{nameError}</FieldError>
 					</TextField>
 					<div className="flex flex-wrap items-center gap-3 pt-7">
 						<SubmitButton isPending={isSaving}>{t('editor.save')}</SubmitButton>
 						{dirty ? (
-							<span className="font-semibold text-amber-800">{t('editor.unsaved')}</span>
+							<span className="font-semibold text-warning">{t('editor.unsaved')}</span>
 						) : null}
 					</div>
 				</PostForm>

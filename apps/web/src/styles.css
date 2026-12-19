@@ -1,9 +1,184 @@
 @import 'tailwindcss';
+@import '@fontsource-variable/inter';
+
+/*
+ * The theme of the interface. Components name only these semantic tokens (`bg-surface`,
+ * `text-fg-muted`, `border-line-strong` …), never palette colours: `theme/palette-guard.test.ts`
+ * fails on a palette class, `theme/tokens.test.ts` checks the contrasts of both themes (WCAG 2.2 AA).
+ *
+ * Light is the default. Dark comes from the `theme` cookie (the server sets `data-theme` on
+ * `<html>`) or, without a choice, from the system. A print is always light. `paper` is the surface
+ * that shows a mail as its recipient sees it (the editor's areas, the previews): the same in both
+ * themes.
+ */
+:root {
+	color-scheme: light;
+	--vb-canvas: #f2f4f7;
+	--vb-surface: #ffffff;
+	--vb-surface-muted: #f9fafb;
+	--vb-line: #e4e7ec;
+	--vb-line-strong: #808a9c;
+	--vb-fg: #101828;
+	--vb-fg-muted: #5d6679;
+	--vb-brand: #4058f7;
+	--vb-brand-strong: #3641f5;
+	--vb-brand-soft: #eef1ff;
+	--vb-on-brand: #ffffff;
+	--vb-focus: #4058f7;
+	--vb-danger: #c4320a;
+	--vb-danger-strong: #9c2a10;
+	--vb-danger-soft: #fef3f2;
+	--vb-on-danger: #ffffff;
+	--vb-success: #027a48;
+	--vb-success-soft: #ecfdf3;
+	--vb-warning: #b54708;
+	--vb-warning-soft: #fffaeb;
+	--vb-highlight: #fef08a;
+	--vb-paper: #ffffff;
+	--vb-paper-fg: #101828;
+	--vb-paper-link: #1d4ed8;
+	--vb-overlay: rgb(16 24 40 / 0.5);
+}
+
+@media (prefers-color-scheme: dark) {
+	:root:not([data-theme='light']) {
+		color-scheme: dark;
+		--vb-canvas: #0c111d;
+		--vb-surface: #161b26;
+		--vb-surface-muted: #1f2635;
+		--vb-line: #272f3f;
+		--vb-line-strong: #6b7487;
+		--vb-fg: #f2f4f7;
+		--vb-fg-muted: #98a2b3;
+		--vb-brand: #7592ff;
+		--vb-brand-strong: #9cb0ff;
+		--vb-brand-soft: #1c2442;
+		--vb-on-brand: #0c111d;
+		--vb-focus: #7592ff;
+		--vb-danger: #f97066;
+		--vb-danger-strong: #fda29b;
+		--vb-danger-soft: #3a1512;
+		--vb-on-danger: #0c111d;
+		--vb-success: #6ce9a6;
+		--vb-success-soft: #0b2b1c;
+		--vb-warning: #fec84b;
+		--vb-warning-soft: #32200a;
+		--vb-highlight: #713f12;
+		--vb-paper: #ffffff;
+		--vb-paper-fg: #101828;
+		--vb-paper-link: #1d4ed8;
+		--vb-overlay: rgb(0 0 0 / 0.6);
+	}
+}
+
+:root[data-theme='dark'] {
+	color-scheme: dark;
+	--vb-canvas: #0c111d;
+	--vb-surface: #161b26;
+	--vb-surface-muted: #1f2635;
+	--vb-line: #272f3f;
+	--vb-line-strong: #6b7487;
+	--vb-fg: #f2f4f7;
+	--vb-fg-muted: #98a2b3;
+	--vb-brand: #7592ff;
+	--vb-brand-strong: #9cb0ff;
+	--vb-brand-soft: #1c2442;
+	--vb-on-brand: #0c111d;
+	--vb-focus: #7592ff;
+	--vb-danger: #f97066;
+	--vb-danger-strong: #fda29b;
+	--vb-danger-soft: #3a1512;
+	--vb-on-danger: #0c111d;
+	--vb-success: #6ce9a6;
+	--vb-success-soft: #0b2b1c;
+	--vb-warning: #fec84b;
+	--vb-warning-soft: #32200a;
+	--vb-highlight: #713f12;
+	--vb-paper: #ffffff;
+	--vb-paper-fg: #101828;
+	--vb-paper-link: #1d4ed8;
+	--vb-overlay: rgb(0 0 0 / 0.6);
+}
+
+/* Later than the dark blocks and as specific, so a print is light whatever the theme. */
+@media print {
+	:root,
+	:root:not([data-theme='light']),
+	:root[data-theme='dark'] {
+		color-scheme: light;
+		--vb-canvas: #f2f4f7;
+		--vb-surface: #ffffff;
+		--vb-surface-muted: #f9fafb;
+		--vb-line: #e4e7ec;
+		--vb-line-strong: #808a9c;
+		--vb-fg: #101828;
+		--vb-fg-muted: #5d6679;
+		--vb-brand: #4058f7;
+		--vb-brand-strong: #3641f5;
+		--vb-brand-soft: #eef1ff;
+		--vb-on-brand: #ffffff;
+		--vb-focus: #4058f7;
+		--vb-danger: #c4320a;
+		--vb-danger-strong: #9c2a10;
+		--vb-danger-soft: #fef3f2;
+		--vb-on-danger: #ffffff;
+		--vb-success: #027a48;
+		--vb-success-soft: #ecfdf3;
+		--vb-warning: #b54708;
+		--vb-warning-soft: #fffaeb;
+		--vb-highlight: #fef08a;
+		--vb-paper: #ffffff;
+		--vb-paper-fg: #101828;
+		--vb-paper-link: #1d4ed8;
+		--vb-overlay: rgb(16 24 40 / 0.5);
+	}
+}
+
+@theme inline {
+	--font-sans: 'Inter Variable', ui-sans-serif, system-ui, sans-serif;
+	--color-canvas: var(--vb-canvas);
+	--color-surface: var(--vb-surface);
+	--color-surface-muted: var(--vb-surface-muted);
+	--color-line: var(--vb-line);
+	--color-line-strong: var(--vb-line-strong);
+	--color-fg: var(--vb-fg);
+	--color-fg-muted: var(--vb-fg-muted);
+	--color-brand: var(--vb-brand);
+	--color-brand-strong: var(--vb-brand-strong);
+	--color-brand-soft: var(--vb-brand-soft);
+	--color-on-brand: var(--vb-on-brand);
+	--color-focus: var(--vb-focus);
+	--color-danger: var(--vb-danger);
+	--color-danger-strong: var(--vb-danger-strong);
+	--color-danger-soft: var(--vb-danger-soft);
+	--color-on-danger: var(--vb-on-danger);
+	--color-success: var(--vb-success);
+	--color-success-soft: var(--vb-success-soft);
+	--color-warning: var(--vb-warning);
+	--color-warning-soft: var(--vb-warning-soft);
+	--color-highlight: var(--vb-highlight);
+	--color-paper: var(--vb-paper);
+	--color-paper-fg: var(--vb-paper-fg);
+	--color-paper-link: var(--vb-paper-link);
+	--color-overlay: var(--vb-overlay);
+	--radius-control: 10px;
+	--radius-card: 16px;
+	--shadow-card: 0 1px 2px 0 rgb(16 24 40 / 0.05);
+}
+
+@layer base {
+	body {
+		background-color: var(--vb-canvas);
+		color: var(--vb-fg);
+		font-family: var(--font-sans);
+	}
+}
 
 /*
  * The editable areas of the block editor. Tiptap runs with `injectCSS: false` (a style element it
  * injected would need a nonce), so the little ProseMirror needs lives here: white space as
- * ProseMirror expects it, and the look of the content Tailwind's reset removed.
+ * ProseMirror expects it, and the look of the content Tailwind's reset removed. The areas show the
+ * mail, so they keep the colours of the paper in both themes.
  */
 .ProseMirror {
 	position: relative;
@@ -28,6 +203,6 @@
 }
 
 .ProseMirror a {
-	color: var(--color-blue-700);
+	color: var(--vb-paper-link);
 	text-decoration: underline;
 }

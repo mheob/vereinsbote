@@ -35,7 +35,7 @@ import { checkFormerExport } from '@/server/privacy/export-request';
 import { saveHtmlFile } from './save-file';
 
 const fieldClass = 'flex flex-col gap-1';
-const errorClass = 'text-sm text-red-700';
+const errorClass = 'text-sm text-danger';
 
 /** What the dialog answered last: a saved file, no data, a contact of the stock, or a failure. */
 type Answer =
@@ -258,7 +258,7 @@ function FormerExportForm({
 						>
 							<Label className="font-semibold">{t('contactExport.email')}</Label>
 							<Input className={inputClass} ref={emailRef} />
-							<Text className="text-sm text-gray-700" slot="description">
+							<Text className="text-sm text-fg-muted" slot="description">
 								{t('contactExport.emailHelp')}
 							</Text>
 							<FieldError className={errorClass}>{messages.email}</FieldError>
@@ -302,10 +302,10 @@ export function FormerExportDialog({
 				{t('contactExport.former')}
 			</Button>
 			<ModalOverlay
-				className="fixed inset-0 z-10 flex items-center justify-center overflow-y-auto bg-black/50 p-4"
+				className="fixed inset-0 z-10 flex items-center justify-center overflow-y-auto bg-overlay p-4"
 				isDismissable
 			>
-				<Modal className="max-h-full w-full max-w-lg overflow-y-auto rounded-md bg-white p-6 shadow-lg">
+				<Modal className="max-h-full w-full max-w-lg overflow-y-auto rounded-md bg-surface p-6 shadow-lg">
 					<Dialog aria-labelledby={headingId} className="flex flex-col gap-4 outline-none">
 						<Heading className="text-xl font-bold" id={headingId} slot="title">
 							{t('contactExport.former')}

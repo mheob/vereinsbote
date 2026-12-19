@@ -12,6 +12,7 @@ import { DEFAULT_LOCALE, intlLocale } from '@/i18n/locale';
 import { pageHead } from '@/i18n/page-title';
 import { LocaleProvider } from '@/i18n/use-t';
 import { isUnsubscribePath } from '@/paths';
+import type { SidebarState, ThemePreference } from '@/preferences/preferences';
 import type { FrameInfo } from '@/server/frame';
 
 import appCss from '@/styles.css?url';
@@ -21,13 +22,13 @@ const frameRequest = z.object({ withSession: z.boolean() });
 
 /**
  * What the frame of every page needs from the server: the language of the request (the `locale`
- * cookie, then `Accept-Language`, then German), whether it has a valid session, for the header's
- * Sign out button, and for a signed-in user the navigation and the notice about the member data
- * (`loadFrameInfo`). A failed check counts as signed out and is logged by code: the pages check
- * the session themselves, so the frame should not turn every page into an error page. A public
- * page for the recipients of a mail (an unsubscribe link) reads no session: its frame has the
- * language only. The server modules are imported inside the handler, so they stay out of the
- * client bundle.
+ * cookie, then `Accept-Language`, then German), the theme and the state of the sidebar (the
+ * `theme` and `sidebar` cookies), whether it has a valid session and the user's name, for the user
+ * menu, and for a signed-in user the navigation and the notice about the member data
+ * (`loadFrameInfo`). A failed check counts as signed out and is logged by code: the pages check the session themselves, so the
+ * frame should not turn every page into an error page. A public page for the recipients of a mail
+ * (an unsubscribe link) reads no session: its frame has the language and the look only. The server
+ * modules are imported inside the handler, so they stay out of the client bundle.
  */
 const loadFrame = createServerFn({ method: 'GET' })
 	.validator(frameRequest)
@@ -38,11 +39,15 @@ const loadFrame = createServerFn({ method: 'GET' })
 			frame: FrameInfo | null;
 			locale: Locale;
 			reportErrors: boolean;
+			sidebar: SidebarState;
 			signedIn: boolean;
+			theme: ThemePreference;
+			userName: string | null;
 		}> => {
 			const [
 				{ getRequest },
 				{ getRequestLocale },
+				{ getRequestPreferences },
 				{ getAppContext, getAppServices },
 				{ getSessionUser },
 				{ loadPrincipal },
@@ -53,6 +58,7 @@ const loadFrame = createServerFn({ method: 'GET' })
 			] = await Promise.all([
 				import('@tanstack/react-start/server'),
 				import('@/server/i18n/request-locale'),
+				import('@/server/request-preferences'),
 				import('@/platform/context'),
 				import('@/server/auth/session'),
 				import('@/server/permissions/principal'),
@@ -62,21 +68,23 @@ const loadFrame = createServerFn({ method: 'GET' })
 				import('@/server/monitoring/read-report-errors'),
 			]);
 			const { headers } = getRequest();
-			const locale = getRequestLocale(headers);
+			// Locale, theme and sidebar come from the request alone, also without a session.
+			const base = { locale: getRequestLocale(headers), ...getRequestPreferences(headers) };
 			// A flag only, never the DSN. `getAppServices` opens storage but no database on Cloudflare;
 			// a failing read means "no", so the frame (and the login page) stays up.
 			const reportErrors = await readReportErrors(getAppServices);
-			if (!data.withSession) return { frame: null, locale, reportErrors, signedIn: false };
+			const signedOut = { ...base, frame: null, reportErrors, signedIn: false, userName: null };
+			if (!data.withSession) return signedOut;
 			try {
 				const { auth, db } = await getAppContext();
 				const user = await getSessionUser(auth, db, headers);
-				if (user === null) return { frame: null, locale, reportErrors, signedIn: false };
+				if (user === null) return signedOut;
 				const principal = await loadPrincipal(db, user.id);
 				const frame = principal === null ? null : await loadFrameInfo(db, principal, new Date());
-				return { frame, locale, reportErrors, signedIn: true };
+				return { ...base, frame, reportErrors, signedIn: true, userName: user.name };
 			} catch (error) {
 				reportError('frame check failed', error, errorLabelWithCause(error));
-				return { frame: null, locale, reportErrors, signedIn: false };
+				return signedOut;
 			}
 		},
 	);
@@ -103,6 +111,7 @@ export const Route = createRootRoute({
 		// Without loader data (the root loader failed) the error page still renders, in German.
 		const data = useMatch({ from: '__root__', select: (match) => match.loaderData });
 		const locale = data?.locale ?? DEFAULT_LOCALE;
+		const theme = data?.theme ?? 'system';
 		const router = useRouter();
 		// React Aria's links (such as the tabs of the contact list) navigate through the router, so
 		// they keep the document and its frame like the router's own links.
@@ -114,7 +123,8 @@ export const Route = createRootRoute({
 			[router],
 		);
 		return (
-			<html lang={locale}>
+			// The server renders the chosen theme; `system` leaves it to `prefers-color-scheme`.
+			<html data-theme={theme === 'system' ? undefined : theme} lang={locale}>
 				<head>
 					<HeadContent />
 				</head>
@@ -124,7 +134,13 @@ export const Route = createRootRoute({
 						    browser's, in the server render as well. */}
 						<I18nProvider locale={intlLocale(locale)}>
 							<RouterProvider navigate={navigate}>
-								<PageFrame frame={data?.frame ?? null} signedIn={data?.signedIn ?? false}>
+								<PageFrame
+									frame={data?.frame ?? null}
+									sidebar={data?.sidebar ?? 'expanded'}
+									signedIn={data?.signedIn ?? false}
+									theme={theme}
+									userName={data?.userName ?? null}
+								>
 									{children}
 								</PageFrame>
 							</RouterProvider>

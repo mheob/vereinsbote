@@ -2,7 +2,7 @@ import { createFileRoute, Outlet, useRouteContext } from '@tanstack/react-router
 import { createServerFn } from '@tanstack/react-start';
 import type { ReactNode } from 'react';
 
-import { AdminNav } from '@/components/admin-nav';
+import { LAYOUT_WRAPPER } from '@/components/ui/page';
 import { pageHead } from '@/i18n/page-title';
 import { useT } from '@/i18n/use-t';
 
@@ -42,8 +42,9 @@ export const Route = createFileRoute('/admin')({
 			);
 		}
 		return (
-			<div className="mx-auto flex max-w-6xl flex-col gap-6 p-6 print:block print:max-w-none print:p-0">
-				<AdminNav />
+			// The admin pages are in the sidebar's group „Verwaltung“; until each page has its own
+			// page frame (`components/ui/page.tsx`), this keeps their width and spacing.
+			<div className={LAYOUT_WRAPPER}>
 				<Outlet />
 			</div>
 		);

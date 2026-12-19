@@ -73,12 +73,12 @@ export function WaveSummaryView({
 					<dd className="text-right font-semibold">{t(estimate.key, estimate.params)}</dd>
 				</div>
 			</dl>
-			<p className="max-w-2xl text-sm text-gray-700">{t('send.estimate.note')}</p>
+			<p className="max-w-2xl text-sm text-fg-muted">{t('send.estimate.note')}</p>
 			{!withProblems || summary.problem === null ? null : (
-				<p className="max-w-2xl font-semibold text-red-700">{t(problemMessage(summary.problem))}</p>
+				<p className="max-w-2xl font-semibold text-danger">{t(problemMessage(summary.problem))}</p>
 			)}
 			{withProblems && summary.graphTooLarge ? (
-				<p className="max-w-2xl font-semibold text-red-700">{t('send.graphTooLarge')}</p>
+				<p className="max-w-2xl font-semibold text-danger">{t('send.graphTooLarge')}</p>
 			) : null}
 		</div>
 	);

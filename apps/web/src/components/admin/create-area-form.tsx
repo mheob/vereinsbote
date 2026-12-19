@@ -76,7 +76,7 @@ export function CreateAreaForm({ announce }: Readonly<{ announce: Announce }>): 
 				>
 					<Label className="font-semibold">{t('areas.nameLabel')}</Label>
 					<Input className={inputClass} ref={inputRef} />
-					<FieldError className="text-sm text-red-700" />
+					<FieldError className="text-sm text-danger" />
 				</TextField>
 				<SubmitButton isPending={isPending}>{t('areas.createSubmit')}</SubmitButton>
 			</PostForm>

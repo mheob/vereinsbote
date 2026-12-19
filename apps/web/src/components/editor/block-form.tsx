@@ -255,7 +255,7 @@ function PlaceholderLineFields({
 						{t('editor.changePlaceholder')}
 					</Button>
 				)}
-				{error === null ? null : <p className="text-sm text-red-700">{error}</p>}
+				{error === null ? null : <p className="text-sm text-danger">{error}</p>}
 			</div>
 			<TextField
 				autoComplete="off"
@@ -267,7 +267,7 @@ function PlaceholderLineFields({
 			>
 				<Label className="font-semibold">{t('editor.suffix')}</Label>
 				<Input className={`${inputClass} w-24`} />
-				<Text className="text-sm text-gray-700" slot="description">
+				<Text className="text-sm text-fg-muted" slot="description">
 					{t('editor.suffixHelp')}
 				</Text>
 			</TextField>
@@ -302,7 +302,7 @@ function ColumnsFields({
 	const child = [...block.left, ...block.right].find(({ id }) => id === view.selectedId);
 	return (
 		<>
-			<p className="text-sm text-gray-700">{t('editor.columnsHint')}</p>
+			<p className="text-sm text-fg-muted">{t('editor.columnsHint')}</p>
 			<div className="grid gap-4 xl:grid-cols-2">
 				<BlockList
 					addLabel={t('editor.addBlockLeft')}
@@ -346,7 +346,7 @@ function BlockFields({ block, view }: Readonly<{ block: Block; view: EditorView 
 		},
 		[actions, block],
 	);
-	if (block.type === 'divider') return <p className="text-gray-700">{t('editor.dividerHint')}</p>;
+	if (block.type === 'divider') return <p className="text-fg-muted">{t('editor.dividerHint')}</p>;
 	switch (block.type) {
 		case 'heading': {
 			return <HeadingFields block={block} view={view} />;
@@ -403,7 +403,7 @@ export function BlockForm({
 	return (
 		<section
 			aria-labelledby={headingId}
-			className="flex flex-col gap-4 rounded-md border border-gray-600 p-4"
+			className="flex flex-col gap-4 rounded-md border border-line-strong p-4"
 		>
 			<h3
 				className="text-lg font-semibold outline-none"

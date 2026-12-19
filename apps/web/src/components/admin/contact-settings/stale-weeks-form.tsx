@@ -9,6 +9,7 @@ import { PostForm } from '@/components/post-form';
 import { FAILED, settle } from '@/components/settle';
 import { inputClass } from '@/components/styles';
 import { SubmitButton } from '@/components/submit-button';
+import { Card, CardBody, CardHeader } from '@/components/ui/card';
 import { useFormSubmit } from '@/components/use-form-submit';
 import { submitStaleImportWeeks } from '@/functions/contact-settings';
 import { useT } from '@/i18n/use-t';
@@ -88,39 +89,39 @@ export function StaleWeeksForm({
 		if (state !== null) inputRef.current?.focus();
 	}, [state]);
 	return (
-		<section aria-labelledby={headingId} className="flex max-w-md flex-col gap-4">
-			<h2 className="text-xl font-bold" id={headingId}>
-				{t('contactSettings.staleWeeksTitle')}
-			</h2>
+		<Card labelledBy={headingId}>
+			<CardHeader headingId={headingId} title={t('contactSettings.staleWeeksTitle')} />
 			<PostForm aria-labelledby={headingId} onSubmit={onSubmit} validationErrors={validationErrors}>
-				<NumberField
-					className="flex flex-col gap-1"
-					// Out of range stays as typed and is shown as an error, never clamped silently.
-					commitBehavior="validate"
-					defaultValue={weeks}
-					formatOptions={WEEK_FORMAT}
-					isRequired
-					maxValue={MAX_STALE_IMPORT_WEEKS}
-					minValue={MIN_STALE_IMPORT_WEEKS}
-					name="weeks"
-					validate={validate}
-				>
-					<Label className="font-semibold">{t('contactSettings.staleWeeks')}</Label>
-					{/* The button sits beside the input: the error appears on blur, below both, and so
+				<CardBody>
+					<NumberField
+						className="flex flex-col gap-1"
+						// Out of range stays as typed and is shown as an error, never clamped silently.
+						commitBehavior="validate"
+						defaultValue={weeks}
+						formatOptions={WEEK_FORMAT}
+						isRequired
+						maxValue={MAX_STALE_IMPORT_WEEKS}
+						minValue={MIN_STALE_IMPORT_WEEKS}
+						name="weeks"
+						validate={validate}
+					>
+						<Label className="font-semibold">{t('contactSettings.staleWeeks')}</Label>
+						{/* The button sits beside the input: the error appears on blur, below both, and so
 					    never moves the button away from a pointer on its way to it. */}
-					<div className="flex flex-wrap items-center gap-3">
-						<Input className={`w-24 ${inputClass}`} ref={inputRef} />
-						{/* The field's own button slots are for steppers; the submit button is none. */}
-						<ButtonContext value={null}>
-							<SubmitButton isPending={isPending}>{t('contactSettings.save')}</SubmitButton>
-						</ButtonContext>
-					</div>
-					<Text className="text-sm text-gray-700" slot="description">
-						{t('contactSettings.staleWeeksHelp')}
-					</Text>
-					<FieldError className="text-sm text-red-700" />
-				</NumberField>
+						<div className="flex flex-wrap items-center gap-3">
+							<Input className={`w-24 ${inputClass}`} ref={inputRef} />
+							{/* The field's own button slots are for steppers; the submit button is none. */}
+							<ButtonContext value={null}>
+								<SubmitButton isPending={isPending}>{t('contactSettings.save')}</SubmitButton>
+							</ButtonContext>
+						</div>
+						<Text className="text-sm text-fg-muted" slot="description">
+							{t('contactSettings.staleWeeksHelp')}
+						</Text>
+						<FieldError className="text-sm text-danger" />
+					</NumberField>
+				</CardBody>
 			</PostForm>
-		</section>
+		</Card>
 	);
 }

@@ -30,7 +30,7 @@ import {
 } from '@/server/sending/limits';
 
 const fieldClass = 'flex max-w-xl flex-col gap-1';
-const errorClass = 'text-sm text-red-700';
+const errorClass = 'text-sm text-danger';
 
 /**
  * The choice of the connection of a sender.

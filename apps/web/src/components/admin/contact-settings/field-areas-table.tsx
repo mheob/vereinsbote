@@ -5,8 +5,6 @@ import { useCallback, useId, useOptimistic, useTransition } from 'react';
 import type { Key } from 'react-aria-components';
 import {
 	Button,
-	CheckboxButton,
-	CheckboxField,
 	Label,
 	ListBox,
 	ListBoxItem,
@@ -16,15 +14,12 @@ import {
 } from 'react-aria-components';
 
 import type { Announce } from '@/components/announcements';
-import { CheckIcon, ChevronIcon } from '@/components/icons';
+import { ChevronIcon } from '@/components/icons';
 import { FAILED, settle } from '@/components/settle';
-import {
-	checkboxBoxClass,
-	checkboxClass,
-	optionClass,
-	popoverClass,
-	selectButtonClass,
-} from '@/components/styles';
+import { optionClass, popoverClass, selectButtonClass } from '@/components/styles';
+import { Card, CardBody, CardHeader } from '@/components/ui/card';
+import { Checkbox } from '@/components/ui/checkbox';
+import { EmptyState } from '@/components/ui/empty-state';
 import { submitCustomFieldProtection, submitFieldAreas } from '@/functions/contact-settings';
 import { useT } from '@/i18n/use-t';
 import type { ProtectedFieldRow } from '@/server/contacts/field-rows';
@@ -35,8 +30,10 @@ import type { CustomFieldRecord } from '@/server/contacts/settings';
 import type { SettingsArea } from './field-areas';
 import { areaNames, protectedFieldName, toggledAreaIds } from './field-areas';
 
-const cellClass = 'px-3 py-2 align-middle';
-const headerCellClass = 'px-3 py-2 text-left font-semibold whitespace-nowrap';
+const cellClass = 'px-5 py-3 align-middle';
+const headerCellClass = 'px-5 py-3 text-left font-semibold whitespace-nowrap';
+const columnHeaderClass =
+	'bg-surface-muted px-5 py-2.5 text-left text-xs font-semibold tracking-wide whitespace-nowrap text-fg-muted uppercase';
 
 /**
  * Tells whether a select key is a protection.
@@ -81,18 +78,12 @@ function AreaCheckbox({
 		[areaId, onToggle],
 	);
 	return (
-		<CheckboxField
+		<Checkbox
 			aria-label={label}
 			isReadOnly={isReadOnly}
 			isSelected={isSelected}
 			onChange={onChange}
-		>
-			<CheckboxButton className={checkboxClass}>
-				{({ isSelected: checked }) => (
-					<span className={checkboxBoxClass}>{checked ? <CheckIcon /> : null}</span>
-				)}
-			</CheckboxButton>
-		</CheckboxField>
+		/>
 	);
 }
 
@@ -180,7 +171,7 @@ function FieldAreasRow({
 		],
 	);
 	return (
-		<tr className="border-b border-gray-300">
+		<tr className="border-t border-line">
 			<th className={headerCellClass} scope="row">
 				{fieldName}
 			</th>
@@ -226,18 +217,18 @@ function KindFieldsTable({
 }>): ReactNode {
 	const t = useT();
 	return (
-		<div className="overflow-x-auto">
-			<table className="border-collapse">
-				<caption className="mb-2 text-left text-lg font-semibold">
+		<div className="relative overflow-x-auto border-t border-line">
+			<table className="w-full border-collapse">
+				<caption className="px-5 py-3 text-left font-semibold">
 					{t(`contactSettings.fieldsCaption.${kind}`)}
 				</caption>
 				<thead>
-					<tr className="border-b border-gray-600">
-						<th className={headerCellClass} scope="col">
+					<tr>
+						<th className={columnHeaderClass} scope="col">
 							{t('contactSettings.fieldColumn')}
 						</th>
 						{areas.map((area) => (
-							<th className={headerCellClass} key={area.id} scope="col">
+							<th className={columnHeaderClass} key={area.id} scope="col">
 								{area.name}
 							</th>
 						))}
@@ -280,11 +271,12 @@ function FieldAreasTable({
 	const t = useT();
 	const headingId = useId();
 	return (
-		<section aria-labelledby={headingId} className="flex flex-col gap-4">
-			<h2 className="text-xl font-bold" id={headingId}>
-				{t('contactSettings.fieldsTitle')}
-			</h2>
-			<p>{t('contactSettings.fieldsHelp')}</p>
+		<Card labelledBy={headingId}>
+			<CardHeader
+				description={t('contactSettings.fieldsHelp')}
+				headingId={headingId}
+				title={t('contactSettings.fieldsTitle')}
+			/>
 			{CONTACT_KINDS.map((kind) => (
 				<KindFieldsTable
 					announce={announce}
@@ -294,7 +286,7 @@ function FieldAreasTable({
 					kind={kind}
 				/>
 			))}
-		</section>
+		</Card>
 	);
 }
 
@@ -386,52 +378,53 @@ function CustomFieldsTable({
 	const t = useT();
 	const headingId = useId();
 	return (
-		<section aria-labelledby={headingId} className="flex flex-col gap-4">
-			<h2 className="text-xl font-bold" id={headingId}>
-				{t('contactSettings.customFieldsTitle')}
-			</h2>
+		<Card labelledBy={headingId}>
+			<CardHeader
+				description={customFields.length === 0 ? undefined : t('contactSettings.customFieldsHelp')}
+				headingId={headingId}
+				title={t('contactSettings.customFieldsTitle')}
+			/>
 			{customFields.length === 0 ? (
-				<p>{t('contactSettings.customFieldsEmpty')}</p>
+				<CardBody>
+					<EmptyState>{t('contactSettings.customFieldsEmpty')}</EmptyState>
+				</CardBody>
 			) : (
-				<>
-					<p>{t('contactSettings.customFieldsHelp')}</p>
-					<div className="overflow-x-auto">
-						<table aria-labelledby={headingId} className="border-collapse">
-							<thead>
-								<tr className="border-b border-gray-600">
-									<th className={headerCellClass} scope="col">
-										{t('contactSettings.nameColumn')}
+				<div className="relative overflow-x-auto">
+					<table aria-labelledby={headingId} className="w-full border-collapse">
+						<thead>
+							<tr>
+								<th className={columnHeaderClass} scope="col">
+									{t('contactSettings.nameColumn')}
+								</th>
+								<th className={columnHeaderClass} scope="col">
+									{t('contactSettings.kindColumn')}
+								</th>
+								<th className={columnHeaderClass} scope="col">
+									{t('contactSettings.typeColumn')}
+								</th>
+								<th className={columnHeaderClass} scope="col">
+									{t('contactSettings.protectionColumn')}
+								</th>
+							</tr>
+						</thead>
+						<tbody>
+							{customFields.map((field) => (
+								<tr className="border-t border-line" key={field.id}>
+									<th className={headerCellClass} scope="row">
+										{field.name}
 									</th>
-									<th className={headerCellClass} scope="col">
-										{t('contactSettings.kindColumn')}
-									</th>
-									<th className={headerCellClass} scope="col">
-										{t('contactSettings.typeColumn')}
-									</th>
-									<th className={headerCellClass} scope="col">
-										{t('contactSettings.protectionColumn')}
-									</th>
+									<td className={cellClass}>{t(`contacts.kind.${field.kind}`)}</td>
+									<td className={cellClass}>{t(`import.fieldType.${field.type}`)}</td>
+									<td className={cellClass}>
+										<ProtectionSelect announce={announce} field={field} />
+									</td>
 								</tr>
-							</thead>
-							<tbody>
-								{customFields.map((field) => (
-									<tr className="border-b border-gray-300" key={field.id}>
-										<th className={headerCellClass} scope="row">
-											{field.name}
-										</th>
-										<td className={cellClass}>{t(`contacts.kind.${field.kind}`)}</td>
-										<td className={cellClass}>{t(`import.fieldType.${field.type}`)}</td>
-										<td className={cellClass}>
-											<ProtectionSelect announce={announce} field={field} />
-										</td>
-									</tr>
-								))}
-							</tbody>
-						</table>
-					</div>
-				</>
+							))}
+						</tbody>
+					</table>
+				</div>
 			)}
-		</section>
+		</Card>
 	);
 }
 

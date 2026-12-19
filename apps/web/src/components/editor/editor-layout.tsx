@@ -10,7 +10,7 @@ import { useT } from '@/i18n/use-t';
 const WIDE_QUERY = '(min-width: 1024px)';
 
 const tabClass =
-	'cursor-default border-b-2 border-transparent px-4 py-2 font-semibold data-focus-visible:outline-2 data-focus-visible:outline-offset-2 data-focus-visible:outline-blue-700 data-selected:border-blue-700';
+	'cursor-default border-b-2 border-transparent px-4 py-2 font-semibold data-focus-visible:outline-2 data-focus-visible:outline-offset-2 data-focus-visible:outline-focus data-selected:border-brand';
 
 /** The two tabs of a narrow screen. */
 type EditorTab = 'edit' | 'preview';
@@ -64,7 +64,7 @@ export function EditorLayout({
 	}
 	return (
 		<Tabs onSelectionChange={onSelection} selectedKey={tab}>
-			<TabList aria-label={t('editor.tabsLabel')} className="mb-6 flex border-b border-gray-600">
+			<TabList aria-label={t('editor.tabsLabel')} className="mb-6 flex border-b border-line-strong">
 				<Tab className={tabClass} id="edit">
 					{t('editor.tabEdit')}
 				</Tab>

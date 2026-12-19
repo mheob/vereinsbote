@@ -236,7 +236,7 @@ export function InvoiceCard({
 	return (
 		<section
 			aria-labelledby={headingId}
-			className="flex flex-col gap-4 rounded-md border border-gray-400 p-4"
+			className="flex flex-col gap-4 rounded-md border border-line p-4"
 		>
 			<h3 className="text-lg font-bold outline-none" id={headingId} ref={headingRef} tabIndex={-1}>
 				{t(heading.key, heading.params)}
@@ -266,7 +266,7 @@ export function InvoiceCard({
 				label={t('invoices.warningsLabel')}
 			/>
 			<TextList
-				className="flex flex-col gap-1 text-red-700"
+				className="flex flex-col gap-1 text-danger"
 				items={blockTexts}
 				label={t('invoices.blocksLabel')}
 			/>

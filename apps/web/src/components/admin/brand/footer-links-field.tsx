@@ -66,7 +66,7 @@ function LinkRow({
 		onRemove(index);
 	}, [index, onRemove]);
 	return (
-		<li className="flex flex-col gap-3 rounded-md border border-gray-600 p-3">
+		<li className="flex flex-col gap-3 rounded-md border border-line-strong p-3">
 			<BrandTextField
 				help={t('brand.urlHelp')}
 				label={t('brand.linkUrl', { n: number })}
@@ -96,7 +96,7 @@ function LinkRow({
 					<Choice isDisabled={!iconPossible} label={t('brand.displayIcon')} value="icon" />
 				</div>
 			</RadioGroup>
-			<p className="text-sm text-gray-700" id={helpId}>
+			<p className="text-sm text-fg-muted" id={helpId}>
 				{t('brand.iconHelp')}
 			</p>
 			<Button className={`self-start ${secondaryButtonClass}`} onPress={remove}>

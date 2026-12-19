@@ -3,8 +3,6 @@ import { useCallback, useMemo, useState } from 'react';
 import type { FormProps, Key } from 'react-aria-components';
 import {
 	Button,
-	CheckboxButton,
-	CheckboxField,
 	Input,
 	Label,
 	ListBox,
@@ -15,17 +13,11 @@ import {
 	TextField,
 } from 'react-aria-components';
 
-import { CheckIcon, ChevronIcon } from '@/components/icons';
+import { ChevronIcon } from '@/components/icons';
 import { PostForm } from '@/components/post-form';
-import {
-	checkboxBoxClass,
-	checkboxClass,
-	inputClass,
-	optionClass,
-	popoverClass,
-	selectButtonClass,
-} from '@/components/styles';
+import { inputClass, optionClass, popoverClass, selectButtonClass } from '@/components/styles';
 import { SubmitButton } from '@/components/submit-button';
+import { Checkbox } from '@/components/ui/checkbox';
 import { useT } from '@/i18n/use-t';
 import type { ContactFilters } from '@/server/contacts/contacts';
 import type { ContactKind } from '@/server/contacts/fields';
@@ -41,7 +33,7 @@ const ANY = 'any';
 
 const EXIT_FILTERS: readonly ExitFilter[] = ['reached', 'planned'];
 
-const fieldClass = 'flex min-w-48 flex-col gap-1';
+const fieldClass = 'flex min-w-0 flex-col gap-1';
 
 /**
  * The key of a group or tag in its select.
@@ -81,7 +73,7 @@ function FilterSelect({
 		<Select className={fieldClass} onChange={onChange} value={value}>
 			<Label className="font-semibold">{label}</Label>
 			<Button className={selectButtonClass}>
-				<SelectValue />
+				<SelectValue className="truncate" />
 				<ChevronIcon />
 			</Button>
 			<Popover className={popoverClass}>
@@ -119,16 +111,9 @@ function FilterCheckbox({
 	onChange: (isSelected: boolean) => void;
 }>): ReactNode {
 	return (
-		<CheckboxField isSelected={isSelected} onChange={onChange}>
-			<CheckboxButton className={checkboxClass}>
-				{({ isSelected: checked }) => (
-					<>
-						<span className={checkboxBoxClass}>{checked ? <CheckIcon /> : null}</span>
-						{label}
-					</>
-				)}
-			</CheckboxButton>
-		</CheckboxField>
+		<Checkbox isSelected={isSelected} onChange={onChange}>
+			{label}
+		</Checkbox>
 	);
 }
 
@@ -199,20 +184,25 @@ export function ContactSearch({
 		[canFilterExit, choice, exit, kind, onSearch, query, suppressed, withoutEmail],
 	);
 	return (
-		<PostForm className="flex flex-col gap-4" onSubmit={onSubmit}>
-			<TextField
-				autoComplete="off"
-				className="flex max-w-md flex-col gap-1"
-				maxLength={MAX_SEARCH_LENGTH}
-				onChange={setQuery}
-				type="search"
-				value={query}
+		<PostForm
+			className="@container flex flex-col gap-3 border-b border-line px-5 py-4"
+			onSubmit={onSubmit}
+		>
+			{/* The columns follow the card's width, not the window's: the sidebar takes its share. */}
+			<div
+				className={`grid items-end gap-3 @lg:grid-cols-2 ${canFilterExit ? '@3xl:grid-cols-[2fr_1fr_1fr]' : '@3xl:grid-cols-[2fr_1fr]'}`}
 			>
-				<Label className="font-semibold">{t('contacts.search')}</Label>
-				<Input className={inputClass} />
-			</TextField>
-			<fieldset className="flex flex-wrap items-end gap-x-6 gap-y-4">
-				<legend className="mb-2 font-semibold">{t('contacts.filters')}</legend>
+				<TextField
+					autoComplete="off"
+					className="flex flex-col gap-1"
+					maxLength={MAX_SEARCH_LENGTH}
+					onChange={setQuery}
+					type="search"
+					value={query}
+				>
+					<Label className="font-semibold">{t('contacts.search')}</Label>
+					<Input className={inputClass} />
+				</TextField>
 				<FilterSelect
 					all={t(kind === 'member' ? 'contacts.allGroups' : 'contacts.allTags')}
 					label={t(kind === 'member' ? 'contacts.groupFilter' : 'contacts.tagFilter')}
@@ -229,18 +219,23 @@ export function ContactSearch({
 						value={exit ?? ANY}
 					/>
 				) : null}
-				<FilterCheckbox
-					isSelected={withoutEmail}
-					label={t('contacts.withoutEmail')}
-					onChange={setWithoutEmail}
-				/>
-				<FilterCheckbox
-					isSelected={suppressed}
-					label={t('contacts.suppressedFilter')}
-					onChange={setSuppressed}
-				/>
-			</fieldset>
-			<div>
+			</div>
+			{/* The selects carry their own labels; the group names the two checkboxes. „Suchen“ comes
+			    last, so the keyboard reaches every filter before it. */}
+			<div className="flex flex-wrap items-center justify-between gap-3">
+				<fieldset className="flex flex-wrap gap-x-6 gap-y-2">
+					<legend className="sr-only">{t('contacts.filters')}</legend>
+					<FilterCheckbox
+						isSelected={withoutEmail}
+						label={t('contacts.withoutEmail')}
+						onChange={setWithoutEmail}
+					/>
+					<FilterCheckbox
+						isSelected={suppressed}
+						label={t('contacts.suppressedFilter')}
+						onChange={setSuppressed}
+					/>
+				</fieldset>
 				<SubmitButton isPending={isPending}>{t('contacts.searchSubmit')}</SubmitButton>
 			</div>
 		</PostForm>

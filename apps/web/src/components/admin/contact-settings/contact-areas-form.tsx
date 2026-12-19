@@ -20,6 +20,8 @@ import { PostForm } from '@/components/post-form';
 import { FAILED, settle } from '@/components/settle';
 import { optionClass, popoverClass, selectButtonClass } from '@/components/styles';
 import { SubmitButton } from '@/components/submit-button';
+import { Card, CardBody, CardFooter, CardHeader } from '@/components/ui/card';
+import { Notice } from '@/components/ui/notice';
 import { useFormSubmit } from '@/components/use-form-submit';
 import { submitContactAreas } from '@/functions/contact-settings';
 import type { MessageKey } from '@/i18n/translate';
@@ -87,7 +89,7 @@ function AreaSelect({
 				<SelectValue />
 				<ChevronIcon />
 			</Button>
-			<FieldError className="text-sm text-red-700" />
+			<FieldError className="text-sm text-danger" />
 			<Popover className={popoverClass}>
 				<ListBox className="outline-none">
 					{areas.map((area) => (
@@ -155,26 +157,29 @@ export function ContactAreasForm({
 	const onSubmit = useFormSubmit(submitForm);
 	const missing = settings.membersAreaId === null || settings.partnersAreaId === null;
 	return (
-		<section aria-labelledby={headingId} className="flex max-w-md flex-col gap-4">
-			<h2 className="text-xl font-bold" id={headingId}>
-				{t('contactSettings.areasTitle')}
-			</h2>
-			{missing ? <p className="font-semibold">{t('contactSettings.areasMissing')}</p> : null}
-			<p>{t('contactSettings.areasHelp')}</p>
-			<PostForm aria-labelledby={headingId} className="flex flex-col gap-4" onSubmit={onSubmit}>
-				{AREA_SELECTS.map((select) => (
-					<AreaSelect
-						areas={areas}
-						defaultValue={settings[select.name]}
-						key={`${select.name}-${revision}`}
-						label={t(select.label)}
-						name={select.name}
-					/>
-				))}
-				<div>
+		<Card labelledBy={headingId}>
+			<CardHeader
+				description={t('contactSettings.areasHelp')}
+				headingId={headingId}
+				title={t('contactSettings.areasTitle')}
+			/>
+			<PostForm aria-labelledby={headingId} onSubmit={onSubmit}>
+				<CardBody>
+					{missing ? <Notice tone="warning">{t('contactSettings.areasMissing')}</Notice> : null}
+					{AREA_SELECTS.map((select) => (
+						<AreaSelect
+							areas={areas}
+							defaultValue={settings[select.name]}
+							key={`${select.name}-${revision}`}
+							label={t(select.label)}
+							name={select.name}
+						/>
+					))}
+				</CardBody>
+				<CardFooter>
 					<SubmitButton isPending={isPending}>{t('contactSettings.save')}</SubmitButton>
-				</div>
+				</CardFooter>
 			</PostForm>
-		</section>
+		</Card>
 	);
 }

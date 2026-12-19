@@ -15,7 +15,7 @@ import { changeLocale } from './change-locale';
 const LOCALE_COOKIE_MAX_AGE_SECONDS = 31_536_000;
 
 const buttonClass =
-	'rounded-md border border-gray-600 px-3 py-1 text-sm aria-[current=true]:bg-gray-900 aria-[current=true]:text-white data-focus-visible:outline-2 data-focus-visible:outline-offset-2 data-focus-visible:outline-blue-700 data-hovered:bg-gray-100 data-pending:opacity-70 aria-[current=true]:data-hovered:bg-gray-800';
+	'rounded-full px-2.5 py-1 text-xs font-semibold text-fg-muted data-focus-visible:outline-2 data-focus-visible:outline-offset-2 data-focus-visible:outline-focus data-hovered:text-fg data-pending:opacity-70 aria-[current=true]:bg-surface aria-[current=true]:text-fg aria-[current=true]:shadow-sm aria-[current=true]:ring-1 aria-[current=true]:ring-line-strong';
 
 /**
  * Keeps the chosen language in the `locale` cookie and, for a signed-in user, in `user.locale`
@@ -82,8 +82,8 @@ function LocaleButton({
 }
 
 /**
- * Two buttons, „Deutsch“ and „English“, each named in its own language. The current one is
- * marked with `aria-current`. A failed save is announced next to them.
+ * Two buttons, „Deutsch“ and „English“, each named in its own language, as a compact pill. The
+ * current one is marked with `aria-current`. A failed save is announced next to them.
  *
  * @returns The language switcher.
  */
@@ -93,7 +93,7 @@ export function LanguageSwitcher(): ReactNode {
 	const [failures, action] = useActionState(chooseLocale, 0);
 	return (
 		<Form action={action} className="flex flex-wrap items-center gap-2">
-			<fieldset className="flex gap-2">
+			<fieldset className="flex gap-0.5 rounded-full border border-line bg-surface-muted p-0.5">
 				<legend className="sr-only">{t('language.label')}</legend>
 				{SUPPORTED_LOCALES.map((locale) => (
 					<LocaleButton isCurrent={locale === current} key={locale} locale={locale} />
@@ -101,7 +101,7 @@ export function LanguageSwitcher(): ReactNode {
 			</fieldset>
 			{failures === 0 ? null : (
 				// A new element per failure, so a repeated failure is announced again.
-				<p className="text-sm text-red-700" key={failures} role="alert">
+				<p className="text-sm text-danger" key={failures} role="alert">
 					{t('language.saveFailed')}
 				</p>
 			)}

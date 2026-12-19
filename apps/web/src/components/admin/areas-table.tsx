@@ -90,7 +90,7 @@ function RenameForm({
 				validate={validateName}
 			>
 				<Input className={inputClass} ref={inputRef} />
-				<FieldError className="text-sm text-red-700" />
+				<FieldError className="text-sm text-danger" />
 			</TextField>
 			{/* Pending until hydrated, like `SubmitButton`: focusable, but a press does nothing yet. */}
 			<Button
@@ -174,10 +174,10 @@ function NoticeEmailForm({
 				validate={validate}
 			>
 				<Input className={inputClass} ref={inputRef} />
-				<Text className="text-sm text-gray-700" slot="description">
+				<Text className="text-sm text-fg-muted" slot="description">
 					{t('areas.noticeEmailHint')}
 				</Text>
-				<FieldError className="text-sm text-red-700" />
+				<FieldError className="text-sm text-danger" />
 			</TextField>
 			<Button
 				aria-describedby={describedBy}
@@ -206,7 +206,7 @@ function AreaTableRow({
 }: Readonly<{ announce: Announce; area: AreaRow }>): ReactNode {
 	const headerId = useId();
 	return (
-		<tr className="border-b border-gray-300">
+		<tr className="border-b border-line">
 			<th className={headerCellClass} id={headerId} scope="row">
 				{area.name}
 			</th>
@@ -240,7 +240,7 @@ export function AreasTable({
 					{t('areas.tableCaption')}
 				</caption>
 				<thead>
-					<tr className="border-b border-gray-600">
+					<tr className="border-b border-line-strong">
 						<th className={headerCellClass} scope="col">
 							{t('areas.nameColumn')}
 						</th>

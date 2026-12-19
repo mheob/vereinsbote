@@ -33,8 +33,8 @@ import { formatAmountInput, parseAmountInput } from './amount-input';
 import { valueFieldErrors } from './value-field-errors';
 
 const fieldClass = 'flex flex-col gap-1';
-const helpClass = 'text-sm text-gray-700';
-const errorClass = 'text-sm text-red-700';
+const helpClass = 'text-sm text-fg-muted';
+const errorClass = 'text-sm text-danger';
 
 /** Twelve digits, a mark and two decimals: the longest amount. */
 const AMOUNT_INPUT_LENGTH = 15;

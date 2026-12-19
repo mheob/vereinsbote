@@ -29,9 +29,9 @@ import {
 
 const headerCellClass = 'px-3 py-2 text-left font-semibold whitespace-nowrap';
 const cellClass =
-	'px-3 py-2 align-top outline-none data-focus-visible:outline-2 data-focus-visible:-outline-offset-2 data-focus-visible:outline-blue-700';
+	'px-3 py-2 align-top outline-none data-focus-visible:outline-2 data-focus-visible:-outline-offset-2 data-focus-visible:outline-focus';
 const rowClass =
-	'border-b border-gray-300 outline-none data-focus-visible:outline-2 data-focus-visible:-outline-offset-2 data-focus-visible:outline-blue-700';
+	'border-b border-line outline-none data-focus-visible:outline-2 data-focus-visible:-outline-offset-2 data-focus-visible:outline-focus';
 
 /** A coming mail as a row of the table, with the key that tells it apart. */
 interface MailRow {
@@ -220,9 +220,9 @@ export function UpcomingList({
 		<div className="overflow-x-auto">
 			<Table
 				aria-label={label}
-				className="w-full border-collapse outline-none data-focus-visible:outline-2 data-focus-visible:outline-blue-700"
+				className="w-full border-collapse outline-none data-focus-visible:outline-2 data-focus-visible:outline-focus"
 			>
-				<TableHeader className="border-b border-gray-600">
+				<TableHeader className="border-b border-line-strong">
 					<Column className={headerCellClass} isRowHeader>
 						{t('upcoming.memberColumn')}
 					</Column>
@@ -272,7 +272,7 @@ export function UpcomingList({
 											/>
 										)}
 										{refusal === undefined ? null : (
-											<p className="mt-1 max-w-xs text-sm text-red-700">{refusal}</p>
+											<p className="mt-1 max-w-xs text-sm text-danger">{refusal}</p>
 										)}
 									</Cell>
 								) : null}

@@ -1,6 +1,7 @@
 import { createFileRoute, Outlet, useRouteContext } from '@tanstack/react-router';
 import type { ReactNode } from 'react';
 
+import { LAYOUT_WRAPPER } from '@/components/ui/page';
 import { loadContactsAccess } from '@/functions/contacts';
 import { pageHead } from '@/i18n/page-title';
 import { useT } from '@/i18n/use-t';
@@ -27,7 +28,7 @@ export const Route = createFileRoute('/contacts')({
 			);
 		}
 		return (
-			<div className="mx-auto flex max-w-6xl flex-col gap-6 p-6">
+			<div className={LAYOUT_WRAPPER}>
 				<Outlet />
 			</div>
 		);

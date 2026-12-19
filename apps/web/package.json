@@ -23,6 +23,7 @@
 		"smoke:cloudflare": "playwright test --config playwright.smoke.config.ts"
 	},
 	"dependencies": {
+		"@fontsource-variable/inter": "catalog:",
 		"@internationalized/date": "catalog:",
 		"@neondatabase/serverless": "catalog:",
 		"@react-email/render": "catalog:",
@@ -51,6 +52,7 @@
 		"hast-util-from-html": "catalog:",
 		"hast-util-sanitize": "catalog:",
 		"hast-util-to-html": "catalog:",
+		"lucide-react": "catalog:",
 		"nodemailer": "catalog:",
 		"papaparse": "catalog:",
 		"pg": "catalog:",

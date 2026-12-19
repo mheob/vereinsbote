@@ -16,6 +16,7 @@ export default defineConfig({
 	fullyParallel: false,
 	globalSetup: './e2e/global-setup.ts',
 	// One project per flow. `contacts` and `design` need the club that `fundament` sets up, so they run after it; `templates` needs the areas and the CD of those two.
+	// `frame` checks the page frame (sidebar, theme, drawer) in contexts of its own after `fundament`.
 	// `sending` sets the system sender, so from then on the app's mails go through the fake provider; `automatic` runs after it and uses its Graph sender.
 	// `invoices` runs after `automatic` and sends invoices to the partners of `contacts` through the same Graph sender.
 	// `privacy` runs after `invoices` and sets the retention periods, which it restores to the defaults.
@@ -32,6 +33,12 @@ export default defineConfig({
 			dependencies: ['fundament'],
 			name: 'design',
 			testMatch: 'design.e2e.ts',
+			use: { ...devices['Desktop Chrome'] },
+		},
+		{
+			dependencies: ['fundament'],
+			name: 'frame',
+			testMatch: 'frame.e2e.ts',
 			use: { ...devices['Desktop Chrome'] },
 		},
 		{

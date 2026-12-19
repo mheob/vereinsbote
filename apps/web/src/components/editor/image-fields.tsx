@@ -86,7 +86,7 @@ export function ImageFields({
 					<div className="flex items-center gap-3">
 						<img
 							alt=""
-							className="h-24 w-32 rounded-sm bg-gray-100 object-contain"
+							className="h-24 w-32 rounded-sm bg-surface-muted object-contain"
 							height={media.height}
 							src={mediaPath(block.mediaId, media.type)}
 							width={media.width}
@@ -103,7 +103,7 @@ export function ImageFields({
 						{t('imagePicker.open')}
 					</Button>
 				)}
-				{mediaError === null ? null : <p className="text-sm text-red-700">{mediaError}</p>}
+				{mediaError === null ? null : <p className="text-sm text-danger">{mediaError}</p>}
 			</div>
 			<TextField
 				autoComplete="off"
@@ -118,10 +118,10 @@ export function ImageFields({
 			>
 				<Label className="font-semibold">{t('editor.alt')}</Label>
 				<Input className={inputClass} data-problem-focus={`alt.${block.id}`} />
-				<Text className="text-sm text-gray-700" slot="description">
+				<Text className="text-sm text-fg-muted" slot="description">
 					{t('editor.altHelp')}
 				</Text>
-				<FieldError className="text-sm text-red-700">{altError}</FieldError>
+				<FieldError className="text-sm text-danger">{altError}</FieldError>
 			</TextField>
 			<CheckboxField
 				isReadOnly={view.isReadOnly}

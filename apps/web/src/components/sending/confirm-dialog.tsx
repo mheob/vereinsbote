@@ -77,7 +77,7 @@ function EventNote({
 			 * Always there, so a warning that comes or goes with „Sofort“ or „Geplant“ is announced. The
 			 * button points at the span: a description does not read the content of an `output`.
 			 */}
-			<output aria-live="polite" className="block text-sm font-semibold text-amber-900">
+			<output aria-live="polite" className="block text-sm font-semibold text-warning">
 				<span id={warningId}>{beforeStart ? t('send.event.confirmBeforeStart') : null}</span>
 			</output>
 		</div>
@@ -160,17 +160,17 @@ function ConfirmForm({
 			)}
 			<StartFields at={at} isInvalid={atRefused} onAt={changeAt} onWhen={changeWhen} when={when} />
 			{refusal === null || atRefused ? null : (
-				<p className="font-semibold text-red-700" role="alert">
+				<p className="font-semibold text-danger" role="alert">
 					{t(confirmRefusalMessage(refusal))}
 				</p>
 			)}
 			{failedCall === null ? null : (
-				<p className="font-semibold text-red-700" key={failedCall} role="alert">
+				<p className="font-semibold text-danger" key={failedCall} role="alert">
 					{t('auth.requestFailed')}
 				</p>
 			)}
 			{blocked === null ? null : (
-				<div className="flex flex-col gap-1 text-red-700">
+				<div className="flex flex-col gap-1 text-danger">
 					<p className="font-semibold">{t('send.confirmBlocked')}</p>
 					<p>{t(blocked)}</p>
 				</div>
@@ -252,8 +252,8 @@ export function ConfirmDialog({
 			<Button className={primaryButtonClass} isPending={!hydrated}>
 				{t('send.confirmOpen')}
 			</Button>
-			<ModalOverlay className="fixed inset-0 z-10 flex items-center justify-center overflow-y-auto bg-black/50 p-4">
-				<Modal className="w-full max-w-xl rounded-md bg-white p-6 shadow-lg">
+			<ModalOverlay className="fixed inset-0 z-10 flex items-center justify-center overflow-y-auto bg-overlay p-4">
+				<Modal className="w-full max-w-xl rounded-md bg-surface p-6 shadow-lg">
 					<Dialog className="flex flex-col gap-4 outline-none">
 						<Heading className="text-xl font-bold" slot="title">
 							{t('send.confirmTitle', { name })}

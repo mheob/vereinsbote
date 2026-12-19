@@ -1,51 +1,145 @@
 import type { ReactNode } from 'react';
+import { useCallback, useMemo, useState } from 'react';
 
 import { useT } from '@/i18n/use-t';
+import type { SidebarState, ThemePreference } from '@/preferences/preferences';
 import type { FrameInfo } from '@/server/frame';
 
 import { StaleImportBanner } from './contacts/stale-import-banner';
-import { LanguageSwitcher } from './language-switcher';
-import { MainNav } from './main-nav';
-import { SignOutButton } from './sign-out-button';
+import { isSecurePage, storeSidebar } from './frame/apply-preferences';
+import { MobileDrawer } from './frame/mobile-drawer';
+import { PublicFrame } from './frame/public-frame';
+import { Sidebar } from './frame/sidebar';
+import { sidebarGroups } from './frame/sidebar-model';
+import { TopBar } from './frame/top-bar';
+
+/** What the root loader resolved for the frame. */
+type FrameProps = Readonly<{
+	children: ReactNode;
+	frame: FrameInfo | null;
+	signedIn: boolean;
+	sidebar: SidebarState;
+	theme: ThemePreference;
+	userName: string | null;
+}>;
 
 /**
- * The frame of every page: skip link, header with the main navigation of a signed-in user, the
- * language switcher and, for a signed-in user, the Sign out button, then the main content. When
- * the member data is old, the notice leads the main content, so the skip link reaches it too. A
- * print holds the main content only: the header and the notice stay on the screen.
+ * The link that skips the navigation to the main content, shown on keyboard focus.
+ *
+ * @returns The link.
+ */
+function SkipLink(): ReactNode {
+	const t = useT();
+	return (
+		<a
+			className="sr-only z-30 rounded-control focus:not-sr-only focus:absolute focus:top-2 focus:left-2 focus:bg-surface focus:p-2"
+			href="#main-content"
+		>
+			{t('a11y.skipLink')}
+		</a>
+	);
+}
+
+/**
+ * The frame of a signed-in user (Design 4): the sidebar (from `lg`, a drawer below), the top bar
+ * and the main content. When the member data is old, the notice leads the main content, so the
+ * skip link reaches it too.
+ *
+ * @param props The props.
+ * @param props.children The page.
+ * @param props.frame The navigation and the notice.
+ * @param props.sidebar The state of the sidebar the server rendered.
+ * @param props.theme The theme the server rendered.
+ * @param props.userName The user's name, for the user menu.
+ * @returns The frame.
+ */
+function SignedInFrame({
+	children,
+	frame,
+	sidebar: renderedSidebar,
+	theme,
+	userName,
+}: Readonly<{
+	children: ReactNode;
+	frame: FrameInfo;
+	sidebar: SidebarState;
+	theme: ThemePreference;
+	userName: string;
+}>): ReactNode {
+	const [sidebar, setSidebar] = useState(renderedSidebar);
+	const [drawerOpen, setDrawerOpen] = useState(false);
+	const groups = useMemo(() => sidebarGroups(frame.nav), [frame.nav]);
+	const toggleSidebar = useCallback(() => {
+		const next = sidebar === 'expanded' ? 'collapsed' : 'expanded';
+		storeSidebar(next, document, isSecurePage());
+		setSidebar(next);
+	}, [sidebar]);
+	const openDrawer = useCallback(() => {
+		setDrawerOpen(true);
+	}, []);
+	const { notice } = frame;
+	return (
+		// Page breaks inside flex containers differ between browsers: a print lays the frame out as
+		// blocks.
+		<div className="flex min-h-dvh bg-canvas text-fg print:block print:min-h-0">
+			<SkipLink />
+			<div className="sticky top-0 h-dvh shrink-0 overflow-y-auto max-lg:hidden print:hidden">
+				<Sidebar nav={frame.nav} state={sidebar} />
+			</div>
+			<MobileDrawer isOpen={drawerOpen} nav={frame.nav} onOpenChange={setDrawerOpen} />
+			<div className="flex min-w-0 flex-1 flex-col print:block">
+				<TopBar
+					groups={groups}
+					onOpenDrawer={openDrawer}
+					onToggleSidebar={toggleSidebar}
+					sidebar={sidebar}
+					theme={theme}
+					userName={userName}
+				/>
+				<main className="flex-1" id="main-content">
+					{notice?.kind === 'stale' ? <StaleImportBanner notice={notice} /> : null}
+					{children}
+				</main>
+			</div>
+		</div>
+	);
+}
+
+/**
+ * The frame of every page: for a signed-in user with access the sidebar, the top bar and the
+ * content; otherwise the public frame with language and theme. A print holds the main content
+ * only.
  *
  * @param props The frame's props.
  * @param props.children The page.
  * @param props.frame The navigation and the notice of a signed-in user, else null.
  * @param props.signedIn Whether the request has a valid session.
+ * @param props.sidebar The state of the sidebar from the `sidebar` cookie.
+ * @param props.theme The theme from the `theme` cookie.
+ * @param props.userName The signed-in user's name, else null.
  * @returns The frame.
  */
 export function PageFrame({
 	children,
 	frame,
 	signedIn,
-}: Readonly<{ children: ReactNode; frame: FrameInfo | null; signedIn: boolean }>): ReactNode {
-	const t = useT();
-	const notice = frame?.notice;
-	return (
-		<>
-			<a
-				className="sr-only focus:not-sr-only focus:absolute focus:top-2 focus:left-2 focus:bg-white focus:p-2"
-				href="#main-content"
-			>
-				{t('a11y.skipLink')}
-			</a>
-			<header className="flex flex-wrap items-center gap-4 p-4 print:hidden">
-				{frame === null ? null : <MainNav nav={frame.nav} />}
-				<div className="ml-auto flex flex-wrap items-center gap-4">
-					<LanguageSwitcher />
-					{signedIn ? <SignOutButton /> : null}
-				</div>
-			</header>
-			<main id="main-content">
-				{notice?.kind === 'stale' ? <StaleImportBanner notice={notice} /> : null}
+	sidebar,
+	theme,
+	userName,
+}: FrameProps): ReactNode {
+	if (signedIn && frame !== null && userName !== null) {
+		return (
+			<SignedInFrame frame={frame} sidebar={sidebar} theme={theme} userName={userName}>
 				{children}
-			</main>
-		</>
+			</SignedInFrame>
+		);
+	}
+	return (
+		<div className="min-h-dvh bg-canvas text-fg">
+			<SkipLink />
+			<PublicFrame theme={theme} userName={signedIn ? userName : null}>
+				{children}
+			</PublicFrame>
+		</div>
 	);
 }
