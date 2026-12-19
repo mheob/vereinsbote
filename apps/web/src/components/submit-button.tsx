@@ -2,10 +2,10 @@ import type { ReactNode } from 'react';
 import { Button } from 'react-aria-components';
 import { useFormStatus } from 'react-dom';
 
-import { useHydrated } from './use-hydrated';
+import type { ButtonVariant } from '@/components/ui/button';
+import { buttonClass } from '@/components/ui/button';
 
-const buttonClass =
-	'rounded-control bg-brand px-4 py-2 font-semibold text-on-brand data-focus-visible:outline-2 data-focus-visible:outline-offset-2 data-focus-visible:outline-focus data-hovered:bg-brand-strong data-pending:opacity-70';
+import { useHydrated } from './use-hydrated';
 
 /**
  * The submit button of a form with a React form action. It shows the pending state of its own
@@ -22,19 +22,26 @@ const buttonClass =
  *   before pressing it.
  * @param props.isPending The pending state of a form submitted through `onSubmit` instead of a
  *   form action, which `useFormStatus` does not see.
+ * @param props.variant The kind of button, `primary` by default (`danger` for a deletion).
  * @returns The button.
  */
 export function SubmitButton({
 	children,
 	describedBy,
 	isPending,
-}: Readonly<{ children: ReactNode; describedBy?: string; isPending?: boolean }>): ReactNode {
+	variant = 'primary',
+}: Readonly<{
+	children: ReactNode;
+	describedBy?: string;
+	isPending?: boolean;
+	variant?: ButtonVariant;
+}>): ReactNode {
 	const { pending } = useFormStatus();
 	const hydrated = useHydrated();
 	return (
 		<Button
 			aria-describedby={describedBy}
-			className={buttonClass}
+			className={buttonClass(variant)}
 			isPending={!hydrated || (isPending ?? pending)}
 			type="submit"
 		>
