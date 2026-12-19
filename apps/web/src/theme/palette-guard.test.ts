@@ -10,7 +10,10 @@ const SOURCE_ROOT = new URL('../', import.meta.url);
  * Components name the theme's tokens instead (`theme/tokens.test.ts`), so both themes work.
  */
 const PALETTE_CLASS =
-	/\b(?:bg|text|border|outline|ring|divide|fill|stroke|decoration|placeholder|accent|from|to)-(?:white|black|gray|slate|zinc|neutral|blue|red|green|amber|yellow|orange|emerald|sky|indigo)(?:-\d{2,3})?(?:\/\d+)?\b/gu;
+	/\b(?:bg|text|border|outline|ring|divide|fill|stroke|decoration|placeholder|accent|from|to)-(?:white|black|gray|slate|zinc|neutral|stone|blue|red|green|amber|yellow|orange|emerald|sky|indigo|violet|purple|fuchsia|pink|rose|lime|teal|cyan)(?:-\d{2,3})?(?:\/\d+)?\b/gu;
+
+/** A palette colour inside an arbitrary value (`shadow-[inset_0_0_0_3px_white]`, `bg-[black]`). */
+const PALETTE_IN_ARBITRARY_VALUE = /-\[(?:[^\]\s]*_)?(?:white|black)\]/gu;
 
 /**
  * Whether a file is checked: the app's TypeScript sources, without tests and without the mail
@@ -39,7 +42,10 @@ async function paletteClasses(): Promise<readonly string[]> {
 	const hits = await Promise.all(
 		checked.map(async (path) => {
 			const source = await readFile(new URL(path, SOURCE_ROOT), 'utf8');
-			return [...source.matchAll(PALETTE_CLASS)].map(([match]) => `${path}: ${match}`);
+			return [
+				...source.matchAll(PALETTE_CLASS),
+				...source.matchAll(PALETTE_IN_ARBITRARY_VALUE),
+			].map(([match]) => `${path}: ${match}`);
 		}),
 	);
 	return hits.flat();

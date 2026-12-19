@@ -1,16 +1,17 @@
 import type { ReactNode } from 'react';
-import { useCallback } from 'react';
+import { useCallback, useEffect } from 'react';
 import { Dialog, Modal, ModalOverlay } from 'react-aria-components';
 
 import { useT } from '@/i18n/use-t';
 import type { FrameInfo } from '@/server/frame';
 
+import { closeOnWideScreen, WIDE_SCREEN } from './close-on-wide-screen';
 import { Sidebar } from './sidebar';
 
 /**
  * The navigation below `lg` (Design 4): the sidebar, always expanded, in a drawer over the content.
  * It traps the focus, closes on Escape and on a click beside it, and gives the focus back to the
- * menu button; following a link closes it too.
+ * menu button; following a link closes it too, and so does a window that becomes wide.
  *
  * @param props The props.
  * @param props.isOpen Whether the drawer is open.
@@ -31,6 +32,8 @@ export function MobileDrawer({
 	const close = useCallback(() => {
 		onOpenChange(false);
 	}, [onOpenChange]);
+	// Closing a closed drawer changes nothing, so it listens all the time.
+	useEffect(() => closeOnWideScreen(globalThis.matchMedia(WIDE_SCREEN), close), [close]);
 	return (
 		<ModalOverlay
 			className="fixed inset-0 z-20 bg-overlay lg:hidden"

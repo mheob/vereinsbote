@@ -75,6 +75,13 @@ describe(Sidebar, () => {
 		expect(html).not.toMatch(/<svg(?![^>]*aria-hidden="true")[^>]*>/u);
 	});
 
+	it('marks the current page by more than colour: bold, with a bar at its edge', async () => {
+		const html = await render(NAV, 'collapsed');
+
+		expect(html).toMatch(/<a[^>]*class="[^"]*\bdata-current:font-semibold\b/u);
+		expect(html).toMatch(/<a[^>]*class="[^"]*\bdata-current:before:bg-brand\b/u);
+	});
+
 	it('marks the current page', async () => {
 		await expect(render(NAV, 'expanded')).resolves.toMatch(
 			/<a[^>]*aria-current="page"[^>]*href="\/sending"|<a[^>]*href="\/sending"[^>]*aria-current="page"/u,

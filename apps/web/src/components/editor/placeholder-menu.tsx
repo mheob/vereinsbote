@@ -75,7 +75,7 @@ function ModeChoice({
 				{({ isFocusVisible, isSelected }) => (
 					<>
 						<span
-							className={`size-5 rounded-full border-2 ${isSelected ? 'border-brand bg-brand shadow-[inset_0_0_0_3px_white]' : 'border-line-strong'} ${isFocusVisible ? 'outline-2 outline-offset-2 outline-focus' : ''}`}
+							className={`size-5 rounded-full border-2 ${isSelected ? 'border-brand bg-brand shadow-[inset_0_0_0_3px_var(--vb-surface)]' : 'border-line-strong'} ${isFocusVisible ? 'outline-2 outline-offset-2 outline-focus' : ''}`}
 						/>
 						{label}
 					</>

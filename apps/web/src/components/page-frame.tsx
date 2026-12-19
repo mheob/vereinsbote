@@ -79,13 +79,15 @@ function SignedInFrame({
 	}, []);
 	const { notice } = frame;
 	return (
-		<div className="flex min-h-dvh bg-canvas text-fg">
+		// Page breaks inside flex containers differ between browsers: a print lays the frame out as
+		// blocks.
+		<div className="flex min-h-dvh bg-canvas text-fg print:block print:min-h-0">
 			<SkipLink />
 			<div className="sticky top-0 h-dvh shrink-0 overflow-y-auto max-lg:hidden print:hidden">
 				<Sidebar nav={frame.nav} state={sidebar} />
 			</div>
 			<MobileDrawer isOpen={drawerOpen} nav={frame.nav} onOpenChange={setDrawerOpen} />
-			<div className="flex min-w-0 flex-1 flex-col">
+			<div className="flex min-w-0 flex-1 flex-col print:block">
 				<TopBar
 					groups={groups}
 					onOpenDrawer={openDrawer}

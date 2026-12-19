@@ -24,9 +24,9 @@ The sidebar on the left holds the navigation. It shows only what you can use wit
 
 ## The interface
 
-- **Collapse and expand the sidebar:** the button at the far left of the top bar collapses the sidebar. Collapsed, it shows only the icons; point at one to see its name. Your browser remembers the choice. On narrow screens the same button opens the navigation as a menu over the page.
+- **Collapse and expand the sidebar:** the button at the far left of the top bar collapses the sidebar. Collapsed, it shows only the icons; point at one to see its name. Your browser remembers the choice. On narrow screens the menu button stands there instead: it opens the navigation as a menu over the page.
 - **Where you are:** next to the button stands the name of the page, in the administration with "Administration /" before it.
-- **Appearance:** the button with the sun or moon at the top right chooses "System" (as your device is set), "Light" or "Dark". Your browser remembers this too. Prints are always light.
+- **Appearance:** the button at the top right with a screen, sun or moon (depending on the choice) chooses "System" (as your device is set), "Light" or "Dark". Your browser remembers this too. Prints are always light.
 - **User menu:** the round button with your initials at the far right shows your name and "Sign out". Next to it you switch the language, see [Signing in](/en/handbook/sign-in/).
 
 Your browser stores the choice of appearance and sidebar in the cookies `theme` and `sidebar`. They hold no data about you and last a year.

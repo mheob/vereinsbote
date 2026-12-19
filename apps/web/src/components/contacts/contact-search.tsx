@@ -190,7 +190,7 @@ export function ContactSearch({
 		>
 			{/* The columns follow the card's width, not the window's: the sidebar takes its share. */}
 			<div
-				className={`grid items-end gap-3 @lg:grid-cols-2 ${canFilterExit ? '@3xl:grid-cols-[2fr_1fr_1fr_auto]' : '@3xl:grid-cols-[2fr_1fr_auto]'}`}
+				className={`grid items-end gap-3 @lg:grid-cols-2 ${canFilterExit ? '@3xl:grid-cols-[2fr_1fr_1fr]' : '@3xl:grid-cols-[2fr_1fr]'}`}
 			>
 				<TextField
 					autoComplete="off"
@@ -219,22 +219,25 @@ export function ContactSearch({
 						value={exit ?? ANY}
 					/>
 				) : null}
+			</div>
+			{/* The selects carry their own labels; the group names the two checkboxes. „Suchen“ comes
+			    last, so the keyboard reaches every filter before it. */}
+			<div className="flex flex-wrap items-center justify-between gap-3">
+				<fieldset className="flex flex-wrap gap-x-6 gap-y-2">
+					<legend className="sr-only">{t('contacts.filters')}</legend>
+					<FilterCheckbox
+						isSelected={withoutEmail}
+						label={t('contacts.withoutEmail')}
+						onChange={setWithoutEmail}
+					/>
+					<FilterCheckbox
+						isSelected={suppressed}
+						label={t('contacts.suppressedFilter')}
+						onChange={setSuppressed}
+					/>
+				</fieldset>
 				<SubmitButton isPending={isPending}>{t('contacts.searchSubmit')}</SubmitButton>
 			</div>
-			{/* The selects carry their own labels; the group names the two checkboxes. */}
-			<fieldset className="flex flex-wrap gap-x-6 gap-y-2">
-				<legend className="sr-only">{t('contacts.filters')}</legend>
-				<FilterCheckbox
-					isSelected={withoutEmail}
-					label={t('contacts.withoutEmail')}
-					onChange={setWithoutEmail}
-				/>
-				<FilterCheckbox
-					isSelected={suppressed}
-					label={t('contacts.suppressedFilter')}
-					onChange={setSuppressed}
-				/>
-			</fieldset>
 		</PostForm>
 	);
 }

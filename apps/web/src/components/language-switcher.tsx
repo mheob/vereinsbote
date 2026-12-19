@@ -15,7 +15,7 @@ import { changeLocale } from './change-locale';
 const LOCALE_COOKIE_MAX_AGE_SECONDS = 31_536_000;
 
 const buttonClass =
-	'rounded-full px-2.5 py-1 text-xs font-semibold text-fg-muted data-focus-visible:outline-2 data-focus-visible:outline-offset-2 data-focus-visible:outline-focus data-hovered:text-fg data-pending:opacity-70 aria-[current=true]:bg-surface aria-[current=true]:text-fg aria-[current=true]:shadow-sm';
+	'rounded-full px-2.5 py-1 text-xs font-semibold text-fg-muted data-focus-visible:outline-2 data-focus-visible:outline-offset-2 data-focus-visible:outline-focus data-hovered:text-fg data-pending:opacity-70 aria-[current=true]:bg-surface aria-[current=true]:text-fg aria-[current=true]:shadow-sm aria-[current=true]:ring-1 aria-[current=true]:ring-line-strong';
 
 /**
  * Keeps the chosen language in the `locale` cookie and, for a signed-in user, in `user.locale`
