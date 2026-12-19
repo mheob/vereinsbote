@@ -15,7 +15,7 @@ import { changeLocale } from './change-locale';
 const LOCALE_COOKIE_MAX_AGE_SECONDS = 31_536_000;
 
 const buttonClass =
-	'rounded-md border border-gray-600 px-3 py-1 text-sm aria-[current=true]:bg-gray-900 aria-[current=true]:text-white data-focus-visible:outline-2 data-focus-visible:outline-offset-2 data-focus-visible:outline-blue-700 data-hovered:bg-gray-100 data-pending:opacity-70 aria-[current=true]:data-hovered:bg-gray-800';
+	'rounded-md border border-line-strong px-3 py-1 text-sm aria-[current=true]:bg-fg aria-[current=true]:text-surface data-focus-visible:outline-2 data-focus-visible:outline-offset-2 data-focus-visible:outline-focus data-hovered:bg-surface-muted data-pending:opacity-70 aria-[current=true]:data-hovered:bg-fg-muted';
 
 /**
  * Keeps the chosen language in the `locale` cookie and, for a signed-in user, in `user.locale`
@@ -101,7 +101,7 @@ export function LanguageSwitcher(): ReactNode {
 			</fieldset>
 			{failures === 0 ? null : (
 				// A new element per failure, so a repeated failure is announced again.
-				<p className="text-sm text-red-700" key={failures} role="alert">
+				<p className="text-sm text-danger" key={failures} role="alert">
 					{t('language.saveFailed')}
 				</p>
 			)}

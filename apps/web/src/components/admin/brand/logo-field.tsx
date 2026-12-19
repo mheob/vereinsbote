@@ -78,7 +78,7 @@ export function LogoField({
 				<>
 					<img
 						alt={t('brand.logoCurrent', { logo: legend })}
-						className="size-auto max-h-24 max-w-full self-start rounded-md border border-gray-600 bg-white p-2"
+						className="size-auto max-h-24 max-w-full self-start rounded-md border border-line-strong bg-paper p-2"
 						src={mediaPath(logo.mediaId, logo.type)}
 					/>
 					<BrandTextField
@@ -96,7 +96,7 @@ export function LogoField({
 			{storageReady ? (
 				<ImageUpload allowSvg onUploaded={uploaded} target={BRAND_TARGET} />
 			) : (
-				<p className="text-gray-700">{t('brand.storageMissing')}</p>
+				<p className="text-fg-muted">{t('brand.storageMissing')}</p>
 			)}
 		</fieldset>
 	);

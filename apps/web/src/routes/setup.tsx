@@ -254,7 +254,7 @@ export const Route = createFileRoute('/setup')({
 								ref={tokenRef}
 								spellCheck={false}
 							/>
-							<FieldError className="text-sm text-red-700" />
+							<FieldError className="text-sm text-danger" />
 						</TextField>
 						<TextField
 							autoComplete="name"
@@ -266,7 +266,7 @@ export const Route = createFileRoute('/setup')({
 						>
 							<Label className="font-semibold">{t('setup.nameLabel')}</Label>
 							<Input className={inputClass} ref={nameRef} />
-							<FieldError className="text-sm text-red-700" />
+							<FieldError className="text-sm text-danger" />
 						</TextField>
 						<TextField
 							autoComplete="email"
@@ -279,11 +279,11 @@ export const Route = createFileRoute('/setup')({
 						>
 							<Label className="font-semibold">{t('setup.emailLabel')}</Label>
 							<Input className={inputClass} ref={emailRef} />
-							<FieldError className="text-sm text-red-700" />
+							<FieldError className="text-sm text-danger" />
 						</TextField>
 						{messageKey === null ? null : (
 							// A new element per attempt, so a repeated message is announced again.
-							<p className="text-red-700" id={messageId} key={state?.attempt} role="alert">
+							<p className="text-danger" id={messageId} key={state?.attempt} role="alert">
 								{t(messageKey)}
 							</p>
 						)}

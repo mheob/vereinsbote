@@ -71,11 +71,11 @@ export function DeletePartnerDialog({
 			</Button>
 			{/* While the partner is being deleted, neither a click outside nor Escape closes the dialog. */}
 			<ModalOverlay
-				className="fixed inset-0 z-10 flex items-center justify-center bg-black/50 p-4"
+				className="fixed inset-0 z-10 flex items-center justify-center bg-overlay p-4"
 				isDismissable={!isPending}
 				isKeyboardDismissDisabled={isPending}
 			>
-				<Modal className="w-full max-w-md rounded-md bg-white p-6 shadow-lg">
+				<Modal className="w-full max-w-md rounded-md bg-surface p-6 shadow-lg">
 					<Dialog className="flex flex-col gap-4 outline-none">
 						<Heading className="text-xl font-bold" slot="title">
 							{t('partner.deleteTitle', { name })}

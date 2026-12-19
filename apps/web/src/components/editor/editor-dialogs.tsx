@@ -5,8 +5,8 @@ import { Button, Dialog, Heading, Modal, ModalOverlay } from 'react-aria-compone
 import { dangerButtonClass, primaryButtonClass, secondaryButtonClass } from '@/components/styles';
 import { useT } from '@/i18n/use-t';
 
-const overlayClass = 'fixed inset-0 z-10 flex items-center justify-center bg-black/50 p-4';
-const modalClass = 'w-full max-w-md rounded-md bg-white p-6 shadow-lg';
+const overlayClass = 'fixed inset-0 z-10 flex items-center justify-center bg-overlay p-4';
+const modalClass = 'w-full max-w-md rounded-md bg-surface p-6 shadow-lg';
 
 /**
  * The dialog after a save the server refused because somebody saved the template meanwhile

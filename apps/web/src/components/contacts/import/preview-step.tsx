@@ -48,7 +48,7 @@ const cellClass = 'px-3 py-2';
  */
 function MoreNote({ count }: Readonly<{ count: number }>): ReactNode {
 	const t = useT();
-	return count > 0 ? <p className="text-gray-700">{t('import.more', { count })}</p> : null;
+	return count > 0 ? <p className="text-fg-muted">{t('import.more', { count })}</p> : null;
 }
 
 /**
@@ -72,7 +72,7 @@ function BlockingIssues({
 	return (
 		<section
 			aria-labelledby={titleId}
-			className="flex flex-col gap-2 border-l-4 border-red-700 bg-red-50 px-4 py-3"
+			className="flex flex-col gap-2 border-l-4 border-danger bg-danger-soft px-4 py-3"
 		>
 			<h3 className={sectionTitleClass} id={titleId}>
 				{t('import.blockedTitle')}
@@ -102,7 +102,7 @@ function CountsTable({ result }: Readonly<{ result: KindPreview }>): ReactNode {
 			<caption className={`${sectionTitleClass} mb-2 text-left`}>
 				{t(`import.countsCaption.${result.kind}`)}
 			</caption>
-			<thead className="border-b border-gray-600">
+			<thead className="border-b border-line-strong">
 				<tr>
 					<th className={headerCellClass} scope="col">
 						{t('import.countKindHeader')}
@@ -114,7 +114,7 @@ function CountsTable({ result }: Readonly<{ result: KindPreview }>): ReactNode {
 			</thead>
 			<tbody>
 				{countRows(result).map(({ label, value }) => (
-					<tr className="border-b border-gray-300" key={label}>
+					<tr className="border-b border-line" key={label}>
 						<th
 							className={`${cellClass} text-left font-normal ${label === 'import.count.removedExited' ? 'pl-8' : ''}`}
 							scope="row"
@@ -182,7 +182,7 @@ function FieldIssues({ result }: Readonly<{ result: KindPreview }>): ReactNode {
 				<caption className={`${sectionTitleClass} mb-2 text-left`}>
 					{t(`import.issuesCaption.${result.kind}`)}
 				</caption>
-				<thead className="border-b border-gray-600">
+				<thead className="border-b border-line-strong">
 					<tr>
 						<th className={headerCellClass} scope="col">
 							{t('import.issueLineHeader')}
@@ -197,7 +197,7 @@ function FieldIssues({ result }: Readonly<{ result: KindPreview }>): ReactNode {
 				</thead>
 				<tbody>
 					{fieldIssues.map(({ column, line, reason }) => (
-						<tr className="border-b border-gray-300" key={`${line}:${column}`}>
+						<tr className="border-b border-line" key={`${line}:${column}`}>
 							<td className={`${cellClass} tabular-nums`}>{line}</td>
 							<td className={cellClass}>{column}</td>
 							<td className={cellClass}>{fieldIssueReason(t, reason)}</td>
@@ -277,7 +277,7 @@ function NotInExport({
 	return (
 		<CheckboxGroup className="flex flex-col gap-2" onChange={onChange} value={ticked}>
 			<Label className={sectionTitleClass}>{t('import.notInExport')}</Label>
-			<Text className="text-sm text-gray-700" slot="description">
+			<Text className="text-sm text-fg-muted" slot="description">
 				{t('import.notInExportHelp')}
 			</Text>
 			{partners.map(({ customerNumber, id, name }) => (
@@ -338,7 +338,7 @@ function DeletionConfirmation({
 					</>
 				)}
 			</CheckboxButton>
-			<FieldError className="text-sm text-red-700">
+			<FieldError className="text-sm text-danger">
 				{t('import.confirmDeletionsRequired')}
 			</FieldError>
 		</CheckboxField>

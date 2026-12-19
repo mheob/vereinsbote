@@ -27,9 +27,9 @@ import { formatCalendarDate } from '@/server/contacts/calendar';
 
 /** A gap: dashed border and background, on every line it wraps to and in print as well. */
 const GAP_CLASS =
-	'rounded-sm border border-dashed border-amber-800 bg-yellow-200 px-0.5 text-gray-900 box-decoration-clone [print-color-adjust:exact]';
+	'rounded-sm border border-dashed border-warning bg-highlight px-0.5 text-fg box-decoration-clone [print-color-adjust:exact]';
 
-const CELL_CLASS = 'border border-gray-600 p-2 text-left align-top hyphens-auto';
+const CELL_CLASS = 'border border-line-strong p-2 text-left align-top hyphens-auto';
 
 /** A web address in a text; `split` keeps it as a part of its own. */
 const URL_PATTERN = /(?<url>https?:\/\/\S+)/u;
@@ -134,7 +134,7 @@ function SectionView({
 					<thead>
 						<tr>
 							{keyed(section.table.columns).map(([key, column]) => (
-								<th className={`${CELL_CLASS} bg-gray-100`} key={key} scope="col">
+								<th className={`${CELL_CLASS} bg-surface-muted`} key={key} scope="col">
 									{column}
 								</th>
 							))}
@@ -176,7 +176,7 @@ export function PrivacyDocumentView({
 				<h3 className="break-after-avoid text-lg font-bold" id={titleId}>
 					{document.title}
 				</h3>
-				<p className="text-sm text-gray-700">
+				<p className="text-sm text-fg-muted">
 					{translate(locale, 'privacy.asOf', {
 						date: formatCalendarDate(document.asOf, locale),
 					})}

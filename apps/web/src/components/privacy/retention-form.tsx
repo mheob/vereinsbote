@@ -92,10 +92,10 @@ function RetentionField({
 		>
 			<Label className="font-semibold">{label}</Label>
 			<Input className={`w-24 ${inputClass}`} ref={inputRef} />
-			<Text className="text-sm text-gray-700" slot="description">
+			<Text className="text-sm text-fg-muted" slot="description">
 				{help}
 			</Text>
-			<FieldError className="text-sm text-red-700" />
+			<FieldError className="text-sm text-danger" />
 		</NumberField>
 	);
 }

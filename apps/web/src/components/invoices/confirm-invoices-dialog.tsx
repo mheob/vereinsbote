@@ -255,11 +255,11 @@ function ConfirmForm({
 			 * Always there, so the note that comes or goes is announced. The button points at the span: a
 			 * description does not read the content of an `output`.
 			 */}
-			<output aria-live="polite" className="block text-sm font-semibold text-amber-900">
+			<output aria-live="polite" className="block text-sm font-semibold text-warning">
 				<span id={checkId}>{announcedCheck}</span>
 			</output>
 			{refused === null ? null : (
-				<p className="font-semibold text-red-700" role="alert">
+				<p className="font-semibold text-danger" role="alert">
 					{refusedHeading === null
 						? t(refused.key, refused.params)
 						: t('invoices.refusalAt', {
@@ -270,7 +270,7 @@ function ConfirmForm({
 			)}
 			{refusal?.reason === 'changed' ? <ChangedWaveLink waveId={refusal.waveId} /> : null}
 			{failedCall === null ? null : (
-				<p className="font-semibold text-red-700" key={failedCall} role="alert">
+				<p className="font-semibold text-danger" key={failedCall} role="alert">
 					{t('auth.requestFailed')}
 				</p>
 			)}
@@ -357,8 +357,8 @@ export function ConfirmInvoicesDialog({
 			<Button className={`self-start ${primaryButtonClass}`} isPending={!hydrated}>
 				{t(`invoices.confirmOpen.${documentType}`)}
 			</Button>
-			<ModalOverlay className="fixed inset-0 z-10 flex items-center justify-center overflow-y-auto bg-black/50 p-4">
-				<Modal className="max-h-full w-full max-w-xl overflow-y-auto rounded-md bg-white p-6 shadow-lg">
+			<ModalOverlay className="fixed inset-0 z-10 flex items-center justify-center overflow-y-auto bg-overlay p-4">
+				<Modal className="max-h-full w-full max-w-xl overflow-y-auto rounded-md bg-surface p-6 shadow-lg">
 					<Dialog
 						aria-describedby={input === null ? blockedId : undefined}
 						className="flex flex-col gap-4 outline-none"
@@ -371,7 +371,7 @@ export function ConfirmInvoicesDialog({
 						</Heading>
 						{input === null ? (
 							<>
-								<p className="font-semibold text-red-700" id={blockedId}>
+								<p className="font-semibold text-danger" id={blockedId}>
 									{t(`invoices.confirmBlocked.${documentType}`)}
 								</p>
 								<Button className={`self-end ${secondaryButtonClass}`} slot="close">

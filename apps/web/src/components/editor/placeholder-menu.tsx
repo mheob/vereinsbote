@@ -75,13 +75,13 @@ function ModeChoice({
 				{({ isFocusVisible, isSelected }) => (
 					<>
 						<span
-							className={`size-5 rounded-full border-2 ${isSelected ? 'border-blue-700 bg-blue-700 shadow-[inset_0_0_0_3px_white]' : 'border-gray-600'} ${isFocusVisible ? 'outline-2 outline-offset-2 outline-blue-700' : ''}`}
+							className={`size-5 rounded-full border-2 ${isSelected ? 'border-brand bg-brand shadow-[inset_0_0_0_3px_white]' : 'border-line-strong'} ${isFocusVisible ? 'outline-2 outline-offset-2 outline-focus' : ''}`}
 						/>
 						{label}
 					</>
 				)}
 			</RadioButton>
-			<Text className="ml-7 text-sm text-gray-700" slot="description">
+			<Text className="ml-7 text-sm text-fg-muted" slot="description">
 				{help}
 			</Text>
 		</RadioField>
@@ -135,13 +135,13 @@ function PlaceholderGroup({
 	);
 	return (
 		<div className="flex flex-col gap-1">
-			<h3 className="text-sm font-semibold text-gray-700" id={headingId}>
+			<h3 className="text-sm font-semibold text-fg-muted" id={headingId}>
 				{label}
 			</h3>
 			<ListBox
 				aria-describedby={describedBy}
 				aria-labelledby={headingId}
-				className="rounded-md border border-gray-600 py-1 outline-none data-focus-visible:outline-2 data-focus-visible:outline-offset-2 data-focus-visible:outline-blue-700"
+				className="rounded-md border border-line-strong py-1 outline-none data-focus-visible:outline-2 data-focus-visible:outline-offset-2 data-focus-visible:outline-focus"
 				onSelectionChange={onSelectionChange}
 				ref={listRef}
 				selectedKeys={selectedKeys}
@@ -241,7 +241,7 @@ function PlaceholderForm({
 				/>
 			))}
 			{missingKey ? (
-				<p className="text-sm text-red-700" id={missingId} role="alert">
+				<p className="text-sm text-danger" id={missingId} role="alert">
 					{t('editor.placeholderChoose')}
 				</p>
 			) : null}
@@ -318,12 +318,12 @@ export function PlaceholderDialog({
 	const title = t(initial === null ? 'editor.insertPlaceholder' : 'editor.changePlaceholder');
 	return (
 		<ModalOverlay
-			className="fixed inset-0 z-10 flex items-center justify-center bg-black/50 p-4"
+			className="fixed inset-0 z-10 flex items-center justify-center bg-overlay p-4"
 			isDismissable
 			isOpen={isOpen}
 			onOpenChange={onOpenChange}
 		>
-			<Modal className="w-full max-w-md rounded-md bg-white p-6 shadow-lg">
+			<Modal className="w-full max-w-md rounded-md bg-surface p-6 shadow-lg">
 				<Dialog className="flex max-h-[85vh] flex-col gap-4 overflow-y-auto outline-none">
 					<Heading className="text-xl font-bold" slot="title">
 						{title}

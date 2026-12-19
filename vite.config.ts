@@ -14,6 +14,9 @@ export default defineConfig({
 			'apps/web/src/routeTree.gen.ts',
 			'docs/superpowers/**',
 		],
+		// The app's stylesheet defines the theme's tokens (`bg-surface`, `text-fg-muted` …); without it
+		// the sort would treat them as unknown classes and put them first, against the lint rule.
+		sortTailwindcss: { stylesheet: './apps/web/src/styles.css' },
 	},
 	lint: {
 		extends: [

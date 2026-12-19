@@ -123,7 +123,7 @@ export const Route = createFileRoute('/login')({
 			<div className="mx-auto flex max-w-md flex-col gap-6 p-6">
 				<h1 className="text-2xl font-bold">{t('auth.title')}</h1>
 				{error === undefined ? null : (
-					<p className="text-red-700" role="alert">
+					<p className="text-danger" role="alert">
 						{t(signInErrorMessage(error))}
 					</p>
 				)}
@@ -137,7 +137,7 @@ export const Route = createFileRoute('/login')({
 					>
 						<Label className="font-semibold">{t('auth.emailLabel')}</Label>
 						<Input className={inputClass} />
-						<FieldError className="text-sm text-red-700" />
+						<FieldError className="text-sm text-danger" />
 					</TextField>
 					<SubmitButton>{t('auth.requestLink')}</SubmitButton>
 				</Form>

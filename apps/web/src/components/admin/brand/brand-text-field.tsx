@@ -46,11 +46,11 @@ export function BrandTextField({
 			<Label className="font-semibold">{label}</Label>
 			{multiline ? <TextArea className={inputClass} rows={3} /> : <Input className={inputClass} />}
 			{help === undefined ? null : (
-				<Text className="text-sm text-gray-700" slot="description">
+				<Text className="text-sm text-fg-muted" slot="description">
 					{help}
 				</Text>
 			)}
-			<FieldError className="text-sm text-red-700" />
+			<FieldError className="text-sm text-danger" />
 		</TextField>
 	);
 }

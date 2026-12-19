@@ -128,7 +128,7 @@ function FilterFields({
 			>
 				<Label className="font-semibold">{t('send.searchLabel')}</Label>
 				<Input className={inputClass} />
-				<Text className="text-sm text-gray-700" slot="description">
+				<Text className="text-sm text-fg-muted" slot="description">
 					{t('send.searchHelp')}
 				</Text>
 			</TextField>

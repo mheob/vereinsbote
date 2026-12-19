@@ -169,7 +169,7 @@ export function InviteForm({
 				>
 					<Label className="font-semibold">{t('users.nameLabel')}</Label>
 					<Input className={inputClass} ref={nameRef} />
-					<FieldError className="text-sm text-red-700" />
+					<FieldError className="text-sm text-danger" />
 				</TextField>
 				<TextField
 					autoComplete="off"
@@ -182,7 +182,7 @@ export function InviteForm({
 				>
 					<Label className="font-semibold">{t('users.emailLabel')}</Label>
 					<Input className={inputClass} ref={emailRef} />
-					<FieldError className="text-sm text-red-700" />
+					<FieldError className="text-sm text-danger" />
 				</TextField>
 				<CheckboxField name="isAdmin">
 					<CheckboxButton className={checkboxClass}>

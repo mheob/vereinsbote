@@ -149,7 +149,7 @@ export function CreateTemplateForm({
 			>
 				<Label className="font-semibold">{t('templates.nameLabel')}</Label>
 				<Input className={inputClass} ref={nameRef} />
-				<FieldError className="text-sm text-red-700" />
+				<FieldError className="text-sm text-danger" />
 			</TextField>
 			<TextField
 				className="flex flex-col gap-1"
@@ -161,15 +161,15 @@ export function CreateTemplateForm({
 			>
 				<Label className="font-semibold">{t('templates.subjectLabel')}</Label>
 				<Input className={inputClass} />
-				<FieldError className="text-sm text-red-700" />
+				<FieldError className="text-sm text-danger" />
 			</TextField>
 			{state?.failure === 'invalid' ? (
-				<p className="text-red-700" role="alert">
+				<p className="text-danger" role="alert">
 					{t('templates.createInvalid')}
 				</p>
 			) : null}
 			{state?.failure === 'gone' ? (
-				<p className="text-red-700" role="alert">
+				<p className="text-danger" role="alert">
 					{t('templates.createGone')}
 				</p>
 			) : null}

@@ -122,7 +122,7 @@ export function PreviewContactPicker({
 		>
 			<Label className="font-semibold">{t('editor.previewContactSearch')}</Label>
 			<Input className={inputClass} />
-			<Text className="text-sm text-gray-700" slot="description">
+			<Text className="text-sm text-fg-muted" slot="description">
 				{t('editor.previewContactSearchHelp')}
 			</Text>
 			<Popover className={popoverClass}>

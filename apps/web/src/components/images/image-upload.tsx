@@ -21,7 +21,7 @@ type UploadTarget = Readonly<{ purpose: 'brand' } | { purpose: 'library'; areaId
 const ACCEPTED_FILE_TYPES = ['image/*'];
 
 const dropZoneClass =
-	'flex flex-col items-start gap-3 rounded-md border-2 border-dashed border-gray-600 p-6 data-drop-target:border-blue-700 data-drop-target:bg-blue-50 data-focus-visible:outline-2 data-focus-visible:outline-offset-2 data-focus-visible:outline-blue-700';
+	'flex flex-col items-start gap-3 rounded-md border-2 border-dashed border-line-strong p-6 data-drop-target:border-brand data-drop-target:bg-brand-soft data-focus-visible:outline-2 data-focus-visible:outline-offset-2 data-focus-visible:outline-focus';
 
 /**
  * Builds the upload form the server function reads.
@@ -128,7 +128,7 @@ export function ImageUpload({
 						{t('imageUpload.chooseFile')}
 					</Button>
 				</FileTrigger>
-				<p className="text-sm text-gray-700" id={helpId}>
+				<p className="text-sm text-fg-muted" id={helpId}>
 					{t(allowSvg ? 'imageUpload.helpSvg' : 'imageUpload.help')}
 				</p>
 			</DropZone>

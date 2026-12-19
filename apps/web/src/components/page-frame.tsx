@@ -30,7 +30,7 @@ export function PageFrame({
 	return (
 		<>
 			<a
-				className="sr-only focus:not-sr-only focus:absolute focus:top-2 focus:left-2 focus:bg-white focus:p-2"
+				className="sr-only focus:not-sr-only focus:absolute focus:top-2 focus:left-2 focus:bg-surface focus:p-2"
 				href="#main-content"
 			>
 				{t('a11y.skipLink')}

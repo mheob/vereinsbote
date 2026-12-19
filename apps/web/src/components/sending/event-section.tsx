@@ -33,14 +33,14 @@ import { withAllDay } from './event-input';
 import type { EventSectionState } from './flow-event';
 
 const fieldClass = 'flex flex-col gap-1';
-const helpClass = 'max-w-2xl text-sm text-gray-700';
-const errorClass = 'text-sm text-red-700';
+const helpClass = 'max-w-2xl text-sm text-fg-muted';
+const errorClass = 'text-sm text-danger';
 const groupClass =
-	'flex w-fit items-center gap-2 rounded-md border border-gray-600 py-1 pr-1 pl-3 data-focus-within:outline-2 data-focus-within:outline-offset-2 data-focus-within:outline-blue-700 data-invalid:border-red-700';
+	'flex w-fit items-center gap-2 rounded-md border border-line-strong py-1 pr-1 pl-3 data-focus-within:outline-2 data-focus-within:outline-offset-2 data-focus-within:outline-focus data-invalid:border-danger';
 const iconButtonClass =
-	'flex size-8 items-center justify-center rounded-sm outline-none data-focus-visible:outline-2 data-focus-visible:outline-blue-700 data-hovered:bg-gray-100';
+	'flex size-8 items-center justify-center rounded-sm outline-none data-focus-visible:outline-2 data-focus-visible:outline-focus data-hovered:bg-surface-muted';
 const cellClass =
-	'flex size-9 items-center justify-center rounded-sm outline-none data-focus-visible:outline-2 data-focus-visible:outline-offset-1 data-focus-visible:outline-blue-700 data-hovered:bg-gray-100 data-outside-month:hidden data-selected:bg-blue-700 data-selected:text-white';
+	'flex size-9 items-center justify-center rounded-sm outline-none data-focus-visible:outline-2 data-focus-visible:outline-offset-1 data-focus-visible:outline-focus data-hovered:bg-surface-muted data-outside-month:hidden data-selected:bg-brand data-selected:text-on-brand';
 
 /**
  * A text of the event: title or location.
@@ -145,12 +145,12 @@ function EventDateField({
 				<Text className={helpClass} slot="description">
 					{allDay ? null : t('send.event.timeHelp')}
 					{warning === '' ? null : (
-						<span className="block font-semibold text-amber-900">{warning}</span>
+						<span className="block font-semibold text-warning">{warning}</span>
 					)}
 				</Text>
 			)}
 			<FieldError className={errorClass}>{error}</FieldError>
-			<Popover className="rounded-md border border-gray-600 bg-white p-3 shadow-lg">
+			<Popover className="rounded-md border border-line-strong bg-surface p-3 shadow-lg">
 				<Dialog className="outline-none">
 					<Calendar className="flex flex-col gap-2">
 						<header className="flex items-center justify-between gap-2">

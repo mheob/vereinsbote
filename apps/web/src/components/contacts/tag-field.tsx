@@ -26,9 +26,9 @@ import { tagSuggestionsFor, withTag } from './partner-input';
 import { createEnterGate } from './tag-enter-gate';
 
 const tagClass =
-	'flex items-center gap-1 rounded-full border border-gray-600 py-0.5 pr-1 pl-3 outline-none data-focus-visible:outline-2 data-focus-visible:outline-offset-2 data-focus-visible:outline-blue-700';
+	'flex items-center gap-1 rounded-full border border-line-strong py-0.5 pr-1 pl-3 outline-none data-focus-visible:outline-2 data-focus-visible:outline-offset-2 data-focus-visible:outline-focus';
 const removeClass =
-	'flex size-6 items-center justify-center rounded-full data-focus-visible:outline-2 data-focus-visible:outline-blue-700 data-hovered:bg-gray-100';
+	'flex size-6 items-center justify-center rounded-full data-focus-visible:outline-2 data-focus-visible:outline-focus data-hovered:bg-surface-muted';
 
 /**
  * The tags of a partner: the list with a remove button per tag and the input „Schlagwort
@@ -113,7 +113,7 @@ export function TagField({
 		[announce, onChange, t, tags],
 	);
 	const renderEmptyState = useCallback(
-		() => <span className="text-gray-700">{t('partner.noTags')}</span>,
+		() => <span className="text-fg-muted">{t('partner.noTags')}</span>,
 		[t],
 	);
 	return (
@@ -150,10 +150,10 @@ export function TagField({
 			>
 				<Label className="font-semibold">{t('partner.addTag')}</Label>
 				<Input className={inputClass} maxLength={MAX_TAG_LENGTH} ref={inputRef} />
-				<Text className="text-sm text-gray-700" slot="description">
+				<Text className="text-sm text-fg-muted" slot="description">
 					{t('partner.addTagHelp')}
 				</Text>
-				<FieldError className="text-sm text-red-700">{errorMessage}</FieldError>
+				<FieldError className="text-sm text-danger">{errorMessage}</FieldError>
 				<Popover className={popoverClass}>
 					<ListBox className="max-h-60 overflow-auto outline-none">
 						{(item: Readonly<{ id: string }>) => (

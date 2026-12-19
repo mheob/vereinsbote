@@ -85,7 +85,7 @@ export function ImageLibrary({ initial }: Readonly<{ initial: Readonly<LibraryPa
 				</Popover>
 			</Select>
 			{current.storageReady ? null : (
-				<div className="rounded-md border border-gray-600 p-4" role="note">
+				<div className="rounded-md border border-line-strong p-4" role="note">
 					<p className="font-semibold">{t('images.storageMissing')}</p>
 					<p>{t('images.storageMissingText')}</p>
 				</div>
@@ -95,7 +95,7 @@ export function ImageLibrary({ initial }: Readonly<{ initial: Readonly<LibraryPa
 			) : null}
 			<Announcements announcement={announcement} />
 			{failed ? (
-				<p className="text-red-700" role="alert">
+				<p className="text-danger" role="alert">
 					{t('auth.requestFailed')}
 				</p>
 			) : null}

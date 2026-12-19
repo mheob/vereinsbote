@@ -53,7 +53,7 @@ export function BlockPane({
 				{t('editor.blocks')}
 			</h2>
 			{generalProblems.map((message) => (
-				<p className="font-semibold text-red-700" key={message} role="alert">
+				<p className="font-semibold text-danger" key={message} role="alert">
 					{message}
 				</p>
 			))}

@@ -4,7 +4,7 @@ import type { ReactNode } from 'react';
 import { useT } from '@/i18n/use-t';
 
 const linkClass =
-	'font-semibold text-blue-700 underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-700 aria-[current=page]:text-gray-900 aria-[current=page]:no-underline';
+	'font-semibold text-brand underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus aria-[current=page]:text-fg aria-[current=page]:no-underline';
 
 /**
  * The links between the admin pages. The link of the current page is marked with

@@ -62,16 +62,16 @@ export function BrandColorField({
 			>
 				<Label className="font-semibold">{label}</Label>
 				<div className="flex items-center gap-3">
-					<ColorSwatch className="size-9 shrink-0 rounded-md border border-gray-600" />
+					<ColorSwatch className="size-9 shrink-0 rounded-md border border-line-strong" />
 					<Input className={`w-32 ${inputClass}`} />
 				</div>
-				<Text className="text-sm text-gray-700" slot="description">
+				<Text className="text-sm text-fg-muted" slot="description">
 					{help}
 				</Text>
 				{notices.map(({ finding, id }) => (
 					<ContrastNotice finding={finding} id={id} key={id} />
 				))}
-				<FieldError className="text-sm text-red-700" />
+				<FieldError className="text-sm text-danger" />
 			</ColorField>
 		</ColorPicker>
 	);

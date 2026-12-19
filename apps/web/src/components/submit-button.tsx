@@ -5,7 +5,7 @@ import { useFormStatus } from 'react-dom';
 import { useHydrated } from './use-hydrated';
 
 const buttonClass =
-	'rounded-md bg-blue-700 px-4 py-2 font-semibold text-white data-focus-visible:outline-2 data-focus-visible:outline-offset-2 data-focus-visible:outline-blue-700 data-hovered:bg-blue-800 data-pending:opacity-70';
+	'rounded-control bg-brand px-4 py-2 font-semibold text-on-brand data-focus-visible:outline-2 data-focus-visible:outline-offset-2 data-focus-visible:outline-focus data-hovered:bg-brand-strong data-pending:opacity-70';
 
 /**
  * The submit button of a form with a React form action. It shows the pending state of its own

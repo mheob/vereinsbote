@@ -16,9 +16,9 @@ import type { BounceRow } from '@/server/waves/overview';
 
 const headerCellClass = 'px-3 py-2 text-left font-semibold whitespace-nowrap';
 const cellClass =
-	'px-3 py-2 align-top outline-none data-focus-visible:outline-2 data-focus-visible:-outline-offset-2 data-focus-visible:outline-blue-700';
+	'px-3 py-2 align-top outline-none data-focus-visible:outline-2 data-focus-visible:-outline-offset-2 data-focus-visible:outline-focus';
 const rowClass =
-	'border-b border-gray-300 outline-none data-focus-visible:outline-2 data-focus-visible:-outline-offset-2 data-focus-visible:outline-blue-700';
+	'border-b border-line outline-none data-focus-visible:outline-2 data-focus-visible:-outline-offset-2 data-focus-visible:outline-focus';
 
 /**
  * The name of a marked contact as the link to its page.
@@ -126,9 +126,9 @@ export function BounceList({
 		<div className="overflow-x-auto">
 			<Table
 				aria-label={t('overview.bouncesCaption', { area: areaName })}
-				className="w-full border-collapse outline-none data-focus-visible:outline-2 data-focus-visible:outline-blue-700"
+				className="w-full border-collapse outline-none data-focus-visible:outline-2 data-focus-visible:outline-focus"
 			>
-				<TableHeader className="border-b border-gray-600">
+				<TableHeader className="border-b border-line-strong">
 					<Column className={headerCellClass} isRowHeader>
 						{t('overview.contactColumn')}
 					</Column>

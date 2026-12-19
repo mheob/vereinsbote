@@ -124,10 +124,10 @@ function DeleteOrphansDialog({
 				{label}
 			</Button>
 			<ModalOverlay
-				className="fixed inset-0 z-10 flex items-center justify-center bg-black/50 p-4"
+				className="fixed inset-0 z-10 flex items-center justify-center bg-overlay p-4"
 				isDismissable={!isPending}
 			>
-				<Modal className="w-full max-w-md rounded-md bg-white p-6 shadow-lg">
+				<Modal className="w-full max-w-md rounded-md bg-surface p-6 shadow-lg">
 					<Dialog className="flex flex-col gap-4 outline-none">
 						<Heading className="text-xl font-bold" slot="title">
 							{title}
@@ -174,7 +174,7 @@ function OrphanTableRow({
 	const { ref } = row;
 	const deleteRow = useCallback(async () => onDelete([ref]), [onDelete, ref]);
 	return (
-		<tr className="border-b border-gray-300">
+		<tr className="border-b border-line">
 			<th className={headerCellClass} id={headerId} scope="row">
 				{row.key.value}
 			</th>
@@ -225,7 +225,7 @@ function OrphanTable({
 	return (
 		<div className="overflow-x-auto">
 			<table aria-label={t(`orphans.title.${kind}`)} className="w-full border-collapse">
-				<thead className="border-b border-gray-600">
+				<thead className="border-b border-line-strong">
 					<tr>
 						<th className={headerCellClass} scope="col">
 							{t(`orphans.keyColumn.${kind}`)}

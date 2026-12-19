@@ -179,7 +179,7 @@ function OptOutCheckbox({
 				onChange={onChange}
 			/>
 			{since === null ? null : (
-				<span className="text-sm text-gray-700">
+				<span className="text-sm text-fg-muted">
 					{t('contact.since', { date: formatClubDate(new Date(since), locale) })}
 				</span>
 			)}
@@ -406,7 +406,7 @@ function OccasionOptOutAdd({
 		>
 			<Label className="font-semibold">{t('contact.occasionOptOutAdd')}</Label>
 			<Input className={inputClass} ref={inputRef} />
-			<FieldError className="text-sm text-red-700">{error}</FieldError>
+			<FieldError className="text-sm text-danger">{error}</FieldError>
 			<Popover className={popoverClass}>
 				<ListBox className="max-h-60 overflow-auto outline-none" renderEmptyState={renderEmpty}>
 					{(item: ContactDetail['occasionChoices'][number]) => {

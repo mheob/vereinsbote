@@ -5,7 +5,7 @@ import { useT } from '@/i18n/use-t';
 import type { FrameInfo } from '@/server/frame';
 
 const linkClass =
-	'font-semibold text-blue-700 underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-700 aria-[current=page]:text-gray-900 aria-[current=page]:no-underline';
+	'font-semibold text-brand underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus aria-[current=page]:text-fg aria-[current=page]:no-underline';
 
 /** The start page is current only on itself, not below it. */
 const ONLY_THIS_PAGE = { exact: true } as const;
@@ -35,7 +35,7 @@ function BounceBadge({ count }: Readonly<{ count: number }>): ReactNode {
 			{' '}
 			<span
 				aria-hidden="true"
-				className="ml-1 inline-block rounded-full bg-red-700 px-2 text-sm text-white no-underline"
+				className="ml-1 inline-block rounded-full bg-danger px-2 text-sm text-on-danger no-underline"
 			>
 				{count}
 			</span>

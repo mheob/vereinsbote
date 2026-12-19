@@ -82,7 +82,7 @@ export function TestMailButton({
 			>
 				{t('send.testMail')}
 			</Button>
-			<p className="max-w-2xl text-sm text-gray-700" id={helpId}>
+			<p className="max-w-2xl text-sm text-fg-muted" id={helpId}>
 				{help}
 			</p>
 		</div>

@@ -154,7 +154,7 @@ export function ContactPicker({
 		>
 			<Label className="font-semibold">{label}</Label>
 			<Input autoComplete="off" className={inputClass} maxLength={MAX_SEARCH_LENGTH} />
-			<Text className="text-sm text-gray-700" slot="description">
+			<Text className="text-sm text-fg-muted" slot="description">
 				{help}
 			</Text>
 			<Popover className={popoverClass}>

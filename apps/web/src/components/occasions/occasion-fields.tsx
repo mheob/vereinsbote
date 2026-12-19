@@ -29,7 +29,7 @@ const TRIGGER_SHOWN: Readonly<Record<TriggerChoice, MessageKey>> = {
 	invoice: 'occasions.triggerInvoice',
 	manual: 'occasions.triggerManual',
 };
-const helpClass = 'text-sm text-gray-700';
+const helpClass = 'text-sm text-fg-muted';
 
 /**
  * Narrows a radio value to a choice of the trigger.

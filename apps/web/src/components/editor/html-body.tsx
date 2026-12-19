@@ -17,7 +17,7 @@ export function HtmlBody({
 	return (
 		<section className="flex flex-col gap-2">
 			{generalProblems.map((message) => (
-				<p className="font-semibold text-red-700" key={message} role="alert">
+				<p className="font-semibold text-danger" key={message} role="alert">
 					{message}
 				</p>
 			))}

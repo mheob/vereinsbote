@@ -24,9 +24,9 @@ function Group({
 }>): ReactNode {
 	if (messages.length === 0) return null;
 	const frame = {
-		neutral: 'bg-gray-100',
-		refused: 'bg-red-50 text-red-900',
-		warning: 'bg-amber-50',
+		neutral: 'bg-surface-muted',
+		refused: 'bg-danger-soft text-danger',
+		warning: 'bg-warning-soft',
 	}[tone];
 	return (
 		<section className={`flex flex-col gap-2 rounded-md p-4 ${frame}`}>

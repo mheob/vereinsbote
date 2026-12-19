@@ -97,7 +97,7 @@ function Form({
 			>
 				<Label className="font-semibold">{t('images.renameLabel')}</Label>
 				<Input className={inputClass} ref={inputRef} />
-				<FieldError className="text-sm text-red-700" />
+				<FieldError className="text-sm text-danger" />
 			</TextField>
 			<div className="flex justify-end gap-3">
 				<Button className={secondaryButtonClass} slot="close">
@@ -145,10 +145,10 @@ export function RenameImageDialog({
 				{t('images.rename')}
 			</Button>
 			<ModalOverlay
-				className="fixed inset-0 z-10 flex items-center justify-center bg-black/50 p-4"
+				className="fixed inset-0 z-10 flex items-center justify-center bg-overlay p-4"
 				isDismissable
 			>
-				<Modal className="w-full max-w-md rounded-md bg-white p-6 shadow-lg">
+				<Modal className="w-full max-w-md rounded-md bg-surface p-6 shadow-lg">
 					<Dialog className="flex flex-col gap-4 outline-none">
 						<Heading className="text-xl font-bold" slot="title">
 							{t('images.renameTitle')}

@@ -56,8 +56,8 @@ import {
 type DraftChange = (patch: Readonly<Partial<DateRuleDraft>>) => void;
 
 const WHOLE_NUMBER: Intl.NumberFormatOptions = { maximumFractionDigits: 0, useGrouping: false };
-const fieldErrorClass = 'text-sm text-red-700';
-const helpClass = 'text-sm text-gray-700';
+const fieldErrorClass = 'text-sm text-danger';
+const helpClass = 'text-sm text-fg-muted';
 // A set of strings, so a radio's value can be looked up without widening the list's type.
 const DATE_FIELD_VALUES: ReadonlySet<string> = new Set(DATE_FIELDS);
 

@@ -136,17 +136,17 @@ function Form({
 			>
 				<Label className="font-semibold">{t('templates.duplicateName')}</Label>
 				<Input className={inputClass} ref={inputRef} />
-				<FieldError className="text-sm text-red-700" />
+				<FieldError className="text-sm text-danger" />
 			</TextField>
 			{state?.failure === 'forbiddenPlaceholders' ? (
-				<p className="text-red-700" role="alert">
+				<p className="text-danger" role="alert">
 					{t('templates.duplicateForbidden', {
 						keys: state.keys.map((key) => placeholderLabel(key, [], t)).join(', '),
 					})}
 				</p>
 			) : null}
 			{state?.failure === 'storageMissing' ? (
-				<p className="text-red-700" role="alert">
+				<p className="text-danger" role="alert">
 					{t('templates.duplicateStorage')}
 				</p>
 			) : null}
@@ -201,10 +201,10 @@ export function DuplicateDialog({
 				{t('templates.duplicate')}
 			</Button>
 			<ModalOverlay
-				className="fixed inset-0 z-10 flex items-center justify-center bg-black/50 p-4"
+				className="fixed inset-0 z-10 flex items-center justify-center bg-overlay p-4"
 				isDismissable
 			>
-				<Modal className="w-full max-w-md rounded-md bg-white p-6 shadow-lg">
+				<Modal className="w-full max-w-md rounded-md bg-surface p-6 shadow-lg">
 					<Dialog className="flex flex-col gap-4 outline-none">
 						<Heading className="text-xl font-bold" slot="title">
 							{t('templates.duplicateTitle', { name: source.name })}

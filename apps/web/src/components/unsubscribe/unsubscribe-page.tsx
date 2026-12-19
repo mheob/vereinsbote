@@ -200,7 +200,7 @@ function ChoicePage({ page, token }: Readonly<{ page: ChoiceData; token: string 
 				</>
 			)}
 			{failure === null ? null : (
-				<p className="text-red-700" key={failure.id} role="alert">
+				<p className="text-danger" key={failure.id} role="alert">
 					{t(failure.key)}
 				</p>
 			)}

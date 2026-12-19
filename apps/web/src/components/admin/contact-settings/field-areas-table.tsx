@@ -180,7 +180,7 @@ function FieldAreasRow({
 		],
 	);
 	return (
-		<tr className="border-b border-gray-300">
+		<tr className="border-b border-line">
 			<th className={headerCellClass} scope="row">
 				{fieldName}
 			</th>
@@ -232,7 +232,7 @@ function KindFieldsTable({
 					{t(`contactSettings.fieldsCaption.${kind}`)}
 				</caption>
 				<thead>
-					<tr className="border-b border-gray-600">
+					<tr className="border-b border-line-strong">
 						<th className={headerCellClass} scope="col">
 							{t('contactSettings.fieldColumn')}
 						</th>
@@ -398,7 +398,7 @@ function CustomFieldsTable({
 					<div className="overflow-x-auto">
 						<table aria-labelledby={headingId} className="border-collapse">
 							<thead>
-								<tr className="border-b border-gray-600">
+								<tr className="border-b border-line-strong">
 									<th className={headerCellClass} scope="col">
 										{t('contactSettings.nameColumn')}
 									</th>
@@ -415,7 +415,7 @@ function CustomFieldsTable({
 							</thead>
 							<tbody>
 								{customFields.map((field) => (
-									<tr className="border-b border-gray-300" key={field.id}>
+									<tr className="border-b border-line" key={field.id}>
 										<th className={headerCellClass} scope="row">
 											{field.name}
 										</th>

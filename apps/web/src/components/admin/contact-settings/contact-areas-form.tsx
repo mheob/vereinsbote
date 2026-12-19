@@ -87,7 +87,7 @@ function AreaSelect({
 				<SelectValue />
 				<ChevronIcon />
 			</Button>
-			<FieldError className="text-sm text-red-700" />
+			<FieldError className="text-sm text-danger" />
 			<Popover className={popoverClass}>
 				<ListBox className="outline-none">
 					{areas.map((area) => (

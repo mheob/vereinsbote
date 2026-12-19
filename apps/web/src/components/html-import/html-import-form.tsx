@@ -235,7 +235,7 @@ export function HtmlImportForm({
 						{t('htmlImport.chooseFile')}
 					</Button>
 				</FileTrigger>
-				<p className="text-sm text-gray-700">
+				<p className="text-sm text-fg-muted">
 					{fileName === null
 						? t('htmlImport.fileHelp')
 						: t('htmlImport.fileChosen', { name: fileName })}
@@ -249,10 +249,10 @@ export function HtmlImportForm({
 			>
 				<Label className="font-semibold">{t('htmlImport.text')}</Label>
 				<TextArea className={`${inputClass} min-h-40 font-mono text-sm`} spellCheck={false} />
-				<Text className="text-sm text-gray-700" slot="description">
+				<Text className="text-sm text-fg-muted" slot="description">
 					{t('htmlImport.textHelp')}
 				</Text>
-				<FieldError className="text-sm text-red-700">{fieldError}</FieldError>
+				<FieldError className="text-sm text-danger">{fieldError}</FieldError>
 			</TextField>
 			<div className="flex flex-wrap gap-3">
 				<Button
@@ -273,7 +273,7 @@ export function HtmlImportForm({
 			</div>
 			<Announcements announcement={announcement} />
 			{notAccepted.length > 0 ? (
-				<ul className="list-disc pl-5 text-red-700" role="alert">
+				<ul className="list-disc pl-5 text-danger" role="alert">
 					{notAccepted.map((message) => (
 						<li key={message}>{message}</li>
 					))}

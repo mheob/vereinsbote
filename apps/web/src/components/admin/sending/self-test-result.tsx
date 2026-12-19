@@ -49,7 +49,7 @@ export function SelfTestOutcome({ result }: Readonly<{ result: SelfTestResult }>
 				<li>{t(result.testMail === 'sent' ? 'sending.testMailSent' : 'sending.testMailFailed')}</li>
 				{result.restriction === null ? null : (
 					<li
-						className={result.restriction === 'readable' ? 'font-semibold text-red-700' : undefined}
+						className={result.restriction === 'readable' ? 'font-semibold text-danger' : undefined}
 					>
 						{t(RESTRICTION_TEXT[result.restriction])}
 					</li>
@@ -72,7 +72,7 @@ export function ConnectionCheckOutcome({
 }: Readonly<{ check: SelfTestResult['token'] | null }>): ReactNode {
 	const t = useT();
 	return (
-		<p aria-live="polite" className={check === 'failed' ? 'font-semibold text-red-700' : undefined}>
+		<p aria-live="polite" className={check === 'failed' ? 'font-semibold text-danger' : undefined}>
 			{check === null ? t('sending.checkNotRun') : t(TOKEN_TEXT[check])}
 		</p>
 	);
@@ -172,7 +172,7 @@ export function SelfTest({
 						<Text className="text-sm" slot="description">
 							{t('sending.probeHelp')}
 						</Text>
-						<FieldError className="text-sm text-red-700" />
+						<FieldError className="text-sm text-danger" />
 					</TextField>
 				) : null}
 				<div>

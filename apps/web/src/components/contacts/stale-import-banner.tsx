@@ -27,7 +27,7 @@ export function StaleImportBanner({
 		<div className="mx-auto max-w-6xl px-6 print:hidden">
 			<section
 				aria-labelledby={textId}
-				className="flex flex-wrap items-center gap-x-4 gap-y-2 border-l-4 border-amber-600 bg-amber-50 px-4 py-3"
+				className="flex flex-wrap items-center gap-x-4 gap-y-2 border-l-4 border-warning bg-warning-soft px-4 py-3"
 			>
 				<p id={textId}>{t('frame.staleNotice', { date, weeks: notice.weeks })}</p>
 				{notice.canImport ? (

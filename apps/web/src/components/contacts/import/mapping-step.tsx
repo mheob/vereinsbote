@@ -202,7 +202,7 @@ function NewFieldFields({
 			>
 				<Label className="font-semibold">{t('import.newFieldName', { column: header })}</Label>
 				<Input className={inputClass} />
-				<FieldError className="text-sm text-red-700" />
+				<FieldError className="text-sm text-danger" />
 			</TextField>
 			<OptionSelect
 				label={t('import.newFieldType', { column: header })}
@@ -258,13 +258,13 @@ function ColumnRow({
 		[header, onChange],
 	);
 	return (
-		<tr className="border-b border-gray-300">
+		<tr className="border-b border-line">
 			<th className={headerCellClass} scope="row">
 				{header}
 			</th>
 			<td className={cellClass}>
 				{samples.length === 0 ? (
-					<span className="text-gray-700">{t('import.noSamples')}</span>
+					<span className="text-fg-muted">{t('import.noSamples')}</span>
 				) : (
 					<ul className="flex flex-col gap-1 wrap-break-word">
 						{samples.map((sample) => (
@@ -331,7 +331,7 @@ function MappingNotices({
 				<p>{t('import.columnsAdded', { columns: changes.added.join(', ') })}</p>
 			) : null}
 			{missingFilterColumns(headers, filters).map((column) => (
-				<p className="font-semibold text-amber-800" key={column}>
+				<p className="font-semibold text-warning" key={column}>
 					{t('import.filterColumnMissing', { column })}
 				</p>
 			))}
@@ -477,10 +477,10 @@ function ReadingOptions({
 			>
 				<Label className="font-semibold">{t('import.emptyMarkers')}</Label>
 				<Input className={inputClass} />
-				<Text className="text-sm text-gray-700" slot="description">
+				<Text className="text-sm text-fg-muted" slot="description">
 					{t('import.emptyMarkersHelp')}
 				</Text>
-				<FieldError className="text-sm text-red-700" />
+				<FieldError className="text-sm text-danger" />
 			</TextField>
 			{kind === 'member' ? (
 				<CheckboxGroup className="flex flex-col gap-2" onChange={onSeparators} value={separators}>
@@ -557,7 +557,7 @@ function FilterRuleFields({
 	}, [key, onRemove]);
 	const known = columns.some(({ id }) => id === rule.column);
 	return (
-		<fieldset className="flex flex-wrap items-end gap-4 border-l-4 border-gray-300 pl-4">
+		<fieldset className="flex flex-wrap items-end gap-4 border-l-4 border-line pl-4">
 			<legend className="mb-2 font-semibold">{t('import.filterRule', { number })}</legend>
 			<div className="min-w-48">
 				<OptionSelect
@@ -820,7 +820,7 @@ export function MappingStep({
 					<caption className="mb-2 text-left text-lg font-semibold">
 						{t('import.columnsCaption')}
 					</caption>
-					<thead className="border-b border-gray-600">
+					<thead className="border-b border-line-strong">
 						<tr>
 							<th className={headerCellClass} scope="col">
 								{t('import.columnHeader')}
@@ -854,7 +854,7 @@ export function MappingStep({
 			<div className="flex flex-col gap-3">
 				{problem === null ? null : (
 					// An alert of its own, at the form: the status region of the page tells the steps.
-					<p className="font-semibold text-red-700" key={problem.id} role="alert">
+					<p className="font-semibold text-danger" key={problem.id} role="alert">
 						{t(problem.key)}
 					</p>
 				)}

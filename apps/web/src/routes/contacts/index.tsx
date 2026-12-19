@@ -38,7 +38,7 @@ const contactsSearch = z.object({
 });
 
 const tabClass =
-	'cursor-default border-b-4 border-transparent px-4 py-2 font-semibold text-gray-700 outline-none data-focus-visible:outline-2 data-focus-visible:outline-offset-2 data-focus-visible:outline-blue-700 data-hovered:bg-gray-100 data-selected:border-blue-700 data-selected:text-gray-900';
+	'cursor-default border-b-4 border-transparent px-4 py-2 font-semibold text-fg-muted outline-none data-focus-visible:outline-2 data-focus-visible:outline-offset-2 data-focus-visible:outline-focus data-hovered:bg-surface-muted data-selected:border-brand data-selected:text-fg';
 
 export const Route = createFileRoute('/contacts/')({
 	// The name gives React a component (hooks rules, DevTools); TanStack Router names the property.
@@ -91,7 +91,10 @@ export const Route = createFileRoute('/contacts/')({
 				</div>
 				{/* The tabs are links: the kind is the page's address, the router keeps the frame. */}
 				<Tabs selectedKey={kind}>
-					<TabList aria-label={t('contacts.kindLabel')} className="flex border-b border-gray-600">
+					<TabList
+						aria-label={t('contacts.kindLabel')}
+						className="flex border-b border-line-strong"
+					>
 						{CONTACT_KINDS.map((tab) => (
 							<Tab
 								className={tabClass}

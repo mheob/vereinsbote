@@ -330,7 +330,7 @@ export function TemplateEditor({
 				template={headTemplate}
 			/>
 			{page.problems.length > 0 && !isReadOnly ? (
-				<p className="font-semibold text-red-700" role="note">
+				<p className="font-semibold text-danger" role="note">
 					{t('editor.problemsOnLoad')}
 				</p>
 			) : null}

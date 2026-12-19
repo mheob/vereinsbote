@@ -20,7 +20,7 @@ export function ContrastNotice({
 }: Readonly<{ id: string; finding: ContrastFinding }>): ReactNode {
 	const locale = useLocale();
 	return (
-		<p className="text-sm font-semibold text-amber-900" id={id}>
+		<p className="text-sm font-semibold text-warning" id={id}>
 			{contrastWarningText(locale, finding)}
 		</p>
 	);

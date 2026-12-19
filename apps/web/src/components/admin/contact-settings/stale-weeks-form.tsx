@@ -115,10 +115,10 @@ export function StaleWeeksForm({
 							<SubmitButton isPending={isPending}>{t('contactSettings.save')}</SubmitButton>
 						</ButtonContext>
 					</div>
-					<Text className="text-sm text-gray-700" slot="description">
+					<Text className="text-sm text-fg-muted" slot="description">
 						{t('contactSettings.staleWeeksHelp')}
 					</Text>
-					<FieldError className="text-sm text-red-700" />
+					<FieldError className="text-sm text-danger" />
 				</NumberField>
 			</PostForm>
 		</section>

@@ -24,7 +24,7 @@ interface PlaceholderNodeOptions {
 
 /** The look of the mark; the outline shows it is one piece. */
 const CHIP_CLASS =
-	'mx-0.5 inline-block rounded border border-dashed border-blue-700 bg-blue-50 px-1 font-semibold text-blue-900';
+	'mx-0.5 inline-block rounded border border-dashed border-paper-link bg-paper px-1 font-semibold text-paper-link';
 
 /**
  * The reference a node stands for.

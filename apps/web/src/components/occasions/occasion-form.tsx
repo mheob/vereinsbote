@@ -239,7 +239,7 @@ export function OccasionForm({
 			>
 				<Label className="font-semibold">{t('occasions.nameLabel')}</Label>
 				<Input className={inputClass} ref={nameRef} />
-				<FieldError className="text-sm text-red-700" />
+				<FieldError className="text-sm text-danger" />
 			</TextField>
 			<TriggerFields
 				activeRules={activeRules}
@@ -275,7 +275,7 @@ export function OccasionForm({
 			/>
 			{isNew && trigger === 'dateRule' ? <p>{t('occasions.startsOff')}</p> : null}
 			{messageKey === null ? null : (
-				<p className="text-red-700" role="alert">
+				<p className="text-danger" role="alert">
 					{t(messageKey)}
 				</p>
 			)}

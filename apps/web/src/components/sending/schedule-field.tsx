@@ -69,10 +69,10 @@ function ScheduleField({
 			<DateInput className={dateInputClass}>
 				{(segment) => <DateSegment className={dateSegmentClass} segment={segment} />}
 			</DateInput>
-			<Text className="text-sm text-gray-700" slot="description">
+			<Text className="text-sm text-fg-muted" slot="description">
 				{t('send.atHelp')}
 			</Text>
-			<FieldError className="text-sm text-red-700">{t('send.scheduleOutOfRange')}</FieldError>
+			<FieldError className="text-sm text-danger">{t('send.scheduleOutOfRange')}</FieldError>
 		</DateField>
 	);
 }

@@ -78,7 +78,7 @@ function PreviewFrame({
 	}, [port, html]);
 	return (
 		<iframe
-			className={`h-144 max-w-full border border-gray-600 bg-white ${width}`}
+			className={`h-144 max-w-full border border-line-strong bg-paper ${width}`}
 			ref={frame}
 			sandbox="allow-scripts"
 			src="/preview-frame"
@@ -158,7 +158,9 @@ export function MailPreview({
 				))}
 			</ToggleButtonGroup>
 			{mode === 'text' ? (
-				<pre className="rounded-md border border-gray-600 p-3 whitespace-pre-wrap">{mail.text}</pre>
+				<pre className="rounded-md border border-line-strong p-3 whitespace-pre-wrap">
+					{mail.text}
+				</pre>
 			) : (
 				<div className="overflow-x-auto">
 					{hydrated ? (

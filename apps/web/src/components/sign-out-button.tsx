@@ -34,7 +34,7 @@ export function SignOutButton(): ReactNode {
 	return (
 		<div className="flex items-center gap-2">
 			{failed ? (
-				<p className="text-sm text-red-700" role="alert">
+				<p className="text-sm text-danger" role="alert">
 					{t('auth.requestFailed')}
 				</p>
 			) : null}

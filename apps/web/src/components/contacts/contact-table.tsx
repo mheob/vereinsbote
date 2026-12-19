@@ -13,9 +13,9 @@ type PageDirection = 'next' | 'previous';
 
 const headerCellClass = 'px-3 py-2 text-left font-semibold whitespace-nowrap';
 const cellClass =
-	'px-3 py-2 align-top outline-none data-focus-visible:outline-2 data-focus-visible:-outline-offset-2 data-focus-visible:outline-blue-700';
+	'px-3 py-2 align-top outline-none data-focus-visible:outline-2 data-focus-visible:-outline-offset-2 data-focus-visible:outline-focus';
 const rowClass =
-	'border-b border-gray-300 outline-none data-focus-visible:outline-2 data-focus-visible:-outline-offset-2 data-focus-visible:outline-blue-700';
+	'border-b border-line outline-none data-focus-visible:outline-2 data-focus-visible:-outline-offset-2 data-focus-visible:outline-focus';
 
 /**
  * The name of a contact as the link to its page.
@@ -76,9 +76,9 @@ export function ContactTable({
 		<div className="overflow-x-auto">
 			<Table
 				aria-label={t(`contacts.table.${kind}`)}
-				className="w-full border-collapse outline-none data-focus-visible:outline-2 data-focus-visible:outline-blue-700"
+				className="w-full border-collapse outline-none data-focus-visible:outline-2 data-focus-visible:outline-focus"
 			>
-				<TableHeader className="border-b border-gray-600">
+				<TableHeader className="border-b border-line-strong">
 					<Column className={headerCellClass}>{t('contacts.numberColumn')}</Column>
 					<Column className={headerCellClass} isRowHeader>
 						{t('contacts.nameColumn')}
@@ -100,7 +100,7 @@ export function ContactTable({
 							<Cell className={cellClass}>
 								<ContactLink id={item.id} name={item.name.primary} />
 								{item.name.secondary === null ? null : (
-									<span className="block text-sm text-gray-700">{item.name.secondary}</span>
+									<span className="block text-sm text-fg-muted">{item.name.secondary}</span>
 								)}
 							</Cell>
 							<Cell className={cellClass}>{item.email}</Cell>

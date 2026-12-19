@@ -102,7 +102,7 @@ export const Route = createFileRoute('/login_/confirm')({
 					<input name="token" type="hidden" value={token ?? ''} />
 					{failures === 0 ? null : (
 						// A new element per attempt, so a repeated message is announced again.
-						<p className="text-red-700" key={failures} role="alert">
+						<p className="text-danger" key={failures} role="alert">
 							{t('auth.requestFailed')}
 						</p>
 					)}

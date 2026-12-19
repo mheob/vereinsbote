@@ -159,6 +159,7 @@
 	--color-highlight: var(--vb-highlight);
 	--color-paper: var(--vb-paper);
 	--color-paper-fg: var(--vb-paper-fg);
+	--color-paper-link: var(--vb-paper-link);
 	--color-overlay: var(--vb-overlay);
 	--radius-control: 10px;
 	--radius-card: 16px;
