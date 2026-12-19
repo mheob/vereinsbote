@@ -19,6 +19,7 @@ const LABEL = 'Ohne E-Mail';
 const STATE = 'Gesperrt';
 const TEXT = 'Nicht gespeichert';
 const EMPTY = 'Keine Kontakte gefunden.';
+const HEADING_REF = { current: null };
 
 describe(PageHeader, () => {
 	it('names the page in its only h1 and puts the actions after it', () => {
@@ -29,6 +30,18 @@ describe(PageHeader, () => {
 		expect(html.match(/<h1/gu)).toHaveLength(1);
 		expect(html).toMatch(/<h1[^>]*>Kontakte<\/h1>.*Alle Kontakte.*<button/u);
 	});
+
+	it('makes the heading focusable for a ref', () => {
+		expect(renderToStaticMarkup(<PageHeader headingRef={HEADING_REF} title={CONTENT} />)).toMatch(
+			/<h1[^>]*tabindex="-1"/u,
+		);
+	});
+
+	it('moves the actions below the name when the row is too narrow for both', () => {
+		expect(renderToStaticMarkup(<PageHeader actions={NEW_BUTTON} title={CONTENT} />)).toMatch(
+			/<div class="[^"]*\bmin-w-48\b[^"]*"><h1/u,
+		);
+	});
 });
 
 describe(Page, () => {
@@ -38,6 +51,10 @@ describe(Page, () => {
 
 	it('takes the whole width when wide', () => {
 		expect(renderToStaticMarkup(<Page width="wide">{CONTENT}</Page>)).not.toContain('max-w-6xl');
+	});
+
+	it('marks itself for the layouts that wrap pages not yet moved to it', () => {
+		expect(renderToStaticMarkup(<Page>{CONTENT}</Page>)).toContain('data-page=""');
 	});
 });
 
@@ -56,9 +73,21 @@ describe(Card, () => {
 		expect(html).toMatch(/Wer was sieht.*Inhalt.*Speichern/u);
 	});
 
+	it('gives the heading the id it is asked for', () => {
+		expect(renderToStaticMarkup(<CardHeader headingId="invite" title={CONTENT} />)).toMatch(
+			/<h2[^>]*id="invite"/u,
+		);
+	});
+
 	it('uses h2 by default', () => {
 		expect(renderToStaticMarkup(<CardHeader title="Bereiche" />)).toMatch(
 			/<h2[^>]*>Bereiche<\/h2>/u,
+		);
+	});
+
+	it('takes its name from the heading it is given', () => {
+		expect(renderToStaticMarkup(<Card labelledBy="invite">{CONTENT}</Card>)).toMatch(
+			/<section[^>]*aria-labelledby="invite"/u,
 		);
 	});
 });
@@ -125,6 +154,15 @@ describe(buttonClass, () => {
 		expect(buttonClass('danger')).toContain('bg-danger');
 		expect(buttonClass('secondary')).toContain('border-line-strong');
 		expect(buttonClass('icon')).toContain('size-9');
+	});
+
+	it('makes a small button for tables', () => {
+		const classes = buttonClass('danger', 'sm').split(' ');
+
+		expect(classes).toStrictEqual(
+			expect.arrayContaining(['px-3', 'py-1.5', 'text-sm', 'whitespace-nowrap']),
+		);
+		expect(classes).not.toContain('px-4');
 	});
 });
 

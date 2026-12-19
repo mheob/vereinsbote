@@ -3,7 +3,10 @@ import type { ReactNode } from 'react';
 import { useCallback, useEffect, useMemo, useRef } from 'react';
 import { Button, Cell, Column, Row, Table, TableBody, TableHeader } from 'react-aria-components';
 
-import { linkClass, secondaryButtonClass } from '@/components/styles';
+import { ContactStatus } from '@/components/contacts/contact-status';
+import { linkClass } from '@/components/styles';
+import { buttonClass } from '@/components/ui/button';
+import { EmptyState } from '@/components/ui/empty-state';
 import { useT } from '@/i18n/use-t';
 import type { ContactListItem } from '@/server/contacts/contacts';
 import type { ContactKind } from '@/server/contacts/fields';
@@ -11,11 +14,12 @@ import type { ContactKind } from '@/server/contacts/fields';
 /** The direction of a page change. */
 type PageDirection = 'next' | 'previous';
 
-const headerCellClass = 'px-3 py-2 text-left font-semibold whitespace-nowrap';
+const headerCellClass =
+	'bg-surface-muted px-5 py-2.5 text-left text-xs font-semibold tracking-wide whitespace-nowrap text-fg-muted uppercase';
 const cellClass =
-	'px-3 py-2 align-top outline-none data-focus-visible:outline-2 data-focus-visible:-outline-offset-2 data-focus-visible:outline-focus';
+	'px-5 py-3 align-top outline-none data-focus-visible:outline-2 data-focus-visible:-outline-offset-2 data-focus-visible:outline-focus';
 const rowClass =
-	'border-b border-line outline-none data-focus-visible:outline-2 data-focus-visible:-outline-offset-2 data-focus-visible:outline-focus';
+	'border-t border-line outline-none data-hovered:bg-surface-muted data-focus-visible:outline-2 data-focus-visible:-outline-offset-2 data-focus-visible:outline-focus';
 
 /**
  * The name of a contact as the link to its page.
@@ -35,24 +39,6 @@ function ContactLink({ id, name }: Readonly<{ id: string; name: string }>): Reac
 }
 
 /**
- * The status of a contact in the list: suppressed, its address marked invalid, both or none.
- *
- * @param item The contact.
- * @param t Translates.
- * @returns The text, or null.
- */
-function statusOf(
-	item: Readonly<Pick<ContactListItem, 'invalidEmail' | 'suppressed'>>,
-	t: ReturnType<typeof useT>,
-): string | null {
-	const parts = [
-		item.suppressed ? t('contacts.suppressed') : null,
-		item.invalidEmail ? t('contacts.invalidEmail') : null,
-	].filter((part) => part !== null);
-	return parts.length === 0 ? null : parts.join(', ');
-}
-
-/**
  * One page of contacts: number, name as the link to the contact (with the contact person of an
  * organization below it), address, groups (members) or tags (partners) and whether the contact
  * is suppressed or its address marked invalid. Without contacts the table says so; that text is
@@ -69,16 +55,20 @@ export function ContactTable({
 }: Readonly<{ items: readonly ContactListItem[]; kind: ContactKind }>): ReactNode {
 	const t = useT();
 	const renderEmptyState = useCallback(
-		() => <p className="px-3 py-6">{t('contacts.empty')}</p>,
+		() => (
+			<div className="p-5">
+				<EmptyState>{t('contacts.empty')}</EmptyState>
+			</div>
+		),
 		[t],
 	);
 	return (
-		<div className="overflow-x-auto">
+		<div className="relative overflow-x-auto">
 			<Table
 				aria-label={t(`contacts.table.${kind}`)}
 				className="w-full border-collapse outline-none data-focus-visible:outline-2 data-focus-visible:outline-focus"
 			>
-				<TableHeader className="border-b border-line-strong">
+				<TableHeader>
 					<Column className={headerCellClass}>{t('contacts.numberColumn')}</Column>
 					<Column className={headerCellClass} isRowHeader>
 						{t('contacts.nameColumn')}
@@ -97,7 +87,7 @@ export function ContactTable({
 					{(item) => (
 						<Row className={rowClass} id={item.id}>
 							<Cell className={cellClass}>{item.number}</Cell>
-							<Cell className={cellClass}>
+							<Cell className={`whitespace-nowrap ${cellClass}`}>
 								<ContactLink id={item.id} name={item.name.primary} />
 								{item.name.secondary === null ? null : (
 									<span className="block text-sm text-fg-muted">{item.name.secondary}</span>
@@ -107,7 +97,9 @@ export function ContactTable({
 							<Cell className={cellClass}>
 								{(kind === 'member' ? item.groups : item.tags).join(', ')}
 							</Cell>
-							<Cell className={cellClass}>{statusOf(item, t)}</Cell>
+							<Cell className={cellClass}>
+								<ContactStatus invalidEmail={item.invalidEmail} suppressed={item.suppressed} />
+							</Cell>
 						</Row>
 					)}
 				</TableBody>
@@ -157,9 +149,9 @@ export function ContactPager({
 	}, [onPage]);
 	if (pages <= 1) return null;
 	return (
-		<div className="flex flex-wrap items-center gap-4">
+		<div className="flex flex-wrap items-center justify-end gap-4 border-t border-line px-5 py-3">
 			<Button
-				className={secondaryButtonClass}
+				className={buttonClass('secondary', 'sm')}
 				isDisabled={page <= 1}
 				isPending={isPending}
 				onPress={onPrevious}
@@ -167,9 +159,9 @@ export function ContactPager({
 			>
 				{t('contacts.previousPage')}
 			</Button>
-			<p>{t('contacts.pageOf', { page, pages })}</p>
+			<p className="text-sm text-fg-muted">{t('contacts.pageOf', { page, pages })}</p>
 			<Button
-				className={secondaryButtonClass}
+				className={buttonClass('secondary', 'sm')}
 				isDisabled={page >= pages}
 				isPending={isPending}
 				onPress={onNext}

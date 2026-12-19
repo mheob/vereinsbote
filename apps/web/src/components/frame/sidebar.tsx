@@ -18,7 +18,7 @@ import { sidebarGroups } from './sidebar-model';
 const NavLink = createLink(AriaLink);
 
 const ENTRY =
-	'relative flex h-10 items-center gap-3 rounded-control px-3 font-medium text-fg-muted outline-none data-hovered:bg-surface-muted data-hovered:text-fg data-focus-visible:outline-2 data-focus-visible:outline-offset-2 data-focus-visible:outline-focus data-current:bg-brand-soft data-current:text-brand';
+	'relative flex h-10 items-center gap-3 rounded-control px-3 text-sm font-medium text-fg-muted outline-none data-hovered:bg-surface-muted data-hovered:text-fg data-focus-visible:outline-2 data-focus-visible:outline-offset-2 data-focus-visible:outline-focus data-current:bg-brand-soft data-current:text-brand';
 
 /**
  * The bounce marks of „Versand“: for the eye a number (expanded) or a dot on the icon

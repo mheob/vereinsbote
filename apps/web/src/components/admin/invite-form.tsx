@@ -4,8 +4,6 @@ import type { ReactNode } from 'react';
 import { useActionState, useCallback, useEffect, useId, useMemo, useRef } from 'react';
 import {
 	Button,
-	CheckboxButton,
-	CheckboxField,
 	FieldError,
 	Input,
 	Label,
@@ -18,17 +16,12 @@ import {
 } from 'react-aria-components';
 
 import type { Announce } from '@/components/announcements';
-import { CheckIcon, ChevronIcon } from '@/components/icons';
+import { ChevronIcon } from '@/components/icons';
 import { PostForm } from '@/components/post-form';
-import {
-	checkboxBoxClass,
-	checkboxClass,
-	inputClass,
-	optionClass,
-	popoverClass,
-	selectButtonClass,
-} from '@/components/styles';
+import { inputClass, optionClass, popoverClass, selectButtonClass } from '@/components/styles';
 import { SubmitButton } from '@/components/submit-button';
+import { Card, CardBody, CardFooter, CardHeader } from '@/components/ui/card';
+import { Switch } from '@/components/ui/switch';
 import { useFormSubmit } from '@/components/use-form-submit';
 import type { InviteFieldError, InviteFieldErrors } from '@/functions/users';
 import { submitInvite } from '@/functions/users';
@@ -148,76 +141,73 @@ export function InviteForm({
 	}, [state]);
 
 	return (
-		<section aria-labelledby={headingId} className="flex max-w-md flex-col gap-4">
-			<h2 className="text-xl font-bold" id={headingId}>
-				{t('users.inviteTitle')}
-			</h2>
+		<Card labelledBy={headingId}>
+			<CardHeader headingId={headingId} title={t('users.inviteTitle')} />
 			<PostForm
 				aria-labelledby={headingId}
-				className="flex flex-col gap-4"
 				onSubmit={onSubmit}
 				ref={formRef}
 				validationErrors={validationErrors}
 			>
-				<TextField
-					autoComplete="off"
-					className="flex flex-col gap-1"
-					isRequired
-					maxLength={MAX_NAME_LENGTH}
-					name="name"
-					validate={validateName}
-				>
-					<Label className="font-semibold">{t('users.nameLabel')}</Label>
-					<Input className={inputClass} ref={nameRef} />
-					<FieldError className="text-sm text-danger" />
-				</TextField>
-				<TextField
-					autoComplete="off"
-					className="flex flex-col gap-1"
-					isRequired
-					maxLength={MAX_EMAIL_LENGTH}
-					name="email"
-					type="email"
-					validate={validateEmail}
-				>
-					<Label className="font-semibold">{t('users.emailLabel')}</Label>
-					<Input className={inputClass} ref={emailRef} />
-					<FieldError className="text-sm text-danger" />
-				</TextField>
-				<CheckboxField name="isAdmin">
-					<CheckboxButton className={checkboxClass}>
-						{({ isSelected }) => (
-							<>
-								<span className={checkboxBoxClass}>{isSelected ? <CheckIcon /> : null}</span>
-								{t('users.inviteAdmin')}
-							</>
-						)}
-					</CheckboxButton>
-				</CheckboxField>
-				<Select className="flex flex-col gap-1" defaultValue={inviteLocale} name="locale">
-					<Label className="font-semibold">{t('users.inviteLocale')}</Label>
-					<Button className={selectButtonClass}>
-						<SelectValue />
-						<ChevronIcon />
-					</Button>
-					<Popover className={popoverClass}>
-						<ListBox className="outline-none">
-							{SUPPORTED_LOCALES.map((locale) => (
-								<ListBoxItem
-									className={optionClass}
-									id={locale}
-									key={locale}
-									textValue={t(`language.${locale}`)}
-								>
-									{/* Each language is named in its own language. */}
-									<span lang={locale}>{t(`language.${locale}`)}</span>
-								</ListBoxItem>
-							))}
-						</ListBox>
-					</Popover>
-				</Select>
-				<SubmitButton isPending={isPending}>{t('users.inviteSubmit')}</SubmitButton>
+				<CardBody>
+					<div className="grid gap-4 sm:grid-cols-2">
+						<TextField
+							autoComplete="off"
+							className="flex flex-col gap-1"
+							isRequired
+							maxLength={MAX_NAME_LENGTH}
+							name="name"
+							validate={validateName}
+						>
+							<Label className="font-semibold">{t('users.nameLabel')}</Label>
+							<Input className={inputClass} ref={nameRef} />
+							<FieldError className="text-sm text-danger" />
+						</TextField>
+						<TextField
+							autoComplete="off"
+							className="flex flex-col gap-1"
+							isRequired
+							maxLength={MAX_EMAIL_LENGTH}
+							name="email"
+							type="email"
+							validate={validateEmail}
+						>
+							<Label className="font-semibold">{t('users.emailLabel')}</Label>
+							<Input className={inputClass} ref={emailRef} />
+							<FieldError className="text-sm text-danger" />
+						</TextField>
+						<Select className="flex flex-col gap-1" defaultValue={inviteLocale} name="locale">
+							<Label className="font-semibold">{t('users.inviteLocale')}</Label>
+							<Button className={selectButtonClass}>
+								<SelectValue />
+								<ChevronIcon />
+							</Button>
+							<Popover className={popoverClass}>
+								<ListBox className="outline-none">
+									{SUPPORTED_LOCALES.map((locale) => (
+										<ListBoxItem
+											className={optionClass}
+											id={locale}
+											key={locale}
+											textValue={t(`language.${locale}`)}
+										>
+											{/* Each language is named in its own language. */}
+											<span lang={locale}>{t(`language.${locale}`)}</span>
+										</ListBoxItem>
+									))}
+								</ListBox>
+							</Popover>
+						</Select>
+						{/* Level with the bottom of the select beside it. */}
+						<div className="flex items-end pb-2">
+							<Switch label={t('users.inviteAdmin')} name="isAdmin" />
+						</div>
+					</div>
+				</CardBody>
+				<CardFooter>
+					<SubmitButton isPending={isPending}>{t('users.inviteSubmit')}</SubmitButton>
+				</CardFooter>
 			</PostForm>
-		</section>
+		</Card>
 	);
 }

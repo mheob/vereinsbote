@@ -8,6 +8,7 @@ import {
 } from '@/components/admin/contact-settings/field-areas-table';
 import { StaleWeeksForm } from '@/components/admin/contact-settings/stale-weeks-form';
 import { Announcements, useAnnouncer } from '@/components/announcements';
+import { Page, PageHeader } from '@/components/ui/page';
 import { loadContactSettingsPage } from '@/functions/contact-settings';
 import type { AdminTitleContext } from '@/i18n/page-title';
 import { adminPageHead } from '@/i18n/page-title';
@@ -23,16 +24,16 @@ export const Route = createFileRoute('/admin/contact-settings')({
 		// Without the admin role the layout shows "no access" instead of this page.
 		if (data === null) return null;
 		return (
-			<div className="flex flex-col gap-8">
-				<div className="flex flex-col gap-2">
-					<h1 className="text-2xl font-bold">{t('contactSettings.title')}</h1>
-					<Announcements announcement={announcement} />
+			<Page>
+				<PageHeader title={t('contactSettings.title')} />
+				<Announcements announcement={announcement} />
+				<div className="grid items-start gap-6 lg:grid-cols-2">
+					<ContactAreasForm announce={announce} areas={data.areas} settings={data.settings} />
+					<StaleWeeksForm announce={announce} weeks={data.settings.staleImportWeeks} />
 				</div>
-				<ContactAreasForm announce={announce} areas={data.areas} settings={data.settings} />
 				<FieldAreasTable announce={announce} areas={data.areas} fields={data.fields} />
 				<CustomFieldsTable announce={announce} customFields={data.customFields} />
-				<StaleWeeksForm announce={announce} weeks={data.settings.staleImportWeeks} />
-			</div>
+			</Page>
 		);
 	},
 	// Without the admin role the page is "no access", and so is its title.

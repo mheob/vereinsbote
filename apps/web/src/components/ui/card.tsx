@@ -6,14 +6,20 @@ import type { ReactNode } from 'react';
  * @param props The props.
  * @param props.children The parts of the card.
  * @param props.as `section` (default) for a part of the page with a heading, `div` otherwise.
+ * @param props.labelledBy The id of the card's heading (`CardHeader`'s `headingId`), which names
+ *   the section for screen readers.
  * @returns The card.
  */
 export function Card({
 	as: Element = 'section',
 	children,
-}: Readonly<{ as?: 'div' | 'section'; children: ReactNode }>): ReactNode {
+	labelledBy,
+}: Readonly<{ as?: 'div' | 'section'; children: ReactNode; labelledBy?: string }>): ReactNode {
 	return (
-		<Element className="rounded-card border border-line bg-surface shadow-card print:border-0 print:shadow-none">
+		<Element
+			aria-labelledby={labelledBy}
+			className="rounded-card border border-line bg-surface shadow-card print:border-0 print:shadow-none"
+		>
 			{children}
 		</Element>
 	);
@@ -26,17 +32,20 @@ export function Card({
  * @param props.title The heading.
  * @param props.description What the card is for, below the heading.
  * @param props.headingLevel The level of the heading, 2 by default (below the page's h1).
+ * @param props.headingId The heading's id, for a form or table it names.
  * @param props.actions Controls at the right of the head, e.g. a link to all entries.
  * @returns The head.
  */
 export function CardHeader({
 	actions,
 	description,
+	headingId,
 	headingLevel = 2,
 	title,
 }: Readonly<{
 	actions?: ReactNode;
 	description?: ReactNode;
+	headingId?: string;
 	headingLevel?: 2 | 3;
 	title: ReactNode;
 }>): ReactNode {
@@ -44,7 +53,9 @@ export function CardHeader({
 	return (
 		<div className="flex flex-wrap items-start gap-3 border-b border-line px-5 py-4">
 			<div className="flex min-w-0 flex-1 flex-col gap-1">
-				<Heading className="text-base font-semibold">{title}</Heading>
+				<Heading className="text-base font-semibold" id={headingId}>
+					{title}
+				</Heading>
 				{description === undefined ? null : (
 					<div className="text-sm text-fg-muted">{description}</div>
 				)}

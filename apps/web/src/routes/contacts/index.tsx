@@ -7,6 +7,7 @@ import {
 	useRouter,
 	useSearch,
 } from '@tanstack/react-router';
+import { Plus } from 'lucide-react';
 import type { ReactNode } from 'react';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Tab, TabList, TabPanel, Tabs } from 'react-aria-components';
@@ -17,6 +18,8 @@ import { ContactList } from '@/components/contacts/contact-list';
 import { clearHistoryNotice } from '@/components/contacts/history-notice';
 import { FormerExportDialog } from '@/components/privacy/former-export-dialog';
 import { linkClass } from '@/components/styles';
+import { buttonClass } from '@/components/ui/button';
+import { Page, PageHeader } from '@/components/ui/page';
 import { searchContacts } from '@/functions/contacts';
 import { loadOrphanCount } from '@/functions/privacy';
 import type { ContactsTitleContext } from '@/i18n/page-title';
@@ -38,7 +41,7 @@ const contactsSearch = z.object({
 });
 
 const tabClass =
-	'cursor-default border-b-4 border-transparent px-4 py-2 font-semibold text-fg-muted outline-none data-focus-visible:outline-2 data-focus-visible:outline-offset-2 data-focus-visible:outline-focus data-hovered:bg-surface-muted data-selected:border-brand data-selected:text-fg';
+	'-mb-px cursor-default border-b-2 border-transparent px-3 py-2.5 font-semibold text-fg-muted outline-none data-focus-visible:outline-2 data-focus-visible:outline-offset-2 data-focus-visible:outline-focus data-hovered:bg-surface-muted data-selected:border-brand data-selected:text-fg';
 
 export const Route = createFileRoute('/contacts/')({
 	// The name gives React a component (hooks rules, DevTools); TanStack Router names the property.
@@ -81,20 +84,25 @@ export const Route = createFileRoute('/contacts/')({
 		// Null for users who do not keep the kind's suppressions: no link.
 		const orphans = data.orphans ?? 0;
 		const formerExport = access.canManage[kind];
+		const actions =
+			newPartner || formerExport ? (
+				<>
+					{formerExport ? <FormerExportDialog initialKind={kind} kinds={exportKinds} /> : null}
+					{newPartner ? (
+						<Link className={buttonClass('primary')} to="/contacts/new">
+							<Plus aria-hidden="true" className="size-4" />
+							{t('partner.newTitle')}
+						</Link>
+					) : null}
+				</>
+			) : undefined;
 		return (
-			<>
-				<div className="flex flex-col gap-2">
-					<h1 className="text-2xl font-bold" ref={headingRef} tabIndex={-1}>
-						{t('contacts.title')}
-					</h1>
-					<Announcements announcement={announcement} />
-				</div>
+			<Page width="wide">
+				<PageHeader actions={actions} headingRef={headingRef} title={t('contacts.title')} />
+				<Announcements announcement={announcement} />
 				{/* The tabs are links: the kind is the page's address, the router keeps the frame. */}
 				<Tabs selectedKey={kind}>
-					<TabList
-						aria-label={t('contacts.kindLabel')}
-						className="flex border-b border-line-strong"
-					>
+					<TabList aria-label={t('contacts.kindLabel')} className="flex gap-2 border-b border-line">
 						{CONTACT_KINDS.map((tab) => (
 							<Tab
 								className={tabClass}
@@ -113,25 +121,17 @@ export const Route = createFileRoute('/contacts/')({
 					</TabList>
 					{/* One panel per tab; only the selected one renders, with a list that starts empty. */}
 					{CONTACT_KINDS.map((panel) => (
-						<TabPanel className="flex flex-col gap-6 pt-6 outline-none" id={panel} key={panel}>
+						<TabPanel className="flex flex-col gap-4 pt-5 outline-none" id={panel} key={panel}>
 							{panel === kind ? (
 								<>
-									{newPartner || orphans > 0 || formerExport ? (
-										<div className="flex flex-wrap items-center gap-x-6 gap-y-2">
-											{newPartner ? (
-												<Link className={linkClass} to="/contacts/new">
-													{t('partner.newTitle')}
-												</Link>
-											) : null}
-											{orphans > 0 ? (
-												<Link className={linkClass} search={orphansSearch} to="/contacts/orphans">
-													{t('orphans.link', { count: orphans })}
-												</Link>
-											) : null}
-											{formerExport ? (
-												<FormerExportDialog initialKind={kind} kinds={exportKinds} />
-											) : null}
-										</div>
+									{orphans > 0 ? (
+										<Link
+											className={`self-start ${linkClass}`}
+											search={orphansSearch}
+											to="/contacts/orphans"
+										>
+											{t('orphans.link', { count: orphans })}
+										</Link>
 									) : null}
 									{/* The list keeps its page as state (search and page change replace it); each load of the
 									loader builds it anew, so a cached page never outlives a change elsewhere. */}
@@ -146,7 +146,7 @@ export const Route = createFileRoute('/contacts/')({
 						</TabPanel>
 					))}
 				</Tabs>
-			</>
+			</Page>
 		);
 	},
 	head: (context: ContactsTitleContext) => contactsPageHead(context, 'contacts.title'),
