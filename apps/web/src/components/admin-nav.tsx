@@ -19,37 +19,37 @@ export function AdminNav(): ReactNode {
 			<ul className="flex gap-6">
 				<li>
 					<Link className={linkClass} to="/admin/users">
-						{t('admin.navUsers')}
+						{t('nav.adminUsers')}
 					</Link>
 				</li>
 				<li>
 					<Link className={linkClass} to="/admin/areas">
-						{t('admin.navAreas')}
+						{t('nav.adminAreas')}
 					</Link>
 				</li>
 				<li>
 					<Link className={linkClass} to="/admin/contact-settings">
-						{t('admin.navContactSettings')}
+						{t('nav.adminContactSettings')}
 					</Link>
 				</li>
 				<li>
 					<Link className={linkClass} to="/admin/layouts">
-						{t('admin.navLayouts')}
+						{t('nav.adminLayouts')}
 					</Link>
 				</li>
 				<li>
 					<Link className={linkClass} to="/admin/sending">
-						{t('admin.navSending')}
+						{t('nav.adminSending')}
 					</Link>
 				</li>
 				<li>
 					<Link className={linkClass} to="/admin/brand">
-						{t('admin.navBrand')}
+						{t('nav.adminBrand')}
 					</Link>
 				</li>
 				<li>
 					<Link className={linkClass} to="/admin/privacy">
-						{t('admin.navPrivacy')}
+						{t('nav.adminPrivacy')}
 					</Link>
 				</li>
 			</ul>
