@@ -19,9 +19,9 @@ import {
 } from 'react-aria-components';
 
 import { PostForm } from '@/components/post-form';
-import { inputClass, optionClass } from '@/components/styles';
 import { SubmitButton } from '@/components/submit-button';
 import { buttonClass } from '@/components/ui/button';
+import { inputClass, optionClass } from '@/components/ui/field';
 import type { SubmitHandler } from '@/components/use-form-submit';
 import { useT } from '@/i18n/use-t';
 import type { PlaceholderRef } from '@/mail/placeholders/syntax';

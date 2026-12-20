@@ -1,21 +1,12 @@
 import type { ReactNode, RefObject } from 'react';
 import { useCallback, useId, useMemo, useRef, useState, useTransition } from 'react';
 import type { FormProps } from 'react-aria-components';
-import {
-	Button,
-	CheckboxButton,
-	CheckboxField,
-	CheckboxGroup,
-	FieldError,
-	Label,
-	Text,
-} from 'react-aria-components';
+import { Button, CheckboxGroup, Label, Text } from 'react-aria-components';
 
-import { CheckIcon } from '@/components/icons';
 import { PostForm } from '@/components/post-form';
-import { checkboxBoxClass, checkboxClass } from '@/components/styles';
 import { SubmitButton } from '@/components/submit-button';
 import { buttonClass } from '@/components/ui/button';
+import { Checkbox } from '@/components/ui/checkbox';
 import { useT } from '@/i18n/use-t';
 import type { ContactKind } from '@/server/contacts/fields';
 import type { MemberImportPreview } from '@/server/contacts/import/members';
@@ -324,25 +315,16 @@ function DeletionConfirmation({
 			? t('import.confirmDeletionsOne')
 			: t('import.confirmDeletions', { count: deletions });
 	return (
-		<CheckboxField
+		<Checkbox
 			className="flex flex-col gap-1"
+			errorMessage={t('import.confirmDeletionsRequired')}
 			inputRef={inputRef}
 			isInvalid={isInvalid}
 			isSelected={isSelected}
 			onChange={onChange}
 		>
-			<CheckboxButton className={`${checkboxClass} font-semibold`}>
-				{({ isSelected: checked }) => (
-					<>
-						<span className={checkboxBoxClass}>{checked ? <CheckIcon /> : null}</span>
-						{label}
-					</>
-				)}
-			</CheckboxButton>
-			<FieldError className="text-sm text-danger">
-				{t('import.confirmDeletionsRequired')}
-			</FieldError>
-		</CheckboxField>
+			<span className="font-semibold">{label}</span>
+		</Checkbox>
 	);
 }
 

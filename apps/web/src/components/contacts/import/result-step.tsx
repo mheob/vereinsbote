@@ -1,7 +1,7 @@
 import { Link } from '@tanstack/react-router';
 import type { ReactNode } from 'react';
 
-import { linkClass } from '@/components/styles';
+import { linkClass } from '@/components/ui/link';
 import { useT } from '@/i18n/use-t';
 import type { ContactKind } from '@/server/contacts/fields';
 

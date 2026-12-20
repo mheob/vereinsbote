@@ -22,7 +22,7 @@ An occasion has a trigger that you choose when you create it:
 
 Under "Occasions" you see the occasions of every area you may read, with "Name", "Area", "Kind", "Trigger", "Template", "Sender" and "Last wave". If you have several areas, filter with "Area". With "Edit" in the area, an occasion shows "Edit" and "Archive" or "Delete". An archived occasion carries "(archived)" after its name.
 
-![The "Occasions" list in the area Veranstaltungen with personal occasions and circulars, their trigger, their template, their sender and the day of the last wave.](../../../../assets/screenshots/en/occasions.png)
+![The "Occasions" list in the area Veranstaltungen with personal occasions and circulars, their kind, their trigger, their template and their sender.](../../../../assets/screenshots/en/occasions.png)
 
 ## Create an occasion
 
@@ -44,7 +44,7 @@ If the template uses placeholders that this occasion cannot fill, the form refus
 
 ## Change an occasion
 
-![The page of the occasion Sommerfest-Einladung: the link "Send", the name, "Trigger: Manual", the kind Circular, the template, the sender and the ticked unsubscribe link.](../../../../assets/screenshots/en/occasion.png)
+![The page of the occasion Sommerfest-Einladung: the buttons "Send" and "Archive", the name, "Trigger: Manual", the kind Circular, the template, the sender and the switch "Unsubscribe link in every mail" turned on.](../../../../assets/screenshots/en/occasion.png)
 
 1. In the list, click the name or "Edit".
 2. Change the "Name", "Kind", "Template", "Sender" or "Unsubscribe link in every mail". The area and the trigger stay.

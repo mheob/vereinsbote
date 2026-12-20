@@ -16,9 +16,9 @@ import {
 } from 'react-aria-components';
 
 import { PostForm } from '@/components/post-form';
-import { inputClass } from '@/components/styles';
 import { SubmitButton } from '@/components/submit-button';
 import { buttonClass } from '@/components/ui/button';
+import { inputClass } from '@/components/ui/field';
 import type { SubmitHandler } from '@/components/use-form-submit';
 import { useT } from '@/i18n/use-t';
 import { isAllowedHref } from '@/mail/blocks/text-doc';

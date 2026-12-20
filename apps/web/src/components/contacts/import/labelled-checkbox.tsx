@@ -1,8 +1,6 @@
 import type { ReactNode } from 'react';
-import { CheckboxButton, CheckboxField, Text } from 'react-aria-components';
 
-import { CheckIcon } from '@/components/icons';
-import { checkboxBoxClass, checkboxClass } from '@/components/styles';
+import { Checkbox } from '@/components/ui/checkbox';
 
 /**
  * A checkbox with its label, alone or in a `CheckboxGroup` (then with `value`), and an optional
@@ -33,26 +31,15 @@ export function LabelledCheckbox({
 	value?: string;
 }>): ReactNode {
 	return (
-		<CheckboxField
+		<Checkbox
 			className="flex flex-col gap-1"
+			description={description}
 			isReadOnly={isReadOnly}
 			isSelected={isSelected}
 			onChange={onChange}
 			value={value}
 		>
-			<CheckboxButton className={checkboxClass}>
-				{({ isSelected: checked }) => (
-					<>
-						<span className={checkboxBoxClass}>{checked ? <CheckIcon /> : null}</span>
-						{label}
-					</>
-				)}
-			</CheckboxButton>
-			{description === undefined ? null : (
-				<Text className="max-w-2xl text-sm text-fg-muted" slot="description">
-					{description}
-				</Text>
-			)}
-		</CheckboxField>
+			{label}
+		</Checkbox>
 	);
 }

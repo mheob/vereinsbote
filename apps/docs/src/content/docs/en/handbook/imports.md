@@ -40,7 +40,7 @@ The member import replaces the stock with the state of the file. An import canno
 
 ## The mapping
 
-![Step 2 of 4 "Mapping" of the member import: the notice "The mapping of the last import has been taken over." and the table "Columns of the file" with the columns Nr., Vorname, Nachname and Geburtstag, their sample values and the mapped fields Member number, First name, Last name and Date of birth](../../../../assets/screenshots/en/import-mapping.png)
+![Step 2 of 4 "Mapping" of the member import: the notice "The mapping of the last import has been taken over." and the table "Columns of the file" with the columns Nr., Vorname and Nachname, their sample values and the mapped fields Member number, First name and Last name; above it the steps File, Mapping, Preview and Result](../../../../assets/screenshots/en/import-mapping.png)
 
 The table "Columns of the file" shows each column with its "Sample values". Under "Mapping", you choose per column:
 

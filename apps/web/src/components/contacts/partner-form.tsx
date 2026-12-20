@@ -1,5 +1,6 @@
 import { parseDate } from '@internationalized/date';
 import { useServerFn } from '@tanstack/react-start';
+import { ChevronDown } from 'lucide-react';
 import type { ReactNode } from 'react';
 import { useCallback, useEffect, useMemo, useRef, useState, useTransition } from 'react';
 import type { FormProps } from 'react-aria-components';
@@ -21,12 +22,11 @@ import {
 } from 'react-aria-components';
 
 import type { Announce } from '@/components/announcements';
-import { ChevronIcon } from '@/components/icons';
 import { PostForm } from '@/components/post-form';
 import { FAILED, settle } from '@/components/settle';
-import { inputClass, optionClass, popoverClass, selectButtonClass } from '@/components/styles';
 import { SubmitButton } from '@/components/submit-button';
 import { buttonClass } from '@/components/ui/button';
+import { inputClass, optionClass, popoverClass, selectButtonClass } from '@/components/ui/field';
 import { submitPartner } from '@/functions/contacts';
 import type { MessageKey } from '@/i18n/translate';
 import { useT } from '@/i18n/use-t';
@@ -326,7 +326,7 @@ export function PartnerForm({
 					<Label className="font-semibold">{t('import.field.gender')}</Label>
 					<Button className={selectButtonClass}>
 						<SelectValue />
-						<ChevronIcon />
+						<ChevronDown aria-hidden="true" className="size-4 shrink-0" />
 					</Button>
 					<Popover className={popoverClass}>
 						<ListBox className="outline-none">

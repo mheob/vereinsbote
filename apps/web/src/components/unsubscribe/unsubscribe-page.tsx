@@ -15,8 +15,8 @@ import { Choice } from '@/components/admin/brand/choice';
 import { PublicCard } from '@/components/frame/public-frame';
 import { PostForm } from '@/components/post-form';
 import { FAILED, settle } from '@/components/settle';
-import { secondaryButtonClass } from '@/components/styles';
 import { SubmitButton } from '@/components/submit-button';
+import { buttonClass } from '@/components/ui/button';
 import { useFormSubmit } from '@/components/use-form-submit';
 import type { UnsubscribePageData } from '@/functions/unsubscribe';
 import { submitUndoUnsubscribe, submitUnsubscribe } from '@/functions/unsubscribe';
@@ -166,7 +166,7 @@ function ChoicePage({ page, token }: Readonly<{ page: ChoiceData; token: string 
 					) : (
 						<div className="flex flex-col items-start gap-2">
 							<p>{t('unsubscribe.undoHint')}</p>
-							<Button className={secondaryButtonClass} isPending={isUndoing} onPress={onUndo}>
+							<Button className={buttonClass('secondary')} isPending={isUndoing} onPress={onUndo}>
 								{t('unsubscribe.undo')}
 							</Button>
 						</div>

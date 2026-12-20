@@ -1,3 +1,4 @@
+import { Ellipsis, GripVertical } from 'lucide-react';
 import type { ReactNode } from 'react';
 import { useCallback, useMemo } from 'react';
 import type { DragAndDropOptions, DropTarget, Key, Selection } from 'react-aria-components';
@@ -14,9 +15,8 @@ import {
 	useDragAndDrop,
 } from 'react-aria-components';
 
-import { DragIcon, MoreIcon } from '@/components/icons';
-import { optionClass, popoverClass } from '@/components/styles';
 import { buttonClass } from '@/components/ui/button';
+import { optionClass, popoverClass } from '@/components/ui/field';
 import { useT } from '@/i18n/use-t';
 import type { Block } from '@/mail/blocks/block-schema';
 
@@ -104,7 +104,7 @@ function RowMenu({
 	return (
 		<MenuTrigger>
 			<Button aria-label={t('editor.blockActions', { block: line })} className={iconButtonClass}>
-				<MoreIcon />
+				<Ellipsis aria-hidden="true" className="size-4 shrink-0" />
 			</Button>
 			<Popover className={popoverClass} placement="bottom end">
 				<Menu className="outline-none" disabledKeys={disabledKeys} onAction={onAction}>
@@ -275,7 +275,7 @@ export function BlockList({
 						<GridListItem className={rowClass} id={block.id} key={block.id} textValue={line}>
 							{isReadOnly ? null : (
 								<Button className={iconButtonClass} slot="drag">
-									<DragIcon />
+									<GripVertical aria-hidden="true" className="size-4 shrink-0" />
 								</Button>
 							)}
 							<span className="min-w-0 flex-1 truncate">{line}</span>

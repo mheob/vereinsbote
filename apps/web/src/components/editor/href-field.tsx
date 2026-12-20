@@ -2,7 +2,7 @@ import type { ReactNode } from 'react';
 import { useCallback, useState } from 'react';
 import { FieldError, Input, Label, Text, TextField } from 'react-aria-components';
 
-import { inputClass } from '@/components/styles';
+import { inputClass } from '@/components/ui/field';
 import { useT } from '@/i18n/use-t';
 
 import { hrefDraft } from './href-draft';

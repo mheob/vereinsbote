@@ -1,5 +1,6 @@
 import { useRouter } from '@tanstack/react-router';
 import { useServerFn } from '@tanstack/react-start';
+import { ChevronDown } from 'lucide-react';
 import type { ReactNode } from 'react';
 import { useActionState, useCallback, useId } from 'react';
 import type { Key } from 'react-aria-components';
@@ -15,12 +16,11 @@ import {
 } from 'react-aria-components';
 
 import type { Announce } from '@/components/announcements';
-import { ChevronIcon } from '@/components/icons';
 import { PostForm } from '@/components/post-form';
 import { FAILED, settle } from '@/components/settle';
-import { optionClass, popoverClass, selectButtonClass } from '@/components/styles';
 import { SubmitButton } from '@/components/submit-button';
 import { Card, CardBody, CardFooter, CardHeader } from '@/components/ui/card';
+import { optionClass, popoverClass, selectButtonClass } from '@/components/ui/field';
 import { Notice } from '@/components/ui/notice';
 import { useFormSubmit } from '@/components/use-form-submit';
 import { submitContactAreas } from '@/functions/contact-settings';
@@ -87,7 +87,7 @@ function AreaSelect({
 			<Label className="font-semibold">{label}</Label>
 			<Button className={selectButtonClass}>
 				<SelectValue />
-				<ChevronIcon />
+				<ChevronDown aria-hidden="true" className="size-4 shrink-0" />
 			</Button>
 			<FieldError className="text-sm text-danger" />
 			<Popover className={popoverClass}>

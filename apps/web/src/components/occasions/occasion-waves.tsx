@@ -3,8 +3,8 @@ import type { ReactNode } from 'react';
 import { useMemo } from 'react';
 
 import { WaveTable } from '@/components/sending/wave-table';
-import { linkClass } from '@/components/styles';
 import { Card, CardHeader } from '@/components/ui/card';
+import { linkClass } from '@/components/ui/link';
 import { useT } from '@/i18n/use-t';
 import type { WaveRow } from '@/server/waves/overview';
 

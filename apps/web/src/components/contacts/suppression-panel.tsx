@@ -27,11 +27,11 @@ import {
 
 import type { Announce } from '@/components/announcements';
 import { FAILED, settle } from '@/components/settle';
-import { inputClass, optionClass, popoverClass } from '@/components/styles';
 import { Badge } from '@/components/ui/badge';
 import { buttonClass } from '@/components/ui/button';
 import { Card, CardBody, CardHeader, CardFooter } from '@/components/ui/card';
 import { EmptyState } from '@/components/ui/empty-state';
+import { inputClass, optionClass, popoverClass } from '@/components/ui/field';
 import { useHydrated } from '@/components/use-hydrated';
 import type { OccasionOptOutResult, OptOutResult } from '@/functions/contacts';
 import { submitOccasionOptOut, submitOptOut, submitSuppression } from '@/functions/contacts';

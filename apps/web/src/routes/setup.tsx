@@ -7,8 +7,9 @@ import { z } from 'zod';
 
 import { PublicCard } from '@/components/frame/public-frame';
 import { PostForm } from '@/components/post-form';
-import { inputClass, linkClass } from '@/components/styles';
 import { SubmitButton } from '@/components/submit-button';
+import { inputClass } from '@/components/ui/field';
+import { linkClass } from '@/components/ui/link';
 import { useFormSubmit } from '@/components/use-form-submit';
 import { pageHead } from '@/i18n/page-title';
 import type { MessageKey } from '@/i18n/translate';

@@ -3,7 +3,7 @@ import type { ReactNode } from 'react';
 
 import { ReplaceLayoutForm } from '@/components/admin/layouts/replace-layout-form';
 import { Announcements, useAnnouncer } from '@/components/announcements';
-import { linkClass } from '@/components/styles';
+import { linkClass } from '@/components/ui/link';
 import { Page, PageHeader } from '@/components/ui/page';
 import { loadLayoutPage } from '@/functions/layouts';
 import type { AdminTitleContext } from '@/i18n/page-title';

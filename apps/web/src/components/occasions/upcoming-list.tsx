@@ -6,10 +6,10 @@ import { Button, Cell, Column, Row, Table, TableBody, TableHeader } from 'react-
 
 import type { Announce } from '@/components/announcements';
 import { FAILED, settle } from '@/components/settle';
-import { linkClass } from '@/components/styles';
 import { buttonClass } from '@/components/ui/button';
 import { Card, CardHeader } from '@/components/ui/card';
 import { EmptyState } from '@/components/ui/empty-state';
+import { linkClass } from '@/components/ui/link';
 import { Notice } from '@/components/ui/notice';
 import { useHydrated } from '@/components/use-hydrated';
 import type { UpcomingResult } from '@/functions/date-rules';

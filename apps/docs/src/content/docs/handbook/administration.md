@@ -22,7 +22,7 @@ Jeder Benutzer hat je Bereich eine Stufe. Die Stufen bauen aufeinander auf: Wer 
 
 ## Benutzer
 
-![Die Seite „Benutzer“ mit der Tabelle „Benutzer und ihre Stufe je Bereich“: Name, E-Mail, Status, Admin, je eine Auswahl der Stufe für „Finanzen“, „Mitglieder“ und „Veranstaltungen“ und die Aktionen „Sperren“ und, bei der eingeladenen Lena, „Einladung erneut senden“](../../../assets/screenshots/de/users.png)
+![Die Seite „Benutzer“ mit der Tabelle „Benutzer und ihre Stufe je Bereich“: Name, E-Mail, Status, Admin, je eine Auswahl der Stufe für „Finanzen“, „Mitglieder“ und „Veranstaltungen“, die eingeladene Lena mit dem Status „Eingeladen“](../../../assets/screenshots/de/users.png)
 
 ### Einen Benutzer einladen
 

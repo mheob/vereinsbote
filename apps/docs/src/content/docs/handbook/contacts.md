@@ -28,7 +28,7 @@ Suche und Filter merkt sich die Seite nicht: Kommst du später zurück, zeigt si
 
 ## Die Seite eines Kontakts
 
-![Die Seite des Mitglieds Anton Achterberg mit „Zurück zur Kontaktliste“, den „Angaben“ (Mitgliedsnummer, Firma, Vorname, Nachname, E-Mail, Geschlecht, Gruppen, Geburtsdatum, Eintrittsdatum), dem Satz „Änderungen in der Mitgliederverwaltung vornehmen.“, der „Sperre“ mit dem Knopf „Keine Mails mehr“ und dem Anfang der „Widersprüche“](../../../assets/screenshots/de/contact.png)
+![Die Seite des Mitglieds Anton Achterberg mit „Zurück zur Kontaktliste“, den „Angaben“ (Mitgliedsnummer, Firma, Vorname, Nachname, E-Mail, Geschlecht, Gruppen, Geburtsdatum, Eintrittsdatum), dem Satz „Änderungen in der Mitgliederverwaltung vornehmen.“ und dem Anfang der „Sperre“](../../../assets/screenshots/de/contact.png)
 
 Die Seite zeigt unter „Angaben“ die Felder, die du sehen darfst, und darunter, was den Versand an den Kontakt aufhält: eine Markierung „E-Mail ungültig“, die „Sperre“, die „Widersprüche“ und die „Widersprüche für einzelne Anlässe“. Mit „Bearbeiten“ in seinem Bereich kommt der Abschnitt „Auskunft“ dazu. Bei einem Mitglied steht „Änderungen in der Mitgliederverwaltung vornehmen.“: Seine Angaben änderst du dort.
 

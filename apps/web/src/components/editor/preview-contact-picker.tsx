@@ -6,7 +6,7 @@ import { ComboBox, Input, Label, ListBox, ListBoxItem, Popover, Text } from 'rea
 
 import type { Announce } from '@/components/announcements';
 import { FAILED, settle } from '@/components/settle';
-import { inputClass, optionClass, popoverClass } from '@/components/styles';
+import { inputClass, optionClass, popoverClass } from '@/components/ui/field';
 import { useDebouncedValue } from '@/components/use-debounced-value';
 import { searchPreviewContacts } from '@/functions/templates';
 import { useT } from '@/i18n/use-t';

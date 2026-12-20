@@ -1,5 +1,6 @@
 import { useRouter } from '@tanstack/react-router';
 import { useServerFn } from '@tanstack/react-start';
+import { ChevronDown } from 'lucide-react';
 import type { ReactNode } from 'react';
 import {
 	startTransition,
@@ -28,14 +29,13 @@ import {
 } from 'react-aria-components';
 
 import type { Announce } from '@/components/announcements';
-import { ChevronIcon } from '@/components/icons';
 import { FAILED, settle } from '@/components/settle';
-import { optionClass, popoverClass, selectButtonClass } from '@/components/styles';
 import type { BadgeTone } from '@/components/ui/badge';
 import { Badge } from '@/components/ui/badge';
 import { buttonClass } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { Checkbox } from '@/components/ui/checkbox';
+import { optionClass, popoverClass, selectButtonClass } from '@/components/ui/field';
 import {
 	submitAdmin,
 	submitDisable,
@@ -121,7 +121,7 @@ function LevelSelect({
 			</Label>
 			<Button className={selectButtonClass}>
 				<SelectValue />
-				<ChevronIcon />
+				<ChevronDown aria-hidden="true" className="size-4 shrink-0" />
 			</Button>
 			<Popover className={popoverClass}>
 				<ListBox className="outline-none">

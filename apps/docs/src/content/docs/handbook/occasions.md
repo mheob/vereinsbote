@@ -22,7 +22,7 @@ Ein Anlass hat einen Auslöser, den du beim Anlegen wählst:
 
 Unter „Anlässe“ siehst du die Anlässe aller Bereiche, die du lesen darfst, mit „Name“, „Bereich“, „Art“, „Auslöser“, „Vorlage“, „Absender“ und „Letzte Welle“. Hast du mehrere Bereiche, filterst du mit „Bereich“. Mit „Bearbeiten“ im Bereich stehen bei einem Anlass „Bearbeiten“ und „Archivieren“ oder „Löschen“. Ein archivierter Anlass trägt „(archiviert)“ hinter dem Namen.
 
-![Die Liste „Anlässe“ im Bereich Veranstaltungen mit persönlichen Anlässen und Rundschreiben, ihrem Auslöser, ihrer Vorlage, ihrem Absender und dem Tag der letzten Welle.](../../../assets/screenshots/de/occasions.png)
+![Die Liste „Anlässe“ im Bereich Veranstaltungen mit persönlichen Anlässen und Rundschreiben, ihrer Art, ihrem Auslöser, ihrer Vorlage und ihrem Absender.](../../../assets/screenshots/de/occasions.png)
 
 ## Einen Anlass anlegen
 
@@ -44,7 +44,7 @@ Nutzt die Vorlage Platzhalter, die dieser Anlass nicht füllen kann, lehnt das F
 
 ## Einen Anlass ändern
 
-![Die Seite des Anlasses Sommerfest-Einladung: der Link „Versenden“, der Name, „Auslöser: Manuell“, die Art Rundschreiben, Vorlage, Absender und der angehakte Abmeldelink.](../../../assets/screenshots/de/occasion.png)
+![Die Seite des Anlasses Sommerfest-Einladung: die Knöpfe „Versenden“ und „Archivieren“, der Name, „Auslöser: Manuell“, die Art Rundschreiben, Vorlage, Absender und der eingeschaltete Schalter „Abmeldelink in jeder Mail“.](../../../assets/screenshots/de/occasion.png)
 
 1. Klick in der Liste auf den Namen oder auf „Bearbeiten“.
 2. Ändere „Name“, „Art“, „Vorlage“, „Absender“ oder „Abmeldelink in jeder Mail“. Bereich und Auslöser bleiben.

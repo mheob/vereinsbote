@@ -7,8 +7,8 @@ import { z } from 'zod';
 
 import { PublicCard } from '@/components/frame/public-frame';
 import { signInErrorMessage } from '@/components/sign-in-error';
-import { inputClass } from '@/components/styles';
 import { SubmitButton } from '@/components/submit-button';
+import { inputClass } from '@/components/ui/field';
 import { pageHead } from '@/i18n/page-title';
 import type { MessageKey, MessageParams } from '@/i18n/translate';
 import { useT } from '@/i18n/use-t';

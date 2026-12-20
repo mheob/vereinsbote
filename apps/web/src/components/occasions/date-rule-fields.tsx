@@ -1,5 +1,6 @@
 /* oxlint-disable typescript/prefer-readonly-parameter-types -- a time of @internationalized/date is an immutable value whose class the rule cannot see into */
 import type { Time } from '@internationalized/date';
+import { ChevronDown } from 'lucide-react';
 import type { ReactNode, Ref } from 'react';
 import { useCallback, useId, useMemo } from 'react';
 import type { Key } from 'react-aria-components';
@@ -23,7 +24,6 @@ import {
 } from 'react-aria-components';
 
 import { Choice } from '@/components/admin/brand/choice';
-import { ChevronIcon } from '@/components/icons';
 import {
 	dateInputClass,
 	dateSegmentClass,
@@ -31,7 +31,7 @@ import {
 	optionClass,
 	popoverClass,
 	selectButtonClass,
-} from '@/components/styles';
+} from '@/components/ui/field';
 import type { MessageKey } from '@/i18n/translate';
 import { useT } from '@/i18n/use-t';
 import type { DateField } from '@/server/date-rules/limits';
@@ -356,7 +356,7 @@ function GroupField({
 			<Label className="font-semibold">{t('occasions.groupLabel')}</Label>
 			<Button className={selectButtonClass}>
 				<SelectValue />
-				<ChevronIcon />
+				<ChevronDown aria-hidden="true" className="size-4 shrink-0" />
 			</Button>
 			<Text className={helpClass} slot="description">
 				{t('occasions.groupHelp')}

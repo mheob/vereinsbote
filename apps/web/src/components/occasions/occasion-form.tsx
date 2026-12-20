@@ -6,11 +6,11 @@ import { FieldError, Input, Label, TextField } from 'react-aria-components';
 import type { Announce } from '@/components/announcements';
 import { PostForm } from '@/components/post-form';
 import { FAILED, settle } from '@/components/settle';
-import { inputClass } from '@/components/styles';
 import { SubmitButton } from '@/components/submit-button';
 import { AreaSelect } from '@/components/templates/area-select';
 import { resolveAreaId } from '@/components/templates/resolve-area';
 import { Card, CardBody, CardFooter } from '@/components/ui/card';
+import { inputClass } from '@/components/ui/field';
 import { useFormSubmit } from '@/components/use-form-submit';
 import type {
 	CreateOccasionResult,

@@ -1,3 +1,4 @@
+import { ChevronDown } from 'lucide-react';
 import type { ReactNode } from 'react';
 import { useCallback, useMemo } from 'react';
 import type { Key } from 'react-aria-components';
@@ -16,10 +17,9 @@ import {
 
 import { LimitField } from '@/components/admin/sending/limit-field';
 import { SenderTextField } from '@/components/admin/sending/sender-text-field';
-import { ChevronIcon } from '@/components/icons';
-import { optionClass, popoverClass, selectButtonClass } from '@/components/styles';
 import { Checkbox } from '@/components/ui/checkbox';
 import { EmptyState } from '@/components/ui/empty-state';
+import { optionClass, popoverClass, selectButtonClass } from '@/components/ui/field';
 import type { SenderPage } from '@/functions/sending';
 import { useT } from '@/i18n/use-t';
 import type { ConnectionKind } from '@/server/sending/connections';
@@ -66,7 +66,7 @@ export function ConnectionSelect({
 			<Label className="font-semibold">{t('sending.connectionLabel')}</Label>
 			<Button className={selectButtonClass}>
 				<SelectValue />
-				<ChevronIcon />
+				<ChevronDown aria-hidden="true" className="size-4 shrink-0" />
 			</Button>
 			<FieldError className={errorClass}>{error}</FieldError>
 			<Popover className={popoverClass}>

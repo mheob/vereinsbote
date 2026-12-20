@@ -1,3 +1,4 @@
+import { ChevronDown } from 'lucide-react';
 import type { ReactNode } from 'react';
 import { useCallback, useEffect, useId, useMemo, useRef } from 'react';
 import type { Key } from 'react-aria-components';
@@ -12,9 +13,8 @@ import {
 } from 'react-aria-components';
 
 import type { Announce } from '@/components/announcements';
-import { ChevronIcon } from '@/components/icons';
-import { optionClass, popoverClass, selectButtonClass } from '@/components/styles';
 import { Card, CardBody, CardHeader } from '@/components/ui/card';
+import { optionClass, popoverClass, selectButtonClass } from '@/components/ui/field';
 import { useLocale, useT } from '@/i18n/use-t';
 import type { InvoiceFlowFailure } from '@/server/invoices/failures';
 import type { DocumentType, InvoiceValuesInput } from '@/server/invoices/limits';
@@ -71,7 +71,7 @@ function AssignFile({
 			</Label>
 			<Button className={selectButtonClass}>
 				<SelectValue />
-				<ChevronIcon />
+				<ChevronDown aria-hidden="true" className="size-4 shrink-0" />
 			</Button>
 			<Popover className={popoverClass}>
 				<ListBox className="outline-none" items={files}>

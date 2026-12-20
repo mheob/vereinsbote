@@ -17,7 +17,7 @@ import { OccasionAutomatic } from '@/components/occasions/occasion-automatic';
 import { DateRuleOverview, OccasionDetails } from '@/components/occasions/occasion-details';
 import { OccasionForm } from '@/components/occasions/occasion-form';
 import { formatClubDateTime } from '@/components/sending/schedule';
-import { linkClass } from '@/components/styles';
+import { linkClass } from '@/components/ui/link';
 import { Notice } from '@/components/ui/notice';
 import { Page, PageHeader } from '@/components/ui/page';
 import { loadAutomaticSection } from '@/functions/date-rules';

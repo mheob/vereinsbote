@@ -5,7 +5,6 @@ import { Button, Dialog, DialogTrigger, Heading, Modal, ModalOverlay } from 'rea
 
 import type { Announce } from '@/components/announcements';
 import { FAILED, settle } from '@/components/settle';
-import { dangerButtonClass, secondaryButtonClass } from '@/components/styles';
 import { buttonClass } from '@/components/ui/button';
 import { useHydrated } from '@/components/use-hydrated';
 import { stopWave } from '@/functions/waves';
@@ -79,10 +78,10 @@ export function StopWaveDialog({
 						</Heading>
 						<p>{t('overview.stopText')}</p>
 						<div className="flex justify-end gap-3">
-							<Button className={secondaryButtonClass} isDisabled={isPending} slot="close">
+							<Button className={buttonClass('secondary')} isDisabled={isPending} slot="close">
 								{t('overview.cancel')}
 							</Button>
-							<Button className={dangerButtonClass} isPending={isPending} onPress={confirm}>
+							<Button className={buttonClass('danger')} isPending={isPending} onPress={confirm}>
 								{t('overview.stopConfirm')}
 							</Button>
 						</div>

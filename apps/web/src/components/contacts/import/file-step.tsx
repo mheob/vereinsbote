@@ -1,3 +1,4 @@
+import { ChevronDown } from 'lucide-react';
 import type { ReactNode, RefObject } from 'react';
 import { useCallback, useEffect, useId, useMemo, useRef, useState, useTransition } from 'react';
 import type { FileDropItem, FileTriggerProps, Key } from 'react-aria-components';
@@ -14,9 +15,8 @@ import {
 	Text,
 } from 'react-aria-components';
 
-import { ChevronIcon } from '@/components/icons';
-import { optionClass, popoverClass, selectButtonClass } from '@/components/styles';
 import { buttonClass } from '@/components/ui/button';
+import { optionClass, popoverClass, selectButtonClass } from '@/components/ui/field';
 import { useHydrated } from '@/components/use-hydrated';
 import { useT } from '@/i18n/use-t';
 
@@ -101,7 +101,7 @@ function SheetChoiceFields({
 				<Label className="font-semibold">{t('import.sheet')}</Label>
 				<Button className={selectButtonClass} ref={buttonRef}>
 					<SelectValue />
-					<ChevronIcon />
+					<ChevronDown aria-hidden="true" className="size-4 shrink-0" />
 				</Button>
 				<Text className="text-sm text-fg-muted" slot="description">
 					{t('import.sheetsFound')}

@@ -4,14 +4,6 @@ import type { ReactNode, Ref } from 'react';
 const BY_SCRIPT = -1;
 
 /**
- * The classes of an area layout's wrapper (administration, contacts) while some of its pages have
- * not moved to `Page`: width and padding for those, and no box at all around a `Page`, which brings
- * its own. Goes once every page of the area uses `Page`.
- */
-export const LAYOUT_WRAPPER =
-	'mx-auto flex max-w-6xl flex-col gap-6 p-6 has-[>[data-page]]:contents print:block print:max-w-none print:p-0';
-
-/**
  * The content of a page inside the frame. `standard` keeps a readable width; `wide` takes the whole
  * width of the content area, for wide tables and the editor.
  *
@@ -26,11 +18,8 @@ export function Page({
 }: Readonly<{ children: ReactNode; width?: 'standard' | 'wide' }>): ReactNode {
 	const widthClass = width === 'standard' ? 'mx-auto w-full max-w-6xl' : 'w-full';
 	return (
-		// `data-page` lets the area layouts step aside (`LAYOUT_WRAPPER`) while they still wrap pages
-		// that have not moved to `Page`.
 		<div
 			className={`${widthClass} flex flex-col gap-6 p-4 sm:p-6 lg:p-8 print:block print:max-w-none print:p-0`}
-			data-page=""
 		>
 			{children}
 		</div>

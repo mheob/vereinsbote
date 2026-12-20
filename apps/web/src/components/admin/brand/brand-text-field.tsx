@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react';
 import { FieldError, Input, Label, Text, TextArea, TextField } from 'react-aria-components';
 
-import { inputClass } from '@/components/styles';
+import { inputClass } from '@/components/ui/field';
 
 /**
  * A text field of the brand form, controlled by the form's draft. A refusal arrives through the

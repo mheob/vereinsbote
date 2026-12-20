@@ -1,3 +1,4 @@
+import { ChevronDown } from 'lucide-react';
 import type { ReactNode } from 'react';
 import { startTransition, useCallback, useMemo, useRef } from 'react';
 import type { Key } from 'react-aria-components';
@@ -14,10 +15,9 @@ import {
 } from 'react-aria-components';
 
 import { Announcements, useAnnouncer } from '@/components/announcements';
-import { ChevronIcon } from '@/components/icons';
-import { optionClass, popoverClass, selectButtonClass } from '@/components/styles';
 import { Card, CardBody } from '@/components/ui/card';
 import { EmptyState } from '@/components/ui/empty-state';
+import { optionClass, popoverClass, selectButtonClass } from '@/components/ui/field';
 import { Notice } from '@/components/ui/notice';
 import type { LibraryPage } from '@/functions/images';
 import { useT } from '@/i18n/use-t';
@@ -77,7 +77,7 @@ export function ImageLibrary({ initial }: Readonly<{ initial: Readonly<LibraryPa
 						<Label className="font-semibold">{t('images.areaLabel')}</Label>
 						<Button className={selectButtonClass}>
 							<SelectValue />
-							<ChevronIcon />
+							<ChevronDown aria-hidden="true" className="size-4 shrink-0" />
 						</Button>
 						<Popover className={popoverClass}>
 							<ListBox className="outline-none">

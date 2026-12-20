@@ -4,9 +4,9 @@ import { useCallback, useEffect, useMemo, useRef } from 'react';
 import { Button, Cell, Column, Row, Table, TableBody, TableHeader } from 'react-aria-components';
 
 import { ContactStatus } from '@/components/contacts/contact-status';
-import { linkClass } from '@/components/styles';
 import { buttonClass } from '@/components/ui/button';
 import { EmptyState } from '@/components/ui/empty-state';
+import { linkClass } from '@/components/ui/link';
 import { useT } from '@/i18n/use-t';
 import type { ContactListItem } from '@/server/contacts/contacts';
 import type { ContactKind } from '@/server/contacts/fields';

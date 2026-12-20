@@ -2,7 +2,7 @@ import { createFileRoute, Outlet, useRouteContext } from '@tanstack/react-router
 import { createServerFn } from '@tanstack/react-start';
 import type { ReactNode } from 'react';
 
-import { LAYOUT_WRAPPER } from '@/components/ui/page';
+import { Page, PageHeader } from '@/components/ui/page';
 import { pageHead } from '@/i18n/page-title';
 import { useT } from '@/i18n/use-t';
 
@@ -35,19 +35,12 @@ export const Route = createFileRoute('/admin')({
 		const { isAdmin } = useRouteContext({ from: '/admin' });
 		if (!isAdmin) {
 			return (
-				<div className="mx-auto flex max-w-md flex-col gap-4 p-6">
-					<h1 className="text-2xl font-bold">{t('admin.forbidden')}</h1>
-					<p>{t('admin.forbiddenText')}</p>
-				</div>
+				<Page>
+					<PageHeader description={t('admin.forbiddenText')} title={t('admin.forbidden')} />
+				</Page>
 			);
 		}
-		return (
-			// The admin pages are in the sidebar's group „Verwaltung“; until each page has its own
-			// page frame (`components/ui/page.tsx`), this keeps their width and spacing.
-			<div className={LAYOUT_WRAPPER}>
-				<Outlet />
-			</div>
-		);
+		return <Outlet />;
 	},
 	// An admin page names itself; this title is the one of "no access".
 	head: (context) => pageHead(context, 'admin.forbidden'),

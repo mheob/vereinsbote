@@ -28,7 +28,7 @@ The page does not remember the search and the filters: when you come back later,
 
 ## A contact's page
 
-![The page of the member Anton Achterberg with "Back to the contact list", the "Details" (member number, organization, first name, last name, email, gender, groups, date of birth, entry date), the sentence "Make changes in the member administration.", the "Suppression" with the button "No more mail", and the beginning of the "Opt-outs"](../../../../assets/screenshots/en/contact.png)
+![The page of the member Anton Achterberg with "Back to the contact list", the "Details" (member number, organization, first name, last name, email, gender, groups, date of birth, entry date), the sentence "Make changes in the member administration.", and the beginning of the "Suppression"](../../../../assets/screenshots/en/contact.png)
 
 Under "Details", the page shows the fields you may see, and below them what holds back mail to the contact: an "Invalid e-mail" marking, the "Suppression", the "Opt-outs" and the "Opt-outs for single occasions". With "Edit" in its area, the section "Data export" comes along. A member's page says "Make changes in the member administration.": you change its details there.
 

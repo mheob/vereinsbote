@@ -6,8 +6,8 @@ import { FieldError, Input, Label, RadioGroup, TextField } from 'react-aria-comp
 import { Choice } from '@/components/admin/brand/choice';
 import { PostForm } from '@/components/post-form';
 import { FAILED, settle } from '@/components/settle';
-import { inputClass } from '@/components/styles';
 import { SubmitButton } from '@/components/submit-button';
+import { inputClass } from '@/components/ui/field';
 import { useFormSubmit } from '@/components/use-form-submit';
 import type { TemplateArea } from '@/functions/templates';
 import { submitCreateTemplate } from '@/functions/templates';

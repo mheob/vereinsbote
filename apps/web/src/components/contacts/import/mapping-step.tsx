@@ -1,3 +1,4 @@
+import { ChevronDown } from 'lucide-react';
 import type { ReactNode } from 'react';
 import { useCallback, useEffect, useMemo, useRef, useState, useTransition } from 'react';
 import type { FormProps, Key } from 'react-aria-components';
@@ -16,11 +17,10 @@ import {
 	TextField,
 } from 'react-aria-components';
 
-import { ChevronIcon } from '@/components/icons';
 import { PostForm } from '@/components/post-form';
-import { inputClass, optionClass, popoverClass, selectButtonClass } from '@/components/styles';
 import { SubmitButton } from '@/components/submit-button';
 import { buttonClass } from '@/components/ui/button';
+import { inputClass, optionClass, popoverClass, selectButtonClass } from '@/components/ui/field';
 import type { MessageKey } from '@/i18n/translate';
 import { useLocale, useT } from '@/i18n/use-t';
 import type { ContactKind, Gender } from '@/server/contacts/fields';
@@ -127,7 +127,7 @@ function OptionSelect({
 			<Label className={hiddenLabel ? 'sr-only' : 'font-semibold'}>{label}</Label>
 			<Button className={selectButtonClass}>
 				<SelectValue />
-				<ChevronIcon />
+				<ChevronDown aria-hidden="true" className="size-4 shrink-0" />
 			</Button>
 			<Popover className={popoverClass}>
 				<ListBox className="max-h-80 overflow-auto outline-none">

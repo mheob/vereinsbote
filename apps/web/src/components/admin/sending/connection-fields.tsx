@@ -12,7 +12,7 @@ import {
 } from 'react-aria-components';
 
 import { LimitField } from '@/components/admin/sending/limit-field';
-import { inputClass } from '@/components/styles';
+import { inputClass } from '@/components/ui/field';
 import { useT } from '@/i18n/use-t';
 import type { ConnectionDetail } from '@/server/sending/connections';
 import {

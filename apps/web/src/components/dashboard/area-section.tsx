@@ -6,8 +6,8 @@ import { Cell, Column, Row, Table, TableBody, TableHeader } from 'react-aria-com
 
 import type { Announce } from '@/components/announcements';
 import { UpcomingList } from '@/components/occasions/upcoming-list';
-import { linkClass } from '@/components/styles';
 import { buttonClass } from '@/components/ui/button';
+import { linkClass } from '@/components/ui/link';
 import { useLocale, useT } from '@/i18n/use-t';
 import { formatCalendarDate } from '@/server/contacts/calendar';
 import type {

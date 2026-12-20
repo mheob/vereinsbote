@@ -22,7 +22,7 @@ Each user has one level per area. The levels build on each other: whoever has "S
 
 ## Users
 
-![The page "Users" with the table "Users and their level per area": name, email, status, admin, a level select each for "Finanzen", "Mitglieder" and "Veranstaltungen" and the actions "Disable" and, for the invited Lena, "Resend invitation"](../../../../assets/screenshots/en/users.png)
+![The page "Users" with the table "Users and their level per area": name, email, status, admin, a level select each for "Finanzen", "Mitglieder" and "Veranstaltungen", and the invited Lena with the status "Invited"](../../../../assets/screenshots/en/users.png)
 
 ### Invite a user
 

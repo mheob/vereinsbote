@@ -20,8 +20,10 @@ import {
 import { Choice } from '@/components/admin/brand/choice';
 import { PostForm } from '@/components/post-form';
 import { FAILED, settle } from '@/components/settle';
-import { inputClass, linkClass, secondaryButtonClass } from '@/components/styles';
 import { SubmitButton } from '@/components/submit-button';
+import { buttonClass } from '@/components/ui/button';
+import { inputClass } from '@/components/ui/field';
+import { linkClass } from '@/components/ui/link';
 import type { SubmitHandler } from '@/components/use-form-submit';
 import { useHydrated } from '@/components/use-hydrated';
 import { downloadFormerContactExport } from '@/functions/privacy';
@@ -265,7 +267,7 @@ function FormerExportForm({
 						</TextField>
 					) : null}
 					<div className="flex justify-end gap-3">
-						<Button className={secondaryButtonClass} slot="close">
+						<Button className={buttonClass('secondary')} slot="close">
 							{t('contactExport.close')}
 						</Button>
 						<SubmitButton isPending={isPending}>{t('contactExport.download')}</SubmitButton>
@@ -298,7 +300,7 @@ export function FormerExportDialog({
 	return (
 		<DialogTrigger>
 			{/* Pending until hydrated: focusable, but a press does nothing yet. */}
-			<Button className={secondaryButtonClass} isPending={!hydrated}>
+			<Button className={buttonClass('secondary')} isPending={!hydrated}>
 				{t('contactExport.former')}
 			</Button>
 			<ModalOverlay
