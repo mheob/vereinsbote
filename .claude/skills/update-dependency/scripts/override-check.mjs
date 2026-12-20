@@ -21,7 +21,7 @@ import { mapLimit, pnpmConfig, run, runAsync } from './shared.mjs';
 
 const args = process.argv.slice(2);
 const keep = args.includes('--keep');
-const repo = resolve(args.find(arg => !arg.startsWith('--')) ?? process.cwd());
+const repo = resolve(args.find((arg) => !arg.startsWith('--')) ?? process.cwd());
 const work = mkdtempSync(join(tmpdir(), 'override-check-'));
 const PARALLEL = 4;
 
@@ -29,14 +29,14 @@ const PARALLEL = 4;
 const projects = JSON.parse(run('pnpm', ['list', '-r', '--depth', '-1', '--json'], { cwd: repo }));
 const patches = Object.values(pnpmConfig(repo, 'patchedDependencies') ?? {});
 const files = [
-	...projects.map(project => join(relative(repo, project.path), 'package.json')),
+	...projects.map((project) => join(relative(repo, project.path), 'package.json')),
 	'pnpm-workspace.yaml',
 	'pnpm-lock.yaml',
 	'.npmrc',
 	'.pnpmfile.cjs',
 	'.pnpmfile.mjs',
 	...patches,
-].filter(file => existsSync(join(repo, file)));
+].filter((file) => existsSync(join(repo, file)));
 
 function copyTo(name, changes = {}) {
 	const dir = join(work, name);
@@ -67,7 +67,8 @@ async function advisories(dir) {
 		const { advisories: found = {} } = JSON.parse(output);
 		return new Set(
 			Object.values(found).map(
-				a => `${a.severity} ${a.github_advisory_id ?? a.id} ${a.module_name}@${a.vulnerable_versions}`,
+				(a) =>
+					`${a.severity} ${a.github_advisory_id ?? a.id} ${a.module_name}@${a.vulnerable_versions}`,
 			),
 		);
 	} catch {
@@ -76,7 +77,7 @@ async function advisories(dir) {
 }
 
 // "parent>child@<1.2.3", "@scope/name@1", "name" -> the overridden package's name
-const packageOf = key => {
+const packageOf = (key) => {
 	const last = key.split('>').at(-1);
 	return last.startsWith('@') ? `@${last.slice(1).replace(/@.*$/, '')}` : last.replace(/@.*$/, '');
 };
@@ -87,7 +88,7 @@ function withoutOverride(key) {
 	if (existsSync(workspaceFile)) {
 		const workspace = readFileSync(workspaceFile, 'utf8');
 		const lines = workspace.split(/(?<=\n)/);
-		const start = lines.findIndex(line => /^overrides:\s*(#.*)?\r?\n?$/.test(line));
+		const start = lines.findIndex((line) => /^overrides:\s*(#.*)?\r?\n?$/.test(line));
 		if (start !== -1) {
 			for (let index = start + 1; index < lines.length; index++) {
 				if (/^\S/.test(lines[index])) break; // next top-level key
@@ -131,14 +132,14 @@ const results = await mapLimit(overrides, PARALLEL, async ([key, value]) => {
 		return `\n== ${key}: pnpm install failed\n${error.stderr ?? error.message}`;
 	}
 	const found = await advisories(dir);
-	const added = [...found].filter(line => !baseline.has(line)).sort();
+	const added = [...found].filter((line) => !baseline.has(line)).sort();
 	return [
 		`\n== ${key} -> ${value}`,
 		`   with:    ${versions(current, pkg)}`,
 		`   without: ${versions(dir, pkg)}`,
 		added.length === 0
 			? '   no new advisory without it'
-			: `   NEW without it:\n${added.map(line => `     ${line}`).join('\n')}`,
+			: `   NEW without it:\n${added.map((line) => `     ${line}`).join('\n')}`,
 	].join('\n');
 });
 for (const result of results) console.log(result);

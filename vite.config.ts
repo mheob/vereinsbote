@@ -26,6 +26,8 @@ export default defineConfig({
 			tailwindcssConfig({ options: { entryPoint: './apps/web/src/styles.css' } }),
 		],
 		ignorePatterns: [
+			// The skills' helper scripts are standalone agent tooling, not part of the product.
+			'.claude/skills/**',
 			'**/drizzle/**',
 			'**/dist/**',
 			'**/.vercel/**',

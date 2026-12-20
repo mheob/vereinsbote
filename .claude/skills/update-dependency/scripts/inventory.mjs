@@ -13,32 +13,25 @@
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { join, relative } from 'node:path';
 
-import {
-	formatTime,
-	loadSemver,
-	mapLimit,
-	releaseAgePolicy,
-	run,
-	runAsync,
-} from './shared.mjs';
+import { formatTime, loadSemver, mapLimit, releaseAgePolicy, run, runAsync } from './shared.mjs';
 
 const args = process.argv.slice(2);
 const all = args.includes('--all');
-const repo = args.find(arg => !arg.startsWith('--')) ?? process.cwd();
+const repo = args.find((arg) => !arg.startsWith('--')) ?? process.cwd();
 const semver = loadSemver(repo);
 const policy = releaseAgePolicy(repo, semver);
 const PARALLEL = 8;
 
-const pnpmJson = async pnpmArgs =>
+const pnpmJson = async (pnpmArgs) =>
 	JSON.parse((await runAsync('pnpm', [...pnpmArgs, '--json'], { cwd: repo })) || '{}');
 const viewCache = new Map();
-const view = name => {
+const view = (name) => {
 	if (!viewCache.has(name)) viewCache.set(name, pnpmJson(['view', name, 'time', 'dist-tags']));
 	return viewCache.get(name);
 };
 const isMature = (name, version, time) =>
 	policy.isExempt(name, version) || new Date(time).getTime() <= policy.cutoff;
-const isStable = version => semver.valid(version) !== null && semver.prerelease(version) === null;
+const isStable = (version) => semver.valid(version) !== null && semver.prerelease(version) === null;
 
 /** Dependency ranges of `name@version` that no mature release satisfies yet. */
 async function youngDependencies(name, version) {
@@ -48,9 +41,9 @@ async function youngDependencies(name, version) {
 			if (policy.isExempt(dep) || !semver.validRange(range)) return;
 			const { time = {} } = await view(dep);
 			const matching = Object.keys(time).filter(
-				v => semver.valid(v) && semver.satisfies(v, range),
+				(v) => semver.valid(v) && semver.satisfies(v, range),
 			);
-			if (matching.some(v => isMature(dep, v, time[v]))) return;
+			if (matching.some((v) => isMature(dep, v, time[v]))) return;
 			const newest = matching.sort(semver.compare).at(-1);
 			return `${dep}@${range} (mature from ${newest ? formatTime(policy.matureAt(time[newest])) : '?'})`;
 		}),
@@ -64,26 +57,26 @@ async function report(name, current) {
 	const latest = tags.latest;
 	const newer = Object.keys(time)
 		.filter(
-			v => isStable(v) && semver.gt(v, current) && (!isStable(latest) || semver.lte(v, latest)),
+			(v) => isStable(v) && semver.gt(v, current) && (!isStable(latest) || semver.lte(v, latest)),
 		)
 		.sort(semver.compare);
 	if (newer.length === 0) return;
 
-	const newest = predicate =>
-		newer.filter(v => predicate(v) && isMature(name, v, time[v])).at(-1);
-	const sameMajor = newest(v => semver.major(v) === semver.major(current));
+	const newest = (predicate) =>
+		newer.filter((v) => predicate(v) && isMature(name, v, time[v])).at(-1);
+	const sameMajor = newest((v) => semver.major(v) === semver.major(current));
 	const nextMajor =
 		isStable(latest) && semver.major(latest) > semver.major(current)
-			? newest(v => semver.major(v) === semver.major(latest))
+			? newest((v) => semver.major(v) === semver.major(latest))
 			: undefined;
-	const young = newer.filter(v => !isMature(name, v, time[v]));
-	const target = async version => {
+	const young = newer.filter((v) => !isMature(name, v, time[v]));
+	const target = async (version) => {
 		if (!version) return '-';
 		const problems = await youngDependencies(name, version);
 		return `${version} (${formatTime(time[version])})${problems.length > 0 ? ` DEPS TOO YOUNG: ${problems.join(', ')}` : ''}`;
 	};
 	const youngText =
-		young.map(v => `${v} from ${formatTime(policy.matureAt(time[v]))}`).join(', ') || '-';
+		young.map((v) => `${v} from ${formatTime(policy.matureAt(time[v]))}`).join(', ') || '-';
 	const [sameText, nextText] = await Promise.all([target(sameMajor), target(nextMajor)]);
 	return `${name} | ${current} | latest=${latest} | same major=${sameText} | next major=${nextText} | too young=${youngText}`;
 }
@@ -136,14 +129,14 @@ if (all) {
 	} else console.log('No exact pnpm version pinned in packageManager or devEngines.');
 
 	console.log('\n== Node');
-	const versionFile = ['.node-version', '.nvmrc'].find(file => existsSync(join(repo, file)));
+	const versionFile = ['.node-version', '.nvmrc'].find((file) => existsSync(join(repo, file)));
 	const nodeVersion = versionFile
 		? readFileSync(join(repo, versionFile), 'utf8').trim().replace(/^v/, '')
 		: undefined;
 	if (nodeVersion && semver.valid(semver.coerce(nodeVersion))) {
 		const releases = await (await fetch('https://nodejs.org/dist/index.json')).json();
 		const major = semver.major(semver.coerce(nodeVersion));
-		const newestNode = releases.find(r => semver.major(r.version) === major);
+		const newestNode = releases.find((r) => semver.major(r.version) === major);
 		// The index only has a date; count from the end of that day.
 		const nodeMature = new Date(`${newestNode.date}T23:59:59Z`).getTime() <= policy.cutoff;
 		console.log(
@@ -156,7 +149,7 @@ if (all) {
 
 	console.log('\n== Docker images (file | image | pinned digest | current digest | created)');
 	const dockerFiles = [];
-	const walk = dir => {
+	const walk = (dir) => {
 		for (const entry of readdirSync(dir, { withFileTypes: true })) {
 			if (['node_modules', '.git', 'dist', 'build', 'coverage'].includes(entry.name)) continue;
 			const path = join(dir, entry.name);
@@ -166,7 +159,7 @@ if (all) {
 		}
 	};
 	walk(repo);
-	const pinned = dockerFiles.flatMap(file =>
+	const pinned = dockerFiles.flatMap((file) =>
 		[
 			...readFileSync(file, 'utf8').matchAll(
 				/^\s*(?:FROM\s+(?:--platform=\S+\s+)?|image:\s*"?)([^"@\s]+)@(sha256:[0-9a-f]+)/gm,
@@ -174,9 +167,9 @@ if (all) {
 		].map(([, image, digest]) => ({ file: relative(repo, file), image, digest })),
 	);
 	if (pinned.length === 0) console.log('No image pinned by digest.');
-	const inspect = ref =>
+	const inspect = (ref) =>
 		JSON.parse(run('docker', ['buildx', 'imagetools', 'inspect', ref, '--format', '{{json .}}']));
-	const platformImage = info => info.image?.['linux/amd64'] ?? info.image ?? {};
+	const platformImage = (info) => info.image?.['linux/amd64'] ?? info.image ?? {};
 	for (const { file, image, digest } of pinned) {
 		const ref = image.includes(':') ? image : `${image}:latest`;
 		let info;

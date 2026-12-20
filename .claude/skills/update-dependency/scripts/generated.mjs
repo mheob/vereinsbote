@@ -22,18 +22,18 @@ import { tmpdir } from 'node:os';
 import { join, relative, resolve } from 'node:path';
 
 const [mode, ...rest] = process.argv.slice(2);
-const option = name => {
+const option = (name) => {
 	const index = rest.indexOf(name);
 	return index === -1 ? undefined : rest.splice(index, 2)[1];
 };
 const keep = rest.includes('--keep');
-const positional = () => rest.filter(arg => !arg.startsWith('--'));
+const positional = () => rest.filter((arg) => !arg.startsWith('--'));
 
 /** Every file below `path` (or `path` itself), relative to `base`. */
 function filesBelow(path, base) {
 	if (!existsSync(path)) return [];
 	if (!statSync(path).isDirectory()) return [relative(base, path)];
-	return readdirSync(path, { withFileTypes: true }).flatMap(entry =>
+	return readdirSync(path, { withFileTypes: true }).flatMap((entry) =>
 		filesBelow(join(path, entry.name), base),
 	);
 }
@@ -55,8 +55,8 @@ if (mode === 'save') {
 	const saved = resolve(positional()[0]);
 	const { repo, paths } = JSON.parse(readFileSync(join(saved, 'manifest.json'), 'utf8'));
 	const savedRoot = join(saved, 'files');
-	const before = new Set(paths.flatMap(path => filesBelow(join(savedRoot, path), savedRoot)));
-	const after = new Set(paths.flatMap(path => filesBelow(join(repo, path), repo)));
+	const before = new Set(paths.flatMap((path) => filesBelow(join(savedRoot, path), savedRoot)));
+	const after = new Set(paths.flatMap((path) => filesBelow(join(repo, path), repo)));
 	const changes = [];
 	for (const file of new Set([...before, ...after])) {
 		if (!before.has(file)) changes.push(`added    ${file}`);

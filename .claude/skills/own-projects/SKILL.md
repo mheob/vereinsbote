@@ -25,13 +25,13 @@ Mehr Stoff in zwei Dateien, nur bei Bedarf lesen:
 
 Ein Ticket hat zwei Status, die zusammen gepflegt werden: den **Issue-Status** (in der Kopfzeile des Issues) und den **Board-Status** in „Own Projects“ (https://github.com/users/mheob/projects/4). Beide ohne Rückfrage setzen, in derselben Runde, in der das Ereignis eintritt. Befehle und IDs stehen in `references/board-commands.md`.
 
-| Ereignis | Issue-Status | Board-Status |
-| --- | --- | --- |
-| Issue angelegt | Backlog | Backlog |
-| Als Nächstes geplant | Todo | Todo |
-| Arbeit beginnt | In progress | In Progress |
-| PR geöffnet | In review | In review |
-| PR gemergt, Issue geschlossen | Done | Done |
+| Ereignis                      | Issue-Status | Board-Status |
+| ----------------------------- | ------------ | ------------ |
+| Issue angelegt                | Backlog      | Backlog      |
+| Als Nächstes geplant          | Todo         | Todo         |
+| Arbeit beginnt                | In progress  | In Progress  |
+| PR geöffnet                   | In review    | In review    |
+| PR gemergt, Issue geschlossen | Done         | Done         |
 
 - `Done`, `Not planned` und `Duplicate` schließen das Issue. Sie ersetzen die GitHub-Labels `duplicate`, `invalid` und `wontfix`, die es nicht mehr gibt. Das Schließen durch einen PR mit `Closes #N` setzt beide Status in der Regel selbst; nach dem Merge prüfen und von Hand setzen, falls nicht.
 - Nach dem Merge außerdem prüfen, dass der Squash-Commit auf `origin/main` liegt und der Branch gelöscht ist (remote und lokal).

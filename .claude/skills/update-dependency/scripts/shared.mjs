@@ -10,7 +10,7 @@ const isWindows = process.platform === 'win32';
 const execFileAsync = promisify(execFile);
 
 // On Windows, pnpm is a .cmd shim, which Node starts only through a shell.
-const quoteForCmd = arg => (/[\s"&|<>^()]/.test(arg) ? `"${arg.replaceAll('"', '""')}"` : arg);
+const quoteForCmd = (arg) => (/[\s"&|<>^()]/.test(arg) ? `"${arg.replaceAll('"', '""')}"` : arg);
 const options = (command, args, cwd) => {
 	const shell = isWindows && command === 'pnpm';
 	return [
@@ -78,10 +78,8 @@ export function pnpmConfig(repo, key) {
 // pnpm 11 and later default minimumReleaseAge to 1440 minutes (1 day).
 const PNPM_DEFAULT_RELEASE_AGE = 1440;
 
-const globToRegExp = glob =>
-	new RegExp(
-		`^${glob.replaceAll(/[.+?^${}()|[\]\\]/g, String.raw`\$&`).replaceAll('*', '.*')}$`,
-	);
+const globToRegExp = (glob) =>
+	new RegExp(`^${glob.replaceAll(/[.+?^${}()|[\]\\]/g, String.raw`\$&`).replaceAll('*', '.*')}$`);
 
 /**
  * The release-age policy pnpm applies in `repo`: minimumReleaseAge and the
@@ -96,7 +94,7 @@ export function releaseAgePolicy(repo, semver) {
 		minutes = pnpmMajor >= 11 ? PNPM_DEFAULT_RELEASE_AGE : 0;
 		source = `default of pnpm ${pnpmMajor}`;
 	}
-	const exclude = [pnpmConfig(repo, 'minimumReleaseAgeExclude') ?? []].flat().map(entry => {
+	const exclude = [pnpmConfig(repo, 'minimumReleaseAgeExclude') ?? []].flat().map((entry) => {
 		// "@scope/name@1.2.3 || 1.2.4" exempts versions; "name" or "@scope/*" the whole package.
 		const at = entry.indexOf('@', 1);
 		return at === -1
@@ -108,12 +106,11 @@ export function releaseAgePolicy(repo, semver) {
 		cutoff,
 		isExempt: (name, version) =>
 			exclude.some(
-				entry =>
+				(entry) =>
 					entry.name.test(name) &&
-					(!entry.versions ||
-						(version !== undefined && semver.satisfies(version, entry.versions))),
+					(!entry.versions || (version !== undefined && semver.satisfies(version, entry.versions))),
 			),
-		matureAt: time => new Date(new Date(time).getTime() + minutes * 60_000),
+		matureAt: (time) => new Date(new Date(time).getTime() + minutes * 60_000),
 		minutes,
 		source,
 	};
@@ -137,4 +134,4 @@ export function loadSemver(repo) {
 }
 
 /** "2026-11-10 08:29" in UTC. */
-export const formatTime = time => new Date(time).toISOString().slice(0, 16).replace('T', ' ');
+export const formatTime = (time) => new Date(time).toISOString().slice(0, 16).replace('T', ' ');
