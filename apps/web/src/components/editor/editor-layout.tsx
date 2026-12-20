@@ -3,6 +3,7 @@ import { useCallback } from 'react';
 import type { Key } from 'react-aria-components';
 import { Tab, TabList, TabPanel, Tabs } from 'react-aria-components';
 
+import { Card, CardBody, CardHeader } from '@/components/ui/card';
 import { useMediaQuery } from '@/components/use-media-query';
 import { useT } from '@/i18n/use-t';
 
@@ -11,6 +12,23 @@ const WIDE_QUERY = '(min-width: 1024px)';
 
 const tabClass =
 	'cursor-default border-b-2 border-transparent px-4 py-2 font-semibold data-focus-visible:outline-2 data-focus-visible:outline-offset-2 data-focus-visible:outline-focus data-selected:border-brand';
+
+/**
+ * The preview on a card of its own, named „Vorschau“.
+ *
+ * @param props The props.
+ * @param props.children The preview.
+ * @returns The card.
+ */
+function PreviewCard({ children }: Readonly<{ children: ReactNode }>): ReactNode {
+	const t = useT();
+	return (
+		<Card labelledBy="editor-preview">
+			<CardHeader headingId="editor-preview" title={t('editor.preview')} />
+			<CardBody>{children}</CardBody>
+		</Card>
+	);
+}
 
 /** The two tabs of a narrow screen. */
 type EditorTab = 'edit' | 'preview';
@@ -56,9 +74,12 @@ export function EditorLayout({
 	);
 	if (wide) {
 		return (
-			<div className="grid grid-cols-[minmax(0,1fr)_41rem] gap-8">
+			<div className="grid grid-cols-[minmax(0,1fr)_41rem] items-start gap-6">
 				{edit}
-				{preview}
+				{/* The preview stays in sight while the blocks scroll. */}
+				<div className="sticky top-4">
+					<PreviewCard>{preview}</PreviewCard>
+				</div>
 			</div>
 		);
 	}
@@ -73,7 +94,9 @@ export function EditorLayout({
 				</Tab>
 			</TabList>
 			<TabPanel id="edit">{edit}</TabPanel>
-			<TabPanel id="preview">{preview}</TabPanel>
+			<TabPanel id="preview">
+				<PreviewCard>{preview}</PreviewCard>
+			</TabPanel>
 		</Tabs>
 	);
 }

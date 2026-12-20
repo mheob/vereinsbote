@@ -20,7 +20,7 @@ Under "Templates" you see the templates of every area you may read, with "Name",
 
 ## Create a template
 
-1. Under "Templates", click "New template". You see the link if you may edit in at least one area.
+1. Under "Templates", click "New template" at the top right. You see the button if you may edit in at least one area.
 2. Choose the "Area". The areas you may edit in are offered.
 3. Under "Start from", choose how the template begins:
    - "Empty": without blocks.
@@ -35,7 +35,9 @@ Each name exists only once in an area; otherwise the page says "A template with 
 
 ## The editor
 
-At the top are the "Area", "Changed by", the "Name", "Save" and "Delete". Below them, on the left, the "Settings" and the "Blocks", on the right the "Preview". On narrow screens you switch between the tabs "Edit" and "Preview". As long as something is not saved, "Unsaved changes" shows next to "Save".
+At the top is the name of the template with "Delete" to its right, below it the "Area" and "Changed by", and a card with the "Name" and "Save". Below them, on the left, the "Settings" and the "Blocks", on the right the "Preview". On narrow screens you switch between the tabs "Edit" and "Preview". As long as something is not saved, "Unsaved changes" shows next to "Save".
+
+In the dark theme everything around the mail follows the theme. The text fields of the mail, the preview and the preview of an HTML import stay light like a sheet of paper, so you see the mail as it arrives.
 
 ![The editor of the template Sommerfest: on the left the folded settings and the list of blocks, among them text, image, heading and placeholder line, on the right the preview with the sample contact "Member, female", the subject and the preview text.](../../../../assets/screenshots/en/template-editor.png)
 

@@ -1,7 +1,7 @@
 import { useRouter } from '@tanstack/react-router';
 import { useServerFn } from '@tanstack/react-start';
 import type { ReactNode } from 'react';
-import { startTransition, useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { startTransition, useCallback, useEffect, useId, useMemo, useRef, useState } from 'react';
 import { FieldError, Input, Label, TextField } from 'react-aria-components';
 
 import type { Announce } from '@/components/announcements';
@@ -11,6 +11,7 @@ import { refusalMessages } from '@/components/html-import/messages';
 import { PostForm } from '@/components/post-form';
 import { FAILED, settle } from '@/components/settle';
 import { inputClass } from '@/components/styles';
+import { Card, CardBody, CardHeader } from '@/components/ui/card';
 import type { SubmitHandler } from '@/components/use-form-submit';
 import type { LayoutListPage } from '@/functions/layouts';
 import { submitCreateLayout } from '@/functions/layouts';
@@ -46,6 +47,7 @@ export function CreateLayoutForm({
 	const t = useT();
 	const router = useRouter();
 	const create = useServerFn(submitCreateLayout);
+	const headingId = useId();
 	const nameRef = useRef<HTMLInputElement>(null);
 	const [name, setName] = useState('');
 	const [nameError, setNameError] = useState<string | null>(null);
@@ -98,34 +100,38 @@ export function CreateLayoutForm({
 		[nameError],
 	);
 	return (
-		<PostForm
-			className="flex max-w-3xl flex-col gap-4"
-			onSubmit={ignoreSubmit}
-			validationErrors={validationErrors}
-		>
-			<h2 className="text-xl font-bold">{t('layouts.importHeading')}</h2>
-			<TextField
-				className="flex max-w-md flex-col gap-1"
-				isRequired
-				maxLength={MAX_LAYOUT_NAME_LENGTH}
-				name="name"
-				onChange={changeName}
-				value={name}
+		<Card labelledBy={headingId}>
+			<CardHeader headingId={headingId} title={t('layouts.importHeading')} />
+			<PostForm
+				aria-labelledby={headingId}
+				onSubmit={ignoreSubmit}
+				validationErrors={validationErrors}
 			>
-				<Label className="font-semibold">{t('layouts.nameLabel')}</Label>
-				<Input className={inputClass} ref={nameRef} />
-				<FieldError className="text-sm text-danger" />
-			</TextField>
-			<HtmlImportForm
-				appOrigin={page.appOrigin}
-				brand={page.brand}
-				buildSource={buildSource}
-				heading={null}
-				key={round}
-				onAccept={accept}
-				salutationTexts={DEFAULT_SALUTATIONS.du}
-				spec={SPEC}
-			/>
-		</PostForm>
+				<CardBody>
+					<TextField
+						className="flex max-w-md flex-col gap-1"
+						isRequired
+						maxLength={MAX_LAYOUT_NAME_LENGTH}
+						name="name"
+						onChange={changeName}
+						value={name}
+					>
+						<Label className="font-semibold">{t('layouts.nameLabel')}</Label>
+						<Input className={inputClass} ref={nameRef} />
+						<FieldError className="text-sm text-danger" />
+					</TextField>
+					<HtmlImportForm
+						appOrigin={page.appOrigin}
+						brand={page.brand}
+						buildSource={buildSource}
+						heading={null}
+						key={round}
+						onAccept={accept}
+						salutationTexts={DEFAULT_SALUTATIONS.du}
+						spec={SPEC}
+					/>
+				</CardBody>
+			</PostForm>
+		</Card>
 	);
 }

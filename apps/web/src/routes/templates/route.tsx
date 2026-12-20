@@ -9,14 +9,12 @@ import { pageHead } from '@/i18n/page-title';
  * without these pages.
  */
 export const Route = createFileRoute('/templates')({
+	// Each page brings its frame (`Page`): the list and the new template at the standard width, the
+	// editor wide.
 	// The name gives React a component (hooks rules, DevTools); TanStack Router names the property.
 	// oxlint-disable-next-line func-name-matching -- see above
 	component: function TemplatesLayout(): ReactNode {
-		return (
-			<div className="mx-auto flex max-w-6xl flex-col gap-6 p-6">
-				<Outlet />
-			</div>
-		);
+		return <Outlet />;
 	},
 	// Each page names itself; this title is the fallback.
 	head: (context) => pageHead(context, 'templates.title'),

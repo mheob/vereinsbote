@@ -6,7 +6,9 @@ import { Button } from 'react-aria-components';
 
 import type { Announce } from '@/components/announcements';
 import { FAILED, settle } from '@/components/settle';
-import { secondaryButtonClass } from '@/components/styles';
+import { Badge } from '@/components/ui/badge';
+import { buttonClass } from '@/components/ui/button';
+import { Card, CardBody, CardFooter, CardHeader } from '@/components/ui/card';
 import { useHydrated } from '@/components/use-hydrated';
 import { submitClearBounce } from '@/functions/contacts';
 import { useLocale, useT } from '@/i18n/use-t';
@@ -65,26 +67,33 @@ function MarkSection({
 	}, [announce, clear, contactId, field, onCleared, router, t]);
 	const invoice = field === 'invoiceEmail';
 	return (
-		<section aria-labelledby={headingId} className="flex flex-col gap-3">
-			<h2 className="text-xl font-bold" id={headingId}>
-				{t(invoice ? 'contact.invoiceBounceTitle' : 'contact.bounceTitle')}
-			</h2>
-			<p>
-				{t(invoice ? 'contact.invoiceBounceText' : 'contact.bounceText', {
-					date: formatClubDate(new Date(mark.at), locale),
-				})}
-			</p>
+		<Card labelledBy={headingId}>
+			<CardHeader
+				// oxlint-disable-next-line react-perf/jsx-no-jsx-as-prop -- static markup of a card or page head, not worth a memo
+				actions={<Badge tone="warning">{t('contacts.invalidEmail')}</Badge>}
+				headingId={headingId}
+				title={t(invoice ? 'contact.invoiceBounceTitle' : 'contact.bounceTitle')}
+			/>
+			<CardBody>
+				<p>
+					{t(invoice ? 'contact.invoiceBounceText' : 'contact.bounceText', {
+						date: formatClubDate(new Date(mark.at), locale),
+					})}
+				</p>
+			</CardBody>
 			{mark.canClear ? (
-				<Button
-					className={`self-start ${secondaryButtonClass}`}
-					// Pending until hydrated: focusable, but a press does nothing yet.
-					isPending={!hydrated || isPending}
-					onPress={onPress}
-				>
-					{t('contact.clearBounce')}
-				</Button>
+				<CardFooter>
+					<Button
+						className={buttonClass('secondary')}
+						// Pending until hydrated: focusable, but a press does nothing yet.
+						isPending={!hydrated || isPending}
+						onPress={onPress}
+					>
+						{t('contact.clearBounce')}
+					</Button>
+				</CardFooter>
 			) : null}
-		</section>
+		</Card>
 	);
 }
 

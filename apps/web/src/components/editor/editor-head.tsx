@@ -9,6 +9,10 @@ import { inputClass } from '@/components/styles';
 import { SubmitButton } from '@/components/submit-button';
 import type { RemovedTemplate } from '@/components/templates/delete-template-dialog';
 import { DeleteTemplateDialog } from '@/components/templates/delete-template-dialog';
+import { Badge } from '@/components/ui/badge';
+import { Card, CardBody } from '@/components/ui/card';
+import { Notice } from '@/components/ui/notice';
+import { PageHeader } from '@/components/ui/page';
 import type { SubmitHandler } from '@/components/use-form-submit';
 import { useLocale, useT } from '@/i18n/use-t';
 import { formatClubDate } from '@/server/contacts/calendar';
@@ -37,6 +41,7 @@ interface HeadTemplate {
  * @param props.template The template.
  * @param props.canEdit Whether the user may change the template.
  * @param props.readOnlyText Why the editor is read-only, or null.
+ * @param props.problemsText That the template as loaded has problems to fix, or null.
  * @param props.headingRef The heading, which takes the focus after a copy.
  * @param props.announcement The page's last announcement.
  * @param props.announce Announces in the page's live region.
@@ -58,12 +63,14 @@ export function EditorHead({
 	onName,
 	onRemoved,
 	onSave,
+	problemsText,
 	readOnlyText,
 	template,
 }: Readonly<{
 	template: HeadTemplate;
 	canEdit: boolean;
 	readOnlyText: string | null;
+	problemsText: string | null;
 	headingRef: RefObject<HTMLHeadingElement | null>;
 	announcement: Announcement;
 	announce: Announce;
@@ -77,58 +84,62 @@ export function EditorHead({
 	const locale = useLocale();
 	const { areaName, dirty, id, name, savedName, updated, version } = template;
 	const deletable = useMemo(() => ({ id, name: savedName, version }), [id, savedName, version]);
+	const actions = useMemo(
+		() =>
+			canEdit ? (
+				<DeleteTemplateDialog
+					announce={announce}
+					label={t('templates.delete')}
+					onRemoved={onRemoved}
+					template={deletable}
+				/>
+			) : undefined,
+		[announce, canEdit, deletable, onRemoved, t],
+	);
 	return (
 		<div className="flex flex-col gap-4">
-			<div className="flex flex-col gap-2">
-				<h1 className="text-2xl font-bold outline-none" ref={headingRef} tabIndex={-1}>
-					{savedName}
-				</h1>
-				<Announcements announcement={announcement} />
-			</div>
-			<dl className="grid grid-cols-[max-content_1fr] gap-x-6">
-				<dt className="font-semibold">{t('templates.areaLabel')}</dt>
-				<dd>{areaName}</dd>
+			<PageHeader actions={actions} headingRef={headingRef} title={savedName} />
+			<Announcements announcement={announcement} />
+			<dl className="flex flex-wrap gap-x-6 gap-y-1 text-sm">
+				<div className="flex gap-2">
+					<dt className="text-fg-muted">{t('templates.areaLabel')}</dt>
+					<dd className="font-semibold">{areaName}</dd>
+				</div>
 				{updated === null ? null : (
-					<>
-						<dt className="font-semibold">{t('templates.updatedBy')}</dt>
-						<dd>{`${updated.by}, ${formatClubDate(updated.at, locale)}`}</dd>
-					</>
+					<div className="flex gap-2">
+						<dt className="text-fg-muted">{t('templates.updatedBy')}</dt>
+						<dd className="font-semibold">{`${updated.by}, ${formatClubDate(updated.at, locale)}`}</dd>
+					</div>
 				)}
 			</dl>
-			{readOnlyText === null ? null : <p role="note">{readOnlyText}</p>}
 			{readOnlyText === null ? (
-				<PostForm className="flex flex-wrap items-start gap-4" onSubmit={onSave}>
-					<TextField
-						autoComplete="off"
-						className="flex min-w-64 flex-col gap-1"
-						isInvalid={nameError !== null}
-						maxLength={MAX_TEMPLATE_NAME_LENGTH}
-						onChange={onName}
-						validationBehavior="aria"
-						value={name}
-					>
-						<Label className="font-semibold">{t('templates.nameLabel')}</Label>
-						<Input className={inputClass} data-problem-focus="name" />
-						<FieldError className="text-sm text-danger">{nameError}</FieldError>
-					</TextField>
-					<div className="flex flex-wrap items-center gap-3 pt-7">
-						<SubmitButton isPending={isSaving}>{t('editor.save')}</SubmitButton>
-						{dirty ? (
-							<span className="font-semibold text-warning">{t('editor.unsaved')}</span>
-						) : null}
-					</div>
-				</PostForm>
-			) : null}
-			{canEdit ? (
-				<div>
-					<DeleteTemplateDialog
-						announce={announce}
-						label={t('templates.delete')}
-						onRemoved={onRemoved}
-						template={deletable}
-					/>
-				</div>
-			) : null}
+				<Card as="div">
+					<CardBody>
+						<PostForm className="flex flex-wrap items-start gap-4" onSubmit={onSave}>
+							<TextField
+								autoComplete="off"
+								className="flex min-w-64 flex-1 flex-col gap-1 sm:max-w-md"
+								isInvalid={nameError !== null}
+								maxLength={MAX_TEMPLATE_NAME_LENGTH}
+								onChange={onName}
+								validationBehavior="aria"
+								value={name}
+							>
+								<Label className="font-semibold">{t('templates.nameLabel')}</Label>
+								<Input className={inputClass} data-problem-focus="name" />
+								<FieldError className="text-sm text-danger">{nameError}</FieldError>
+							</TextField>
+							<div className="flex flex-wrap items-center gap-3 sm:pt-7">
+								<SubmitButton isPending={isSaving}>{t('editor.save')}</SubmitButton>
+								{dirty ? <Badge tone="warning">{t('editor.unsaved')}</Badge> : null}
+							</div>
+						</PostForm>
+					</CardBody>
+				</Card>
+			) : (
+				<Notice tone="info">{readOnlyText}</Notice>
+			)}
+			{problemsText === null ? null : <Notice tone="danger">{problemsText}</Notice>}
 		</div>
 	);
 }

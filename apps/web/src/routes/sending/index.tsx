@@ -3,6 +3,8 @@ import type { ReactNode } from 'react';
 
 import { Announcements, useAnnouncer } from '@/components/announcements';
 import { AreaOverviewView } from '@/components/sending/area-overview';
+import { EmptyState } from '@/components/ui/empty-state';
+import { Page, PageHeader } from '@/components/ui/page';
 import { loadSendingOverview } from '@/functions/waves';
 import { pageHead } from '@/i18n/page-title';
 import { useT } from '@/i18n/use-t';
@@ -20,17 +22,15 @@ export const Route = createFileRoute('/sending/')({
 		const data = useLoaderData({ from: '/sending/' });
 		const [announcement, announce] = useAnnouncer();
 		return (
-			<>
-				<div className="flex flex-col gap-2">
-					<h1 className="text-2xl font-bold">{t('overview.title')}</h1>
-					<Announcements announcement={announcement} />
-				</div>
+			<Page width="wide">
+				<PageHeader title={t('overview.title')} />
+				<Announcements announcement={announcement} />
 				{data.overview === null ? (
-					<p>{t('overview.noArea')}</p>
+					<EmptyState>{t('overview.noArea')}</EmptyState>
 				) : (
 					<AreaOverviewView announce={announce} areas={data.areas} initial={data.overview} />
 				)}
-			</>
+			</Page>
 		);
 	},
 	// A fresh overview on every visit.

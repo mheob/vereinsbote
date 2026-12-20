@@ -5,14 +5,17 @@ import {
 	useLocation,
 	useRouter,
 } from '@tanstack/react-router';
+import { Plus } from 'lucide-react';
 import type { ReactNode } from 'react';
 import { startTransition, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 
 import { Announcements, useAnnouncer } from '@/components/announcements';
 import { clearHistoryNotice } from '@/components/contacts/history-notice';
-import { linkClass } from '@/components/styles';
 import { AreaSelect } from '@/components/templates/area-select';
 import { TemplateTable } from '@/components/templates/template-table';
+import { buttonClass } from '@/components/ui/button';
+import { Card, CardBody } from '@/components/ui/card';
+import { Page, PageHeader } from '@/components/ui/page';
 import { loadTemplateList } from '@/functions/templates';
 import { pageHead } from '@/i18n/page-title';
 import { useT } from '@/i18n/use-t';
@@ -64,34 +67,42 @@ export const Route = createFileRoute('/templates/')({
 					: data.templates.filter(({ areaId }) => areaId === filter),
 			[data.templates, filter],
 		);
-		return (
-			<>
-				<div className="flex flex-col gap-2">
-					<h1 className="text-2xl font-bold outline-none" ref={headingRef} tabIndex={-1}>
-						{t('templates.title')}
-					</h1>
-					<Announcements announcement={announcement} />
-				</div>
-				{data.areas.some(({ canEdit }) => canEdit) ? (
-					<Link className={`self-start ${linkClass}`} to="/templates/new">
+		const canCreate = data.areas.some(({ canEdit }) => canEdit);
+		const actions = useMemo(
+			() =>
+				canCreate ? (
+					<Link className={buttonClass('primary')} to="/templates/new">
+						<Plus aria-hidden="true" className="size-4" />
 						{t('templates.new')}
 					</Link>
-				) : null}
-				{data.areas.length > 1 ? (
-					<AreaSelect
-						areas={filterChoices}
-						label={t('templates.areaLabel')}
-						onChange={setAreaFilter}
-						value={filter}
+				) : undefined,
+			[canCreate, t],
+		);
+		return (
+			<Page>
+				<PageHeader actions={actions} headingRef={headingRef} title={t('templates.title')} />
+				<Announcements announcement={announcement} />
+				<Card as="div">
+					{data.areas.length > 1 ? (
+						<div className="border-b border-line">
+							<CardBody>
+								<AreaSelect
+									areas={filterChoices}
+									label={t('templates.areaLabel')}
+									onChange={setAreaFilter}
+									value={filter}
+								/>
+							</CardBody>
+						</div>
+					) : null}
+					<TemplateTable
+						announce={announce}
+						areas={data.areas}
+						onRemoved={onRemoved}
+						templates={shown}
 					/>
-				) : null}
-				<TemplateTable
-					announce={announce}
-					areas={data.areas}
-					onRemoved={onRemoved}
-					templates={shown}
-				/>
-			</>
+				</Card>
+			</Page>
 		);
 	},
 	// A fresh list on every visit.

@@ -10,6 +10,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { ToggleButton, ToggleButtonGroup } from 'react-aria-components';
 
 import { segmentedButtonClass } from '@/components/styles';
+import { paperClass } from '@/components/ui/paper';
 import { useHydrated } from '@/components/use-hydrated';
 import { useT } from '@/i18n/use-t';
 import type { EditorPlaceholder } from '@/server/templates/editor-placeholders';
@@ -78,7 +79,7 @@ function PreviewFrame({
 	}, [port, html]);
 	return (
 		<iframe
-			className={`h-144 max-w-full border border-line-strong bg-paper ${width}`}
+			className={`${paperClass} h-144 max-w-full ${width}`}
 			ref={frame}
 			sandbox="allow-scripts"
 			src="/preview-frame"
@@ -158,9 +159,7 @@ export function MailPreview({
 				))}
 			</ToggleButtonGroup>
 			{mode === 'text' ? (
-				<pre className="rounded-md border border-line-strong p-3 whitespace-pre-wrap">
-					{mail.text}
-				</pre>
+				<pre className={`${paperClass} rounded-control p-3 whitespace-pre-wrap`}>{mail.text}</pre>
 			) : (
 				<div className="overflow-x-auto">
 					{hydrated ? (

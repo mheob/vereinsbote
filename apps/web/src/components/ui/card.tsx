@@ -36,8 +36,8 @@ export function Card({
  * @param props.description What the card is for, below the heading.
  * @param props.headingLevel The level of the heading, 2 by default (below the page's h1).
  * @param props.headingId The heading's id, for a form or table it names.
- * @param props.headingRef A ref for the heading, which then takes the focus by script (a step of
- *   a flow that moves the focus to its name).
+ * @param props.headingRef A ref for the heading, which then takes the focus by script (after a
+ *   change that removed the element the focus was on).
  * @param props.actions Controls at the right of the head, e.g. a link to all entries.
  * @returns The head.
  */

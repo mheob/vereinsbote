@@ -6,7 +6,7 @@ import { Button, DropZone, FileTrigger, Text } from 'react-aria-components';
 
 import { Announcements, useAnnouncer } from '@/components/announcements';
 import { FAILED, settle } from '@/components/settle';
-import { primaryButtonClass } from '@/components/styles';
+import { buttonClass } from '@/components/ui/button';
 import { useHydrated } from '@/components/use-hydrated';
 import { uploadImage } from '@/functions/media';
 import { useLocale, useT } from '@/i18n/use-t';
@@ -21,7 +21,7 @@ type UploadTarget = Readonly<{ purpose: 'brand' } | { purpose: 'library'; areaId
 const ACCEPTED_FILE_TYPES = ['image/*'];
 
 const dropZoneClass =
-	'flex flex-col items-start gap-3 rounded-md border-2 border-dashed border-line-strong p-6 data-drop-target:border-brand data-drop-target:bg-brand-soft data-focus-visible:outline-2 data-focus-visible:outline-offset-2 data-focus-visible:outline-focus';
+	'flex flex-col items-start gap-3 rounded-card border-2 border-dashed border-line-strong p-6 data-drop-target:border-brand data-drop-target:bg-brand-soft data-focus-visible:outline-2 data-focus-visible:outline-offset-2 data-focus-visible:outline-focus';
 
 /**
  * Builds the upload form the server function reads.
@@ -122,7 +122,7 @@ export function ImageUpload({
 				<FileTrigger acceptedFileTypes={ACCEPTED_FILE_TYPES} onSelect={onSelect}>
 					<Button
 						aria-describedby={helpId}
-						className={primaryButtonClass}
+						className={buttonClass('primary')}
 						isPending={!hydrated || isPending}
 					>
 						{t('imageUpload.chooseFile')}

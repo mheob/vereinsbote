@@ -2,13 +2,14 @@ import { useRouter } from '@tanstack/react-router';
 import { useServerFn } from '@tanstack/react-start';
 import type { ReactNode, RefObject } from 'react';
 import { useActionState, useCallback, useEffect, useId, useMemo, useRef } from 'react';
-import { ButtonContext, FieldError, Input, Label, NumberField, Text } from 'react-aria-components';
+import { FieldError, Input, Label, NumberField, Text } from 'react-aria-components';
 
 import type { Announce } from '@/components/announcements';
 import { PostForm } from '@/components/post-form';
 import { FAILED, settle } from '@/components/settle';
 import { inputClass } from '@/components/styles';
 import { SubmitButton } from '@/components/submit-button';
+import { Card, CardBody, CardFooter, CardHeader } from '@/components/ui/card';
 import { useFormSubmit } from '@/components/use-form-submit';
 import { submitRetention } from '@/functions/privacy';
 import type { MessageKey } from '@/i18n/translate';
@@ -172,12 +173,10 @@ export function RetentionForm({
 		if (state !== null) inputRefs[state.setting].current?.focus();
 	}, [inputRefs, state]);
 	return (
-		<section aria-labelledby={headingId} className="flex max-w-xl flex-col gap-4">
-			<h2 className="text-xl font-bold" id={headingId}>
-				{t('privacy.retentionTitle')}
-			</h2>
+		<Card labelledBy={headingId}>
+			<CardHeader headingId={headingId} title={t('privacy.retentionTitle')} />
 			<PostForm aria-labelledby={headingId} onSubmit={onSubmit} validationErrors={validationErrors}>
-				<div className="flex flex-col gap-4">
+				<CardBody>
 					{FIELDS.map(({ help, label, setting }) => (
 						<RetentionField
 							defaultValue={retention[setting]}
@@ -189,14 +188,11 @@ export function RetentionForm({
 							setting={setting}
 						/>
 					))}
-					{/* The fields' own button slots are for steppers; the submit button is none. */}
-					<ButtonContext value={null}>
-						<div>
-							<SubmitButton isPending={isPending}>{t('privacy.save')}</SubmitButton>
-						</div>
-					</ButtonContext>
-				</div>
+				</CardBody>
+				<CardFooter>
+					<SubmitButton isPending={isPending}>{t('privacy.save')}</SubmitButton>
+				</CardFooter>
 			</PostForm>
-		</section>
+		</Card>
 	);
 }

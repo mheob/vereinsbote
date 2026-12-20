@@ -4,6 +4,8 @@ import { useCallback, useId } from 'react';
 
 import { Announcements, useAnnouncer } from '@/components/announcements';
 import { PartnerForm } from '@/components/contacts/partner-form';
+import { Card, CardBody, CardHeader } from '@/components/ui/card';
+import { Page, PageHeader } from '@/components/ui/page';
 import { loadPartnerForm } from '@/functions/contacts';
 import type { ContactsTitleContext } from '@/i18n/page-title';
 import { contactsPageHead } from '@/i18n/page-title';
@@ -37,28 +39,28 @@ export const Route = createFileRoute('/contacts/new')({
 		if (page === null) return null;
 		if (!page.canManage) {
 			return (
-				<div className="flex max-w-md flex-col gap-4">
-					<h1 className="text-2xl font-bold">{t('admin.forbidden')}</h1>
-					<p>{t('partner.forbiddenText')}</p>
-				</div>
+				<Page>
+					<PageHeader description={t('partner.forbiddenText')} title={t('admin.forbidden')} />
+				</Page>
 			);
 		}
 		return (
-			<>
-				<div className="flex flex-col gap-2">
-					<h1 className="text-2xl font-bold" id={headingId}>
-						{t('partner.newTitle')}
-					</h1>
-					<Announcements announcement={announcement} />
-				</div>
-				<PartnerForm
-					announce={announce}
-					contactId={null}
-					form={page}
-					labelledBy={headingId}
-					onSaved={onSaved}
-				/>
-			</>
+			<Page>
+				<PageHeader title={t('partner.newTitle')} />
+				<Announcements announcement={announcement} />
+				<Card labelledBy={headingId}>
+					<CardHeader headingId={headingId} title={t('contact.detailsTitle')} />
+					<CardBody>
+						<PartnerForm
+							announce={announce}
+							contactId={null}
+							form={page}
+							labelledBy={headingId}
+							onSaved={onSaved}
+						/>
+					</CardBody>
+				</Card>
+			</Page>
 		);
 	},
 	head: (context: ContactsTitleContext) => contactsPageHead(context, 'partner.newTitle', 'partner'),

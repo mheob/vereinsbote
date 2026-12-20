@@ -24,14 +24,9 @@ import type { Announce } from '@/components/announcements';
 import { ChevronIcon } from '@/components/icons';
 import { PostForm } from '@/components/post-form';
 import { FAILED, settle } from '@/components/settle';
-import {
-	inputClass,
-	optionClass,
-	popoverClass,
-	secondaryButtonClass,
-	selectButtonClass,
-} from '@/components/styles';
+import { inputClass, optionClass, popoverClass, selectButtonClass } from '@/components/styles';
 import { SubmitButton } from '@/components/submit-button';
+import { buttonClass } from '@/components/ui/button';
 import { submitPartner } from '@/functions/contacts';
 import type { MessageKey } from '@/i18n/translate';
 import { useT } from '@/i18n/use-t';
@@ -52,6 +47,7 @@ import {
 	readPartnerInput,
 	withTag,
 } from './partner-input';
+// oxlint-disable-next-line import/max-dependencies -- the form joins its fields, the building blocks and the server functions
 import { TagField } from './tag-field';
 
 /** The base text fields with their label and longest value, in form order. */
@@ -391,7 +387,7 @@ export function PartnerForm({
 			<div className="flex flex-wrap gap-3">
 				<SubmitButton isPending={isPending}>{t('partner.save')}</SubmitButton>
 				{onCancel === undefined ? null : (
-					<Button className={secondaryButtonClass} onPress={onCancel}>
+					<Button className={buttonClass('secondary')} onPress={onCancel}>
 						{t('partner.cancel')}
 					</Button>
 				)}

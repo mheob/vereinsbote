@@ -7,7 +7,9 @@ import type { Announce } from '@/components/announcements';
 import type { PageDirection } from '@/components/contacts/contact-table';
 import { ContactPager } from '@/components/contacts/contact-table';
 import { FAILED, settle } from '@/components/settle';
-import { dangerButtonClass, secondaryButtonClass } from '@/components/styles';
+import { buttonClass } from '@/components/ui/button';
+import { Card } from '@/components/ui/card';
+import { EmptyState } from '@/components/ui/empty-state';
 import { useHydrated } from '@/components/use-hydrated';
 import { loadOrphans, submitOrphanDeletion } from '@/functions/privacy';
 import type { Translate } from '@/i18n/translate';
@@ -21,8 +23,9 @@ import type { OrphanEntry, OrphanPage, OrphanRow } from '@/server/privacy/orphan
 /** The step of a page change. */
 const PAGE_STEP: Readonly<Record<PageDirection, number>> = { next: 1, previous: -1 };
 
-const headerCellClass = 'px-3 py-2 text-left font-semibold whitespace-nowrap';
-const cellClass = 'px-3 py-2 align-top';
+const headerCellClass =
+	'bg-surface-muted px-5 py-2.5 text-left text-xs font-semibold tracking-wide whitespace-nowrap text-fg-muted uppercase';
+const cellClass = 'px-5 py-3 align-top';
 
 /**
  * What an entry is, in words: „Sperre“, „Widerspruch für {Bereich}“, „Widerspruch für {Anlass}
@@ -120,24 +123,28 @@ function DeleteOrphansDialog({
 	return (
 		<DialogTrigger isOpen={isOpen} onOpenChange={setIsOpen}>
 			{/* Pending until hydrated: focusable, but a press does nothing yet. */}
-			<Button aria-describedby={describedBy} className={dangerButtonClass} isPending={!hydrated}>
+			<Button
+				aria-describedby={describedBy}
+				className={buttonClass('danger')}
+				isPending={!hydrated}
+			>
 				{label}
 			</Button>
 			<ModalOverlay
 				className="fixed inset-0 z-10 flex items-center justify-center bg-overlay p-4"
 				isDismissable={!isPending}
 			>
-				<Modal className="w-full max-w-md rounded-md bg-surface p-6 shadow-lg">
+				<Modal className="w-full max-w-md rounded-card border border-line bg-surface p-6 shadow-card">
 					<Dialog className="flex flex-col gap-4 outline-none">
 						<Heading className="text-xl font-bold" slot="title">
 							{title}
 						</Heading>
 						<p>{text}</p>
 						<div className="flex justify-end gap-3">
-							<Button className={secondaryButtonClass} isDisabled={isPending} slot="close">
+							<Button className={buttonClass('secondary')} isDisabled={isPending} slot="close">
 								{t('orphans.cancel')}
 							</Button>
-							<Button className={dangerButtonClass} isPending={isPending} onPress={confirm}>
+							<Button className={buttonClass('danger')} isPending={isPending} onPress={confirm}>
 								{t('orphans.deleteConfirm')}
 							</Button>
 						</div>
@@ -174,7 +181,7 @@ function OrphanTableRow({
 	const { ref } = row;
 	const deleteRow = useCallback(async () => onDelete([ref]), [onDelete, ref]);
 	return (
-		<tr className="border-b border-line">
+		<tr className="border-t border-line">
 			<th className={headerCellClass} id={headerId} scope="row">
 				{row.key.value}
 			</th>
@@ -223,9 +230,9 @@ function OrphanTable({
 }>): ReactNode {
 	const t = useT();
 	return (
-		<div className="overflow-x-auto">
+		<div className="relative overflow-x-auto">
 			<table aria-label={t(`orphans.title.${kind}`)} className="w-full border-collapse">
-				<thead className="border-b border-line-strong">
+				<thead>
 					<tr>
 						<th className={headerCellClass} scope="col">
 							{t(`orphans.keyColumn.${kind}`)}
@@ -250,8 +257,8 @@ function OrphanTable({
 				<tbody>
 					{rows.length === 0 ? (
 						<tr>
-							<td className="px-3 py-6 text-center" colSpan={6}>
-								{t('orphans.empty')}
+							<td className="px-5 py-6" colSpan={6}>
+								<EmptyState>{t('orphans.empty')}</EmptyState>
 							</td>
 						</tr>
 					) : (
@@ -353,9 +360,9 @@ export function OrphanList({
 		[onDelete, rows],
 	);
 	return (
-		<>
+		<Card as="div">
 			{rows.length > 0 ? (
-				<div className="self-start">
+				<div className="flex justify-end border-b border-line px-5 py-3">
 					<DeleteOrphansDialog
 						label={t('orphans.deleteAll')}
 						onConfirm={deleteShown}
@@ -376,6 +383,6 @@ export function OrphanList({
 				pagedBy={state.pagedBy}
 				pages={orphanPageCount(total)}
 			/>
-		</>
+		</Card>
 	);
 }

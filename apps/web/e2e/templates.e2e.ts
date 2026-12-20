@@ -525,6 +525,44 @@ test('an editor is warned before leaving with unsaved changes', async () => {
 	await expect(eva).toHaveURL(/\/templates$/u);
 });
 
+/** The colours of the paper (`--vb-paper`, `--vb-paper-fg`), the same in both themes. */
+const PAPER = { background: 'rgb(255, 255, 255)', color: 'rgb(16, 24, 40)' };
+
+/**
+ * The background and text colour of an element as the browser draws them.
+ *
+ * @param target The element.
+ * @returns Its computed colours.
+ */
+// oxlint-disable-next-line typescript/prefer-readonly-parameter-types -- a Playwright locator
+async function colorsOf(target: Locator): Promise<Readonly<{ background: string; color: string }>> {
+	return target.evaluate((element) => {
+		const style = getComputedStyle(element);
+		return { background: style.backgroundColor, color: style.color };
+	});
+}
+
+// oxlint-disable-next-line max-statements -- one flow, step by step, as the editor sees it
+test('the mail stays on light paper in the dark theme', async () => {
+	await eva.emulateMedia({ colorScheme: 'dark' });
+	try {
+		await openEditor(eva, 'Sommerfest');
+		// The editor around the mail follows the theme …
+		const page = await colorsOf(eva.locator('body'));
+		expect(page.background).not.toBe(PAPER.background);
+		// … the editable areas, the preview and its text show the mail on paper.
+		await eva.getByRole('button', { name: 'Einstellungen' }).press('Enter');
+		expect(await colorsOf(eva.getByRole('textbox', { name: 'Betreff' }))).toStrictEqual(PAPER);
+		const frame = await colorsOf(eva.locator(PREVIEW_FRAME));
+		expect(frame.background).toBe(PAPER.background);
+		await eva.getByRole('radio', { name: 'Nur Text' }).click();
+		expect(await colorsOf(eva.locator('pre'))).toStrictEqual(PAPER);
+		await expectNoA11yViolations(eva);
+	} finally {
+		await eva.emulateMedia({ colorScheme: null });
+	}
+});
+
 // oxlint-disable-next-line max-statements -- one flow, step by step, as the editor sees it
 test('a block in a column opens its form beside the columns form', async () => {
 	await openEditor(eva, 'Sommerfest');

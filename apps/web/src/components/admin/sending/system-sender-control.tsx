@@ -1,12 +1,14 @@
 import { useRouter } from '@tanstack/react-router';
 import { useServerFn } from '@tanstack/react-start';
 import type { ReactNode } from 'react';
-import { startTransition, useCallback, useTransition } from 'react';
+import { startTransition, useCallback, useId, useTransition } from 'react';
 import { Button } from 'react-aria-components';
 
 import type { Announce } from '@/components/announcements';
 import { FAILED, settle } from '@/components/settle';
-import { secondaryButtonClass } from '@/components/styles';
+import { Badge } from '@/components/ui/badge';
+import { buttonClass } from '@/components/ui/button';
+import { Card, CardBody, CardFooter, CardHeader } from '@/components/ui/card';
 import { useHydrated } from '@/components/use-hydrated';
 import { submitSystemSender } from '@/functions/sending';
 import { useT } from '@/i18n/use-t';
@@ -29,6 +31,7 @@ export function SystemSenderControl({
 	const t = useT();
 	const router = useRouter();
 	const hydrated = useHydrated();
+	const headingId = useId();
 	const save = useServerFn(submitSystemSender);
 	const [isPending, startPending] = useTransition();
 	const toggle = useCallback(() => {
@@ -51,16 +54,25 @@ export function SystemSenderControl({
 		});
 	}, [announce, isSystem, router, save, senderId, t]);
 	return (
-		<section className="flex max-w-xl flex-col gap-3">
-			<h2 className="text-xl font-bold">{t('sending.systemHeading')}</h2>
-			<p>{t(isSystem ? 'sending.systemOn' : 'sending.systemOff')}</p>
-			<Button
-				className={`self-start ${secondaryButtonClass}`}
-				isPending={!hydrated || isPending}
-				onPress={toggle}
-			>
-				{t(isSystem ? 'sending.systemClear' : 'sending.systemSet')}
-			</Button>
-		</section>
+		<Card labelledBy={headingId}>
+			<CardHeader headingId={headingId} title={t('sending.systemHeading')} />
+			<CardBody>
+				{isSystem ? (
+					<span>
+						<Badge tone="brand">{t('sending.systemSender')}</Badge>
+					</span>
+				) : null}
+				<p>{t(isSystem ? 'sending.systemOn' : 'sending.systemOff')}</p>
+			</CardBody>
+			<CardFooter>
+				<Button
+					className={buttonClass('secondary')}
+					isPending={!hydrated || isPending}
+					onPress={toggle}
+				>
+					{t(isSystem ? 'sending.systemClear' : 'sending.systemSet')}
+				</Button>
+			</CardFooter>
+		</Card>
 	);
 }

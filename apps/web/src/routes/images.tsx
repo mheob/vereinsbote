@@ -2,6 +2,7 @@ import { createFileRoute, useLoaderData } from '@tanstack/react-router';
 import type { ReactNode } from 'react';
 
 import { ImageLibrary } from '@/components/images/image-library';
+import { Page, PageHeader } from '@/components/ui/page';
 import { loadImages } from '@/functions/images';
 import { pageHead } from '@/i18n/page-title';
 import { useT } from '@/i18n/use-t';
@@ -17,10 +18,10 @@ export const Route = createFileRoute('/images')({
 		const t = useT();
 		const data = useLoaderData({ from: '/images' });
 		return (
-			<div className="mx-auto flex max-w-6xl flex-col gap-6 p-6">
-				<h1 className="text-2xl font-bold">{t('images.title')}</h1>
+			<Page>
+				<PageHeader title={t('images.title')} />
 				<ImageLibrary initial={data} />
-			</div>
+			</Page>
 		);
 	},
 	// A fresh library on every visit: the grid keeps the loaded page as its own state.

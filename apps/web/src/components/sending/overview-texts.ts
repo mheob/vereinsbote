@@ -1,3 +1,4 @@
+import type { BadgeTone } from '@/components/ui/badge';
 /*
  * The texts of the sending overview: the state of a wave (`overview.state.*`), the counts of its
  * entries, and of an outbox entry its status (`outbox.status.*`) and its code (`outbox.code.*`), a
@@ -144,6 +145,24 @@ function waveStateText(state: WaveState, t: Translate): string {
 	return t(WAVE_STATE_KEYS[state]);
 }
 
+/** The tone of the badge of each state of a wave. */
+const WAVE_STATE_TONES = {
+	done: 'success',
+	planned: 'brand',
+	running: 'warning',
+	stopped: 'neutral',
+} as const satisfies Readonly<Record<WaveState, BadgeTone>>;
+
+/**
+ * The tone of the badge that shows a wave's state.
+ *
+ * @param state The state.
+ * @returns The tone.
+ */
+function waveStateTone(state: WaveState): BadgeTone {
+	return WAVE_STATE_TONES[state];
+}
+
 /**
  * The counts of a wave's entries as one line, „Gesendet: 3, Fehlgeschlagen: 1“: the statuses with
  * entries, the outcome first.
@@ -166,4 +185,5 @@ export {
 	entryStatusText,
 	isKnownEntryCode,
 	waveStateText,
+	waveStateTone,
 };

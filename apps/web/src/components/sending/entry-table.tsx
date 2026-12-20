@@ -11,9 +11,10 @@ import type { EntryRow } from '@/server/waves/overview';
 import { entryCodeText, entryStatusText } from './overview-texts';
 import { ResendEntryDialog } from './resend-entry-dialog';
 
-const headerCellClass = 'px-3 py-2 text-left font-semibold whitespace-nowrap';
+const headerCellClass =
+	'bg-surface-muted px-4 py-2.5 text-left text-xs font-semibold tracking-wide whitespace-nowrap text-fg-muted uppercase';
 const cellClass =
-	'px-3 py-2 align-top outline-none data-focus-visible:outline-2 data-focus-visible:-outline-offset-2 data-focus-visible:outline-focus';
+	'px-4 py-3 align-top outline-none data-focus-visible:outline-2 data-focus-visible:-outline-offset-2 data-focus-visible:outline-focus';
 const rowClass =
 	'border-b border-line outline-none data-focus-visible:outline-2 data-focus-visible:-outline-offset-2 data-focus-visible:outline-focus';
 
@@ -78,7 +79,7 @@ export function EntryTable({
 }>): ReactNode {
 	const t = useT();
 	const renderEmptyState = useCallback(
-		() => <p className="px-3 py-6">{t('overview.entriesEmpty')}</p>,
+		() => <p className="px-4 py-8 text-fg-muted">{t('overview.entriesEmpty')}</p>,
 		[t],
 	);
 	const withNumbers = entries.some(({ invoiceNumber }) => invoiceNumber !== null);
@@ -88,12 +89,12 @@ export function EntryTable({
 		[announce, canResend, onChanged, withNumbers],
 	);
 	return (
-		<div className="overflow-x-auto">
+		<div className="relative overflow-x-auto">
 			<Table
 				aria-label={t('overview.entriesCaption')}
 				className="w-full border-collapse outline-none data-focus-visible:outline-2 data-focus-visible:outline-focus"
 			>
-				<TableHeader className="border-b border-line-strong">
+				<TableHeader className="border-b border-line">
 					<Column className={headerCellClass} isRowHeader>
 						{t('overview.recipientColumn')}
 					</Column>

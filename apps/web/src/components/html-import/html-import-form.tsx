@@ -17,7 +17,8 @@ import { sampleValues } from '@/components/editor/preview-source';
 import { MailPreview } from '@/components/preview/mail-preview';
 import { useCompiledPreview } from '@/components/preview/use-compiled-preview';
 import { FAILED, settle } from '@/components/settle';
-import { inputClass, primaryButtonClass, secondaryButtonClass } from '@/components/styles';
+import { inputClass } from '@/components/styles';
+import { buttonClass } from '@/components/ui/button';
 import { useHydrated } from '@/components/use-hydrated';
 import type { CheckHtmlImportResult } from '@/functions/templates';
 import { checkHtmlImport } from '@/functions/templates';
@@ -231,7 +232,7 @@ export function HtmlImportForm({
 			{heading === null ? null : <h2 className="text-xl font-bold">{heading}</h2>}
 			<div className="flex flex-wrap items-center gap-3">
 				<FileTrigger acceptedFileTypes={ACCEPTED_FILE_TYPES} onSelect={onSelect}>
-					<Button className={secondaryButtonClass} isPending={!hydrated}>
+					<Button className={buttonClass('secondary')} isPending={!hydrated}>
 						{t('htmlImport.chooseFile')}
 					</Button>
 				</FileTrigger>
@@ -256,14 +257,14 @@ export function HtmlImportForm({
 			</TextField>
 			<div className="flex flex-wrap gap-3">
 				<Button
-					className={secondaryButtonClass}
+					className={buttonClass('secondary')}
 					isPending={!hydrated || isChecking}
 					onPress={runCheck}
 				>
 					{t('htmlImport.check')}
 				</Button>
 				<Button
-					className={primaryButtonClass}
+					className={buttonClass('primary')}
 					isDisabled={checked?.kind !== 'ok'}
 					isPending={!hydrated || isAccepting}
 					onPress={accept}

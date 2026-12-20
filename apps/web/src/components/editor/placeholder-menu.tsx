@@ -19,8 +19,9 @@ import {
 } from 'react-aria-components';
 
 import { PostForm } from '@/components/post-form';
-import { inputClass, optionClass, secondaryButtonClass } from '@/components/styles';
+import { inputClass, optionClass } from '@/components/styles';
 import { SubmitButton } from '@/components/submit-button';
+import { buttonClass } from '@/components/ui/button';
 import type { SubmitHandler } from '@/components/use-form-submit';
 import { useT } from '@/i18n/use-t';
 import type { PlaceholderRef } from '@/mail/placeholders/syntax';
@@ -270,7 +271,7 @@ function PlaceholderForm({
 				</TextField>
 			) : null}
 			<div className="flex justify-end gap-3">
-				<Button className={secondaryButtonClass} slot="close">
+				<Button className={buttonClass('secondary')} slot="close">
 					{t('templates.cancel')}
 				</Button>
 				<SubmitButton>{submitLabel}</SubmitButton>
@@ -323,7 +324,7 @@ export function PlaceholderDialog({
 			isOpen={isOpen}
 			onOpenChange={onOpenChange}
 		>
-			<Modal className="w-full max-w-md rounded-md bg-surface p-6 shadow-lg">
+			<Modal className="w-full max-w-md rounded-card border border-line bg-surface p-6 shadow-card">
 				<Dialog className="flex max-h-[85vh] flex-col gap-4 overflow-y-auto outline-none">
 					<Heading className="text-xl font-bold" slot="title">
 						{title}

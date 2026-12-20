@@ -3,13 +3,13 @@ import { useServerFn } from '@tanstack/react-start';
 import type { ReactNode } from 'react';
 import { useCallback, useEffect, useMemo, useRef, useState, useTransition } from 'react';
 import type { FormProps } from 'react-aria-components';
-import { Button, Tab, TabList, TabPanel, Tabs } from 'react-aria-components';
+import { Tab, TabList, TabPanel, Tabs } from 'react-aria-components';
 
 import { Announcements, useAnnouncer } from '@/components/announcements';
 import { PostForm } from '@/components/post-form';
 import { FAILED, settle } from '@/components/settle';
-import { secondaryButtonClass } from '@/components/styles';
 import { SubmitButton } from '@/components/submit-button';
+import { Card, CardBody } from '@/components/ui/card';
 import { useMediaQuery } from '@/components/use-media-query';
 import type { BrandPage } from '@/functions/brand';
 import { submitBrand } from '@/functions/brand';
@@ -19,6 +19,7 @@ import type { BrandDraft, BrandDraftErrors } from './brand-draft';
 import { brandFromDraft, draftFromBrand, updateDraft } from './brand-draft';
 import { BrandPreview } from './brand-preview';
 import { BrandTextField } from './brand-text-field';
+import { ChangedNotice } from './changed-notice';
 import { ColorsSection } from './colors-section';
 import { FontsSection } from './fonts-section';
 import { FooterSection } from './footer-section';
@@ -26,8 +27,12 @@ import { LogosSection } from './logos-section';
 
 const MAX_NAME_LENGTH = 100;
 
-/** From this width the form and the preview sit side by side (Design decision 10). */
-const WIDE_QUERY = '(min-width: 1024px)';
+/**
+ * From this width the form and the preview sit side by side (Design decision 10, about 1024 px of
+ * content). The sidebar takes 250 px of the window since the new interface, so the window must be
+ * wider than the decision's 1024 px to leave the form room beside the 600 px of the mail.
+ */
+const WIDE_QUERY = '(min-width: 1280px)';
 
 const tabClass =
 	'cursor-default border-b-2 border-transparent px-4 py-2 font-semibold data-focus-visible:outline-2 data-focus-visible:outline-offset-2 data-focus-visible:outline-focus data-selected:border-brand';
@@ -111,9 +116,6 @@ export function BrandForm({ page }: Readonly<{ page: Readonly<BrandPage> }>): Re
 		},
 		[announce, draft, router, save, t, version],
 	);
-	const reload = useCallback(() => {
-		globalThis.location.reload();
-	}, []);
 	useEffect(() => {
 		// A refused field gets the focus, so a screen reader reads it with its error.
 		if (Object.keys(errors).length > 0) {
@@ -124,18 +126,22 @@ export function BrandForm({ page }: Readonly<{ page: Readonly<BrandPage> }>): Re
 	const wide = useMediaQuery(WIDE_QUERY);
 	const form = (
 		<PostForm
-			className="flex flex-col gap-8"
+			className="flex flex-col gap-6"
 			onSubmit={submit}
 			ref={formRef}
 			validationErrors={validationErrors}
 		>
-			<BrandTextField
-				label={t('brand.name')}
-				maxLength={MAX_NAME_LENGTH}
-				name="name"
-				onChange={changeName}
-				value={draft.name}
-			/>
+			<Card as="div">
+				<CardBody>
+					<BrandTextField
+						label={t('brand.name')}
+						maxLength={MAX_NAME_LENGTH}
+						name="name"
+						onChange={changeName}
+						value={draft.name}
+					/>
+				</CardBody>
+			</Card>
 			<LogosSection
 				announce={announceStatus}
 				draft={draft}
@@ -146,33 +152,28 @@ export function BrandForm({ page }: Readonly<{ page: Readonly<BrandPage> }>): Re
 			<FontsSection fonts={draft.fonts} onChange={setDraft} />
 			<FooterSection announce={announceStatus} draft={draft} onChange={setDraft} />
 			<div className="flex flex-col gap-3">
-				<SubmitButton isPending={isPending}>{t('brand.save')}</SubmitButton>
+				<div className="flex justify-end">
+					<SubmitButton isPending={isPending}>{t('brand.save')}</SubmitButton>
+				</div>
 				<Announcements announcement={announcement} />
-				{changed ? (
-					<div className="flex flex-wrap items-center gap-3" role="alert">
-						<p className="text-danger">{t('brand.changed')}</p>
-						<Button className={secondaryButtonClass} onPress={reload}>
-							{t('brand.reload')}
-						</Button>
-					</div>
-				) : null}
+				{changed ? <ChangedNotice /> : null}
 			</div>
 		</PostForm>
 	);
 	const preview = <BrandPreview appOrigin={page.appOrigin} draft={draft} initial={page.brand} />;
 	if (wide) {
 		return (
-			<div className="grid grid-cols-[minmax(0,1fr)_41rem] gap-8">
+			<div className="grid grid-cols-[minmax(20rem,1fr)_minmax(0,40rem)] items-start gap-6">
 				{form}
 				{preview}
 			</div>
 		);
 	}
-	// Below 1024 px a tab holds the preview, so it is not a long scroll away from the fields. One
+	// Below 1280 px a tab holds the preview, so it is not a long scroll away from the fields. One
 	// panel is mounted at a time: the draft lives in this component, and the preview frame exists once.
 	return (
 		<Tabs>
-			<TabList aria-label={t('brand.tabsLabel')} className="mb-6 flex border-b border-line-strong">
+			<TabList aria-label={t('brand.tabsLabel')} className="mb-6 flex border-b border-line">
 				<Tab className={tabClass} id="settings">
 					{t('brand.tabSettings')}
 				</Tab>

@@ -1,11 +1,13 @@
 import { useRouter } from '@tanstack/react-router';
 import { useServerFn } from '@tanstack/react-start';
 import type { ReactNode } from 'react';
-import { useCallback, useEffect, useId, useRef, useState } from 'react';
+import { useCallback, useEffect, useId, useMemo, useRef, useState } from 'react';
 
 import type { Announce } from '@/components/announcements';
 import { Announcements, useAnnouncer } from '@/components/announcements';
 import { FAILED, settle } from '@/components/settle';
+import { Card, CardBody, CardHeader } from '@/components/ui/card';
+import { Page, PageHeader } from '@/components/ui/page';
 import type { ImportPage as ImportPageData, PreviewImportResult } from '@/functions/contact-import';
 import { confirmImport, previewImport } from '@/functions/contact-import';
 import type { MessageKey, Translate } from '@/i18n/translate';
@@ -25,8 +27,10 @@ import { initialDraft } from './mapping-draft';
 import { MappingStep } from './mapping-step';
 import type { ConfirmInput } from './preview-step';
 import { PreviewStep } from './preview-step';
+// oxlint-disable-next-line import/max-dependencies -- the page joins its parts, the building blocks and the server functions
 import { ResultStep } from './result-step';
 import { createStepGuard } from './step-guard';
+import { StepIndicator } from './step-indicator';
 
 type ImportStep = 'file' | 'mapping' | 'preview' | 'result';
 
@@ -211,37 +215,53 @@ function ImportWizard({
 	const toMapping = useCallback(() => {
 		if (state.step === 'preview') show({ draft: state.draft, file: state.file, step: 'mapping' });
 	}, [show, state]);
+	const indicatorSteps = useMemo(
+		() => STEPS.map((step) => ({ id: step, label: t(`import.step.${step}`) })),
+		[t],
+	);
 	return (
-		<section aria-labelledby={headingId} className="flex flex-col gap-6">
-			<h2 className="text-xl font-bold" id={headingId} ref={headingRef} tabIndex={-1}>
-				{stepHeading(t, state.step)}
-			</h2>
-			{state.step === 'file' ? <FileStep onRead={onRead} /> : null}
-			{state.step === 'mapping' ? (
-				<MappingStep
-					customFields={page.customFields}
-					draft={state.draft}
-					file={state.file}
-					kind={kind}
-					onBack={toFile}
-					onPreview={onPreview}
-					savedMapping={page.savedMapping}
+		<div className="flex flex-col gap-4">
+			<StepIndicator
+				current={state.step}
+				doneLabel={t('import.stepDone')}
+				label={t('import.stepsLabel')}
+				steps={indicatorSteps}
+			/>
+			<Card labelledBy={headingId}>
+				<CardHeader
+					headingId={headingId}
+					headingRef={headingRef}
+					title={stepHeading(t, state.step)}
 				/>
-			) : null}
-			{state.step === 'preview' ? (
-				<PreviewStep
-					customFields={page.customFields}
-					filteredOut={state.filteredOut}
-					// A recomputed preview starts afresh: a tick was for the numbers before.
-					key={state.revision}
-					onBack={toMapping}
-					onConfirm={onConfirm}
-					onOtherFile={toFile}
-					result={state.result}
-				/>
-			) : null}
-			{state.step === 'result' ? <ResultStep kind={kind} /> : null}
-		</section>
+				<CardBody>
+					{state.step === 'file' ? <FileStep onRead={onRead} /> : null}
+					{state.step === 'mapping' ? (
+						<MappingStep
+							customFields={page.customFields}
+							draft={state.draft}
+							file={state.file}
+							kind={kind}
+							onBack={toFile}
+							onPreview={onPreview}
+							savedMapping={page.savedMapping}
+						/>
+					) : null}
+					{state.step === 'preview' ? (
+						<PreviewStep
+							customFields={page.customFields}
+							filteredOut={state.filteredOut}
+							// A recomputed preview starts afresh: a tick was for the numbers before.
+							key={state.revision}
+							onBack={toMapping}
+							onConfirm={onConfirm}
+							onOtherFile={toFile}
+							result={state.result}
+						/>
+					) : null}
+					{state.step === 'result' ? <ResultStep kind={kind} /> : null}
+				</CardBody>
+			</Card>
+		</div>
 	);
 }
 
@@ -263,26 +283,25 @@ export function ImportPage({
 	const [announcement, announce] = useAnnouncer();
 	if (!page.canImport) {
 		return (
-			<div className="flex max-w-md flex-col gap-4">
-				<h1 className="text-2xl font-bold">{t('admin.forbidden')}</h1>
-				<p>{t('import.forbiddenText')}</p>
-			</div>
+			<Page>
+				<PageHeader description={t('import.forbiddenText')} title={t('admin.forbidden')} />
+			</Page>
 		);
 	}
 	return (
-		<>
-			<div className="flex flex-col gap-2">
-				<h1 className="text-2xl font-bold">{t(`import.${kind}sTitle`)}</h1>
-				{page.lastImportAt === null ? null : (
-					<p>
-						{t('import.lastImport', {
-							date: formatClubDate(new Date(page.lastImportAt), locale),
-						})}
-					</p>
-				)}
-				<Announcements announcement={announcement} />
-			</div>
+		<Page>
+			<PageHeader
+				description={
+					page.lastImportAt === null
+						? undefined
+						: t('import.lastImport', {
+								date: formatClubDate(new Date(page.lastImportAt), locale),
+							})
+				}
+				title={t(`import.${kind}sTitle`)}
+			/>
+			<Announcements announcement={announcement} />
 			<ImportWizard announce={announce} kind={kind} page={page} />
-		</>
+		</Page>
 	);
 }

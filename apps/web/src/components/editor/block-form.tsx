@@ -3,7 +3,8 @@ import { useCallback, useMemo, useState } from 'react';
 import { Button, Input, Label, RadioGroup, Text, TextField } from 'react-aria-components';
 
 import { Choice } from '@/components/admin/brand/choice';
-import { inputClass, secondaryButtonClass } from '@/components/styles';
+import { inputClass } from '@/components/styles';
+import { buttonClass } from '@/components/ui/button';
 import { useT } from '@/i18n/use-t';
 import type {
 	Block,
@@ -248,7 +249,7 @@ function PlaceholderLineFields({
 				</p>
 				{view.isReadOnly ? null : (
 					<Button
-						className={`self-start ${secondaryButtonClass}`}
+						className={`self-start ${buttonClass('secondary', 'sm')}`}
 						data-problem-focus={`content.${block.id}`}
 						onPress={open}
 					>

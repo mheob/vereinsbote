@@ -1,4 +1,5 @@
 import { Link } from '@tanstack/react-router';
+import { CalendarClock, HeartHandshake, MailX, Send, TriangleAlert } from 'lucide-react';
 import type { ReactNode } from 'react';
 import { useCallback, useId, useMemo } from 'react';
 import { Cell, Column, Row, Table, TableBody, TableHeader } from 'react-aria-components';
@@ -6,6 +7,7 @@ import { Cell, Column, Row, Table, TableBody, TableHeader } from 'react-aria-com
 import type { Announce } from '@/components/announcements';
 import { UpcomingList } from '@/components/occasions/upcoming-list';
 import { linkClass } from '@/components/styles';
+import { buttonClass } from '@/components/ui/button';
 import { useLocale, useT } from '@/i18n/use-t';
 import { formatCalendarDate } from '@/server/contacts/calendar';
 import type {
@@ -23,10 +25,11 @@ import {
 } from '@/server/date-rules/limits';
 import type { HiddenOccasion } from '@/server/date-rules/upcoming';
 
-import { DashboardPart, LineList } from './dashboard-parts';
+import { DashboardPart, LineList, PARTS_GRID } from './dashboard-parts';
 import { areaSendingLines, problemText, reasonText } from './dashboard-texts';
 
-const headerCellClass = 'px-3 py-2 text-left font-semibold whitespace-nowrap';
+const headerCellClass =
+	'bg-surface-muted px-3 py-2.5 text-left text-xs font-semibold tracking-wide whitespace-nowrap text-fg-muted uppercase';
 const cellClass =
 	'px-3 py-2 align-top outline-none data-focus-visible:outline-2 data-focus-visible:-outline-offset-2 data-focus-visible:outline-focus';
 const rowClass =
@@ -182,7 +185,7 @@ function OtherwisePart({
 	);
 	const rows = useMemo(() => rowsOf('otherwise', cases), [cases]);
 	return (
-		<DashboardPart heading={t('dashboard.otherwise.heading')}>
+		<DashboardPart heading={t('dashboard.otherwise.heading')} icon={HeartHandshake} wide>
 			<p className="max-w-2xl">
 				{t('dashboard.otherwise.intro', { days: UPCOMING_DAYS, past: OTHERWISE_PAST_DAYS })}
 			</p>
@@ -229,7 +232,7 @@ function MissedPart({
 	);
 	const rows = useMemo(() => rowsOf('missed', missed), [missed]);
 	return (
-		<DashboardPart heading={t('dashboard.missed.heading')}>
+		<DashboardPart heading={t('dashboard.missed.heading')} icon={MailX} wide>
 			<p className="max-w-2xl">{t('dashboard.missed.intro', { days: MISSED_DAYS })}</p>
 			<DashboardTable
 				columns={columns}
@@ -277,7 +280,7 @@ function ProblemsPart({
 	);
 	const rows = useMemo(() => rowsOf('problem', problems), [problems]);
 	return (
-		<DashboardPart heading={t('dashboard.problems.heading')}>
+		<DashboardPart heading={t('dashboard.problems.heading')} icon={TriangleAlert} wide>
 			<p className="max-w-2xl">{t('dashboard.problems.intro', { days: CATCH_UP_DAYS })}</p>
 			<DashboardTable
 				columns={columns}
@@ -335,7 +338,7 @@ function AutomaticParts({
 	const { missed, otherwise, problems, upcoming } = automatic;
 	return (
 		<>
-			<DashboardPart heading={t('dashboard.upcoming.heading')}>
+			<DashboardPart heading={t('dashboard.upcoming.heading')} icon={CalendarClock} wide>
 				<p>{t('occasions.upcomingIntro', { days: UPCOMING_DAYS })}</p>
 				<HiddenOccasionsNote hidden={upcoming.hidden} />
 				{'problem' in upcoming ? null : (
@@ -385,25 +388,27 @@ export function AreaSection({
 	const headingId = useId();
 	const { automatic, canSend, name, sending } = dashboard;
 	return (
-		<section aria-labelledby={headingId} className="flex flex-col gap-6">
-			<h2 className="text-xl font-bold" id={headingId}>
+		<section aria-labelledby={headingId} className="flex flex-col gap-4">
+			<h2 className="text-xl font-bold tracking-tight" id={headingId}>
 				{heading}
 			</h2>
-			{automatic === null ? null : (
-				<AutomaticParts
-					announce={announce}
-					area={name}
-					automatic={automatic}
-					canSend={canSend}
-					onChanged={onChanged}
-				/>
-			)}
-			<DashboardPart heading={t('dashboard.sending.heading')}>
-				<LineList lines={areaSendingLines(sending, locale)} />
-				<Link className={`self-start ${linkClass}`} to="/sending">
-					{t('dashboard.sending.link')}
-				</Link>
-			</DashboardPart>
+			<div className={PARTS_GRID}>
+				{automatic === null ? null : (
+					<AutomaticParts
+						announce={announce}
+						area={name}
+						automatic={automatic}
+						canSend={canSend}
+						onChanged={onChanged}
+					/>
+				)}
+				<DashboardPart heading={t('dashboard.sending.heading')} icon={Send}>
+					<LineList lines={areaSendingLines(sending, locale)} />
+					<Link className={`self-start ${buttonClass('secondary', 'sm')}`} to="/sending">
+						{t('dashboard.sending.link')}
+					</Link>
+				</DashboardPart>
+			</div>
 		</section>
 	);
 }

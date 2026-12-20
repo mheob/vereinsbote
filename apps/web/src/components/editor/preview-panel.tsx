@@ -22,10 +22,10 @@ import { FAILED, settle } from '@/components/settle';
 import {
 	optionClass,
 	popoverClass,
-	secondaryButtonClass,
 	segmentedButtonClass,
 	selectButtonClass,
 } from '@/components/styles';
+import { buttonClass } from '@/components/ui/button';
 import { useDebouncedValue } from '@/components/use-debounced-value';
 import type { TemplateEditorPage } from '@/functions/templates';
 import { loadPreviewValues } from '@/functions/templates';
@@ -236,13 +236,8 @@ export function PreviewPanel({
 	);
 	const waiting = choice === 'real' && realState.status !== 'ready';
 	return (
-		<section
-			aria-labelledby="editor-preview"
-			className="flex flex-col gap-4 lg:sticky lg:top-4 lg:self-start"
-		>
-			<h2 className="text-xl font-bold" id="editor-preview">
-				{t('editor.preview')}
-			</h2>
+		// The layout puts it in a card with the heading „Vorschau“ (`EditorLayout`).
+		<div className="flex flex-col gap-4">
 			<ToggleButtonGroup
 				aria-label={t('editor.previewChoice')}
 				className="flex"
@@ -272,7 +267,7 @@ export function PreviewPanel({
 				<div className="flex flex-col items-start gap-2">
 					<output className="block">{t(waitingText(contact, realState))}</output>
 					{realState.status === 'failed' ? (
-						<Button className={secondaryButtonClass} onPress={retry}>
+						<Button className={buttonClass('secondary', 'sm')} onPress={retry}>
 							{t('editor.previewRetry')}
 						</Button>
 					) : null}
@@ -284,6 +279,6 @@ export function PreviewPanel({
 					title={t('editor.previewFrame')}
 				/>
 			)}
-		</section>
+		</div>
 	);
 }

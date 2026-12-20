@@ -6,7 +6,7 @@ import { Button, Dialog, DialogTrigger, Heading, Modal, ModalOverlay } from 'rea
 
 import type { Announce } from '@/components/announcements';
 import { FAILED, settle } from '@/components/settle';
-import { dangerButtonClass, secondaryButtonClass } from '@/components/styles';
+import { buttonClass } from '@/components/ui/button';
 import { useHydrated } from '@/components/use-hydrated';
 import { submitDeletePartner } from '@/functions/contacts';
 import { useT } from '@/i18n/use-t';
@@ -66,7 +66,7 @@ export function DeletePartnerDialog({
 	return (
 		<DialogTrigger isOpen={isOpen} onOpenChange={onOpenChange}>
 			{/* Pending until hydrated: focusable, but a press does nothing yet. */}
-			<Button className={dangerButtonClass} isPending={!hydrated}>
+			<Button className={buttonClass('danger')} isPending={!hydrated}>
 				{t('partner.delete')}
 			</Button>
 			{/* While the partner is being deleted, neither a click outside nor Escape closes the dialog. */}
@@ -75,17 +75,17 @@ export function DeletePartnerDialog({
 				isDismissable={!isPending}
 				isKeyboardDismissDisabled={isPending}
 			>
-				<Modal className="w-full max-w-md rounded-md bg-surface p-6 shadow-lg">
+				<Modal className="w-full max-w-md rounded-card border border-line bg-surface p-6 shadow-card">
 					<Dialog className="flex flex-col gap-4 outline-none">
 						<Heading className="text-xl font-bold" slot="title">
 							{t('partner.deleteTitle', { name })}
 						</Heading>
 						<p>{t('partner.deleteText')}</p>
 						<div className="flex justify-end gap-3">
-							<Button className={secondaryButtonClass} isDisabled={isPending} slot="close">
+							<Button className={buttonClass('secondary')} isDisabled={isPending} slot="close">
 								{t('partner.cancel')}
 							</Button>
-							<Button className={dangerButtonClass} isPending={isPending} onPress={confirm}>
+							<Button className={buttonClass('danger')} isPending={isPending} onPress={confirm}>
 								{t('partner.deleteConfirm')}
 							</Button>
 						</div>

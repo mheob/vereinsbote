@@ -17,8 +17,9 @@ import {
 import type { Announce } from '@/components/announcements';
 import { PostForm } from '@/components/post-form';
 import { FAILED, settle } from '@/components/settle';
-import { inputClass, secondaryButtonClass } from '@/components/styles';
+import { inputClass } from '@/components/styles';
 import { SubmitButton } from '@/components/submit-button';
+import { buttonClass } from '@/components/ui/button';
 import { useFormSubmit } from '@/components/use-form-submit';
 import { useHydrated } from '@/components/use-hydrated';
 import { submitImageName } from '@/functions/images';
@@ -100,7 +101,7 @@ function Form({
 				<FieldError className="text-sm text-danger" />
 			</TextField>
 			<div className="flex justify-end gap-3">
-				<Button className={secondaryButtonClass} slot="close">
+				<Button className={buttonClass('secondary')} slot="close">
 					{t('images.cancel')}
 				</Button>
 				<SubmitButton>{t('images.renameSubmit')}</SubmitButton>
@@ -139,7 +140,7 @@ export function RenameImageDialog({
 		<DialogTrigger isOpen={isOpen} onOpenChange={setIsOpen}>
 			<Button
 				aria-label={t('images.renameAria', { name: image.name })}
-				className={secondaryButtonClass}
+				className={buttonClass('secondary', 'sm')}
 				isPending={!hydrated}
 			>
 				{t('images.rename')}
@@ -148,7 +149,7 @@ export function RenameImageDialog({
 				className="fixed inset-0 z-10 flex items-center justify-center bg-overlay p-4"
 				isDismissable
 			>
-				<Modal className="w-full max-w-md rounded-md bg-surface p-6 shadow-lg">
+				<Modal className="w-full max-w-md rounded-card border border-line bg-surface p-6 shadow-card">
 					<Dialog className="flex flex-col gap-4 outline-none">
 						<Heading className="text-xl font-bold" slot="title">
 							{t('images.renameTitle')}
