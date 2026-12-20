@@ -18,14 +18,9 @@ import {
 
 import { ChevronIcon } from '@/components/icons';
 import { PostForm } from '@/components/post-form';
-import {
-	inputClass,
-	optionClass,
-	popoverClass,
-	secondaryButtonClass,
-	selectButtonClass,
-} from '@/components/styles';
+import { inputClass, optionClass, popoverClass, selectButtonClass } from '@/components/styles';
 import { SubmitButton } from '@/components/submit-button';
+import { buttonClass } from '@/components/ui/button';
 import type { MessageKey } from '@/i18n/translate';
 import { useLocale, useT } from '@/i18n/use-t';
 import type { ContactKind, Gender } from '@/server/contacts/fields';
@@ -580,7 +575,7 @@ function FilterRuleFields({
 				<Label className="font-semibold">{t('import.filterValue')}</Label>
 				<Input className={inputClass} />
 			</TextField>
-			<Button className={secondaryButtonClass} onPress={remove}>
+			<Button className={buttonClass('secondary')} onPress={remove}>
 				{t('import.filterRemove', { number })}
 			</Button>
 		</fieldset>
@@ -653,7 +648,7 @@ function FilterRules({
 			))}
 			<div>
 				<Button
-					className={secondaryButtonClass}
+					className={buttonClass('secondary')}
 					isDisabled={rows.length >= MAX_FILTER_RULES}
 					onPress={add}
 					ref={addRef}
@@ -859,7 +854,7 @@ export function MappingStep({
 					</p>
 				)}
 				<div className="flex flex-wrap gap-3">
-					<Button className={secondaryButtonClass} onPress={onBack}>
+					<Button className={buttonClass('secondary')} onPress={onBack}>
 						{t('import.otherFile')}
 					</Button>
 					<SubmitButton isPending={isPending}>{t('import.toPreview')}</SubmitButton>

@@ -951,6 +951,8 @@ export const de = {
 	'import.step.mapping': 'Zuordnung',
 	'import.step.preview': 'Vorschau',
 	'import.step.result': 'Ergebnis',
+	'import.stepDone': 'erledigt',
+	'import.stepsLabel': 'Schritte des Imports',
 	'import.stockChanged': 'Der Bestand hat sich geändert. Die Vorschau wurde neu berechnet.',
 	'import.target': '{column} zuordnen',
 	'import.target.customField': 'Zusatzfeld „{name}“',

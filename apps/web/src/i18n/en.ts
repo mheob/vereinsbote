@@ -932,6 +932,8 @@ export const en: Record<keyof typeof de, string> = {
 	'import.step.mapping': 'Mapping',
 	'import.step.preview': 'Preview',
 	'import.step.result': 'Result',
+	'import.stepDone': 'done',
+	'import.stepsLabel': 'Steps of the import',
 	'import.stockChanged': 'The stock has changed. The preview has been recalculated.',
 	'import.target': 'Map {column}',
 	'import.target.customField': 'Custom field “{name}”',

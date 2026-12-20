@@ -15,12 +15,8 @@ import {
 } from 'react-aria-components';
 
 import { ChevronIcon } from '@/components/icons';
-import {
-	optionClass,
-	popoverClass,
-	primaryButtonClass,
-	selectButtonClass,
-} from '@/components/styles';
+import { optionClass, popoverClass, selectButtonClass } from '@/components/styles';
+import { buttonClass } from '@/components/ui/button';
 import { useHydrated } from '@/components/use-hydrated';
 import { useT } from '@/i18n/use-t';
 
@@ -128,7 +124,7 @@ function SheetChoiceFields({
 			)}
 			{read === null ? null : (
 				<div>
-					<Button className={primaryButtonClass} onPress={next}>
+					<Button className={buttonClass('primary')} onPress={next}>
 						{t('import.toMapping')}
 					</Button>
 				</div>
@@ -220,7 +216,7 @@ export function FileStep({ onRead }: Readonly<{ onRead: (file: ReadFile) => void
 				<FileTrigger acceptedFileTypes={ACCEPTED_FILE_TYPES} onSelect={onSelect}>
 					<Button
 						aria-describedby={fileError === null ? helpId : `${errorId} ${helpId}`}
-						className={primaryButtonClass}
+						className={buttonClass('primary')}
 						isPending={!hydrated || isPending}
 					>
 						{t('import.chooseFile')}
