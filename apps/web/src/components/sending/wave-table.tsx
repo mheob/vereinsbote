@@ -4,15 +4,17 @@ import { useCallback, useMemo } from 'react';
 import { Cell, Column, Row, Table, TableBody, TableHeader } from 'react-aria-components';
 
 import { linkClass } from '@/components/styles';
+import { Badge } from '@/components/ui/badge';
 import { useLocale, useT } from '@/i18n/use-t';
 import type { WaveRow } from '@/server/waves/overview';
 
-import { countsText, waveStateText } from './overview-texts';
+import { countsText, waveStateText, waveStateTone } from './overview-texts';
 import { formatClubDateTime } from './schedule';
 
-const headerCellClass = 'px-3 py-2 text-left font-semibold whitespace-nowrap';
+const headerCellClass =
+	'bg-surface-muted px-4 py-2.5 text-left text-xs font-semibold tracking-wide whitespace-nowrap text-fg-muted uppercase';
 const cellClass =
-	'px-3 py-2 align-top outline-none data-focus-visible:outline-2 data-focus-visible:-outline-offset-2 data-focus-visible:outline-focus';
+	'px-4 py-3 align-top outline-none data-focus-visible:outline-2 data-focus-visible:-outline-offset-2 data-focus-visible:outline-focus';
 const rowClass =
 	'border-b border-line outline-none data-focus-visible:outline-2 data-focus-visible:-outline-offset-2 data-focus-visible:outline-focus';
 
@@ -59,17 +61,20 @@ export function WaveTable({
 }: Readonly<{ emptyText: string; label: string; waves: readonly WaveRow[] }>): ReactNode {
 	const t = useT();
 	const locale = useLocale();
-	const renderEmptyState = useCallback(() => <p className="px-3 py-6">{emptyText}</p>, [emptyText]);
+	const renderEmptyState = useCallback(
+		() => <p className="px-4 py-8 text-fg-muted">{emptyText}</p>,
+		[emptyText],
+	);
 	const withEvents = waves.some(({ eventTitle }) => eventTitle !== null);
 	// What the rows read besides their wave: a change renders them anew.
 	const rowDependencies = useMemo(() => [withEvents], [withEvents]);
 	return (
-		<div className="overflow-x-auto">
+		<div className="relative overflow-x-auto">
 			<Table
 				aria-label={label}
 				className="w-full border-collapse outline-none data-focus-visible:outline-2 data-focus-visible:outline-focus"
 			>
-				<TableHeader className="border-b border-line-strong">
+				<TableHeader className="border-b border-line">
 					<Column className={headerCellClass} isRowHeader>
 						{t('overview.occasionColumn')}
 					</Column>
@@ -93,7 +98,9 @@ export function WaveTable({
 							</Cell>
 							{withEvents ? <Cell className={cellClass}>{wave.eventTitle}</Cell> : null}
 							<Cell className={cellClass}>{formatClubDateTime(wave.notBefore, locale)}</Cell>
-							<Cell className={cellClass}>{waveStateText(wave.state, t)}</Cell>
+							<Cell className={cellClass}>
+								<Badge tone={waveStateTone(wave.state)}>{waveStateText(wave.state, t)}</Badge>
+							</Cell>
 							<Cell className={cellClass}>{countsText(wave.counts, t)}</Cell>
 						</Row>
 					)}

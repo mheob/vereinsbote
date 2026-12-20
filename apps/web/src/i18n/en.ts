@@ -1658,6 +1658,7 @@ export const en: Record<keyof typeof de, string> = {
 	'overview.countsColumn': 'Entries',
 	'overview.countsNone': 'No entries',
 	'overview.countsTerm': 'Entries',
+	'overview.detailsHeading': 'Wave details',
 	'overview.emailColumn': 'E-mail address',
 	'overview.entriesCaption': 'Entries of the wave',
 	'overview.entriesEmpty': 'The wave has no entries.',
