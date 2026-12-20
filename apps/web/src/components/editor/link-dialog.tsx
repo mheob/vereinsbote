@@ -16,8 +16,9 @@ import {
 } from 'react-aria-components';
 
 import { PostForm } from '@/components/post-form';
-import { dangerButtonClass, inputClass, secondaryButtonClass } from '@/components/styles';
+import { inputClass } from '@/components/styles';
 import { SubmitButton } from '@/components/submit-button';
+import { buttonClass } from '@/components/ui/button';
 import type { SubmitHandler } from '@/components/use-form-submit';
 import { useT } from '@/i18n/use-t';
 import { isAllowedHref } from '@/mail/blocks/text-doc';
@@ -109,11 +110,11 @@ function LinkForm({ editor, onDone }: Readonly<{ editor: Editor; onDone: () => v
 			) : null}
 			<div className="flex flex-wrap justify-end gap-3">
 				{isLink ? (
-					<Button className={dangerButtonClass} onPress={remove}>
+					<Button className={buttonClass('danger')} onPress={remove}>
 						{t('editor.linkRemove')}
 					</Button>
 				) : null}
-				<Button className={secondaryButtonClass} slot="close">
+				<Button className={buttonClass('secondary')} slot="close">
 					{t('templates.cancel')}
 				</Button>
 				<SubmitButton>{t('editor.linkApply')}</SubmitButton>
@@ -152,7 +153,7 @@ export function LinkDialog({
 			isOpen={isOpen}
 			onOpenChange={onOpenChange}
 		>
-			<Modal className="w-full max-w-md rounded-md bg-surface p-6 shadow-lg">
+			<Modal className="w-full max-w-md rounded-card border border-line bg-surface p-6 shadow-card">
 				<Dialog className="flex flex-col gap-4 outline-none">
 					<Heading className="text-xl font-bold" slot="title">
 						{t('editor.linkTitle')}

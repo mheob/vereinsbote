@@ -4,6 +4,7 @@ import { useCallback, useMemo } from 'react';
 
 import { problemMessage } from '@/components/editor/problems';
 import { FAILED, settle } from '@/components/settle';
+import { Card, CardBody, CardHeader } from '@/components/ui/card';
 import type { TemplateEditorPage } from '@/functions/templates';
 import { submitReplaceHtml } from '@/functions/templates';
 import { useT } from '@/i18n/use-t';
@@ -70,17 +71,23 @@ export function ReplaceHtmlSection({
 		[id, onReplaced, page.placeholders, replace, t, version],
 	);
 	return (
-		<div className="flex flex-col gap-2">
-			<p className="max-w-3xl">{t('htmlImport.replaceHelp')}</p>
-			<HtmlImportForm
-				appOrigin={page.appOrigin}
-				brand={page.brand}
-				buildSource={buildSource}
-				heading={t('htmlImport.replaceHeading')}
-				onAccept={accept}
-				salutationTexts={salutationTexts}
-				spec={spec}
+		<Card labelledBy="replace-html">
+			<CardHeader
+				description={t('htmlImport.replaceHelp')}
+				headingId="replace-html"
+				title={t('htmlImport.replaceHeading')}
 			/>
-		</div>
+			<CardBody>
+				<HtmlImportForm
+					appOrigin={page.appOrigin}
+					brand={page.brand}
+					buildSource={buildSource}
+					heading={null}
+					onAccept={accept}
+					salutationTexts={salutationTexts}
+					spec={spec}
+				/>
+			</CardBody>
+		</Card>
 	);
 }

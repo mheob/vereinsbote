@@ -32,7 +32,7 @@ const STANDARD = 'standard';
 const OWN = 'own';
 
 const triggerClass =
-	'flex items-center gap-2 rounded-md text-xl font-bold data-focus-visible:outline-2 data-focus-visible:outline-offset-2 data-focus-visible:outline-focus';
+	'flex items-center gap-2 rounded-control text-base font-semibold data-focus-visible:outline-2 data-focus-visible:outline-offset-2 data-focus-visible:outline-focus';
 
 /** What the import of an own layout needs besides the template's salutation texts. */
 interface LayoutImportContext {
@@ -190,7 +190,7 @@ export function SettingsPanel({
 	const { body } = input;
 	return (
 		<Disclosure
-			className="rounded-md border border-line-strong p-4"
+			className="rounded-card border border-line bg-surface px-5 py-4 shadow-card"
 			isExpanded={isExpanded}
 			onExpandedChange={onExpandedChange}
 		>

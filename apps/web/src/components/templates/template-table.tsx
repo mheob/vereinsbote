@@ -5,6 +5,9 @@ import { Cell, Column, Row, Table, TableBody, TableHeader } from 'react-aria-com
 
 import type { Announce } from '@/components/announcements';
 import { linkClass } from '@/components/styles';
+import { Badge } from '@/components/ui/badge';
+import { buttonClass } from '@/components/ui/button';
+import { EmptyState } from '@/components/ui/empty-state';
 import type { TemplateArea, TemplateListPage } from '@/functions/templates';
 import { useLocale, useT } from '@/i18n/use-t';
 import { formatClubDate } from '@/server/contacts/calendar';
@@ -15,11 +18,12 @@ import { DuplicateDialog } from './duplicate-dialog';
 
 type ListedTemplate = TemplateListPage['templates'][number];
 
-const headerCellClass = 'px-3 py-2 text-left font-semibold whitespace-nowrap';
+const headerCellClass =
+	'bg-surface-muted px-4 py-2.5 text-left text-xs font-semibold tracking-wide whitespace-nowrap text-fg-muted uppercase';
 const cellClass =
-	'px-3 py-2 align-top outline-none data-focus-visible:outline-2 data-focus-visible:-outline-offset-2 data-focus-visible:outline-focus';
+	'px-4 py-3 align-middle outline-none data-focus-visible:outline-2 data-focus-visible:-outline-offset-2 data-focus-visible:outline-focus';
 const rowClass =
-	'border-b border-line outline-none data-focus-visible:outline-2 data-focus-visible:-outline-offset-2 data-focus-visible:outline-focus';
+	'border-b border-line outline-none last:border-b-0 data-focus-visible:outline-2 data-focus-visible:-outline-offset-2 data-focus-visible:outline-focus';
 
 /**
  * The name of a template as the link to its page.
@@ -93,11 +97,11 @@ function TemplateActions({
 		[item, onRemoved],
 	);
 	return (
-		<div className="flex flex-wrap items-center gap-3">
+		<div className="flex flex-wrap items-center gap-2">
 			{canEdit ? (
 				<Link
 					aria-label={t('templates.editAria', { name: item.name })}
-					className={linkClass}
+					className={buttonClass('secondary', 'sm')}
 					params={params}
 					to="/templates/$templateId"
 				>
@@ -153,16 +157,20 @@ export function TemplateTable({
 	const areaById = useMemo(() => new Map(areas.map((area) => [area.id, area])), [areas]);
 	const showActions = editableAreas.length > 0;
 	const renderEmptyState = useCallback(
-		() => <p className="px-3 py-6">{t('templates.empty')}</p>,
+		() => (
+			<div className="p-4">
+				<EmptyState>{t('templates.empty')}</EmptyState>
+			</div>
+		),
 		[t],
 	);
 	return (
-		<div className="overflow-x-auto">
+		<div className="relative overflow-x-auto">
 			<Table
 				aria-label={t('templates.title')}
 				className="w-full border-collapse outline-none data-focus-visible:outline-2 data-focus-visible:outline-focus"
 			>
-				<TableHeader className="border-b border-line-strong">
+				<TableHeader className="border-b border-line">
 					<Column className={headerCellClass} isRowHeader>
 						{t('templates.nameColumn')}
 					</Column>
@@ -173,11 +181,7 @@ export function TemplateTable({
 						<Column className={headerCellClass}>{t('templates.actions')}</Column>
 					) : null}
 				</TableHeader>
-				<TableBody
-					className="data-empty:text-center"
-					items={templates}
-					renderEmptyState={renderEmptyState}
-				>
+				<TableBody items={templates} renderEmptyState={renderEmptyState}>
 					{(item) => {
 						const area = areaById.get(item.areaId);
 						return (
@@ -186,7 +190,9 @@ export function TemplateTable({
 									<TemplateLink id={item.id} name={item.name} />
 								</Cell>
 								<Cell className={cellClass}>{area?.name}</Cell>
-								<Cell className={cellClass}>{t(`templates.kind.${item.bodyKind}`)}</Cell>
+								<Cell className={cellClass}>
+									<Badge tone="neutral">{t(`templates.kind.${item.bodyKind}`)}</Badge>
+								</Cell>
 								<Cell className={cellClass}>{formatClubDate(item.updatedAt, locale)}</Cell>
 								{showActions ? (
 									<Cell className={cellClass}>

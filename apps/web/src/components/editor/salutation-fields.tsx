@@ -3,7 +3,7 @@ import { useCallback, useMemo } from 'react';
 import { Button, Label, RadioGroup } from 'react-aria-components';
 
 import { Choice } from '@/components/admin/brand/choice';
-import { secondaryButtonClass } from '@/components/styles';
+import { buttonClass } from '@/components/ui/button';
 import { useT } from '@/i18n/use-t';
 import type { SalutationForm, SalutationTexts } from '@/mail/placeholders/salutation';
 import { DEFAULT_SALUTATIONS, SALUTATION_CASES } from '@/mail/placeholders/salutation';
@@ -160,7 +160,7 @@ export function SalutationFields({
 					/>
 				))}
 				{isReadOnly ? null : (
-					<Button className={`self-start ${secondaryButtonClass}`} onPress={reset}>
+					<Button className={`self-start ${buttonClass('secondary', 'sm')}`} onPress={reset}>
 						{t('editor.salutationReset')}
 					</Button>
 				)}

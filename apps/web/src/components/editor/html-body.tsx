@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react';
 
+import { Notice } from '@/components/ui/notice';
 import { useT } from '@/i18n/use-t';
 
 /**
@@ -21,7 +22,7 @@ export function HtmlBody({
 					{message}
 				</p>
 			))}
-			<p role="note">{t('editor.htmlNote')}</p>
+			<Notice tone="info">{t('editor.htmlNote')}</Notice>
 		</section>
 	);
 }

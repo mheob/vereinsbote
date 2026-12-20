@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react';
 import { useMemo } from 'react';
 
+import { Card, CardBody, CardHeader } from '@/components/ui/card';
 import { useT } from '@/i18n/use-t';
 import type { Block } from '@/mail/blocks/block-schema';
 import type { Warning } from '@/mail/checks/block-checks';
@@ -48,26 +49,26 @@ export function BlockPane({
 	);
 	if (isHtml) return <HtmlBody generalProblems={generalProblems} />;
 	return (
-		<section aria-labelledby="editor-blocks" className="flex flex-col gap-4">
-			<h2 className="text-xl font-bold" id="editor-blocks">
-				{t('editor.blocks')}
-			</h2>
-			{generalProblems.map((message) => (
-				<p className="font-semibold text-danger" key={message} role="alert">
-					{message}
-				</p>
-			))}
-			<FindingsPanel onJump={onJump} warnings={warnings} />
-			<BlockList
-				addLabel={t('editor.addBlock')}
-				blocks={blocks}
-				column={undefined}
-				emptyText={t('editor.blocksEmpty')}
-				label={t('editor.blocks')}
-				types={BLOCK_TYPES}
-				view={view}
-			/>
-			{chosen === undefined ? null : <BlockForm block={chosen} key={chosen.id} view={view} />}
-		</section>
+		<Card labelledBy="editor-blocks">
+			<CardHeader headingId="editor-blocks" title={t('editor.blocks')} />
+			<CardBody>
+				{generalProblems.map((message) => (
+					<p className="font-semibold text-danger" key={message} role="alert">
+						{message}
+					</p>
+				))}
+				<FindingsPanel onJump={onJump} warnings={warnings} />
+				<BlockList
+					addLabel={t('editor.addBlock')}
+					blocks={blocks}
+					column={undefined}
+					emptyText={t('editor.blocksEmpty')}
+					label={t('editor.blocks')}
+					types={BLOCK_TYPES}
+					view={view}
+				/>
+				{chosen === undefined ? null : <BlockForm block={chosen} key={chosen.id} view={view} />}
+			</CardBody>
+		</Card>
 	);
 }

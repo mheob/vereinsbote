@@ -16,6 +16,9 @@ import {
 import { Announcements, useAnnouncer } from '@/components/announcements';
 import { ChevronIcon } from '@/components/icons';
 import { optionClass, popoverClass, selectButtonClass } from '@/components/styles';
+import { Card, CardBody } from '@/components/ui/card';
+import { EmptyState } from '@/components/ui/empty-state';
+import { Notice } from '@/components/ui/notice';
 import type { LibraryPage } from '@/functions/images';
 import { useT } from '@/i18n/use-t';
 
@@ -43,7 +46,7 @@ export function ImageLibrary({ initial }: Readonly<{ initial: Readonly<LibraryPa
 	const areaId = current.areaId ?? undefined;
 	const area = current.areas.find(({ id }) => id === areaId);
 	const target = useMemo(() => ({ areaId: areaId ?? '', purpose: 'library' as const }), [areaId]);
-	const emptyState = useCallback(() => <p>{t('images.empty')}</p>, [t]);
+	const emptyState = useCallback(() => <EmptyState>{t('images.empty')}</EmptyState>, [t]);
 	const onAreaChange = useCallback(
 		(key: Key | null) => {
 			if (typeof key === 'string') startTransition(async () => reload(key));
@@ -65,67 +68,81 @@ export function ImageLibrary({ initial }: Readonly<{ initial: Readonly<LibraryPa
 	const onRenamed = useCallback(() => {
 		onChanged(null);
 	}, [onChanged]);
-	if (area === undefined) return <p>{t('images.forbiddenText')}</p>;
+	if (area === undefined) return <Notice tone="info">{t('images.forbiddenText')}</Notice>;
 	return (
-		<div className="flex flex-col gap-6">
-			<Select className="flex max-w-sm flex-col gap-1" onChange={onAreaChange} value={area.id}>
-				<Label className="font-semibold">{t('images.areaLabel')}</Label>
-				<Button className={selectButtonClass}>
-					<SelectValue />
-					<ChevronIcon />
-				</Button>
-				<Popover className={popoverClass}>
-					<ListBox className="outline-none">
-						{current.areas.map(({ id, name }) => (
-							<ListBoxItem className={optionClass} id={id} key={id}>
-								{name}
-							</ListBoxItem>
-						))}
-					</ListBox>
-				</Popover>
-			</Select>
+		<>
+			<Card as="div">
+				<CardBody>
+					<Select className="flex max-w-sm flex-col gap-1" onChange={onAreaChange} value={area.id}>
+						<Label className="font-semibold">{t('images.areaLabel')}</Label>
+						<Button className={selectButtonClass}>
+							<SelectValue />
+							<ChevronIcon />
+						</Button>
+						<Popover className={popoverClass}>
+							<ListBox className="outline-none">
+								{current.areas.map(({ id, name }) => (
+									<ListBoxItem className={optionClass} id={id} key={id}>
+										{name}
+									</ListBoxItem>
+								))}
+							</ListBox>
+						</Popover>
+					</Select>
+					{area.canEdit && current.storageReady ? (
+						<ImageUpload allowSvg={false} onUploaded={onUploaded} target={target} />
+					) : null}
+				</CardBody>
+			</Card>
 			{current.storageReady ? null : (
-				<div className="rounded-md border border-line-strong p-4" role="note">
-					<p className="font-semibold">{t('images.storageMissing')}</p>
-					<p>{t('images.storageMissingText')}</p>
-				</div>
+				<Notice title={t('images.storageMissing')} tone="warning">
+					{t('images.storageMissingText')}
+				</Notice>
 			)}
-			{area.canEdit && current.storageReady ? (
-				<ImageUpload allowSvg={false} onUploaded={onUploaded} target={target} />
-			) : null}
 			<Announcements announcement={announcement} />
 			{failed ? (
-				<p className="text-danger" role="alert">
+				<Notice role="alert" tone="danger">
 					{t('auth.requestFailed')}
-				</p>
+				</Notice>
 			) : null}
-			<h2 className="text-lg font-semibold outline-none" ref={headingRef} tabIndex={-1}>
-				{t('images.listLabel', { area: area.name })}
-			</h2>
-			<GridList
-				aria-busy={loading}
-				aria-label={t('images.listLabel', { area: area.name })}
-				className={imageGridClass}
-				layout="grid"
-				renderEmptyState={emptyState}
-			>
-				{current.images.map((image) => (
-					<GridListItem
-						className={imageItemClass}
-						id={image.id}
-						key={image.id}
-						textValue={image.name}
+			<Card labelledBy="image-list">
+				<div className="border-b border-line px-5 py-4">
+					<h2
+						className="text-base font-semibold outline-none"
+						id="image-list"
+						ref={headingRef}
+						tabIndex={-1}
 					>
-						<ImageSummary image={image} />
-						{area.canEdit ? (
-							<div className="flex flex-wrap gap-3">
-								<RenameImageDialog announce={announce} image={image} onChanged={onRenamed} />
-								<DeleteImageDialog announce={announce} image={image} onChanged={onChanged} />
-							</div>
-						) : null}
-					</GridListItem>
-				))}
-			</GridList>
-		</div>
+						{t('images.listLabel', { area: area.name })}
+					</h2>
+				</div>
+				<CardBody>
+					<GridList
+						aria-busy={loading}
+						aria-label={t('images.listLabel', { area: area.name })}
+						className={`${imageGridClass} data-empty:block`}
+						layout="grid"
+						renderEmptyState={emptyState}
+					>
+						{current.images.map((image) => (
+							<GridListItem
+								className={imageItemClass}
+								id={image.id}
+								key={image.id}
+								textValue={image.name}
+							>
+								<ImageSummary image={image} />
+								{area.canEdit ? (
+									<div className="flex flex-wrap gap-2">
+										<RenameImageDialog announce={announce} image={image} onChanged={onRenamed} />
+										<DeleteImageDialog announce={announce} image={image} onChanged={onChanged} />
+									</div>
+								) : null}
+							</GridListItem>
+						))}
+					</GridList>
+				</CardBody>
+			</Card>
+		</>
 	);
 }
