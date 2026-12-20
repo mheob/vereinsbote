@@ -8,13 +8,17 @@ import type { PageDirection } from '@/components/contacts/contact-table';
 import { ContactPager } from '@/components/contacts/contact-table';
 import { FAILED, settle } from '@/components/settle';
 import { linkClass } from '@/components/styles';
+import { Badge } from '@/components/ui/badge';
+import { buttonClass } from '@/components/ui/button';
+import { Card, CardBody, CardHeader } from '@/components/ui/card';
+import { Page, PageHeader } from '@/components/ui/page';
 import { loadWaveEntries } from '@/functions/waves';
 import { useLocale, useT } from '@/i18n/use-t';
 import { pageCount } from '@/server/contacts/list-query';
 import type { WavePage } from '@/server/waves/overview';
 
 import { EntryTable } from './entry-table';
-import { countsText, waveStateText } from './overview-texts';
+import { countsText, waveStateText, waveStateTone } from './overview-texts';
 import { formatClubDateTime } from './schedule';
 import { StopWaveDialog } from './stop-wave-dialog';
 
@@ -47,6 +51,7 @@ export function WaveView({ initial }: Readonly<{ initial: WavePage }>): ReactNod
 	const headingRef = useRef<HTMLHeadingElement>(null);
 	const entriesHeadingRef = useRef<HTMLHeadingElement>(null);
 	const entriesHeadingId = useId();
+	const detailsHeadingId = useId();
 	const { entries, page, wave } = state.shown;
 	const occasionParams = useMemo(() => ({ occasionId: wave.occasionId }), [wave.occasionId]);
 	const show = useCallback(
@@ -95,51 +100,58 @@ export function WaveView({ initial }: Readonly<{ initial: WavePage }>): ReactNod
 	}, [page, show]);
 	const active = wave.state === 'planned' || wave.state === 'running';
 	return (
-		<>
-			<Link className={`self-start ${linkClass}`} to="/sending">
-				{t('overview.back')}
-			</Link>
-			<div className="flex flex-col gap-2">
-				<h1 className="text-2xl font-bold outline-none" ref={headingRef} tabIndex={-1}>
-					{t('overview.waveHeading', { occasion: wave.occasionName })}
-				</h1>
-				<Announcements announcement={announcement} />
-			</div>
-			<dl className="grid max-w-xl grid-cols-[max-content_1fr] gap-x-6 gap-y-2">
-				<dt className="font-semibold">{t('overview.occasionTerm')}</dt>
-				<dd>
-					<Link className={linkClass} params={occasionParams} to="/occasions/$occasionId">
-						{wave.occasionName}
-					</Link>
-				</dd>
-				<dt className="font-semibold">{t('overview.areaTerm')}</dt>
-				<dd>{wave.areaName}</dd>
-				{wave.eventTitle === null ? null : (
+		<Page width="wide">
+			<PageHeader
+				actions={
 					<>
-						<dt className="font-semibold">{t('overview.eventTerm')}</dt>
-						<dd>{wave.eventTitle}</dd>
+						{wave.canSend && active && !gone ? (
+							<StopWaveDialog announce={announce} onStopped={onStopped} wave={wave} />
+						) : null}
+						<Link className={buttonClass('secondary')} to="/sending">
+							{t('overview.back')}
+						</Link>
 					</>
-				)}
-				<dt className="font-semibold">{t('overview.startTerm')}</dt>
-				<dd>{formatClubDateTime(wave.notBefore, locale)}</dd>
-				<dt className="font-semibold">{t('overview.stateTerm')}</dt>
-				<dd>{waveStateText(wave.state, t)}</dd>
-				<dt className="font-semibold">{t('overview.countsTerm')}</dt>
-				<dd>{countsText(wave.counts, t)}</dd>
-			</dl>
-			{wave.canSend && active && !gone ? (
-				<StopWaveDialog announce={announce} onStopped={onStopped} wave={wave} />
-			) : null}
-			<section aria-labelledby={entriesHeadingId} className="flex flex-col gap-3">
-				<h2
-					className="text-xl font-bold outline-none"
-					id={entriesHeadingId}
-					ref={entriesHeadingRef}
-					tabIndex={-1}
-				>
-					{t('overview.entriesHeading')}
-				</h2>
-				<p>{t('overview.entriesIntro')}</p>
+				}
+				headingRef={headingRef}
+				title={t('overview.waveHeading', { occasion: wave.occasionName })}
+			/>
+			<Announcements announcement={announcement} />
+			<Card labelledBy={detailsHeadingId}>
+				<CardHeader headingId={detailsHeadingId} title={t('overview.detailsHeading')} />
+				<CardBody>
+					<dl className="grid max-w-xl grid-cols-[max-content_1fr] gap-x-6 gap-y-2">
+						<dt className="text-fg-muted">{t('overview.occasionTerm')}</dt>
+						<dd>
+							<Link className={linkClass} params={occasionParams} to="/occasions/$occasionId">
+								{wave.occasionName}
+							</Link>
+						</dd>
+						<dt className="text-fg-muted">{t('overview.areaTerm')}</dt>
+						<dd>{wave.areaName}</dd>
+						{wave.eventTitle === null ? null : (
+							<>
+								<dt className="text-fg-muted">{t('overview.eventTerm')}</dt>
+								<dd>{wave.eventTitle}</dd>
+							</>
+						)}
+						<dt className="text-fg-muted">{t('overview.startTerm')}</dt>
+						<dd>{formatClubDateTime(wave.notBefore, locale)}</dd>
+						<dt className="text-fg-muted">{t('overview.stateTerm')}</dt>
+						<dd>
+							<Badge tone={waveStateTone(wave.state)}>{waveStateText(wave.state, t)}</Badge>
+						</dd>
+						<dt className="text-fg-muted">{t('overview.countsTerm')}</dt>
+						<dd>{countsText(wave.counts, t)}</dd>
+					</dl>
+				</CardBody>
+			</Card>
+			<Card labelledBy={entriesHeadingId}>
+				<CardHeader
+					description={t('overview.entriesIntro')}
+					headingId={entriesHeadingId}
+					headingRef={entriesHeadingRef}
+					title={t('overview.entriesHeading')}
+				/>
 				<EntryTable
 					announce={announce}
 					canResend={wave.canSend && wave.state !== 'stopped' && !gone}
@@ -153,7 +165,7 @@ export function WaveView({ initial }: Readonly<{ initial: WavePage }>): ReactNod
 					pagedBy={state.pagedBy}
 					pages={pageCount(entries.total)}
 				/>
-			</section>
-		</>
+			</Card>
+		</Page>
 	);
 }

@@ -6,6 +6,7 @@ import { Button, Dialog, DialogTrigger, Heading, Modal, ModalOverlay } from 'rea
 import type { Announce } from '@/components/announcements';
 import { FAILED, settle } from '@/components/settle';
 import { dangerButtonClass, secondaryButtonClass } from '@/components/styles';
+import { buttonClass } from '@/components/ui/button';
 import { useHydrated } from '@/components/use-hydrated';
 import { stopWave } from '@/functions/waves';
 import { useT } from '@/i18n/use-t';
@@ -63,7 +64,7 @@ export function StopWaveDialog({
 	return (
 		<DialogTrigger isOpen={isOpen} onOpenChange={setIsOpen}>
 			{/* Pending until hydrated: focusable, but a press does nothing yet. */}
-			<Button className={`self-start ${dangerButtonClass}`} isPending={!hydrated}>
+			<Button className={buttonClass('danger')} isPending={!hydrated}>
 				{t('overview.stop')}
 			</Button>
 			{/* While the wave is being stopped, the dialog stays until the result is in. */}

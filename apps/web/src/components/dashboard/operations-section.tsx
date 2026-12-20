@@ -1,16 +1,15 @@
 import { Link } from '@tanstack/react-router';
+import { Activity, Inbox, PlugZap, Upload } from 'lucide-react';
 import type { ReactNode } from 'react';
 import { useId } from 'react';
 
-import { linkClass } from '@/components/styles';
+import { buttonClass } from '@/components/ui/button';
+import { Notice } from '@/components/ui/notice';
 import { useLocale, useT } from '@/i18n/use-t';
 import type { OperationsOverview } from '@/server/dashboard/operations';
 
-import { DashboardPart, LineList } from './dashboard-parts';
+import { DashboardPart, LineList, PARTS_GRID } from './dashboard-parts';
 import { importLines, lastRunText, outboxLines, tickDisturbanceText } from './dashboard-texts';
-
-/** A notice that wants an admin's attention. */
-const noticeClass = 'flex flex-col gap-2 border-l-4 border-warning bg-warning-soft px-4 py-3';
 
 /**
  * The last run of the tick (Design 10.1): its age and instant, a disturbance when it is older than
@@ -35,12 +34,12 @@ function TickPart({
 	const locale = useLocale();
 	const disturbance = tickDisturbanceText(lastTick, locale);
 	return (
-		<DashboardPart heading={t('dashboard.tick.heading')}>
+		<DashboardPart heading={t('dashboard.tick.heading')} icon={Activity}>
 			<p>{lastRunText(lastTick, now, locale)}</p>
 			{disturbance === null ? null : (
-				<p className="border-l-4 border-danger bg-danger-soft px-4 py-3 font-semibold text-danger">
-					{disturbance}
-				</p>
+				<Notice tone="danger">
+					<p className="font-semibold">{disturbance}</p>
+				</Notice>
 			)}
 			{lastTick.failedSteps.length === 0 ? null : (
 				<div className="flex flex-col gap-1">
@@ -72,18 +71,18 @@ function ConnectionsPart({
 }: Readonly<{ sending: OperationsOverview['sending'] }>): ReactNode {
 	const t = useT();
 	return (
-		<DashboardPart heading={t('dashboard.connections.heading')}>
+		<DashboardPart heading={t('dashboard.connections.heading')} icon={PlugZap}>
 			{sending === null ? (
 				<p>{t('dashboard.connections.ok')}</p>
 			) : (
-				<div className={noticeClass}>
+				<Notice tone="warning">
 					<ul className="flex list-disc flex-col gap-1 pl-6">
 						{sending.disturbed ? <li>{t('home.sendingDisturbed')}</li> : null}
 						{sending.secretExpiring ? <li>{t('home.sendingSecretExpiring')}</li> : null}
 					</ul>
-				</div>
+				</Notice>
 			)}
-			<Link className={`self-start ${linkClass}`} to="/admin/sending">
+			<Link className={`self-start ${buttonClass('secondary', 'sm')}`} to="/admin/sending">
 				{t('dashboard.connections.link')}
 			</Link>
 		</DashboardPart>
@@ -120,40 +119,50 @@ export function OperationsSection({
 	const systemSenderId = useId();
 	const { heartbeat, imports, lastTick, noSystemSender, outbox, sending } = operations;
 	return (
-		<section aria-labelledby={headingId} className="flex flex-col gap-6">
-			<h2 className="text-xl font-bold" id={headingId}>
+		<section aria-labelledby={headingId} className="flex flex-col gap-4">
+			<h2 className="text-xl font-bold tracking-tight" id={headingId}>
 				{t('dashboard.operations.heading')}
 			</h2>
 			{/* Login links and invitations do not go out yet (Design 14 of sub-plan 4). */}
 			{noSystemSender ? (
-				<section aria-labelledby={systemSenderId} className={noticeClass}>
-					<p id={systemSenderId}>{t('home.noSystemSender')}</p>
-					<Link className={`self-start ${linkClass}`} to="/admin/sending">
-						{t('home.noSystemSenderLink')}
-					</Link>
+				<section aria-labelledby={systemSenderId}>
+					<Notice tone="warning">
+						<p id={systemSenderId}>{t('home.noSystemSender')}</p>
+						<Link
+							className={`mt-2 inline-block ${buttonClass('secondary', 'sm')}`}
+							to="/admin/sending"
+						>
+							{t('home.noSystemSenderLink')}
+						</Link>
+					</Notice>
 				</section>
 			) : null}
-			<TickPart heartbeat={heartbeat} lastTick={lastTick} now={now} />
-			<DashboardPart heading={t('dashboard.outbox.heading')}>
-				<LineList lines={outboxLines(outbox, locale)} />
-			</DashboardPart>
-			<ConnectionsPart sending={sending} />
-			<DashboardPart heading={t('dashboard.imports.heading')}>
-				<LineList lines={importLines(imports, now, locale)} />
-				{imports.members.lastImportAt === null && canImportMembers ? (
-					<Link className={`self-start ${linkClass}`} to="/contacts/import/members">
-						{t('home.startFirstImport')}
-					</Link>
-				) : null}
-			</DashboardPart>
 			{brandSetup ? (
-				<div className="flex flex-col gap-2">
+				<Notice tone="info">
 					<p>{t('home.setupBrandText')}</p>
-					<Link className={`self-start ${linkClass}`} to="/admin/brand">
+					<Link className={`mt-2 inline-block ${buttonClass('secondary', 'sm')}`} to="/admin/brand">
 						{t('home.setupBrand')}
 					</Link>
-				</div>
+				</Notice>
 			) : null}
+			<div className={PARTS_GRID}>
+				<TickPart heartbeat={heartbeat} lastTick={lastTick} now={now} />
+				<DashboardPart heading={t('dashboard.outbox.heading')} icon={Inbox}>
+					<LineList lines={outboxLines(outbox, locale)} />
+				</DashboardPart>
+				<ConnectionsPart sending={sending} />
+				<DashboardPart heading={t('dashboard.imports.heading')} icon={Upload}>
+					<LineList lines={importLines(imports, now, locale)} />
+					{imports.members.lastImportAt === null && canImportMembers ? (
+						<Link
+							className={`self-start ${buttonClass('secondary', 'sm')}`}
+							to="/contacts/import/members"
+						>
+							{t('home.startFirstImport')}
+						</Link>
+					) : null}
+				</DashboardPart>
+			</div>
 		</section>
 	);
 }

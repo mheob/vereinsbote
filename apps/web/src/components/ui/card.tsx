@@ -36,7 +36,8 @@ export function Card({
  * @param props.description What the card is for, below the heading.
  * @param props.headingLevel The level of the heading, 2 by default (below the page's h1).
  * @param props.headingId The heading's id, for a form or table it names.
- * @param props.headingRef A ref that takes the focus by script (after a change of the page).
+ * @param props.headingRef A ref for the heading, which then takes the focus by script (after a
+ *   change that removed the element the focus was on).
  * @param props.actions Controls at the right of the head, e.g. a link to all entries.
  * @returns The head.
  */
@@ -52,8 +53,8 @@ export function CardHeader({
 	actions?: ReactNode;
 	description?: ReactNode;
 	headingId?: string;
-	headingRef?: Ref<HTMLHeadingElement>;
 	headingLevel?: 2 | 3;
+	headingRef?: Ref<HTMLHeadingElement>;
 	title: ReactNode;
 }>): ReactNode {
 	const Heading = headingLevel === 2 ? 'h2' : 'h3';
@@ -61,7 +62,7 @@ export function CardHeader({
 		<div className="flex flex-wrap items-start gap-3 border-b border-line px-5 py-4">
 			<div className="flex min-w-0 flex-1 flex-col gap-1">
 				<Heading
-					className="text-base font-semibold"
+					className="text-base font-semibold outline-none"
 					id={headingId}
 					ref={headingRef}
 					tabIndex={headingRef === undefined ? undefined : BY_SCRIPT}

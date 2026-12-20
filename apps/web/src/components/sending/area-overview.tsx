@@ -7,6 +7,7 @@ import type { PageDirection } from '@/components/contacts/contact-table';
 import { ContactPager } from '@/components/contacts/contact-table';
 import { FAILED, settle } from '@/components/settle';
 import { AreaSelect } from '@/components/templates/area-select';
+import { Card, CardHeader } from '@/components/ui/card';
 import { loadAreaOverview } from '@/functions/waves';
 import { useT } from '@/i18n/use-t';
 import { pageCount } from '@/server/contacts/list-query';
@@ -109,12 +110,10 @@ export function AreaOverviewView({
 					value={overview.areaId}
 				/>
 			) : (
-				<p>{t('overview.areaOnly', { area: areaName })}</p>
+				<p className="text-fg-muted">{t('overview.areaOnly', { area: areaName })}</p>
 			)}
-			<section aria-labelledby={wavesHeadingId} className="flex flex-col gap-3">
-				<h2 className="text-xl font-bold" id={wavesHeadingId}>
-					{t('overview.wavesHeading')}
-				</h2>
+			<Card labelledBy={wavesHeadingId}>
+				<CardHeader headingId={wavesHeadingId} title={t('overview.wavesHeading')} />
 				<WaveTable
 					emptyText={t('overview.wavesEmpty')}
 					label={t('overview.wavesCaption', { area: areaName })}
@@ -127,17 +126,14 @@ export function AreaOverviewView({
 					pagedBy={state.pagedBy}
 					pages={pageCount(overview.waves.total)}
 				/>
-			</section>
-			<section aria-labelledby={bouncesHeadingId} className="flex flex-col gap-3">
-				<h2
-					className="text-xl font-bold outline-none"
-					id={bouncesHeadingId}
-					ref={bouncesHeadingRef}
-					tabIndex={-1}
-				>
-					{t('overview.bouncesHeading')}
-				</h2>
-				<p>{t('overview.bouncesIntro')}</p>
+			</Card>
+			<Card labelledBy={bouncesHeadingId}>
+				<CardHeader
+					description={t('overview.bouncesIntro')}
+					headingId={bouncesHeadingId}
+					headingRef={bouncesHeadingRef}
+					title={t('overview.bouncesHeading')}
+				/>
 				<BounceList
 					announce={announce}
 					areaName={areaName}
@@ -145,7 +141,7 @@ export function AreaOverviewView({
 					canClear={area?.canEdit ?? false}
 					onCleared={onCleared}
 				/>
-			</section>
+			</Card>
 		</>
 	);
 }

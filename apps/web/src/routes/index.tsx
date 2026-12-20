@@ -6,7 +6,10 @@ import { useCallback, useMemo } from 'react';
 import { Announcements, useAnnouncer } from '@/components/announcements';
 import { AreaSection } from '@/components/dashboard/area-section';
 import { OperationsSection } from '@/components/dashboard/operations-section';
-import { linkClass } from '@/components/styles';
+import { buttonClass } from '@/components/ui/button';
+import { EmptyState } from '@/components/ui/empty-state';
+import { Notice } from '@/components/ui/notice';
+import { Page, PageHeader } from '@/components/ui/page';
 import { LEVEL_MESSAGES } from '@/i18n/levels';
 import { pageHead } from '@/i18n/page-title';
 import { useT } from '@/i18n/use-t';
@@ -73,11 +76,9 @@ export const Route = createFileRoute('/')({
 			await router.invalidate({ filter: (match) => match.routeId === '/' });
 		}, [router]);
 		return (
-			<div className="mx-auto flex max-w-6xl flex-col gap-8 p-6">
-				<div className="flex flex-col gap-2">
-					<h1 className="text-2xl font-bold">{t('home.title')}</h1>
-					<Announcements announcement={announcement} />
-				</div>
+			<Page>
+				<PageHeader title={t('home.title')} />
+				<Announcements announcement={announcement} />
 				{operations === null ? null : (
 					<OperationsSection
 						brandSetup={brandSetup}
@@ -87,16 +88,19 @@ export const Route = createFileRoute('/')({
 					/>
 				)}
 				{operations === null && notice?.kind === 'firstImport' ? (
-					<div className="flex flex-col gap-2">
+					<Notice tone="info">
 						<p>{t('home.firstImport')}</p>
 						{notice.canImport ? (
-							<Link className={`self-start ${linkClass}`} to="/contacts/import/members">
+							<Link
+								className={`mt-2 inline-block ${buttonClass('secondary', 'sm')}`}
+								to="/contacts/import/members"
+							>
 								{t('home.startFirstImport')}
 							</Link>
 						) : null}
-					</div>
+					</Notice>
 				) : null}
-				{dashboards.length === 0 ? <p>{t('home.noAreas')}</p> : null}
+				{dashboards.length === 0 ? <EmptyState>{t('home.noAreas')}</EmptyState> : null}
 				{dashboards.map((dashboard) => {
 					const level = levels.get(dashboard.areaId);
 					const heading =
@@ -113,7 +117,7 @@ export const Route = createFileRoute('/')({
 						/>
 					);
 				})}
-			</div>
+			</Page>
 		);
 	},
 	// A fresh dashboard on every visit.
