@@ -27,7 +27,11 @@ import {
 
 import type { Announce } from '@/components/announcements';
 import { FAILED, settle } from '@/components/settle';
-import { inputClass, optionClass, popoverClass, secondaryButtonClass } from '@/components/styles';
+import { inputClass, optionClass, popoverClass } from '@/components/styles';
+import { Badge } from '@/components/ui/badge';
+import { buttonClass } from '@/components/ui/button';
+import { Card, CardBody, CardHeader, CardFooter } from '@/components/ui/card';
+import { EmptyState } from '@/components/ui/empty-state';
 import { useHydrated } from '@/components/use-hydrated';
 import type { OccasionOptOutResult, OptOutResult } from '@/functions/contacts';
 import { submitOccasionOptOut, submitOptOut, submitSuppression } from '@/functions/contacts';
@@ -94,28 +98,39 @@ function SuppressionSection({
 		});
 	}, [announce, contact.id, router, save, showSuppressed, suppressed, t]);
 	return (
-		<section aria-labelledby={headingId} className="flex flex-col gap-3">
-			<h2 className="text-xl font-bold" id={headingId}>
-				{t('contact.suppressionTitle')}
-			</h2>
-			<p>
-				{contact.suppression === null
-					? t('contact.notSuppressed')
-					: t('contact.suppressedSince', {
-							date: formatClubDate(new Date(contact.suppression.at), locale),
-						})}
-			</p>
+		<Card labelledBy={headingId}>
+			<CardHeader
+				actions={
+					contact.suppression === null ? null : (
+						// oxlint-disable-next-line react-perf/jsx-no-jsx-as-prop -- static markup of a card or page head, not worth a memo
+						<Badge tone="neutral">{t('contacts.suppressed')}</Badge>
+					)
+				}
+				headingId={headingId}
+				title={t('contact.suppressionTitle')}
+			/>
+			<CardBody>
+				<p>
+					{contact.suppression === null
+						? t('contact.notSuppressed')
+						: t('contact.suppressedSince', {
+								date: formatClubDate(new Date(contact.suppression.at), locale),
+							})}
+				</p>
+			</CardBody>
 			{contact.canManage ? (
-				<Button
-					className={`self-start ${secondaryButtonClass}`}
-					// Pending until hydrated: focusable, but a press does nothing yet.
-					isPending={!hydrated || isPending}
-					onPress={toggle}
-				>
-					{t(suppressed ? 'contact.unsuppress' : 'contact.suppress')}
-				</Button>
+				<CardFooter>
+					<Button
+						className={buttonClass('secondary')}
+						// Pending until hydrated: focusable, but a press does nothing yet.
+						isPending={!hydrated || isPending}
+						onPress={toggle}
+					>
+						{t(suppressed ? 'contact.unsuppress' : 'contact.suppress')}
+					</Button>
+				</CardFooter>
 			) : null}
-		</section>
+		</Card>
 	);
 }
 
@@ -204,7 +219,7 @@ function OptOutSection({
 	const headingId = useId();
 	const helpId = useId();
 	const since = new Map(contact.optOuts.map((optOut) => [optOut.areaId, optOut.at]));
-	let content: ReactNode = <p>{t('contact.noOptOuts')}</p>;
+	let content: ReactNode = <EmptyState>{t('contact.noOptOuts')}</EmptyState>;
 	if (contact.canManage) {
 		content = (
 			<ul aria-describedby={helpId} aria-labelledby={headingId} className="flex flex-col gap-2">
@@ -234,13 +249,15 @@ function OptOutSection({
 		);
 	}
 	return (
-		<section aria-labelledby={headingId} className="flex flex-col gap-3">
-			<h2 className="text-xl font-bold" id={headingId}>
-				{t('contact.optOutsTitle')}
-			</h2>
-			<p id={helpId}>{t('contact.optOutsHelp')}</p>
-			{content}
-		</section>
+		<Card labelledBy={headingId}>
+			<CardHeader
+				// oxlint-disable-next-line react-perf/jsx-no-jsx-as-prop -- static markup of a card or page head, not worth a memo
+				description={<span id={helpId}>{t('contact.optOutsHelp')}</span>}
+				headingId={headingId}
+				title={t('contact.optOutsTitle')}
+			/>
+			<CardBody>{content}</CardBody>
+		</Card>
 	);
 }
 
@@ -306,7 +323,7 @@ function OccasionOptOutRow({
 			{canManage ? (
 				<Button
 					aria-label={t('contact.occasionOptOutRemove', { occasion: optOut.occasionName })}
-					className={secondaryButtonClass}
+					className={buttonClass('secondary', 'sm')}
 					isPending={!hydrated || isPending}
 					onPress={remove}
 				>
@@ -339,8 +356,16 @@ function OccasionOptOutAdd({
 	const t = useT();
 	const router = useRouter();
 	const inputRef = useRef<HTMLInputElement>(null);
+	// A focus moved by script (after an opt-out was removed) must not open the suggestions: the open
+	// list would hide the rest of the page from assistive technology. Until the user leaves the
+	// box, it opens on typing only.
+	const [blurredAt, setBlurredAt] = useState(0);
+	const scripted = focusRequests > blurredAt;
 	useEffect(() => {
 		if (focusRequests > 0) inputRef.current?.focus();
+	}, [focusRequests]);
+	const onBlur = useCallback(() => {
+		setBlurredAt(focusRequests);
 	}, [focusRequests]);
 	const save = useServerFn(submitOccasionOptOut);
 	const [error, setError] = useState<string | null>(null);
@@ -399,7 +424,8 @@ function OccasionOptOutAdd({
 			inputValue={input}
 			isInvalid={error !== null}
 			items={items}
-			menuTrigger="focus"
+			menuTrigger={scripted ? 'input' : 'focus'}
+			onBlur={onBlur}
 			onChange={onPick}
 			onInputChange={setInput}
 			value={null}
@@ -447,31 +473,35 @@ function OccasionOptOutSection({
 		setFocusRequests((count) => count + 1);
 	}, []);
 	return (
-		<section aria-labelledby={headingId} className="flex flex-col gap-3">
-			<h2 className="text-xl font-bold" id={headingId}>
-				{t('contact.occasionOptOutsTitle')}
-			</h2>
-			<p id={helpId}>{t('contact.occasionOptOutHelp')}</p>
-			{contact.occasionOptOuts.length === 0 ? (
-				<p>{t('contact.noOccasionOptOuts')}</p>
-			) : (
-				<ul aria-describedby={helpId} aria-labelledby={headingId} className="flex flex-col gap-2">
-					{contact.occasionOptOuts.map((optOut) => (
-						<OccasionOptOutRow
-							announce={announce}
-							canManage={contact.canManage}
-							contactId={contact.id}
-							key={optOut.occasionId}
-							onRemoved={focusBox}
-							optOut={optOut}
-						/>
-					))}
-				</ul>
-			)}
-			{contact.canManage ? (
-				<OccasionOptOutAdd announce={announce} contact={contact} focusRequests={focusRequests} />
-			) : null}
-		</section>
+		<Card labelledBy={headingId}>
+			<CardHeader
+				// oxlint-disable-next-line react-perf/jsx-no-jsx-as-prop -- static markup of a card or page head, not worth a memo
+				description={<span id={helpId}>{t('contact.occasionOptOutHelp')}</span>}
+				headingId={headingId}
+				title={t('contact.occasionOptOutsTitle')}
+			/>
+			<CardBody>
+				{contact.occasionOptOuts.length === 0 ? (
+					<EmptyState>{t('contact.noOccasionOptOuts')}</EmptyState>
+				) : (
+					<ul aria-describedby={helpId} aria-labelledby={headingId} className="flex flex-col gap-2">
+						{contact.occasionOptOuts.map((optOut) => (
+							<OccasionOptOutRow
+								announce={announce}
+								canManage={contact.canManage}
+								contactId={contact.id}
+								key={optOut.occasionId}
+								onRemoved={focusBox}
+								optOut={optOut}
+							/>
+						))}
+					</ul>
+				)}
+				{contact.canManage ? (
+					<OccasionOptOutAdd announce={announce} contact={contact} focusRequests={focusRequests} />
+				) : null}
+			</CardBody>
+		</Card>
 	);
 }
 

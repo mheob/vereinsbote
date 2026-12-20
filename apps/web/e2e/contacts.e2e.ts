@@ -929,3 +929,12 @@ test('warns that the member data is old, and stops after a newer import', async 
 		await setLastMemberImport(E2E_DATABASE_URL, previous);
 	}
 });
+
+test('shows the orphaned entries as a card with the way back to the list', async () => {
+	await openPage(admin, '/contacts/orphans');
+	await expect(
+		admin.getByRole('heading', { level: 1, name: /^Verwaiste Einträge/u }),
+	).toBeVisible();
+	await expect(admin.getByRole('link', { name: 'Zurück zur Kontaktliste' })).toBeVisible();
+	await expectNoA11yViolations(admin);
+});

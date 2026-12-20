@@ -1,5 +1,6 @@
 import { Link, useLocation, useRouter } from '@tanstack/react-router';
 import { useServerFn } from '@tanstack/react-start';
+import { ArrowLeft } from 'lucide-react';
 import type { ReactNode } from 'react';
 import { useCallback, useEffect, useId, useRef, useState, useTransition } from 'react';
 import { Button } from 'react-aria-components';
@@ -8,7 +9,10 @@ import type { Announce, Announcement } from '@/components/announcements';
 import { Announcements } from '@/components/announcements';
 import { ExportButton } from '@/components/privacy/export-button';
 import { FAILED, settle } from '@/components/settle';
-import { linkClass, secondaryButtonClass } from '@/components/styles';
+import { buttonClass } from '@/components/ui/button';
+import { Card, CardBody, CardFooter, CardHeader } from '@/components/ui/card';
+import { Notice } from '@/components/ui/notice';
+import { Page, PageHeader } from '@/components/ui/page';
 import { useHydrated } from '@/components/use-hydrated';
 import type { PartnerFormPage } from '@/functions/contacts';
 import { loadPartnerForm } from '@/functions/contacts';
@@ -19,6 +23,7 @@ import { BounceSection } from './bounce-section';
 import { contactFieldRows } from './contact-fields';
 import { DeletePartnerDialog } from './delete-partner-dialog';
 import { clearHistoryNotice } from './history-notice';
+// oxlint-disable-next-line import/max-dependencies -- the page joins its parts, the building blocks and the server functions
 import { PartnerForm } from './partner-form';
 import { SuppressionPanel } from './suppression-panel';
 
@@ -41,26 +46,26 @@ function ContactFields({ contact }: Readonly<{ contact: ContactDetail }>): React
 	const locale = useLocale();
 	const headingId = useId();
 	return (
-		<section aria-labelledby={headingId} className="flex flex-col gap-3">
-			<h2 className="text-xl font-bold" id={headingId}>
-				{t('contact.detailsTitle')}
-			</h2>
-			<dl className="grid gap-x-6 gap-y-2 sm:grid-cols-[max-content_1fr]">
-				{contactFieldRows(contact, locale).map((row) => (
-					<div className="contents" key={row.id}>
-						<dt className="font-semibold">{row.label}</dt>
-						<dd className="mb-2 sm:mb-0">
-							{row.value ?? (
-								<>
-									<span aria-hidden="true">{NO_VALUE}</span>
-									<span className="sr-only">{t('contact.notSet')}</span>
-								</>
-							)}
-						</dd>
-					</div>
-				))}
-			</dl>
-		</section>
+		<Card labelledBy={headingId}>
+			<CardHeader headingId={headingId} title={t('contact.detailsTitle')} />
+			<CardBody>
+				<dl className="grid gap-x-6 gap-y-2 sm:grid-cols-[max-content_1fr]">
+					{contactFieldRows(contact, locale).map((row) => (
+						<div className="contents" key={row.id}>
+							<dt className="font-semibold">{row.label}</dt>
+							<dd className="mb-2 sm:mb-0">
+								{row.value ?? (
+									<>
+										<span aria-hidden="true">{NO_VALUE}</span>
+										<span className="sr-only">{t('contact.notSet')}</span>
+									</>
+								)}
+							</dd>
+						</div>
+					))}
+				</dl>
+			</CardBody>
+		</Card>
 	);
 }
 
@@ -79,13 +84,15 @@ function ExportSection({
 	const t = useT();
 	const headingId = useId();
 	return (
-		<section aria-labelledby={headingId} className="flex flex-col gap-3">
-			<h2 className="text-xl font-bold" id={headingId}>
-				{t('contactExport.title')}
-			</h2>
-			<p>{t('contactExport.text')}</p>
-			<ExportButton announce={announce} contactId={contactId} />
-		</section>
+		<Card labelledBy={headingId}>
+			<CardHeader headingId={headingId} title={t('contactExport.title')} />
+			<CardBody>
+				<p>{t('contactExport.text')}</p>
+			</CardBody>
+			<CardFooter>
+				<ExportButton announce={announce} contactId={contactId} />
+			</CardFooter>
+		</Card>
 	);
 }
 
@@ -168,40 +175,50 @@ export function ContactDetails({
 	}, []);
 	const editable = form?.canManage === true ? form : null;
 	const canEdit = contact.kind === 'partner' && contact.canManage;
+	// oxlint-disable-next-line react-perf/jsx-no-jsx-as-prop -- static markup of a card or page head, not worth a memo
+	const backLink = (
+		<Link className={buttonClass('secondary')} search={LIST_SEARCH[contact.kind]} to="/contacts">
+			<ArrowLeft aria-hidden="true" className="size-4" />
+			{t('contact.backToList')}
+		</Link>
+	);
 	return (
-		<>
-			<div className="flex flex-col gap-2">
-				<h1 className="text-2xl font-bold" ref={headingRef} tabIndex={-1}>
-					{contact.name.primary}
-				</h1>
-				{contact.name.secondary === null ? null : <p>{contact.name.secondary}</p>}
-				<Announcements announcement={announcement} />
-			</div>
-			<Link className={`self-start ${linkClass}`} search={LIST_SEARCH[contact.kind]} to="/contacts">
-				{t('contact.backToList')}
-			</Link>
+		<Page>
+			<PageHeader
+				actions={backLink}
+				description={contact.name.secondary ?? undefined}
+				headingRef={headingRef}
+				title={contact.name.primary}
+			/>
+			<Announcements announcement={announcement} />
 			{editable !== null && isEditing ? (
-				<section aria-labelledby={editHeadingId} className="flex flex-col gap-4">
-					<h2 className="text-xl font-bold" id={editHeadingId} ref={editHeadingRef} tabIndex={-1}>
-						{t('partner.editTitle')}
-					</h2>
-					<PartnerForm
-						announce={announce}
-						contactId={contact.id}
-						form={editable}
-						labelledBy={editHeadingId}
-						onCancel={stopEditing}
-						onSaved={onSaved}
+				<Card labelledBy={editHeadingId}>
+					<CardHeader
+						headingId={editHeadingId}
+						headingRef={editHeadingRef}
+						title={t('partner.editTitle')}
 					/>
-				</section>
+					<CardBody>
+						<PartnerForm
+							announce={announce}
+							contactId={contact.id}
+							form={editable}
+							labelledBy={editHeadingId}
+							onCancel={stopEditing}
+							onSaved={onSaved}
+						/>
+					</CardBody>
+				</Card>
 			) : (
 				<>
 					<ContactFields contact={contact} />
-					{contact.kind === 'member' ? <p>{t('contact.memberHint')}</p> : null}
+					{contact.kind === 'member' ? (
+						<Notice tone="info">{t('contact.memberHint')}</Notice>
+					) : null}
 					{canEdit ? (
 						<div className="flex flex-wrap gap-3">
 							<Button
-								className={secondaryButtonClass}
+								className={buttonClass('secondary')}
 								// Pending until hydrated: focusable, but a press does nothing yet.
 								isPending={!hydrated || isLoadingForm}
 								onPress={startEditing}
@@ -221,6 +238,6 @@ export function ContactDetails({
 			<BounceSection announce={announce} contact={contact} onCleared={focusHeading} />
 			<SuppressionPanel announce={announce} contact={contact} />
 			{contact.canManage ? <ExportSection announce={announce} contactId={contact.id} /> : null}
-		</>
+		</Page>
 	);
 }

@@ -13,8 +13,9 @@ import {
 
 import { CheckIcon } from '@/components/icons';
 import { PostForm } from '@/components/post-form';
-import { checkboxBoxClass, checkboxClass, secondaryButtonClass } from '@/components/styles';
+import { checkboxBoxClass, checkboxClass } from '@/components/styles';
 import { SubmitButton } from '@/components/submit-button';
+import { buttonClass } from '@/components/ui/button';
 import { useT } from '@/i18n/use-t';
 import type { ContactKind } from '@/server/contacts/fields';
 import type { MemberImportPreview } from '@/server/contacts/import/members';
@@ -72,7 +73,7 @@ function BlockingIssues({
 	return (
 		<section
 			aria-labelledby={titleId}
-			className="flex flex-col gap-2 border-l-4 border-danger bg-danger-soft px-4 py-3"
+			className="flex flex-col gap-2 rounded-control border-l-4 border-danger bg-danger-soft px-4 py-3"
 		>
 			<h3 className={sectionTitleClass} id={titleId}>
 				{t('import.blockedTitle')}
@@ -426,7 +427,7 @@ function ConfirmForm({
 				/>
 			) : null}
 			<div className="flex flex-wrap gap-3">
-				<Button className={secondaryButtonClass} onPress={onBack}>
+				<Button className={buttonClass('secondary')} onPress={onBack}>
 					{t('import.backToMapping')}
 				</Button>
 				<SubmitButton isPending={isPending}>{t('import.confirm')}</SubmitButton>
@@ -479,10 +480,10 @@ export function PreviewStep({
 				<>
 					<BlockingIssues kind={result.kind} preview={result.preview} />
 					<div className="flex flex-wrap gap-3">
-						<Button className={secondaryButtonClass} onPress={onBack}>
+						<Button className={buttonClass('secondary')} onPress={onBack}>
 							{t('import.backToMapping')}
 						</Button>
-						<Button className={secondaryButtonClass} onPress={onOtherFile}>
+						<Button className={buttonClass('secondary')} onPress={onOtherFile}>
 							{t('import.otherFile')}
 						</Button>
 					</div>
