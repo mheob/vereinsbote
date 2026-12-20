@@ -29,7 +29,7 @@ function Group({
 		warning: 'bg-warning-soft',
 	}[tone];
 	return (
-		<section className={`flex flex-col gap-2 rounded-md p-4 ${frame}`}>
+		<section className={`flex flex-col gap-2 rounded-control p-4 ${frame}`}>
 			<h3 className="font-semibold">{heading}</h3>
 			<ul className="flex list-disc flex-col gap-1 pl-5">
 				{messages.map(({ key, text }) => (

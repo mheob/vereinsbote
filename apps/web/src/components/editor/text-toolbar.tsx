@@ -6,7 +6,7 @@ import type { ReactNode, RefObject } from 'react';
 import { useCallback, useEffect, useState } from 'react';
 import { Button, ToggleButton, Toolbar } from 'react-aria-components';
 
-import { secondaryButtonClass } from '@/components/styles';
+import { buttonClass } from '@/components/ui/button';
 import { useT } from '@/i18n/use-t';
 import type { PlaceholderRef } from '@/mail/placeholders/syntax';
 import type { EditorPlaceholder } from '@/server/templates/editor-placeholders';
@@ -123,7 +123,7 @@ export function TextToolbar({
 					{t('editor.orderedList')}
 				</ToggleButton>
 				{placeholders.length === 0 ? null : (
-					<Button className={secondaryButtonClass} onPress={openPlaceholder}>
+					<Button className={buttonClass('secondary', 'sm')} onPress={openPlaceholder}>
 						{t('editor.insertPlaceholder')}
 					</Button>
 				)}

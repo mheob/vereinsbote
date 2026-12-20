@@ -3,6 +3,9 @@ import type { ReactNode } from 'react';
 import { startTransition, useCallback, useMemo } from 'react';
 
 import { CreateTemplateForm } from '@/components/templates/create-template-form';
+import { Card, CardBody } from '@/components/ui/card';
+import { Notice } from '@/components/ui/notice';
+import { Page, PageHeader } from '@/components/ui/page';
 import { loadNewTemplate } from '@/functions/templates';
 import { pageHead } from '@/i18n/page-title';
 import { useT } from '@/i18n/use-t';
@@ -32,20 +35,24 @@ export const Route = createFileRoute('/templates/new')({
 			startTransition(async () => router.invalidate());
 		}, [router]);
 		return (
-			<>
-				<h1 className="text-2xl font-bold">{t('templates.new')}</h1>
+			<Page>
+				<PageHeader title={t('templates.new')} />
 				{editable.length === 0 ? (
-					<p className="max-w-md">{t('templates.createForbiddenText')}</p>
+					<Notice tone="info">{t('templates.createForbiddenText')}</Notice>
 				) : (
-					<CreateTemplateForm
-						appOrigin={data.appOrigin}
-						areas={editable}
-						brand={data.brand}
-						onCreated={onCreated}
-						onGone={onGone}
-					/>
+					<Card as="div">
+						<CardBody>
+							<CreateTemplateForm
+								appOrigin={data.appOrigin}
+								areas={editable}
+								brand={data.brand}
+								onCreated={onCreated}
+								onGone={onGone}
+							/>
+						</CardBody>
+					</Card>
 				)}
-			</>
+			</Page>
 		);
 	},
 	gcTime: 0,

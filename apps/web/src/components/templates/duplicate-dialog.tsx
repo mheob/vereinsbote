@@ -17,8 +17,9 @@ import {
 import type { Announce } from '@/components/announcements';
 import { PostForm } from '@/components/post-form';
 import { FAILED, settle } from '@/components/settle';
-import { inputClass, secondaryButtonClass } from '@/components/styles';
+import { inputClass } from '@/components/styles';
 import { SubmitButton } from '@/components/submit-button';
+import { buttonClass } from '@/components/ui/button';
 import { useFormSubmit } from '@/components/use-form-submit';
 import { useHydrated } from '@/components/use-hydrated';
 import type { TemplateArea } from '@/functions/templates';
@@ -151,7 +152,7 @@ function Form({
 				</p>
 			) : null}
 			<div className="flex justify-end gap-3">
-				<Button className={secondaryButtonClass} slot="close">
+				<Button className={buttonClass('secondary')} slot="close">
 					{t('templates.cancel')}
 				</Button>
 				<SubmitButton>{t('templates.duplicateSubmit')}</SubmitButton>
@@ -197,14 +198,14 @@ export function DuplicateDialog({
 	}, []);
 	return (
 		<DialogTrigger isOpen={isOpen} onOpenChange={setIsOpen}>
-			<Button aria-label={label} className={secondaryButtonClass} isPending={!hydrated}>
+			<Button aria-label={label} className={buttonClass('secondary', 'sm')} isPending={!hydrated}>
 				{t('templates.duplicate')}
 			</Button>
 			<ModalOverlay
 				className="fixed inset-0 z-10 flex items-center justify-center bg-overlay p-4"
 				isDismissable
 			>
-				<Modal className="w-full max-w-md rounded-md bg-surface p-6 shadow-lg">
+				<Modal className="w-full max-w-md rounded-card border border-line bg-surface p-6 shadow-card">
 					<Dialog className="flex flex-col gap-4 outline-none">
 						<Heading className="text-xl font-bold" slot="title">
 							{t('templates.duplicateTitle', { name: source.name })}

@@ -20,7 +20,7 @@ Unter „Vorlagen“ siehst du die Vorlagen aller Bereiche, die du lesen darfst,
 
 ## Eine Vorlage anlegen
 
-1. Klick unter „Vorlagen“ auf „Neue Vorlage“. Den Link siehst du, wenn du in mindestens einem Bereich „Bearbeiten“ darfst.
+1. Klick unter „Vorlagen“ oben rechts auf „Neue Vorlage“. Den Knopf siehst du, wenn du in mindestens einem Bereich „Bearbeiten“ darfst.
 2. Wähle den „Bereich“. Zur Wahl stehen die Bereiche, in denen du bearbeiten darfst.
 3. Wähle unter „Start“, womit die Vorlage beginnt:
    - „Leer“: ohne Bausteine.
@@ -35,7 +35,9 @@ Jeden Namen gibt es in einem Bereich nur einmal; sonst sagt die Seite „Eine Vo
 
 ## Der Editor
 
-Oben stehen „Bereich“, „Geändert von“, der „Name“, „Speichern“ und „Löschen“. Darunter links die „Einstellungen“ und die „Bausteine“, rechts die „Vorschau“. Auf schmalen Bildschirmen wechselst du zwischen den Reitern „Bearbeiten“ und „Vorschau“. Solange etwas nicht gespeichert ist, steht neben „Speichern“ „Ungespeicherte Änderungen“.
+Oben stehen der Name der Vorlage mit „Löschen“ rechts daneben, darunter „Bereich“ und „Geändert von“ und eine Karte mit dem „Namen“ und „Speichern“. Darunter links die „Einstellungen“ und die „Bausteine“, rechts die „Vorschau“. Auf schmalen Bildschirmen wechselst du zwischen den Reitern „Bearbeiten“ und „Vorschau“. Solange etwas nicht gespeichert ist, steht neben „Speichern“ „Ungespeicherte Änderungen“.
+
+In der dunklen Darstellung folgt alles um die Mail herum dem Theme. Die Textfelder der Mail, die Vorschau und die Vorschau eines HTML-Imports bleiben hell wie ein Blatt Papier: So siehst du die Mail, wie sie ankommt.
 
 ![Der Editor der Vorlage Sommerfest: links die eingeklappten Einstellungen und die Liste der Bausteine, darunter Text, Bild, Überschrift und Platzhalter-Zeile, rechts die Vorschau mit dem Beispielkontakt „Mitglied, weiblich“, Betreff und Vorschautext.](../../../assets/screenshots/de/template-editor.png)
 

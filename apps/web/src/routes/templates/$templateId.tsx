@@ -5,6 +5,7 @@ import {
 	useLocation,
 	useRouter,
 } from '@tanstack/react-router';
+import { ArrowLeft } from 'lucide-react';
 import type { ReactNode } from 'react';
 import { startTransition, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 
@@ -12,8 +13,9 @@ import { useAnnouncer } from '@/components/announcements';
 import { clearHistoryNotice } from '@/components/contacts/history-notice';
 import { TemplateEditor } from '@/components/editor/template-editor';
 import { ReplaceHtmlSection } from '@/components/html-import/replace-html-section';
-import { linkClass } from '@/components/styles';
 import type { RemovedTemplate } from '@/components/templates/delete-template-dialog';
+import { buttonClass } from '@/components/ui/button';
+import { Page } from '@/components/ui/page';
 import { loadTemplateEditor } from '@/functions/templates';
 import { pageHead } from '@/i18n/page-title';
 import { useT } from '@/i18n/use-t';
@@ -93,8 +95,9 @@ export const Route = createFileRoute('/templates/$templateId')({
 			startTransition(async () => router.invalidate());
 		}, [announce, router, t]);
 		return (
-			<>
-				<Link className={`self-start ${linkClass}`} to="/templates">
+			<Page width="wide">
+				<Link className={`self-start ${buttonClass('ghost', 'sm')}`} to="/templates">
+					<ArrowLeft aria-hidden="true" className="size-4" />
 					{t('templates.back')}
 				</Link>
 				<TemplateEditor
@@ -113,7 +116,7 @@ export const Route = createFileRoute('/templates/$templateId')({
 						page={replacePage}
 					/>
 				) : null}
-			</>
+			</Page>
 		);
 	},
 	// The context is annotated: the loader reads `params`, and an unannotated `head` would keep

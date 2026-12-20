@@ -3,7 +3,7 @@ import type { ReactNode } from 'react';
 import { Component, Suspense, useCallback, useMemo, useState } from 'react';
 import { Button } from 'react-aria-components';
 
-import { secondaryButtonClass } from '@/components/styles';
+import { buttonClass } from '@/components/ui/button';
 import { useT } from '@/i18n/use-t';
 
 import { EditorFieldPlaceholder } from './editor-field-placeholder';
@@ -44,7 +44,7 @@ function FieldLoadError({
 				<p className="text-danger" role="alert">
 					{t('editor.fieldLoadFailed')}
 				</p>
-				<Button className={secondaryButtonClass} onPress={onRetry}>
+				<Button className={buttonClass('secondary', 'sm')} onPress={onRetry}>
 					{t('editor.fieldLoadRetry')}
 				</Button>
 			</div>

@@ -2,11 +2,11 @@ import type { ReactNode } from 'react';
 import { useCallback } from 'react';
 import { Button, Dialog, Heading, Modal, ModalOverlay } from 'react-aria-components';
 
-import { dangerButtonClass, primaryButtonClass, secondaryButtonClass } from '@/components/styles';
+import { buttonClass } from '@/components/ui/button';
 import { useT } from '@/i18n/use-t';
 
 const overlayClass = 'fixed inset-0 z-10 flex items-center justify-center bg-overlay p-4';
-const modalClass = 'w-full max-w-md rounded-md bg-surface p-6 shadow-lg';
+const modalClass = 'w-full max-w-md rounded-card border border-line bg-surface p-6 shadow-card';
 
 /**
  * The dialog after a save the server refused because somebody saved the template meanwhile
@@ -37,10 +37,10 @@ export function ChangedDialog({
 					</Heading>
 					<p>{t('editor.changedText')}</p>
 					<div className="flex justify-end gap-3">
-						<Button className={secondaryButtonClass} slot="close">
+						<Button className={buttonClass('secondary')} slot="close">
 							{t('templates.cancel')}
 						</Button>
-						<Button className={primaryButtonClass} onPress={onReload}>
+						<Button className={buttonClass('primary')} onPress={onReload}>
 							{t('editor.reload')}
 						</Button>
 					</div>
@@ -81,10 +81,10 @@ export function LeaveDialog({
 					</Heading>
 					<p>{t('editor.leaveText')}</p>
 					<div className="flex flex-wrap justify-end gap-3">
-						<Button className={secondaryButtonClass} onPress={onStay}>
+						<Button className={buttonClass('secondary')} onPress={onStay}>
 							{t('editor.leaveStay')}
 						</Button>
-						<Button className={dangerButtonClass} onPress={onLeave}>
+						<Button className={buttonClass('danger')} onPress={onLeave}>
 							{t('editor.leaveConfirm')}
 						</Button>
 					</div>
