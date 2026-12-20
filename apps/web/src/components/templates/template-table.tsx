@@ -6,7 +6,6 @@ import { Cell, Column, Row, Table, TableBody, TableHeader } from 'react-aria-com
 import type { Announce } from '@/components/announcements';
 import { linkClass } from '@/components/styles';
 import { Badge } from '@/components/ui/badge';
-import { buttonClass } from '@/components/ui/button';
 import { EmptyState } from '@/components/ui/empty-state';
 import type { TemplateArea, TemplateListPage } from '@/functions/templates';
 import { useLocale, useT } from '@/i18n/use-t';
@@ -97,11 +96,13 @@ function TemplateActions({
 		[item, onRemoved],
 	);
 	return (
-		<div className="flex flex-wrap items-center gap-2">
+		<div className="flex flex-wrap items-center gap-3">
 			{canEdit ? (
 				<Link
 					aria-label={t('templates.editAria', { name: item.name })}
-					className={buttonClass('secondary', 'sm')}
+					// A text link, not a button: axe's target-size counts a button-shaped link as a target that
+					// leaves the focusable cell too little space of its own.
+					className={linkClass}
 					params={params}
 					to="/templates/$templateId"
 				>
