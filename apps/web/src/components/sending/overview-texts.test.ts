@@ -14,6 +14,7 @@ import {
 	entryStatusText,
 	isKnownEntryCode,
 	waveStateText,
+	waveStateTone,
 } from './overview-texts';
 
 /** Every reason the preparer skips an entry for; the type keeps the list complete. */
@@ -176,5 +177,14 @@ describe(waveStateText, () => {
 		);
 
 		expect(states).toStrictEqual(['Geplant', 'Läuft', 'Fertig', 'Gestoppt']);
+	});
+});
+
+describe(waveStateTone, () => {
+	it('gives each state a tone: running warns, done succeeds, stopped is quiet', () => {
+		expect(waveStateTone('planned')).toBe('brand');
+		expect(waveStateTone('running')).toBe('warning');
+		expect(waveStateTone('done')).toBe('success');
+		expect(waveStateTone('stopped')).toBe('neutral');
 	});
 });

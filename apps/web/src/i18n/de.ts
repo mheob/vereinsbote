@@ -1696,6 +1696,7 @@ export const de = {
 	'overview.countsColumn': 'Einträge',
 	'overview.countsNone': 'Keine Einträge',
 	'overview.countsTerm': 'Einträge',
+	'overview.detailsHeading': 'Angaben zur Welle',
 	'overview.emailColumn': 'E-Mail-Adresse',
 	'overview.entriesCaption': 'Einträge der Welle',
 	'overview.entriesEmpty': 'Die Welle hat keine Einträge.',
