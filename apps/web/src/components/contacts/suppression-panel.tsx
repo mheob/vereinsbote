@@ -356,8 +356,16 @@ function OccasionOptOutAdd({
 	const t = useT();
 	const router = useRouter();
 	const inputRef = useRef<HTMLInputElement>(null);
+	// A focus moved by script (after an opt-out was removed) must not open the suggestions: the open
+	// list would hide the rest of the page from assistive technology. Until the user leaves the
+	// box, it opens on typing only.
+	const [blurredAt, setBlurredAt] = useState(0);
+	const scripted = focusRequests > blurredAt;
 	useEffect(() => {
 		if (focusRequests > 0) inputRef.current?.focus();
+	}, [focusRequests]);
+	const onBlur = useCallback(() => {
+		setBlurredAt(focusRequests);
 	}, [focusRequests]);
 	const save = useServerFn(submitOccasionOptOut);
 	const [error, setError] = useState<string | null>(null);
@@ -416,7 +424,8 @@ function OccasionOptOutAdd({
 			inputValue={input}
 			isInvalid={error !== null}
 			items={items}
-			menuTrigger="focus"
+			menuTrigger={scripted ? 'input' : 'focus'}
+			onBlur={onBlur}
 			onChange={onPick}
 			onInputChange={setInput}
 			value={null}
