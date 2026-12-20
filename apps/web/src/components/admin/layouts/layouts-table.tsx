@@ -1,22 +1,24 @@
 import { Link } from '@tanstack/react-router';
 import type { ReactNode } from 'react';
-import { useCallback, useId, useMemo } from 'react';
+import { useId, useMemo } from 'react';
 import { Cell, Column, Row, Table, TableBody, TableHeader } from 'react-aria-components';
 
+import {
+	columnHeaderClass,
+	gridCellClass,
+	gridClass,
+	gridRowClass,
+	useTableEmptyState,
+} from '@/components/admin/admin-table';
 import type { Announce } from '@/components/announcements';
 import { linkClass } from '@/components/styles';
+import { Card } from '@/components/ui/card';
 import type { LayoutListPage } from '@/functions/layouts';
 import { useT } from '@/i18n/use-t';
 
 import { DeleteLayoutDialog } from './delete-layout-dialog';
 
 type ListedLayout = LayoutListPage['layouts'][number];
-
-const headerCellClass = 'px-3 py-2 text-left font-semibold whitespace-nowrap';
-const cellClass =
-	'px-3 py-2 align-top outline-none data-focus-visible:outline-2 data-focus-visible:-outline-offset-2 data-focus-visible:outline-focus';
-const rowClass =
-	'border-b border-line outline-none data-focus-visible:outline-2 data-focus-visible:-outline-offset-2 data-focus-visible:outline-focus';
 
 /**
  * The name of a layout as the link to its page.
@@ -112,51 +114,47 @@ export function LayoutsTable({
 }>): ReactNode {
 	const t = useT();
 	const prefix = useId();
-	const renderEmptyState = useCallback(
-		() => <p className="px-3 py-6">{t('layouts.empty')}</p>,
-		[t],
-	);
+	const renderEmptyState = useTableEmptyState(t('layouts.empty'));
 	return (
-		<div className="overflow-x-auto">
-			<Table
-				aria-label={t('layouts.tableCaption')}
-				className="w-full border-collapse outline-none data-focus-visible:outline-2 data-focus-visible:outline-focus"
-			>
-				<TableHeader className="border-b border-line-strong">
-					<Column className={headerCellClass} isRowHeader>
-						{t('layouts.nameColumn')}
-					</Column>
-					<Column className={headerCellClass}>{t('layouts.usedColumn')}</Column>
-					<Column className={headerCellClass}>{t('layouts.actions')}</Column>
-				</TableHeader>
-				<TableBody
-					className="data-empty:text-center"
-					items={layouts}
-					renderEmptyState={renderEmptyState}
-				>
-					{(item) => {
-						const usageId = `${prefix}-${item.id}`;
-						return (
-							<Row className={rowClass} id={item.id}>
-								<Cell className={cellClass}>
-									<LayoutLink id={item.id} name={item.name} />
-								</Cell>
-								<Cell className={cellClass}>
-									<span id={usageId}>{usageText(item.usedBy, t)}</span>
-								</Cell>
-								<Cell className={cellClass}>
-									<LayoutActions
-										announce={announce}
-										item={item}
-										onChanged={onChanged}
-										usageId={usageId}
-									/>
-								</Cell>
-							</Row>
-						);
-					}}
-				</TableBody>
-			</Table>
-		</div>
+		<Card as="div">
+			<div className="relative overflow-x-auto">
+				<Table aria-label={t('layouts.tableCaption')} className={gridClass}>
+					<TableHeader>
+						<Column className={columnHeaderClass} isRowHeader>
+							{t('layouts.nameColumn')}
+						</Column>
+						<Column className={columnHeaderClass}>{t('layouts.usedColumn')}</Column>
+						<Column className={columnHeaderClass}>{t('layouts.actions')}</Column>
+					</TableHeader>
+					<TableBody
+						className="data-empty:text-center"
+						items={layouts}
+						renderEmptyState={renderEmptyState}
+					>
+						{(item) => {
+							const usageId = `${prefix}-${item.id}`;
+							return (
+								<Row className={gridRowClass} id={item.id}>
+									<Cell className={gridCellClass}>
+										<LayoutLink id={item.id} name={item.name} />
+									</Cell>
+									<Cell className={gridCellClass}>
+										<span id={usageId}>{usageText(item.usedBy, t)}</span>
+									</Cell>
+									<Cell className={gridCellClass}>
+										<LayoutActions
+											announce={announce}
+											item={item}
+											onChanged={onChanged}
+											usageId={usageId}
+										/>
+									</Cell>
+								</Row>
+							);
+						}}
+					</TableBody>
+				</Table>
+			</div>
+		</Card>
 	);
 }

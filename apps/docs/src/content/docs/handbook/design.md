@@ -16,7 +16,7 @@ Solange niemand das CD gespeichert hat, sehen die Mails neutral aus, und die Sta
 
 ![Die Seite „CD“ unter „Verwaltung“: links die Felder Vereinsname und Kopf-Logo mit Alternativtext, rechts die Vorschau einer Einladung zum Sommerfest mit dem Logo in der Ansicht „Desktop“.](../../../assets/screenshots/de/brand.png)
 
-1. Öffne „Verwaltung“ → „Corporate Design“ (die Seite heißt „CD“). Links stehen die Einstellungen, rechts die „Vorschau“ einer Beispielmail, umschaltbar zwischen „Desktop“, „Mobil“ und „Nur Text“. Auf schmalen Bildschirmen wechselst du zwischen den Reitern „Einstellungen“ und „Vorschau“.
+1. Öffne „Verwaltung“ → „Corporate Design“ (die Seite heißt „CD“). Links stehen die Einstellungen, je Abschnitt (Logos, Farben, Schriften, Fußzeile) in einer eigenen Karte, rechts die „Vorschau“ einer Beispielmail, umschaltbar zwischen „Desktop“, „Mobil“ und „Nur Text“. Die Mail in der Vorschau bleibt auch im dunklen Modus hell, so wie die Empfänger sie sehen. Ist das Fenster schmaler als 1280 Pixel, wechselst du zwischen den Reitern „Einstellungen“ und „Vorschau“.
 2. Trag unter „Vereinsname“ den Namen des Vereins ein, höchstens 100 Zeichen.
 3. Unter „Logos“ legst du das „Kopf-Logo“ und, wenn du willst, das „Fuß-Logo (optional)“ in die Fläche „Bild hier ablegen“ oder wählst es mit „Bild auswählen“. Hier geht auch SVG; dein Browser verkleinert das Bild auf höchstens 1200 Pixel Breite.
 4. Gib jedem Logo einen Alternativtext (höchstens 200 Zeichen). Er beschreibt das Bild für Menschen, die es nicht sehen.

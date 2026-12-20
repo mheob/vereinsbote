@@ -85,7 +85,7 @@ export function ConnectionTextField({
 			<Label className="font-semibold">{label}</Label>
 			<Input className={inputClass} />
 			{help === null ? null : (
-				<Text className="text-sm" slot="description">
+				<Text className="text-sm text-fg-muted" slot="description">
 					{help}
 				</Text>
 			)}
@@ -137,7 +137,7 @@ export function GraphFields({
 				<DateInput className={dateInputClass}>
 					{(segment) => <DateSegment className={segmentClass} segment={segment} />}
 				</DateInput>
-				<Text className="text-sm" slot="description">
+				<Text className="text-sm text-fg-muted" slot="description">
 					{t('sending.graphHelp')}
 				</Text>
 				<FieldError className={errorClass} />
@@ -174,7 +174,7 @@ export function ResendFields({
 				label={t('sending.webhookSecretLabel')}
 				name="webhookSecret"
 			/>
-			<p className="text-sm">{t('sending.resendLimitsHelp')}</p>
+			<p className="text-sm text-fg-muted">{t('sending.resendLimitsHelp')}</p>
 			<LimitField
 				defaultValue={connection?.perMinute ?? DEFAULT_RESEND_PER_MINUTE}
 				isRequired

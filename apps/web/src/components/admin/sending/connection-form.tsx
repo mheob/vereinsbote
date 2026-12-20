@@ -10,30 +10,20 @@ import {
 	useRef,
 	useState,
 } from 'react';
-import type { Key } from 'react-aria-components';
-import {
-	Button,
-	Label,
-	ListBox,
-	ListBoxItem,
-	Popover,
-	Select,
-	SelectValue,
-} from 'react-aria-components';
 
 import {
 	ConnectionTextField,
 	GraphFields,
 	ResendFields,
 } from '@/components/admin/sending/connection-fields';
+import { KindField } from '@/components/admin/sending/kind-field';
 import { ConnectionCheckOutcome } from '@/components/admin/sending/self-test-result';
 import type { Announce } from '@/components/announcements';
 import { clearHistoryNotice } from '@/components/contacts/history-notice';
-import { ChevronIcon } from '@/components/icons';
 import { PostForm } from '@/components/post-form';
 import { FAILED, settle } from '@/components/settle';
-import { optionClass, popoverClass, selectButtonClass } from '@/components/styles';
 import { SubmitButton } from '@/components/submit-button';
+import { Card, CardBody, CardFooter } from '@/components/ui/card';
 import { useFormSubmit } from '@/components/use-form-submit';
 import type {
 	ConnectionCheck,
@@ -50,12 +40,6 @@ import type {
 } from '@/server/sending/connections';
 import type { SendingFailure } from '@/server/sending/failures';
 import { MAX_NAME_LENGTH } from '@/server/sending/limits';
-
-const KINDS: readonly Readonly<{ id: ConnectionKind; label: MessageKey }>[] = [
-	{ id: 'graph', label: 'sending.kindGraph' },
-	{ id: 'resend', label: 'sending.kindResend' },
-];
-const fieldClass = 'flex max-w-xl flex-col gap-1';
 
 /** The form fields by their name in the form; the refused field of the server maps to one. */
 type FormField =
@@ -260,59 +244,6 @@ function useConnectionSave(
 }
 
 /**
- * The choice of the provider of a new connection; a stored connection names its provider.
- *
- * @param props The props.
- * @param props.kind The chosen kind.
- * @param props.isNew Whether the connection is new, so the kind can be chosen.
- * @param props.onChange Called with the new kind.
- * @returns The select, or the name of the kind.
- */
-function KindField({
-	isNew,
-	kind,
-	onChange,
-}: Readonly<{
-	kind: ConnectionKind;
-	isNew: boolean;
-	onChange: (kind: ConnectionKind) => void;
-}>): ReactNode {
-	const t = useT();
-	const change = useCallback(
-		(key: Key | null) => {
-			if (key === 'graph' || key === 'resend') onChange(key);
-		},
-		[onChange],
-	);
-	if (!isNew) {
-		return (
-			<p>
-				<span className="font-semibold">{`${t('sending.kindLabel')}: `}</span>
-				{t(kind === 'graph' ? 'sending.kindGraph' : 'sending.kindResend')}
-			</p>
-		);
-	}
-	return (
-		<Select className={fieldClass} onChange={change} value={kind}>
-			<Label className="font-semibold">{t('sending.kindLabel')}</Label>
-			<Button className={selectButtonClass}>
-				<SelectValue />
-				<ChevronIcon />
-			</Button>
-			<Popover className={popoverClass}>
-				<ListBox className="outline-none">
-					{KINDS.map((item) => (
-						<ListBoxItem className={optionClass} id={item.id} key={item.id}>
-							{t(item.label)}
-						</ListBoxItem>
-					))}
-				</ListBox>
-			</Popover>
-		</Select>
-	);
-}
-
-/**
  * The form of a connection, to create one (with the choice of the provider) or to change one
  * (the provider stays). Secrets are empty fields that say „Gespeichert“ when one is stored; an
  * empty field keeps the stored secret. A refused value shows its message at its field.
@@ -375,31 +306,32 @@ export function ConnectionForm({
 	}, [state]);
 	return (
 		<>
-			<PostForm
-				className="flex max-w-xl flex-col gap-4"
-				onSubmit={onSubmit}
-				ref={formRef}
-				validationErrors={validationErrors}
-			>
-				<KindField isNew={connection === null} kind={kind} onChange={setKind} />
-				<ConnectionTextField
-					defaultValue={connection?.name}
-					isRequired
-					label={t('sending.nameLabel')}
-					maxLength={MAX_NAME_LENGTH}
-					name="name"
-				/>
-				{kind === 'graph' ? (
-					<GraphFields connection={connection} key={round} />
-				) : (
-					<ResendFields connection={connection} key={round} />
-				)}
-				<div>
-					<SubmitButton isPending={isPending}>
-						{t(connection === null ? 'sending.create' : 'sending.save')}
-					</SubmitButton>
-				</div>
-			</PostForm>
+			<Card as="div">
+				<PostForm onSubmit={onSubmit} ref={formRef} validationErrors={validationErrors}>
+					<CardBody>
+						<div className="flex max-w-xl flex-col gap-4">
+							<KindField isNew={connection === null} kind={kind} onChange={setKind} />
+							<ConnectionTextField
+								defaultValue={connection?.name}
+								isRequired
+								label={t('sending.nameLabel')}
+								maxLength={MAX_NAME_LENGTH}
+								name="name"
+							/>
+							{kind === 'graph' ? (
+								<GraphFields connection={connection} key={round} />
+							) : (
+								<ResendFields connection={connection} key={round} />
+							)}
+						</div>
+					</CardBody>
+					<CardFooter>
+						<SubmitButton isPending={isPending}>
+							{t(connection === null ? 'sending.create' : 'sending.save')}
+						</SubmitButton>
+					</CardFooter>
+				</PostForm>
+			</Card>
 			{checked === undefined ? null : <ConnectionCheckOutcome check={checked} />}
 		</>
 	);

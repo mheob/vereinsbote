@@ -94,7 +94,7 @@ When the last member import is older, the admins and everybody with "Read" in th
 
 Mails go out through a connection to a mail provider (Microsoft Graph or Resend) and a sender on it. How to set up a connection is in the guides [Microsoft Entra](/en/providers/entra/) and [Resend](/en/providers/resend/). Under "Administration" and "Sending settings" you see on the page "Sending":
 
-- Under "Connections", each connection with its "Type" and "State", for example "OK", "Secret expires in 10 days" or "Disturbed since …", and the number of its senders.
+- Under "Connections", each connection with its "Type" and "State", for example "OK", "Secret expires in 10 days" or "Disturbed since …", and the number of its senders. The colour of the mark repeats the state: red stops the sending (or soon will), yellow needs a look, green is fine, grey is a remark.
 - Under "Senders", each sender with its "Connection", "Areas", the mails that are "Open", "Unclear" or "Failed", and "Sent today", for example "4 of 4" or "22, no limit".
 
 ### Who may use a sender
@@ -119,7 +119,7 @@ The self test runs after a sender is added and after its address or connection c
 
 ### The system sender
 
-Exactly one sender sends the system mails: sign-in links, invitations and the warnings to the admins. In the table it carries the mark "System sender".
+Exactly one sender sends the system mails: sign-in links, invitations and the warnings to the admins. In the table and on its page under "System mails" it carries the mark "System sender".
 
 1. Open the sender and choose "Make this the system sender".
 2. To remove the mark, choose "Remove the mark" on its page.

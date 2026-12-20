@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react';
-import { useCallback } from 'react';
+import { useCallback, useId } from 'react';
 
+import { Card, CardBody, CardHeader } from '@/components/ui/card';
 import { useLocale, useT } from '@/i18n/use-t';
 import type { Brand } from '@/mail/brand/brand-schema';
 import type { ContrastFinding } from '@/mail/brand/contrast';
@@ -72,6 +73,7 @@ export function ColorsSection({
 	announce: (text: string) => void;
 }>): ReactNode {
 	const t = useT();
+	const headingId = useId();
 	const locale = useLocale();
 	const warnings = contrastWarnings(colors);
 	const changeColor = useCallback(
@@ -83,17 +85,19 @@ export function ColorsSection({
 		[announce, colors, locale, onChange],
 	);
 	return (
-		<section className="flex flex-col gap-4">
-			<h2 className="text-xl font-bold">{t('brand.colorsTitle')}</h2>
-			{COLOR_KEYS.map((key) => (
-				<ColorRow
-					colorKey={key}
-					key={key}
-					onChange={changeColor}
-					value={colors[key]}
-					warnings={warnings[key] ?? NO_WARNINGS}
-				/>
-			))}
-		</section>
+		<Card labelledBy={headingId}>
+			<CardHeader headingId={headingId} title={t('brand.colorsTitle')} />
+			<CardBody>
+				{COLOR_KEYS.map((key) => (
+					<ColorRow
+						colorKey={key}
+						key={key}
+						onChange={changeColor}
+						value={colors[key]}
+						warnings={warnings[key] ?? NO_WARNINGS}
+					/>
+				))}
+			</CardBody>
+		</Card>
 	);
 }

@@ -5,6 +5,7 @@ import { startTransition, useCallback } from 'react';
 import { CreateLayoutForm } from '@/components/admin/layouts/create-layout-form';
 import { LayoutsTable } from '@/components/admin/layouts/layouts-table';
 import { Announcements, useAnnouncer } from '@/components/announcements';
+import { Page, PageHeader } from '@/components/ui/page';
 import { loadLayoutList } from '@/functions/layouts';
 import type { AdminTitleContext } from '@/i18n/page-title';
 import { adminPageHead } from '@/i18n/page-title';
@@ -28,15 +29,12 @@ export const Route = createFileRoute('/admin/layouts/')({
 		// Without the admin role the layout shows "no access" instead of this page.
 		if (data === null) return null;
 		return (
-			<div className="flex flex-col gap-8">
-				<div className="flex max-w-3xl flex-col gap-2">
-					<h1 className="text-2xl font-bold">{t('layouts.title')}</h1>
-					<p>{t('layouts.intro')}</p>
-					<Announcements announcement={announcement} />
-				</div>
+			<Page>
+				<PageHeader description={t('layouts.intro')} title={t('layouts.title')} />
+				<Announcements announcement={announcement} />
 				<LayoutsTable announce={announce} layouts={data.layouts} onChanged={reload} />
 				<CreateLayoutForm announce={announce} page={data} />
-			</div>
+			</Page>
 		);
 	},
 	// A fresh list on every visit.

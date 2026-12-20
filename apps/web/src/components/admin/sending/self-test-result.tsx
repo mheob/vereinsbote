@@ -9,6 +9,9 @@ import { PostForm } from '@/components/post-form';
 import { FAILED, settle } from '@/components/settle';
 import { inputClass } from '@/components/styles';
 import { SubmitButton } from '@/components/submit-button';
+import { Card, CardBody, CardFooter, CardHeader } from '@/components/ui/card';
+import type { NoticeTone } from '@/components/ui/notice';
+import { Notice } from '@/components/ui/notice';
 import type { SubmitHandler } from '@/components/use-form-submit';
 import { submitSelfTest } from '@/functions/sending';
 import type { MessageKey } from '@/i18n/translate';
@@ -27,6 +30,13 @@ const RESTRICTION_TEXT = {
 	restricted: 'sending.testRestricted',
 	unknown: 'sending.testUnknown',
 } as const satisfies Record<NonNullable<SelfTestResult['restriction']>, MessageKey>;
+
+/** The colour of the check's notice: refused credentials are an error. */
+const CHECK_TONES = {
+	failed: 'danger',
+	ok: 'success',
+	unchecked: 'info',
+} as const satisfies Record<SelfTestResult['token'], NoticeTone>;
 
 /**
  * The outcome of a self test as a list of what each step found. The restriction result of Graph
@@ -72,9 +82,11 @@ export function ConnectionCheckOutcome({
 }: Readonly<{ check: SelfTestResult['token'] | null }>): ReactNode {
 	const t = useT();
 	return (
-		<p aria-live="polite" className={check === 'failed' ? 'font-semibold text-danger' : undefined}>
-			{check === null ? t('sending.checkNotRun') : t(TOKEN_TEXT[check])}
-		</p>
+		<div aria-live="polite">
+			<Notice tone={check === null ? 'warning' : CHECK_TONES[check]}>
+				{check === null ? t('sending.checkNotRun') : t(TOKEN_TEXT[check])}
+			</Notice>
+		</div>
 	);
 }
 
@@ -148,38 +160,39 @@ export function SelfTest({
 		[announce, isGraph, onResult, probe, router, run, senderId, t],
 	);
 	return (
-		<section aria-labelledby={headingId} className="flex max-w-xl flex-col gap-3">
-			<h2 className="text-xl font-bold" id={headingId}>
-				{t('sending.selfTestHeading')}
-			</h2>
-			<p>{t('sending.selfTestHelp')}</p>
-			<PostForm
-				className="flex flex-col gap-3"
-				onSubmit={onSubmit}
-				validationErrors={validationErrors}
-			>
-				{isGraph ? (
-					<TextField
-						className="flex flex-col gap-1"
-						maxLength={MAX_ADDRESS_LENGTH}
-						name="probeMailbox"
-						onChange={changeProbe}
-						type="email"
-						value={probe}
-					>
-						<Label className="font-semibold">{t('sending.probeLabel')}</Label>
-						<Input className={inputClass} />
-						<Text className="text-sm" slot="description">
-							{t('sending.probeHelp')}
-						</Text>
-						<FieldError className="text-sm text-danger" />
-					</TextField>
-				) : null}
-				<div>
+		<Card labelledBy={headingId}>
+			<CardHeader
+				description={t('sending.selfTestHelp')}
+				headingId={headingId}
+				title={t('sending.selfTestHeading')}
+			/>
+			<PostForm aria-labelledby={headingId} onSubmit={onSubmit} validationErrors={validationErrors}>
+				<CardBody>
+					{isGraph ? (
+						<TextField
+							className="flex max-w-xl flex-col gap-1"
+							maxLength={MAX_ADDRESS_LENGTH}
+							name="probeMailbox"
+							onChange={changeProbe}
+							type="email"
+							value={probe}
+						>
+							<Label className="font-semibold">{t('sending.probeLabel')}</Label>
+							<Input className={inputClass} />
+							<Text className="text-sm text-fg-muted" slot="description">
+								{t('sending.probeHelp')}
+							</Text>
+							<FieldError className="text-sm text-danger" />
+						</TextField>
+					) : null}
+					<div aria-live="polite">
+						{result === null ? null : <SelfTestOutcome result={result} />}
+					</div>
+				</CardBody>
+				<CardFooter>
 					<SubmitButton isPending={isPending}>{t('sending.selfTestRun')}</SubmitButton>
-				</div>
+				</CardFooter>
 			</PostForm>
-			<div aria-live="polite">{result === null ? null : <SelfTestOutcome result={result} />}</div>
-		</section>
+		</Card>
 	);
 }

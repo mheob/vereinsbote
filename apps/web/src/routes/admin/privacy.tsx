@@ -4,6 +4,7 @@ import type { ReactNode } from 'react';
 import { Announcements, useAnnouncer } from '@/components/announcements';
 import { PrivacyTemplates } from '@/components/privacy/privacy-document';
 import { RetentionForm } from '@/components/privacy/retention-form';
+import { Page, PageHeader } from '@/components/ui/page';
 import { loadPrivacyPage } from '@/functions/privacy';
 import type { AdminTitleContext } from '@/i18n/page-title';
 import { adminPageHead } from '@/i18n/page-title';
@@ -20,16 +21,14 @@ export const Route = createFileRoute('/admin/privacy')({
 		if (data === null) return null;
 		// The print holds the templates only: the heading and the form stay on the screen.
 		return (
-			<div className="flex flex-col gap-8 print:block">
-				<div className="flex flex-col gap-2 print:hidden">
-					<h1 className="text-2xl font-bold">{t('privacy.title')}</h1>
+			<Page>
+				<div className="flex flex-col gap-6 print:hidden">
+					<PageHeader title={t('privacy.title')} />
 					<Announcements announcement={announcement} />
-				</div>
-				<div className="print:hidden">
 					<RetentionForm announce={announce} retention={data.retention} />
 				</div>
 				<PrivacyTemplates locale={data.locale} profile={data.profile} />
-			</div>
+			</Page>
 		);
 	},
 	// Without the admin role the page is "no access", and so is its title.

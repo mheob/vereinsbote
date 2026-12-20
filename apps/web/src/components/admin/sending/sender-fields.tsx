@@ -16,9 +16,10 @@ import {
 
 import { LimitField } from '@/components/admin/sending/limit-field';
 import { SenderTextField } from '@/components/admin/sending/sender-text-field';
-import { LabelledCheckbox } from '@/components/contacts/import/labelled-checkbox';
 import { ChevronIcon } from '@/components/icons';
 import { optionClass, popoverClass, selectButtonClass } from '@/components/styles';
+import { Checkbox } from '@/components/ui/checkbox';
+import { EmptyState } from '@/components/ui/empty-state';
 import type { SenderPage } from '@/functions/sending';
 import { useT } from '@/i18n/use-t';
 import type { ConnectionKind } from '@/server/sending/connections';
@@ -118,12 +119,14 @@ export function AreasField({
 			value={selected}
 		>
 			<Label className="font-semibold">{t('sending.areasLabel')}</Label>
-			<Text className="text-sm" slot="description">
+			<Text className="text-sm text-fg-muted" slot="description">
 				{t('sending.areasHelp')}
 			</Text>
-			{areas.length === 0 ? <p>{t('sending.noAreasExist')}</p> : null}
+			{areas.length === 0 ? <EmptyState>{t('sending.noAreasExist')}</EmptyState> : null}
 			{areas.map((area) => (
-				<LabelledCheckbox key={area.id} label={area.name} value={area.id} />
+				<Checkbox key={area.id} value={area.id}>
+					{area.name}
+				</Checkbox>
 			))}
 			<FieldError className={errorClass}>{error}</FieldError>
 		</CheckboxGroup>
@@ -148,7 +151,7 @@ export function KindFields({
 	if (kind === 'resend') {
 		return (
 			<>
-				<p className="text-sm">{t('sending.inheritedLimits')}</p>
+				<p className="text-sm text-fg-muted">{t('sending.inheritedLimits')}</p>
 				<SenderTextField
 					defaultValue={sender?.archiveBcc ?? ''}
 					help={t('sending.archiveBccHelp')}
@@ -162,7 +165,7 @@ export function KindFields({
 	}
 	return (
 		<>
-			<p className="text-sm">{t('sending.senderLimitsHelp')}</p>
+			<p className="text-sm text-fg-muted">{t('sending.senderLimitsHelp')}</p>
 			<LimitField
 				defaultValue={sender?.perMinute ?? DEFAULT_GRAPH_PER_MINUTE}
 				isRequired

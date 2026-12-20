@@ -48,7 +48,7 @@ export function LimitField({
 			<Label className="font-semibold">{label}</Label>
 			<Input className={`w-40 ${inputClass}`} />
 			{help === null ? null : (
-				<Text className="text-sm" slot="description">
+				<Text className="text-sm text-fg-muted" slot="description">
 					{help}
 				</Text>
 			)}

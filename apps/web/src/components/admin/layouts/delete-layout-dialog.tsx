@@ -1,11 +1,12 @@
 import { useServerFn } from '@tanstack/react-start';
 import type { ReactNode } from 'react';
 import { useCallback, useState, useTransition } from 'react';
-import { Button, Dialog, DialogTrigger, Heading, Modal, ModalOverlay } from 'react-aria-components';
+import { Button, DialogTrigger } from 'react-aria-components';
 
+import { DeleteModal } from '@/components/admin/delete-modal';
 import type { Announce } from '@/components/announcements';
 import { FAILED, settle } from '@/components/settle';
-import { dangerButtonClass, secondaryButtonClass } from '@/components/styles';
+import { buttonClass } from '@/components/ui/button';
 import { useHydrated } from '@/components/use-hydrated';
 import { submitDeleteLayout } from '@/functions/layouts';
 import { useT } from '@/i18n/use-t';
@@ -66,33 +67,21 @@ export function DeleteLayoutDialog({
 			<Button
 				aria-describedby={describedBy}
 				aria-label={t('layouts.deleteAria', { name })}
-				className={dangerButtonClass}
+				className={buttonClass('danger', 'sm')}
 				isDisabled={layout.usedBy > 0}
 				isPending={!hydrated}
 			>
 				{t('layouts.delete')}
 			</Button>
-			<ModalOverlay
-				className="fixed inset-0 z-10 flex items-center justify-center bg-overlay p-4"
-				isDismissable={!isPending}
+			<DeleteModal
+				cancelLabel={t('layouts.deleteCancel')}
+				confirmLabel={t('layouts.deleteConfirm')}
+				isPending={isPending}
+				onConfirm={confirm}
+				title={t('layouts.deleteTitle', { name })}
 			>
-				<Modal className="w-full max-w-md rounded-md bg-surface p-6 shadow-lg">
-					<Dialog className="flex flex-col gap-4 outline-none">
-						<Heading className="text-xl font-bold" slot="title">
-							{t('layouts.deleteTitle', { name })}
-						</Heading>
-						<p>{t('layouts.deleteText')}</p>
-						<div className="flex justify-end gap-3">
-							<Button className={secondaryButtonClass} isDisabled={isPending} slot="close">
-								{t('layouts.deleteCancel')}
-							</Button>
-							<Button className={dangerButtonClass} isPending={isPending} onPress={confirm}>
-								{t('layouts.deleteConfirm')}
-							</Button>
-						</div>
-					</Dialog>
-				</Modal>
-			</ModalOverlay>
+				<p>{t('layouts.deleteText')}</p>
+			</DeleteModal>
 		</DialogTrigger>
 	);
 }

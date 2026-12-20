@@ -94,7 +94,7 @@ Ist der letzte Mitglieder-Import älter, sehen die Admins und alle mit „Lesen�
 
 Mails gehen über eine Anbindung an einen Mail-Anbieter (Microsoft Graph oder Resend) und einen Absender darauf hinaus. Wie du eine Anbindung einrichtest, steht in den Anleitungen [Microsoft Entra](/providers/entra/) und [Resend](/providers/resend/). Unter „Verwaltung“ und „Versand-Einstellungen“ siehst du auf der Seite „Versand“:
 
-- Unter „Anbindungen“ jede Anbindung mit „Art“ und „Zustand“, zum Beispiel „In Ordnung“, „Secret läuft in 10 Tagen ab“ oder „Gestört seit …“, und der Zahl ihrer Absender.
+- Unter „Anbindungen“ jede Anbindung mit „Art“ und „Zustand“, zum Beispiel „In Ordnung“, „Secret läuft in 10 Tagen ab“ oder „Gestört seit …“, und der Zahl ihrer Absender. Die Farbe der Marke wiederholt den Zustand: Rot stoppt den Versand (oder wird es bald), Gelb braucht einen Blick, Grün ist in Ordnung, Grau ist ein Hinweis.
 - Unter „Absender“ jeden Absender mit „Anbindung“, „Bereiche“, den Mails, die „Offen“, „Unklar“ oder „Fehlgeschlagen“ sind, und „Heute versendet“, zum Beispiel „4 von 4“ oder „22, ohne Limit“.
 
 ### Wer einen Absender nutzen darf
@@ -119,7 +119,7 @@ Nach dem Anlegen eines Absenders und nach einer Änderung seiner Adresse oder An
 
 ### Der Systemabsender
 
-Genau ein Absender verschickt die Systemmails: Anmeldelinks, Einladungen und die Warnungen an die Admins. In der Tabelle trägt er die Marke „Systemabsender“.
+Genau ein Absender verschickt die Systemmails: Anmeldelinks, Einladungen und die Warnungen an die Admins. In der Tabelle und auf seiner Seite unter „Systemmails“ trägt er die Marke „Systemabsender“.
 
 1. Öffne den Absender und wähle „Als Systemabsender festlegen“.
 2. Um die Marke zu entfernen, wähle auf seiner Seite „Markierung entfernen“.

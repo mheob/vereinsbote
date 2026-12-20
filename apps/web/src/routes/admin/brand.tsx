@@ -2,6 +2,7 @@ import { createFileRoute, useLoaderData } from '@tanstack/react-router';
 import type { ReactNode } from 'react';
 
 import { BrandForm } from '@/components/admin/brand/brand-form';
+import { Page, PageHeader } from '@/components/ui/page';
 import { loadBrandPage } from '@/functions/brand';
 import type { AdminTitleContext } from '@/i18n/page-title';
 import { adminPageHead } from '@/i18n/page-title';
@@ -16,13 +17,11 @@ export const Route = createFileRoute('/admin/brand')({
 		// Without the admin role the layout shows "no access" instead of this page.
 		if (data === null) return null;
 		return (
-			<div className="flex flex-col gap-6">
-				<div className="flex max-w-3xl flex-col gap-2">
-					<h1 className="text-2xl font-bold">{t('brand.title')}</h1>
-					<p>{t('brand.intro')}</p>
-				</div>
+			// Wide: the form and the 600 px of the mail's preview sit side by side.
+			<Page width="wide">
+				<PageHeader description={t('brand.intro')} title={t('brand.title')} />
 				<BrandForm page={data} />
-			</div>
+			</Page>
 		);
 	},
 	// Without the admin role the page is "no access", and so is its title.
