@@ -6,6 +6,7 @@ import { ConnectionForm } from '@/components/admin/sending/connection-form';
 import { DeleteSendingDialog } from '@/components/admin/sending/delete-sending-dialog';
 import { Announcements, useAnnouncer } from '@/components/announcements';
 import { linkClass } from '@/components/styles';
+import { Page, PageHeader } from '@/components/ui/page';
 import { loadConnectionPage } from '@/functions/sending';
 import type { AdminTitleContext } from '@/i18n/page-title';
 import { adminPageHead } from '@/i18n/page-title';
@@ -41,33 +42,31 @@ export const Route = createFileRoute('/admin/sending/connections/$connectionId')
 		if (data === null) return null;
 		const { connection } = data;
 		return (
-			<div className="flex flex-col gap-6">
+			<Page>
 				<Link className={`self-start ${linkClass}`} to="/admin/sending">
 					{t('sending.back')}
 				</Link>
-				<div className="flex max-w-3xl flex-col gap-2">
-					<h1 className="text-2xl font-bold">{connection.name}</h1>
-					<Announcements announcement={announcement} />
-				</div>
+				<PageHeader title={connection.name} />
+				<Announcements announcement={announcement} />
+				{connection.senders > 0 ? (
+					<p className="text-fg-muted" id={usageId}>
+						{t('sending.connectionInUseNote', { count: connection.senders })}
+					</p>
+				) : null}
 				<ConnectionForm announce={announce} connection={connection} />
-				<div className="flex max-w-xl flex-col gap-2">
-					{connection.senders > 0 ? (
-						<p id={usageId}>{t('sending.connectionInUseNote', { count: connection.senders })}</p>
-					) : null}
-					<div>
-						<DeleteSendingDialog
-							announce={announce}
-							describedBy={connection.senders > 0 ? usageId : undefined}
-							id={connection.id}
-							isDisabled={connection.senders > 0}
-							kind="connection"
-							name={connection.name}
-							onDeleted={onDeleted}
-							onRefused={onRefused}
-						/>
-					</div>
+				<div>
+					<DeleteSendingDialog
+						announce={announce}
+						describedBy={connection.senders > 0 ? usageId : undefined}
+						id={connection.id}
+						isDisabled={connection.senders > 0}
+						kind="connection"
+						name={connection.name}
+						onDeleted={onDeleted}
+						onRefused={onRefused}
+					/>
 				</div>
-			</div>
+			</Page>
 		);
 	},
 	// A fresh connection on every visit.

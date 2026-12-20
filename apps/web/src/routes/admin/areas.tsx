@@ -4,6 +4,7 @@ import type { ReactNode } from 'react';
 import { AreasTable } from '@/components/admin/areas-table';
 import { CreateAreaForm } from '@/components/admin/create-area-form';
 import { Announcements, useAnnouncer } from '@/components/announcements';
+import { Page, PageHeader } from '@/components/ui/page';
 import { loadAreasPage } from '@/functions/areas';
 import type { AdminTitleContext } from '@/i18n/page-title';
 import { adminPageHead } from '@/i18n/page-title';
@@ -19,14 +20,12 @@ export const Route = createFileRoute('/admin/areas')({
 		// Without the admin role the layout shows "no access" instead of this page.
 		if (data === null) return null;
 		return (
-			<div className="flex flex-col gap-8">
-				<div className="flex flex-col gap-2">
-					<h1 className="text-2xl font-bold">{t('areas.title')}</h1>
-					<Announcements announcement={announcement} />
-				</div>
+			<Page>
+				<PageHeader title={t('areas.title')} />
+				<Announcements announcement={announcement} />
 				<AreasTable announce={announce} areas={data.areas} />
 				<CreateAreaForm announce={announce} />
-			</div>
+			</Page>
 		);
 	},
 	// Without the admin role the page is "no access", and so is its title.

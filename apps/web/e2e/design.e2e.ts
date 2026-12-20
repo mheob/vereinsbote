@@ -218,6 +218,23 @@ test('on a phone the preview is on a tab of its own', async () => {
 	}
 });
 
+test('the areas and layouts pages pass axe in both themes', async () => {
+	await openPage(admin, '/admin/areas');
+	await expect(
+		admin.getByRole('heading', { exact: true, level: 1, name: 'Bereiche' }),
+	).toBeVisible();
+	await expect(admin.getByRole('heading', { level: 2, name: 'Bereich anlegen' })).toBeVisible();
+	await expect(admin.getByRole('button', { name: 'Anlegen' })).toBeEnabled();
+	await expectNoA11yViolations(admin);
+
+	// No layout yet: the table says so in its empty state.
+	await openPage(admin, '/admin/layouts');
+	await expect(admin.getByText('Es gibt noch keine Layouts.')).toBeVisible();
+	await expect(admin.getByRole('heading', { level: 2, name: 'Layout importieren' })).toBeVisible();
+	await expect(admin.getByRole('button', { name: 'Prüfen' })).toBeEnabled();
+	await expectNoA11yViolations(admin);
+});
+
 const SAMPLE_MAIL_COUNT = 4;
 /** What Mailpit's HTML check must find supported in the mail clients' CSS and HTML (Plan 3, decision 11). */
 const MIN_SUPPORTED_PERCENT = 80;

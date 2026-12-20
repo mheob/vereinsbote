@@ -6,7 +6,9 @@ import { Button, FieldError, Input, Text, TextField } from 'react-aria-component
 
 import type { Announce } from '@/components/announcements';
 import { PostForm } from '@/components/post-form';
-import { inputClass, secondaryButtonClass } from '@/components/styles';
+import { inputClass } from '@/components/styles';
+import { buttonClass } from '@/components/ui/button';
+import { Card } from '@/components/ui/card';
 import { useFormSubmit } from '@/components/use-form-submit';
 import { useHydrated } from '@/components/use-hydrated';
 import { submitAreaNoticeEmail, submitRenameArea } from '@/functions/areas';
@@ -19,7 +21,10 @@ import { areaNameField, useAreaNameErrors, useAreaNameValidation } from './area-
 
 type AreaRow = Readonly<{ id: string; name: string; noticeEmail: string }>;
 
-const headerCellClass = 'px-3 py-2 text-left font-semibold';
+const cellClass = 'px-5 py-3 align-top';
+const headerCellClass = 'px-5 py-3 text-left align-top font-semibold';
+const columnHeaderClass =
+	'bg-surface-muted px-5 py-2.5 text-left text-xs font-semibold tracking-wide whitespace-nowrap text-fg-muted uppercase';
 
 /**
  * Renames one area. The field holds the current name and is labelled „Neuer Name für {area}“;
@@ -95,7 +100,7 @@ function RenameForm({
 			{/* Pending until hydrated, like `SubmitButton`: focusable, but a press does nothing yet. */}
 			<Button
 				aria-describedby={describedBy}
-				className={secondaryButtonClass}
+				className={buttonClass('secondary')}
 				isPending={!hydrated}
 				ref={buttonRef}
 				type="submit"
@@ -181,7 +186,7 @@ function NoticeEmailForm({
 			</TextField>
 			<Button
 				aria-describedby={describedBy}
-				className={secondaryButtonClass}
+				className={buttonClass('secondary')}
 				isPending={!hydrated}
 				ref={buttonRef}
 				type="submit"
@@ -206,14 +211,14 @@ function AreaTableRow({
 }: Readonly<{ announce: Announce; area: AreaRow }>): ReactNode {
 	const headerId = useId();
 	return (
-		<tr className="border-b border-line">
+		<tr className="border-t border-line">
 			<th className={headerCellClass} id={headerId} scope="row">
 				{area.name}
 			</th>
-			<td className="px-3 py-2">
+			<td className={cellClass}>
 				<RenameForm announce={announce} area={area} describedBy={headerId} />
 			</td>
-			<td className="px-3 py-2">
+			<td className={cellClass}>
 				<NoticeEmailForm announce={announce} area={area} describedBy={headerId} />
 			</td>
 		</tr>
@@ -234,30 +239,32 @@ export function AreasTable({
 }: Readonly<{ announce: Announce; areas: readonly AreaRow[] }>): ReactNode {
 	const t = useT();
 	return (
-		<div className="overflow-x-auto">
-			<table className="border-collapse">
-				<caption className="mb-2 text-left text-lg font-semibold">
-					{t('areas.tableCaption')}
-				</caption>
-				<thead>
-					<tr className="border-b border-line-strong">
-						<th className={headerCellClass} scope="col">
-							{t('areas.nameColumn')}
-						</th>
-						<th className={headerCellClass} scope="col">
-							{t('areas.newNameColumn')}
-						</th>
-						<th className={headerCellClass} scope="col">
-							{t('areas.noticeEmailColumn')}
-						</th>
-					</tr>
-				</thead>
-				<tbody>
-					{areas.map((area) => (
-						<AreaTableRow announce={announce} area={area} key={area.id} />
-					))}
-				</tbody>
-			</table>
-		</div>
+		<Card as="div">
+			<div className="relative overflow-x-auto">
+				<table className="w-full border-collapse">
+					<caption className="border-b border-line px-5 py-4 text-left text-base font-semibold">
+						{t('areas.tableCaption')}
+					</caption>
+					<thead>
+						<tr>
+							<th className={columnHeaderClass} scope="col">
+								{t('areas.nameColumn')}
+							</th>
+							<th className={columnHeaderClass} scope="col">
+								{t('areas.newNameColumn')}
+							</th>
+							<th className={columnHeaderClass} scope="col">
+								{t('areas.noticeEmailColumn')}
+							</th>
+						</tr>
+					</thead>
+					<tbody>
+						{areas.map((area) => (
+							<AreaTableRow announce={announce} area={area} key={area.id} />
+						))}
+					</tbody>
+				</table>
+			</div>
+		</Card>
 	);
 }

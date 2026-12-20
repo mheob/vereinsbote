@@ -1,13 +1,14 @@
 import { useRouter } from '@tanstack/react-router';
 import { useServerFn } from '@tanstack/react-start';
 import type { ReactNode } from 'react';
-import { startTransition, useCallback } from 'react';
+import { startTransition, useCallback, useId } from 'react';
 
 import type { Announce } from '@/components/announcements';
 import { HtmlImportForm } from '@/components/html-import/html-import-form';
 import { layoutPreviewSource } from '@/components/html-import/layout-preview';
 import { refusalMessages } from '@/components/html-import/messages';
 import { FAILED, settle } from '@/components/settle';
+import { Card, CardBody, CardHeader } from '@/components/ui/card';
 import type { LayoutPage } from '@/functions/layouts';
 import { submitReplaceLayout } from '@/functions/layouts';
 import { useT } from '@/i18n/use-t';
@@ -32,6 +33,7 @@ export function ReplaceLayoutForm({
 	const t = useT();
 	const router = useRouter();
 	const replace = useServerFn(submitReplaceLayout);
+	const headingId = useId();
 	const { id, version } = page.layout;
 	const subject = t('htmlImport.preview');
 	const buildSource = useCallback((html: string) => layoutPreviewSource(html, subject), [subject]);
@@ -58,15 +60,24 @@ export function ReplaceLayoutForm({
 		[announce, id, replace, router, t, version],
 	);
 	return (
-		<HtmlImportForm
-			appOrigin={page.appOrigin}
-			brand={page.brand}
-			buildSource={buildSource}
-			heading={t('layouts.replaceHeading')}
-			key={version}
-			onAccept={accept}
-			salutationTexts={DEFAULT_SALUTATIONS.du}
-			spec={SPEC}
-		/>
+		<Card labelledBy={headingId}>
+			<CardHeader
+				description={t('layouts.replaceHelp')}
+				headingId={headingId}
+				title={t('layouts.replaceHeading')}
+			/>
+			<CardBody>
+				<HtmlImportForm
+					appOrigin={page.appOrigin}
+					brand={page.brand}
+					buildSource={buildSource}
+					heading={null}
+					key={version}
+					onAccept={accept}
+					salutationTexts={DEFAULT_SALUTATIONS.du}
+					spec={SPEC}
+				/>
+			</CardBody>
+		</Card>
 	);
 }

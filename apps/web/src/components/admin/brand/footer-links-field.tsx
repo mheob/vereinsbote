@@ -2,7 +2,7 @@ import type { ReactNode } from 'react';
 import { useCallback, useEffect, useId, useRef, useState } from 'react';
 import { Button, Label, RadioGroup } from 'react-aria-components';
 
-import { secondaryButtonClass } from '@/components/styles';
+import { buttonClass } from '@/components/ui/button';
 import { useT } from '@/i18n/use-t';
 import { MAX_FOOTER_LINKS } from '@/mail/brand/brand-schema';
 import { detectPlatform } from '@/mail/brand/social';
@@ -66,7 +66,7 @@ function LinkRow({
 		onRemove(index);
 	}, [index, onRemove]);
 	return (
-		<li className="flex flex-col gap-3 rounded-md border border-line-strong p-3">
+		<li className="flex flex-col gap-3 rounded-control border border-line p-4">
 			<BrandTextField
 				help={t('brand.urlHelp')}
 				label={t('brand.linkUrl', { n: number })}
@@ -99,7 +99,7 @@ function LinkRow({
 			<p className="text-sm text-fg-muted" id={helpId}>
 				{t('brand.iconHelp')}
 			</p>
-			<Button className={`self-start ${secondaryButtonClass}`} onPress={remove}>
+			<Button className={`self-start ${buttonClass('secondary', 'sm')}`} onPress={remove}>
 				{t('brand.removeLink', { n: number })}
 			</Button>
 		</li>
@@ -165,7 +165,11 @@ export function FooterLinksField({
 				</ul>
 			)}
 			{links.length < MAX_FOOTER_LINKS ? (
-				<Button className={`self-start ${secondaryButtonClass}`} onPress={addLink} ref={addRef}>
+				<Button
+					className={`self-start ${buttonClass('secondary', 'sm')}`}
+					onPress={addLink}
+					ref={addRef}
+				>
 					{t('brand.addLink')}
 				</Button>
 			) : null}

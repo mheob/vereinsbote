@@ -5,7 +5,7 @@ import { Button, Dialog, DialogTrigger, Heading, Modal, ModalOverlay } from 'rea
 
 import type { Announce } from '@/components/announcements';
 import { FAILED, settle } from '@/components/settle';
-import { dangerButtonClass, secondaryButtonClass } from '@/components/styles';
+import { buttonClass } from '@/components/ui/button';
 import { useHydrated } from '@/components/use-hydrated';
 import { submitDeleteConnection, submitDeleteSender } from '@/functions/sending';
 import type { MessageKey } from '@/i18n/translate';
@@ -109,7 +109,7 @@ export function DeleteSendingDialog({
 			<Button
 				aria-describedby={describedBy}
 				aria-label={t('sending.deleteAria', { name })}
-				className={dangerButtonClass}
+				className={buttonClass('danger')}
 				isDisabled={isDisabled}
 				isPending={!hydrated}
 			>
@@ -119,7 +119,7 @@ export function DeleteSendingDialog({
 				className="fixed inset-0 z-10 flex items-center justify-center bg-overlay p-4"
 				isDismissable={!isPending}
 			>
-				<Modal className="w-full max-w-md rounded-md bg-surface p-6 shadow-lg">
+				<Modal className="w-full max-w-md rounded-card border border-line bg-surface p-6 shadow-card">
 					<Dialog className="flex flex-col gap-4 outline-none">
 						<Heading className="text-xl font-bold" slot="title">
 							{t(
@@ -138,10 +138,10 @@ export function DeleteSendingDialog({
 						</p>
 						{isSystem ? <p>{t('sending.deleteSystemSenderText')}</p> : null}
 						<div className="flex justify-end gap-3">
-							<Button className={secondaryButtonClass} isDisabled={isPending} slot="close">
+							<Button className={buttonClass('secondary')} isDisabled={isPending} slot="close">
 								{t('sending.deleteCancel')}
 							</Button>
-							<Button className={dangerButtonClass} isPending={isPending} onPress={confirm}>
+							<Button className={buttonClass('danger')} isPending={isPending} onPress={confirm}>
 								{t('sending.deleteConfirm')}
 							</Button>
 						</div>

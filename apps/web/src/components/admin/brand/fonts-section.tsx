@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react';
-import { useCallback } from 'react';
+import { useCallback, useId } from 'react';
 
+import { Card, CardBody, CardHeader } from '@/components/ui/card';
 import { useT } from '@/i18n/use-t';
 import type { FontStackId } from '@/mail/brand/brand-schema';
 
@@ -27,6 +28,7 @@ export function FontsSection({
 	onChange: (update: DraftUpdate) => void;
 }>): ReactNode {
 	const t = useT();
+	const headingId = useId();
 	const help = t('brand.wishFontHelp');
 	const changeText = useCallback(
 		(text: FontStackId) => {
@@ -53,26 +55,28 @@ export function FontsSection({
 		[onChange],
 	);
 	return (
-		<section className="flex flex-col gap-4">
-			<h2 className="text-xl font-bold">{t('brand.fontsTitle')}</h2>
-			<FontSelect label={t('brand.textFont')} onChange={changeText} value={fonts.text} />
-			<BrandTextField
-				help={help}
-				label={t('brand.textWish')}
-				maxLength={MAX_WISH_FONT_LENGTH}
-				name="textWish"
-				onChange={changeTextWish}
-				value={fonts.textWish}
-			/>
-			<FontSelect label={t('brand.headingFont')} onChange={changeHeading} value={fonts.heading} />
-			<BrandTextField
-				help={help}
-				label={t('brand.headingWish')}
-				maxLength={MAX_WISH_FONT_LENGTH}
-				name="headingWish"
-				onChange={changeHeadingWish}
-				value={fonts.headingWish}
-			/>
-		</section>
+		<Card labelledBy={headingId}>
+			<CardHeader headingId={headingId} title={t('brand.fontsTitle')} />
+			<CardBody>
+				<FontSelect label={t('brand.textFont')} onChange={changeText} value={fonts.text} />
+				<BrandTextField
+					help={help}
+					label={t('brand.textWish')}
+					maxLength={MAX_WISH_FONT_LENGTH}
+					name="textWish"
+					onChange={changeTextWish}
+					value={fonts.textWish}
+				/>
+				<FontSelect label={t('brand.headingFont')} onChange={changeHeading} value={fonts.heading} />
+				<BrandTextField
+					help={help}
+					label={t('brand.headingWish')}
+					maxLength={MAX_WISH_FONT_LENGTH}
+					name="headingWish"
+					onChange={changeHeadingWish}
+					value={fonts.headingWish}
+				/>
+			</CardBody>
+		</Card>
 	);
 }

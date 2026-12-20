@@ -4,6 +4,8 @@ import type { ReactNode } from 'react';
 import { SenderForm } from '@/components/admin/sending/sender-form';
 import { Announcements, useAnnouncer } from '@/components/announcements';
 import { linkClass } from '@/components/styles';
+import { Notice } from '@/components/ui/notice';
+import { Page, PageHeader } from '@/components/ui/page';
 import { loadSenderPage } from '@/functions/sending';
 import type { AdminTitleContext } from '@/i18n/page-title';
 import { adminPageHead } from '@/i18n/page-title';
@@ -29,20 +31,18 @@ export const Route = createFileRoute('/admin/sending/senders/new')({
 		// Without the admin role the layout shows "no access" instead of this page.
 		if (data === null) return null;
 		return (
-			<div className="flex flex-col gap-6">
+			<Page>
 				<Link className={`self-start ${linkClass}`} to="/admin/sending">
 					{t('sending.back')}
 				</Link>
-				<div className="flex max-w-3xl flex-col gap-2">
-					<h1 className="text-2xl font-bold">{t('sending.senderNewTitle')}</h1>
-					<Announcements announcement={announcement} />
-				</div>
+				<PageHeader title={t('sending.senderNewTitle')} />
+				<Announcements announcement={announcement} />
 				{data.connections.length === 0 ? (
-					<p>{t('sending.addSenderNeedsConnection')}</p>
+					<Notice tone="info">{t('sending.addSenderNeedsConnection')}</Notice>
 				) : (
 					<SenderForm announce={announce} onSelfTest={ignoreSelfTest} page={data} />
 				)}
-			</div>
+			</Page>
 		);
 	},
 	// A fresh form on every visit.

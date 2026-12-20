@@ -5,7 +5,7 @@ import { Button, Dialog, DialogTrigger, Heading, Modal, ModalOverlay } from 'rea
 
 import type { Announce } from '@/components/announcements';
 import { FAILED, settle } from '@/components/settle';
-import { dangerButtonClass, secondaryButtonClass } from '@/components/styles';
+import { buttonClass } from '@/components/ui/button';
 import { useHydrated } from '@/components/use-hydrated';
 import { submitDeleteLayout } from '@/functions/layouts';
 import { useT } from '@/i18n/use-t';
@@ -66,7 +66,7 @@ export function DeleteLayoutDialog({
 			<Button
 				aria-describedby={describedBy}
 				aria-label={t('layouts.deleteAria', { name })}
-				className={dangerButtonClass}
+				className={buttonClass('danger', 'sm')}
 				isDisabled={layout.usedBy > 0}
 				isPending={!hydrated}
 			>
@@ -76,17 +76,17 @@ export function DeleteLayoutDialog({
 				className="fixed inset-0 z-10 flex items-center justify-center bg-overlay p-4"
 				isDismissable={!isPending}
 			>
-				<Modal className="w-full max-w-md rounded-md bg-surface p-6 shadow-lg">
+				<Modal className="w-full max-w-md rounded-card border border-line bg-surface p-6 shadow-card">
 					<Dialog className="flex flex-col gap-4 outline-none">
 						<Heading className="text-xl font-bold" slot="title">
 							{t('layouts.deleteTitle', { name })}
 						</Heading>
 						<p>{t('layouts.deleteText')}</p>
 						<div className="flex justify-end gap-3">
-							<Button className={secondaryButtonClass} isDisabled={isPending} slot="close">
+							<Button className={buttonClass('secondary')} isDisabled={isPending} slot="close">
 								{t('layouts.deleteCancel')}
 							</Button>
-							<Button className={dangerButtonClass} isPending={isPending} onPress={confirm}>
+							<Button className={buttonClass('danger')} isPending={isPending} onPress={confirm}>
 								{t('layouts.deleteConfirm')}
 							</Button>
 						</div>

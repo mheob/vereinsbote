@@ -11,6 +11,7 @@ import type { Announce } from '@/components/announcements';
 import { PostForm } from '@/components/post-form';
 import { FAILED, settle } from '@/components/settle';
 import { SubmitButton } from '@/components/submit-button';
+import { Card, CardBody, CardFooter } from '@/components/ui/card';
 import { useFormSubmit } from '@/components/use-form-submit';
 import type { SenderCreatedResult, SenderPage, SenderSavedResult } from '@/functions/sending';
 import { submitCreateSender, submitUpdateSender } from '@/functions/sending';
@@ -189,53 +190,54 @@ export function SenderForm({
 		formRef.current?.querySelector<HTMLElement>('[aria-invalid="true"]')?.focus();
 	}, [state]);
 	return (
-		<PostForm
-			className="flex max-w-xl flex-col gap-4"
-			onSubmit={onSubmit}
-			ref={formRef}
-			validationErrors={validationErrors}
-		>
-			<SenderTextField
-				defaultValue={sender?.email ?? ''}
-				isRequired
-				label={t('sending.senderEmailLabel')}
-				maxLength={MAX_ADDRESS_LENGTH}
-				name="email"
-				type="email"
-			/>
-			<SenderTextField
-				defaultValue={sender?.displayName ?? ''}
-				isRequired
-				label={t('sending.displayNameLabel')}
-				maxLength={MAX_NAME_LENGTH}
-				name="displayName"
-			/>
-			<SenderTextField
-				defaultValue={sender?.replyTo ?? ''}
-				help={t('sending.replyToHelp')}
-				label={t('sending.replyToLabel')}
-				maxLength={MAX_ADDRESS_LENGTH}
-				name="replyTo"
-				type="email"
-			/>
-			<ConnectionSelect
-				connections={connections}
-				error={validationErrors.connectionId}
-				onChange={setConnectionId}
-				value={connectionId}
-			/>
-			<KindFields kind={kind} sender={sender} />
-			<AreasField
-				areas={areas}
-				error={validationErrors.areaIds}
-				onChange={setAreaIds}
-				value={areaIds}
-			/>
-			<div>
-				<SubmitButton isPending={isPending}>
-					{t(sender === null ? 'sending.create' : 'sending.save')}
-				</SubmitButton>
-			</div>
-		</PostForm>
+		<Card as="div">
+			<PostForm onSubmit={onSubmit} ref={formRef} validationErrors={validationErrors}>
+				<CardBody>
+					<div className="flex max-w-xl flex-col gap-4">
+						<SenderTextField
+							defaultValue={sender?.email ?? ''}
+							isRequired
+							label={t('sending.senderEmailLabel')}
+							maxLength={MAX_ADDRESS_LENGTH}
+							name="email"
+							type="email"
+						/>
+						<SenderTextField
+							defaultValue={sender?.displayName ?? ''}
+							isRequired
+							label={t('sending.displayNameLabel')}
+							maxLength={MAX_NAME_LENGTH}
+							name="displayName"
+						/>
+						<SenderTextField
+							defaultValue={sender?.replyTo ?? ''}
+							help={t('sending.replyToHelp')}
+							label={t('sending.replyToLabel')}
+							maxLength={MAX_ADDRESS_LENGTH}
+							name="replyTo"
+							type="email"
+						/>
+						<ConnectionSelect
+							connections={connections}
+							error={validationErrors.connectionId}
+							onChange={setConnectionId}
+							value={connectionId}
+						/>
+						<KindFields kind={kind} sender={sender} />
+						<AreasField
+							areas={areas}
+							error={validationErrors.areaIds}
+							onChange={setAreaIds}
+							value={areaIds}
+						/>
+					</div>
+				</CardBody>
+				<CardFooter>
+					<SubmitButton isPending={isPending}>
+						{t(sender === null ? 'sending.create' : 'sending.save')}
+					</SubmitButton>
+				</CardFooter>
+			</PostForm>
+		</Card>
 	);
 }

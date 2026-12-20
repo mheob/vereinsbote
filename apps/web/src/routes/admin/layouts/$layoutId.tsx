@@ -4,6 +4,7 @@ import type { ReactNode } from 'react';
 import { ReplaceLayoutForm } from '@/components/admin/layouts/replace-layout-form';
 import { Announcements, useAnnouncer } from '@/components/announcements';
 import { linkClass } from '@/components/styles';
+import { Page, PageHeader } from '@/components/ui/page';
 import { loadLayoutPage } from '@/functions/layouts';
 import type { AdminTitleContext } from '@/i18n/page-title';
 import { adminPageHead } from '@/i18n/page-title';
@@ -24,25 +25,24 @@ export const Route = createFileRoute('/admin/layouts/$layoutId')({
 		if (data === null) return null;
 		const { usedBy } = data.layout;
 		return (
-			<div className="flex flex-col gap-6">
+			<Page>
 				<Link className={`self-start ${linkClass}`} to="/admin/layouts">
 					{t('layouts.back')}
 				</Link>
-				<div className="flex max-w-3xl flex-col gap-2">
-					<h1 className="text-2xl font-bold">{data.layout.name}</h1>
-					<p>
-						{usedBy === 0
+				<PageHeader
+					description={
+						usedBy === 0
 							? t('layouts.notUsed')
 							: t('layouts.usageNote', {
 									usage:
 										usedBy === 1 ? t('layouts.usedByOne') : t('layouts.usedBy', { count: usedBy }),
-								})}
-					</p>
-					<p>{t('layouts.replaceHelp')}</p>
-					<Announcements announcement={announcement} />
-				</div>
+								})
+					}
+					title={data.layout.name}
+				/>
+				<Announcements announcement={announcement} />
 				<ReplaceLayoutForm announce={announce} page={data} />
-			</div>
+			</Page>
 		);
 	},
 	// A fresh layout on every visit.

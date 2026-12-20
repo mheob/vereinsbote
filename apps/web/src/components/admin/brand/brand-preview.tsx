@@ -3,6 +3,7 @@ import { useId, useMemo, useState } from 'react';
 
 import { MailPreview } from '@/components/preview/mail-preview';
 import { useCompiledPreview } from '@/components/preview/use-compiled-preview';
+import { Card, CardBody, CardHeader } from '@/components/ui/card';
 import { useT } from '@/i18n/use-t';
 import type { Brand } from '@/mail/brand/brand-schema';
 import { contactPlaceholderValues } from '@/mail/placeholders/contact-values';
@@ -53,14 +54,15 @@ export function BrandPreview({
 	);
 	const state = useCompiledPreview(source, lastValid, appOrigin, PREVIEW_VALUES);
 	return (
-		<section
-			aria-labelledby={headingId}
-			className="flex flex-col gap-4 lg:sticky lg:top-4 lg:self-start"
-		>
-			<h2 className="text-xl font-bold" id={headingId}>
-				{t('brand.previewTitle')}
-			</h2>
-			<MailPreview state={state} title={t('brand.previewFrame')} />
-		</section>
+		// The mail itself is a light paper surface in both themes (`MailPreview`); the card around it
+		// follows the theme. Beside the form it stays in view while the form scrolls.
+		<div className="xl:sticky xl:top-4">
+			<Card labelledBy={headingId}>
+				<CardHeader headingId={headingId} title={t('brand.previewTitle')} />
+				<CardBody>
+					<MailPreview state={state} title={t('brand.previewFrame')} />
+				</CardBody>
+			</Card>
+		</div>
 	);
 }

@@ -15,6 +15,7 @@ import { SystemSenderControl } from '@/components/admin/sending/system-sender-co
 import { Announcements, useAnnouncer } from '@/components/announcements';
 import { clearHistoryNotice } from '@/components/contacts/history-notice';
 import { linkClass } from '@/components/styles';
+import { Page, PageHeader } from '@/components/ui/page';
 import { loadSenderPage } from '@/functions/sending';
 import type { AdminTitleContext } from '@/i18n/page-title';
 import { adminPageHead } from '@/i18n/page-title';
@@ -64,24 +65,28 @@ export const Route = createFileRoute('/admin/sending/senders/$senderId')({
 		const sender = data?.sender ?? null;
 		if (data === null || sender === null) return null;
 		return (
-			<div className="flex flex-col gap-8">
+			<Page>
 				<Link className={`self-start ${linkClass}`} to="/admin/sending">
 					{t('sending.back')}
 				</Link>
-				<div className="flex max-w-3xl flex-col gap-2">
-					<h1 className="text-2xl font-bold">{sender.email}</h1>
-					<Announcements announcement={announcement} />
-				</div>
+				<PageHeader title={sender.email} />
+				<Announcements announcement={announcement} />
 				<SenderForm announce={announce} key={sender.version} onSelfTest={setResult} page={data} />
-				<SystemSenderControl announce={announce} isSystem={sender.isSystem} senderId={sender.id} />
-				<SelfTest
-					announce={announce}
-					defaultProbe={data.adminEmail}
-					isGraph={sender.connectionKind === 'graph'}
-					onResult={setResult}
-					result={result}
-					senderId={sender.id}
-				/>
+				<div className="grid items-start gap-6 lg:grid-cols-2">
+					<SystemSenderControl
+						announce={announce}
+						isSystem={sender.isSystem}
+						senderId={sender.id}
+					/>
+					<SelfTest
+						announce={announce}
+						defaultProbe={data.adminEmail}
+						isGraph={sender.connectionKind === 'graph'}
+						onResult={setResult}
+						result={result}
+						senderId={sender.id}
+					/>
+				</div>
 				<div>
 					<DeleteSendingDialog
 						announce={announce}
@@ -94,7 +99,7 @@ export const Route = createFileRoute('/admin/sending/senders/$senderId')({
 						onRefused={onRefused}
 					/>
 				</div>
-			</div>
+			</Page>
 		);
 	},
 	// A fresh sender on every visit.

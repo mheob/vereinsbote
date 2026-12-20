@@ -5,6 +5,8 @@ import { Cell, Column, Row, Table, TableBody, TableHeader } from 'react-aria-com
 
 import type { Announce } from '@/components/announcements';
 import { linkClass } from '@/components/styles';
+import { Card } from '@/components/ui/card';
+import { EmptyState } from '@/components/ui/empty-state';
 import type { LayoutListPage } from '@/functions/layouts';
 import { useT } from '@/i18n/use-t';
 
@@ -12,11 +14,12 @@ import { DeleteLayoutDialog } from './delete-layout-dialog';
 
 type ListedLayout = LayoutListPage['layouts'][number];
 
-const headerCellClass = 'px-3 py-2 text-left font-semibold whitespace-nowrap';
+const headerCellClass =
+	'bg-surface-muted px-5 py-2.5 text-left text-xs font-semibold tracking-wide whitespace-nowrap text-fg-muted uppercase';
 const cellClass =
-	'px-3 py-2 align-top outline-none data-focus-visible:outline-2 data-focus-visible:-outline-offset-2 data-focus-visible:outline-focus';
+	'px-5 py-3 align-top outline-none data-focus-visible:outline-2 data-focus-visible:-outline-offset-2 data-focus-visible:outline-focus';
 const rowClass =
-	'border-b border-line outline-none data-focus-visible:outline-2 data-focus-visible:-outline-offset-2 data-focus-visible:outline-focus';
+	'border-t border-line outline-none data-focus-visible:outline-2 data-focus-visible:-outline-offset-2 data-focus-visible:outline-focus';
 
 /**
  * The name of a layout as the link to its page.
@@ -113,50 +116,56 @@ export function LayoutsTable({
 	const t = useT();
 	const prefix = useId();
 	const renderEmptyState = useCallback(
-		() => <p className="px-3 py-6">{t('layouts.empty')}</p>,
+		() => (
+			<div className="p-5">
+				<EmptyState>{t('layouts.empty')}</EmptyState>
+			</div>
+		),
 		[t],
 	);
 	return (
-		<div className="overflow-x-auto">
-			<Table
-				aria-label={t('layouts.tableCaption')}
-				className="w-full border-collapse outline-none data-focus-visible:outline-2 data-focus-visible:outline-focus"
-			>
-				<TableHeader className="border-b border-line-strong">
-					<Column className={headerCellClass} isRowHeader>
-						{t('layouts.nameColumn')}
-					</Column>
-					<Column className={headerCellClass}>{t('layouts.usedColumn')}</Column>
-					<Column className={headerCellClass}>{t('layouts.actions')}</Column>
-				</TableHeader>
-				<TableBody
-					className="data-empty:text-center"
-					items={layouts}
-					renderEmptyState={renderEmptyState}
+		<Card as="div">
+			<div className="relative overflow-x-auto">
+				<Table
+					aria-label={t('layouts.tableCaption')}
+					className="w-full border-collapse outline-none data-focus-visible:outline-2 data-focus-visible:outline-focus"
 				>
-					{(item) => {
-						const usageId = `${prefix}-${item.id}`;
-						return (
-							<Row className={rowClass} id={item.id}>
-								<Cell className={cellClass}>
-									<LayoutLink id={item.id} name={item.name} />
-								</Cell>
-								<Cell className={cellClass}>
-									<span id={usageId}>{usageText(item.usedBy, t)}</span>
-								</Cell>
-								<Cell className={cellClass}>
-									<LayoutActions
-										announce={announce}
-										item={item}
-										onChanged={onChanged}
-										usageId={usageId}
-									/>
-								</Cell>
-							</Row>
-						);
-					}}
-				</TableBody>
-			</Table>
-		</div>
+					<TableHeader>
+						<Column className={headerCellClass} isRowHeader>
+							{t('layouts.nameColumn')}
+						</Column>
+						<Column className={headerCellClass}>{t('layouts.usedColumn')}</Column>
+						<Column className={headerCellClass}>{t('layouts.actions')}</Column>
+					</TableHeader>
+					<TableBody
+						className="data-empty:text-center"
+						items={layouts}
+						renderEmptyState={renderEmptyState}
+					>
+						{(item) => {
+							const usageId = `${prefix}-${item.id}`;
+							return (
+								<Row className={rowClass} id={item.id}>
+									<Cell className={cellClass}>
+										<LayoutLink id={item.id} name={item.name} />
+									</Cell>
+									<Cell className={cellClass}>
+										<span id={usageId}>{usageText(item.usedBy, t)}</span>
+									</Cell>
+									<Cell className={cellClass}>
+										<LayoutActions
+											announce={announce}
+											item={item}
+											onChanged={onChanged}
+											usageId={usageId}
+										/>
+									</Cell>
+								</Row>
+							);
+						}}
+					</TableBody>
+				</Table>
+			</div>
+		</Card>
 	);
 }

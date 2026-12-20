@@ -1,7 +1,9 @@
 import type { ReactNode } from 'react';
-import { useCallback } from 'react';
+import { useCallback, useId } from 'react';
 import { Label, RadioGroup } from 'react-aria-components';
 
+import { Card, CardBody, CardHeader } from '@/components/ui/card';
+import { Notice } from '@/components/ui/notice';
 import { useT } from '@/i18n/use-t';
 import type { IconVariant } from '@/mail/brand/brand-schema';
 import { ICON_VARIANTS } from '@/mail/brand/brand-schema';
@@ -100,6 +102,7 @@ export function FooterSection({
 	announce: (text: string) => void;
 }>): ReactNode {
 	const t = useT();
+	const headingId = useId();
 	const { footer } = draft;
 	const urlHelp = t('brand.urlHelp');
 	const changeLinks = useCallback(
@@ -115,80 +118,82 @@ export function FooterSection({
 		[onChange],
 	);
 	return (
-		<section className="flex flex-col gap-4">
-			<h2 className="text-xl font-bold">{t('brand.footerTitle')}</h2>
-			<FooterText
-				field="address"
-				label={t('brand.address')}
-				maxLength={MAX_ADDRESS_LENGTH}
-				multiline
-				name="address"
-				onChange={onChange}
-				value={footer.address}
-			/>
-			<FooterText
-				field="register"
-				label={t('brand.register')}
-				maxLength={MAX_REGISTER_LENGTH}
-				name="register"
-				onChange={onChange}
-				value={footer.register}
-			/>
-			<FooterText
-				field="imprintUrl"
-				help={urlHelp}
-				label={t('brand.imprintUrl')}
-				maxLength={MAX_URL_LENGTH}
-				name="imprintUrl"
-				onChange={onChange}
-				value={footer.imprintUrl}
-			/>
-			<FooterText
-				field="privacyUrl"
-				help={urlHelp}
-				label={t('brand.privacyUrl')}
-				maxLength={MAX_URL_LENGTH}
-				name="privacyUrl"
-				onChange={onChange}
-				value={footer.privacyUrl}
-			/>
-			{recommendsLegalLinks(draft) ? (
-				<p className="text-sm font-semibold text-warning">{t('brand.legalRecommended')}</p>
-			) : null}
-			<FooterText
-				field="websiteUrl"
-				help={urlHelp}
-				label={t('brand.websiteUrl')}
-				maxLength={MAX_URL_LENGTH}
-				name="websiteUrl"
-				onChange={onChange}
-				value={footer.websiteUrl}
-			/>
-			<FooterText
-				field="text"
-				label={t('brand.footerText')}
-				maxLength={MAX_FOOTER_TEXT_LENGTH}
-				multiline
-				name="footerText"
-				onChange={onChange}
-				value={footer.text}
-			/>
-			<h3 className="text-lg font-bold">{t('brand.linksTitle')}</h3>
-			<FooterLinksField announce={announce} links={footer.links} onChange={changeLinks} />
-			<RadioGroup
-				className="flex flex-col gap-1"
-				name="iconVariant"
-				onChange={changeVariant}
-				orientation="horizontal"
-				value={footer.iconVariant}
-			>
-				<Label className="font-semibold">{t('brand.iconVariant')}</Label>
-				<div className="flex gap-6">
-					{ICON_VARIANTS.map((variant) => (
-						<Choice key={variant} label={t(VARIANT_LABELS[variant])} value={variant} />
-					))}
-				</div>
-			</RadioGroup>
-		</section>
+		<Card labelledBy={headingId}>
+			<CardHeader headingId={headingId} title={t('brand.footerTitle')} />
+			<CardBody>
+				<FooterText
+					field="address"
+					label={t('brand.address')}
+					maxLength={MAX_ADDRESS_LENGTH}
+					multiline
+					name="address"
+					onChange={onChange}
+					value={footer.address}
+				/>
+				<FooterText
+					field="register"
+					label={t('brand.register')}
+					maxLength={MAX_REGISTER_LENGTH}
+					name="register"
+					onChange={onChange}
+					value={footer.register}
+				/>
+				<FooterText
+					field="imprintUrl"
+					help={urlHelp}
+					label={t('brand.imprintUrl')}
+					maxLength={MAX_URL_LENGTH}
+					name="imprintUrl"
+					onChange={onChange}
+					value={footer.imprintUrl}
+				/>
+				<FooterText
+					field="privacyUrl"
+					help={urlHelp}
+					label={t('brand.privacyUrl')}
+					maxLength={MAX_URL_LENGTH}
+					name="privacyUrl"
+					onChange={onChange}
+					value={footer.privacyUrl}
+				/>
+				{recommendsLegalLinks(draft) ? (
+					<Notice tone="warning">{t('brand.legalRecommended')}</Notice>
+				) : null}
+				<FooterText
+					field="websiteUrl"
+					help={urlHelp}
+					label={t('brand.websiteUrl')}
+					maxLength={MAX_URL_LENGTH}
+					name="websiteUrl"
+					onChange={onChange}
+					value={footer.websiteUrl}
+				/>
+				<FooterText
+					field="text"
+					label={t('brand.footerText')}
+					maxLength={MAX_FOOTER_TEXT_LENGTH}
+					multiline
+					name="footerText"
+					onChange={onChange}
+					value={footer.text}
+				/>
+				<h3 className="mt-2 border-t border-line pt-4 font-semibold">{t('brand.linksTitle')}</h3>
+				<FooterLinksField announce={announce} links={footer.links} onChange={changeLinks} />
+				<RadioGroup
+					className="flex flex-col gap-1"
+					name="iconVariant"
+					onChange={changeVariant}
+					orientation="horizontal"
+					value={footer.iconVariant}
+				>
+					<Label className="font-semibold">{t('brand.iconVariant')}</Label>
+					<div className="flex gap-6">
+						{ICON_VARIANTS.map((variant) => (
+							<Choice key={variant} label={t(VARIANT_LABELS[variant])} value={variant} />
+						))}
+					</div>
+				</RadioGroup>
+			</CardBody>
+		</Card>
 	);
 }

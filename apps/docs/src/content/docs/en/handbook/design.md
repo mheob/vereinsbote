@@ -16,7 +16,7 @@ As long as nobody has saved the brand, the mails look neutral, and the start pag
 
 ![The "Brand" page under "Administration": on the left the club name and header logo fields with the alternative text, on the right the preview of an invitation to the Sommerfest with the logo in the "Desktop" view.](../../../../assets/screenshots/en/brand.png)
 
-1. Open "Administration" → "Corporate design" (the page is called "Brand"). The settings are on the left, the "Preview" of a sample mail on the right, switchable between "Desktop", "Mobile" and "Plain text". On narrow screens you switch between the tabs "Settings" and "Preview".
+1. Open "Administration" → "Corporate design" (the page is called "Brand"). The settings are on the left, each section (logos, colours, fonts, footer) on a card of its own, the "Preview" of a sample mail on the right, switchable between "Desktop", "Mobile" and "Plain text". The mail in the preview stays light in dark mode too, as its recipients see it. In a window narrower than 1280 pixels you switch between the tabs "Settings" and "Preview".
 2. Under "Club name", enter the name of the club, at most 100 characters.
 3. Under "Logos", drop the "Header logo" and, if you like, the "Footer logo (optional)" onto the area "Drop an image here", or pick it with "Choose an image". SVG works here too; your browser scales the image to at most 1200 pixels wide.
 4. Give each logo an alternative text (at most 200 characters). It describes the image for people who cannot see it.

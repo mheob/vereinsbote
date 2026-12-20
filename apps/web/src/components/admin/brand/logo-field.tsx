@@ -3,7 +3,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { Button } from 'react-aria-components';
 
 import { ImageUpload } from '@/components/images/image-upload';
-import { secondaryButtonClass } from '@/components/styles';
+import { buttonClass } from '@/components/ui/button';
 import { useT } from '@/i18n/use-t';
 import type { BrandLogo } from '@/mail/brand/brand-schema';
 import { mediaPath } from '@/server/media/ids';
@@ -78,7 +78,7 @@ export function LogoField({
 				<>
 					<img
 						alt={t('brand.logoCurrent', { logo: legend })}
-						className="size-auto max-h-24 max-w-full self-start rounded-md border border-line-strong bg-paper p-2"
+						className="size-auto max-h-24 max-w-full self-start rounded-control border border-line bg-paper p-2"
 						src={mediaPath(logo.mediaId, logo.type)}
 					/>
 					<BrandTextField
@@ -88,7 +88,7 @@ export function LogoField({
 						onChange={changeAlt}
 						value={logo.alt}
 					/>
-					<Button className={`self-start ${secondaryButtonClass}`} onPress={remove}>
+					<Button className={`self-start ${buttonClass('secondary', 'sm')}`} onPress={remove}>
 						{t('brand.removeLogo', { logo: legend })}
 					</Button>
 				</>

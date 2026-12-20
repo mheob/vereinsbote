@@ -8,6 +8,7 @@ import type { Announce } from '@/components/announcements';
 import { PostForm } from '@/components/post-form';
 import { inputClass } from '@/components/styles';
 import { SubmitButton } from '@/components/submit-button';
+import { Card, CardBody, CardFooter, CardHeader } from '@/components/ui/card';
 import { useFormSubmit } from '@/components/use-form-submit';
 import { submitCreateArea } from '@/functions/areas';
 import { useT } from '@/i18n/use-t';
@@ -55,31 +56,32 @@ export function CreateAreaForm({ announce }: Readonly<{ announce: Announce }>): 
 		if (state !== null) inputRef.current?.focus();
 	}, [state]);
 	return (
-		<section aria-labelledby={headingId} className="flex max-w-md flex-col gap-4">
-			<h2 className="text-xl font-bold" id={headingId}>
-				{t('areas.createTitle')}
-			</h2>
+		<Card labelledBy={headingId}>
+			<CardHeader headingId={headingId} title={t('areas.createTitle')} />
 			<PostForm
 				aria-labelledby={headingId}
-				className="flex flex-col gap-4"
 				onSubmit={onSubmit}
 				ref={formRef}
 				validationErrors={validationErrors}
 			>
-				<TextField
-					autoComplete="off"
-					className="flex flex-col gap-1"
-					isRequired
-					maxLength={MAX_AREA_NAME_LENGTH}
-					name="name"
-					validate={validateName}
-				>
-					<Label className="font-semibold">{t('areas.nameLabel')}</Label>
-					<Input className={inputClass} ref={inputRef} />
-					<FieldError className="text-sm text-danger" />
-				</TextField>
-				<SubmitButton isPending={isPending}>{t('areas.createSubmit')}</SubmitButton>
+				<CardBody>
+					<TextField
+						autoComplete="off"
+						className="flex max-w-md flex-col gap-1"
+						isRequired
+						maxLength={MAX_AREA_NAME_LENGTH}
+						name="name"
+						validate={validateName}
+					>
+						<Label className="font-semibold">{t('areas.nameLabel')}</Label>
+						<Input className={inputClass} ref={inputRef} />
+						<FieldError className="text-sm text-danger" />
+					</TextField>
+				</CardBody>
+				<CardFooter>
+					<SubmitButton isPending={isPending}>{t('areas.createSubmit')}</SubmitButton>
+				</CardFooter>
 			</PostForm>
-		</section>
+		</Card>
 	);
 }

@@ -4,75 +4,21 @@ import { useCallback, useMemo } from 'react';
 import { Cell, Column, Row, Table, TableBody, TableHeader } from 'react-aria-components';
 
 import { linkClass } from '@/components/styles';
+import { Badge } from '@/components/ui/badge';
+import { EmptyState } from '@/components/ui/empty-state';
 import type { OverviewConnection, OverviewSender } from '@/functions/sending';
 import { useLocale, useT } from '@/i18n/use-t';
-import { formatClubDate } from '@/server/contacts/calendar';
-import { disturbanceReason } from '@/server/sending/disturbance';
 
-/** From how many days before the expiry of a secret the overview warns. */
-const SECRET_WARNING_DAYS = 30;
-
-/** What the overview says about a disturbance, by its reason. */
-const DISTURBANCE_STATES = {
-	credentials: 'sending.stateDisturbed',
-	domain: 'sending.stateDomainRefused',
-	mailbox: 'sending.stateMailboxRefused',
-} as const;
+import { connectionStates } from './connection-states';
 
 const tableClass =
 	'w-full border-collapse outline-none data-focus-visible:outline-2 data-focus-visible:outline-focus';
-const headerCellClass = 'px-3 py-2 text-left font-semibold whitespace-nowrap';
+const headerCellClass =
+	'bg-surface-muted px-5 py-2.5 text-left text-xs font-semibold tracking-wide whitespace-nowrap text-fg-muted uppercase';
 const cellClass =
-	'px-3 py-2 align-top outline-none data-focus-visible:outline-2 data-focus-visible:-outline-offset-2 data-focus-visible:outline-focus';
+	'px-5 py-3 align-top outline-none data-focus-visible:outline-2 data-focus-visible:-outline-offset-2 data-focus-visible:outline-focus';
 const rowClass =
-	'border-b border-line outline-none data-focus-visible:outline-2 data-focus-visible:-outline-offset-2 data-focus-visible:outline-focus';
-
-/** One thing that is wrong with, or worth knowing about, a connection. */
-interface State {
-	readonly text: string;
-	readonly isWarning: boolean;
-}
-
-/**
- * What the overview says about a connection: disturbed (credentials refused, or the mailbox or
- * the domain), secret about to expire or expired, a webhook secret that does not decrypt,
- * restriction missing or not checkable; „In Ordnung“ when there is nothing to say.
- *
- * @param connection The connection.
- * @param t The translation function.
- * @param locale The language, for the date.
- * @returns The states, at least one.
- */
-function connectionStates(
-	connection: OverviewConnection,
-	t: ReturnType<typeof useT>,
-	locale: ReturnType<typeof useLocale>,
-): State[] {
-	const states: State[] = [];
-	if (connection.disturbedSince !== null) {
-		const since = new Date(connection.disturbedSince);
-		const date = formatClubDate(since, locale);
-		const key = DISTURBANCE_STATES[disturbanceReason(connection.disturbedCode)];
-		states.push({ isWarning: true, text: t(key, { date }) });
-	}
-	const days = connection.secretDaysLeft;
-	if (days !== null && days <= SECRET_WARNING_DAYS) {
-		let text = t('sending.secretExpiresIn', { count: days });
-		if (days < 0) text = t('sending.secretExpired');
-		else if (days === 0) text = t('sending.secretExpiresToday');
-		else if (days === 1) text = t('sending.secretExpiresTomorrow');
-		states.push({ isWarning: true, text });
-	}
-	if (connection.webhookSecretBroken) {
-		states.push({ isWarning: true, text: t('sending.webhookSecretBroken') });
-	}
-	if (connection.restriction === 'readable') {
-		states.push({ isWarning: true, text: t('sending.restrictionReadable') });
-	} else if (connection.restriction === 'unknown') {
-		states.push({ isWarning: false, text: t('sending.restrictionUnknown') });
-	}
-	return states.length === 0 ? [{ isWarning: false, text: t('sending.stateOk') }] : states;
-}
+	'border-t border-line outline-none data-focus-visible:outline-2 data-focus-visible:-outline-offset-2 data-focus-visible:outline-focus';
 
 /**
  * A link to the page of a connection.
@@ -134,13 +80,17 @@ export function ConnectionsTable({
 	const t = useT();
 	const locale = useLocale();
 	const renderEmptyState = useCallback(
-		() => <p className="px-3 py-6">{t('sending.connectionsEmpty')}</p>,
+		() => (
+			<div className="p-5">
+				<EmptyState>{t('sending.connectionsEmpty')}</EmptyState>
+			</div>
+		),
 		[t],
 	);
 	return (
-		<div className="overflow-x-auto">
+		<div className="relative overflow-x-auto">
 			<Table aria-label={t('sending.connectionsCaption')} className={tableClass}>
-				<TableHeader className="border-b border-line-strong">
+				<TableHeader>
 					<Column className={headerCellClass} isRowHeader>
 						{t('sending.nameColumn')}
 					</Column>
@@ -162,13 +112,10 @@ export function ConnectionsTable({
 								{t(item.kind === 'graph' ? 'sending.kindGraph' : 'sending.kindResend')}
 							</Cell>
 							<Cell className={cellClass}>
-								<ul>
+								<ul className="flex flex-wrap gap-1.5">
 									{connectionStates(item, t, locale).map((state) => (
-										<li
-											className={state.isWarning ? 'font-semibold text-danger' : undefined}
-											key={state.text}
-										>
-											{state.text}
+										<li key={state.text}>
+											<Badge tone={state.tone}>{state.text}</Badge>
 										</li>
 									))}
 								</ul>
@@ -195,13 +142,17 @@ export function SendersTable({
 }: Readonly<{ senders: readonly OverviewSender[] }>): ReactNode {
 	const t = useT();
 	const renderEmptyState = useCallback(
-		() => <p className="px-3 py-6">{t('sending.sendersEmpty')}</p>,
+		() => (
+			<div className="p-5">
+				<EmptyState>{t('sending.sendersEmpty')}</EmptyState>
+			</div>
+		),
 		[t],
 	);
 	return (
-		<div className="overflow-x-auto">
+		<div className="relative overflow-x-auto">
 			<Table aria-label={t('sending.sendersCaption')} className={tableClass}>
-				<TableHeader className="border-b border-line-strong">
+				<TableHeader>
 					<Column className={headerCellClass} isRowHeader>
 						{t('sending.addressColumn')}
 					</Column>
@@ -222,8 +173,8 @@ export function SendersTable({
 							<Cell className={cellClass}>
 								<SenderLink email={item.email} id={item.id} />
 								{item.isSystem ? (
-									<span className="ml-2 rounded-sm border border-line-strong px-1.5 text-sm">
-										{t('sending.systemSender')}
+									<span className="ml-2">
+										<Badge tone="brand">{t('sending.systemSender')}</Badge>
 									</span>
 								) : null}
 							</Cell>
