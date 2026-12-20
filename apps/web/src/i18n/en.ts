@@ -1375,7 +1375,7 @@ export const en: Record<keyof typeof de, string> = {
 	'occasions.archiveText':
 		'The occasion already has waves, so it is archived: it can then no longer be chosen or changed, its history and opt-outs stay.',
 	'occasions.archiveTitle': 'Archive “{name}”?',
-	'occasions.archived': '(archived)',
+	'occasions.archived': 'Archived',
 	'occasions.archivedInvalid': 'The occasion is archived and cannot be changed any more.',
 	'occasions.archivedNote':
 		'This occasion is archived. It can no longer be chosen or changed; its history and opt-outs are kept.',

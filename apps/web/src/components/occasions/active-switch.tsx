@@ -2,21 +2,16 @@ import { useRouter } from '@tanstack/react-router';
 import { useServerFn } from '@tanstack/react-start';
 import type { ReactNode } from 'react';
 import { useCallback, useOptimistic, useTransition } from 'react';
-import { SwitchButton, SwitchField, Text } from 'react-aria-components';
 
 import type { Announce } from '@/components/announcements';
 import { FAILED, settle } from '@/components/settle';
+import { Switch } from '@/components/ui/switch';
 import { useHydrated } from '@/components/use-hydrated';
 import { submitSetOccasionActive } from '@/functions/occasions';
 import type { MessageKey } from '@/i18n/translate';
 import { useT } from '@/i18n/use-t';
 import { CATCH_UP_DAYS } from '@/server/date-rules/limits';
 import type { OccasionFailure } from '@/server/occasions/failures';
-
-const trackClass =
-	'flex h-6 w-11 shrink-0 items-center rounded-full border-2 border-line-strong bg-surface p-0.5 transition-colors group-data-disabled:opacity-60 group-data-focus-visible:outline-2 group-data-focus-visible:outline-offset-2 group-data-focus-visible:outline-focus group-data-selected:border-brand group-data-selected:bg-brand motion-reduce:transition-none';
-const knobClass =
-	'size-4 rounded-full bg-line-strong transition-transform group-data-selected:translate-x-5 group-data-selected:bg-on-brand motion-reduce:transition-none';
 
 /**
  * The message for a refused switch.
@@ -85,24 +80,15 @@ export function ActiveSwitch({
 		[announce, id, router, setActive, showOn, t, version],
 	);
 	return (
-		<SwitchField
-			className="flex flex-col gap-1"
+		<Switch
+			description={t('occasions.activeHelp', { days: CATCH_UP_DAYS })}
 			// Disabled until hydrated, so the browser cannot flip it without its handler.
 			isDisabled={!hydrated}
 			// Read-only while a switch is on its way: the focus stays, a second press waits.
 			isReadOnly={isPending}
 			isSelected={shownOn}
+			label={t('occasions.activeLabel')}
 			onChange={change}
-		>
-			<SwitchButton className="group flex items-center gap-3 self-start font-semibold">
-				<span className={trackClass}>
-					<span className={knobClass} />
-				</span>
-				{t('occasions.activeLabel')}
-			</SwitchButton>
-			<Text className="text-sm text-fg-muted" slot="description">
-				{t('occasions.activeHelp', { days: CATCH_UP_DAYS })}
-			</Text>
-		</SwitchField>
+		/>
 	);
 }

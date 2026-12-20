@@ -478,7 +478,7 @@ test('an editor creates a birthday occasion, previews it, tests it and switches 
 	await choose(eva, { label: 'Vorlage', option: TEMPLATE });
 	await choose(eva, { label: 'Absender', option: SENDER_LABEL });
 	// A personal occasion sends no unsubscribe link unless the editor turns it on.
-	await expect(eva.getByRole('checkbox', { name: 'Abmeldelink in jeder Mail' })).not.toBeChecked();
+	await expect(eva.getByRole('switch', { name: 'Abmeldelink in jeder Mail' })).not.toBeChecked();
 	await expect(eva.getByText(/^Der Anlass ist zunächst ausgeschaltet\./u)).toBeVisible();
 	await expectNoA11yViolations(eva);
 	await create.click();

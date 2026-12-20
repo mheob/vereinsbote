@@ -37,7 +37,7 @@ Bevor du anfängst, braucht der Bereich eine [Vorlage](/handbook/templates/) und
    - „Rundschreiben“: eine Mail pro Adresse, nachrangig beim Tageslimit. Haben mehrere Kontakte dieselbe E-Mail-Adresse, etwa eine Familie, bekommen sie zusammen eine Mail; ihre Werte kommen vom ersten dieser Kontakte (Mitglieder vor Partnern, dann nach Nummer).
 6. Wähle die „Vorlage“ aus den Vorlagen des Bereichs.
 7. Wähle den „Absender“ aus den Absendern, die dem Bereich freigegeben sind.
-8. Lass „Abmeldelink in jeder Mail“ angehakt oder nimm den Haken heraus. Vorbelegt ist er nach Art: bei Rundschreiben an, bei persönlichen Anlässen aus.
+8. Lass den Schalter „Abmeldelink in jeder Mail“ an oder schalte ihn aus. Vorbelegt ist er nach Art: bei Rundschreiben an, bei persönlichen Anlässen aus.
 9. Klick „Anlass anlegen“. Die Seite des neuen Anlasses öffnet sich.
 
 Nutzt die Vorlage Platzhalter, die dieser Anlass nicht füllen kann, lehnt das Formular ab. Ein manueller Anlass füllt keine Anlass-Platzhalter: „Die Vorlage nutzt Anlass-Platzhalter (Jahre, Datum des Anlasses), die nur ein Anlass mit Datumsregel füllt. Wähle eine andere Vorlage oder entferne die Platzhalter.“ Dasselbe gilt für Rechnungs-Platzhalter, die nur ein Anlass für Rechnungen oder Gutschriften füllt.
@@ -54,7 +54,7 @@ Mit „Versenden“ im Bereich steht oben auf der Seite der Link „Versenden“
 
 ## Der Abmeldelink
 
-Ist „Abmeldelink in jeder Mail“ angehakt, trägt jede Mail des Anlasses einen Link, mit dem sich der Empfänger abmeldet: nur von diesem Anlass oder von allen Mails des Bereichs. Die Abmeldung gilt auch für alle späteren Wellen. In eine Vorlage aus Bausteinen musst du den Link nicht selbst schreiben; das Standard-Layout setzt ihn in die Fußzeile. Der Abmeldelink einer Testmail oder Vorschau meldet niemanden ab. Mehr zu Abmeldungen steht unter [Kontakte](/handbook/contacts/).
+Ist der Schalter „Abmeldelink in jeder Mail“ an, trägt jede Mail des Anlasses einen Link, mit dem sich der Empfänger abmeldet: nur von diesem Anlass oder von allen Mails des Bereichs. Die Abmeldung gilt auch für alle späteren Wellen. In eine Vorlage aus Bausteinen musst du den Link nicht selbst schreiben; das Standard-Layout setzt ihn in die Fußzeile. Der Abmeldelink einer Testmail oder Vorschau meldet niemanden ab. Mehr zu Abmeldungen steht unter [Kontakte](/handbook/contacts/).
 
 Mails zu Rechnungen und Gutschriften haben nie einen Abmeldelink.
 

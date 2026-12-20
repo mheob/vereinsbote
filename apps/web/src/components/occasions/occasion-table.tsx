@@ -5,6 +5,9 @@ import { Cell, Column, Row, Table, TableBody, TableHeader } from 'react-aria-com
 
 import type { Announce } from '@/components/announcements';
 import { linkClass } from '@/components/styles';
+import { Badge } from '@/components/ui/badge';
+import { buttonClass } from '@/components/ui/button';
+import { EmptyState } from '@/components/ui/empty-state';
 import type {
 	OccasionArea,
 	OccasionListPage,
@@ -20,11 +23,12 @@ import { triggerText } from './rule-summary';
 
 type ListedOccasion = OccasionListPage['occasions'][number];
 
-const headerCellClass = 'px-3 py-2 text-left font-semibold whitespace-nowrap';
+const headerCellClass =
+	'bg-surface-muted px-5 py-2.5 text-left text-xs font-semibold tracking-wide whitespace-nowrap text-fg-muted uppercase';
 const cellClass =
-	'px-3 py-2 align-top outline-none data-focus-visible:outline-2 data-focus-visible:-outline-offset-2 data-focus-visible:outline-focus';
+	'px-5 py-3 align-top outline-none data-focus-visible:outline-2 data-focus-visible:-outline-offset-2 data-focus-visible:outline-focus';
 const rowClass =
-	'border-b border-line outline-none data-focus-visible:outline-2 data-focus-visible:-outline-offset-2 data-focus-visible:outline-focus';
+	'border-t border-line outline-none data-hovered:bg-surface-muted data-focus-visible:outline-2 data-focus-visible:-outline-offset-2 data-focus-visible:outline-focus';
 
 /**
  * The name of an occasion as the link to its page.
@@ -73,7 +77,7 @@ function OccasionActions({
 		<div className="flex flex-wrap items-center gap-3">
 			<Link
 				aria-label={t('occasions.editAria', { name: item.name })}
-				className={linkClass}
+				className={buttonClass('secondary', 'sm')}
 				params={params}
 				to="/occasions/$occasionId"
 			>
@@ -84,6 +88,7 @@ function OccasionActions({
 				label={t('occasions.deleteAria', { name: item.name })}
 				occasion={item}
 				onRemoved={removed}
+				size="sm"
 			/>
 		</div>
 	);
@@ -132,7 +137,11 @@ export function OccasionTable({
 	);
 	const showActions = areas.some(({ canEdit }) => canEdit);
 	const renderEmptyState = useCallback(
-		() => <p className="px-3 py-6">{t('occasions.empty')}</p>,
+		() => (
+			<div className="p-5">
+				<EmptyState>{t('occasions.empty')}</EmptyState>
+			</div>
+		),
 		[t],
 	);
 	return (
@@ -167,7 +176,9 @@ export function OccasionTable({
 								<Cell className={cellClass}>
 									<OccasionLink id={item.id} name={item.name} />
 									{item.archivedAt === null ? null : (
-										<span className="ml-2 text-sm text-fg-muted">{t('occasions.archived')}</span>
+										<span className="ml-2">
+											<Badge tone="neutral">{t('occasions.archived')}</Badge>
+										</span>
 									)}
 								</Cell>
 								<Cell className={cellClass}>{area?.name}</Cell>

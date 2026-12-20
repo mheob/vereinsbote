@@ -1,5 +1,9 @@
 import type { ReactNode } from 'react';
+import { useId, useMemo } from 'react';
 
+import { Badge } from '@/components/ui/badge';
+import { Card, CardBody, CardHeader } from '@/components/ui/card';
+import { Notice } from '@/components/ui/notice';
 import type { OccasionPage } from '@/functions/occasions';
 import { useLocale, useT } from '@/i18n/use-t';
 import { formatCalendarDate } from '@/server/contacts/calendar';
@@ -33,14 +37,18 @@ export function OccasionDetails({ page }: Readonly<{ page: OccasionPage }>): Rea
 		[t('occasions.triggerLabel'), t(`occasions.trigger.${choiceOf(occasion)}`)],
 	];
 	return (
-		<dl className="grid max-w-xl grid-cols-[max-content_1fr] gap-x-6 gap-y-2">
-			{rows.map(([term, value]) => (
-				<div className="contents" key={term}>
-					<dt className="font-semibold">{term}</dt>
-					<dd>{value}</dd>
-				</div>
-			))}
-		</dl>
+		<Card as="div">
+			<CardBody>
+				<dl className="grid grid-cols-[max-content_1fr] gap-x-6 gap-y-3">
+					{rows.map(([term, value]) => (
+						<div className="contents" key={term}>
+							<dt className="font-semibold">{term}</dt>
+							<dd>{value}</dd>
+						</div>
+					))}
+				</dl>
+			</CardBody>
+		</Card>
 	);
 }
 
@@ -56,7 +64,7 @@ export function OverlapNote({ names }: Readonly<{ names: readonly string[] }>): 
 	const t = useT();
 	if (names.length === 0) return null;
 	const quoted = names.map((name) => t('occasions.quoted', { name })).join(', ');
-	return <p>{t('occasions.overlap', { names: quoted })}</p>;
+	return <Notice tone="warning">{t('occasions.overlap', { names: quoted })}</Notice>;
 }
 
 /**
@@ -84,18 +92,26 @@ export function DateRuleOverview({
 }>): ReactNode {
 	const t = useT();
 	const locale = useLocale();
-	return (
-		<section className="flex max-w-xl flex-col gap-3">
-			<h2 className="text-xl font-bold">{t('occasions.dateRuleHeading')}</h2>
-			<p>{ruleSummary(rule, t)}</p>
-			<p>{ruleTiming(rule, t)}</p>
-			<p>
+	const headingId = useId();
+	const state = useMemo(
+		() => (
+			<Badge tone={activeSince === null ? 'neutral' : 'success'}>
 				{activeSince === null
 					? t('occasions.inactive')
 					: t('occasions.activeSince', { date: formatCalendarDate(activeSince, locale) })}
-			</p>
-			{children}
-			<OverlapNote names={overlaps} />
-		</section>
+			</Badge>
+		),
+		[activeSince, locale, t],
+	);
+	return (
+		<Card labelledBy={headingId}>
+			<CardHeader actions={state} headingId={headingId} title={t('occasions.dateRuleHeading')} />
+			<CardBody>
+				<p>{ruleSummary(rule, t)}</p>
+				<p>{ruleTiming(rule, t)}</p>
+				{children}
+				<OverlapNote names={overlaps} />
+			</CardBody>
+		</Card>
 	);
 }

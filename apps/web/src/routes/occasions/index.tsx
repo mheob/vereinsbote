@@ -5,14 +5,17 @@ import {
 	useLocation,
 	useRouter,
 } from '@tanstack/react-router';
+import { Plus } from 'lucide-react';
 import type { ReactNode } from 'react';
 import { startTransition, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 
 import { Announcements, useAnnouncer } from '@/components/announcements';
 import { clearHistoryNotice } from '@/components/contacts/history-notice';
 import { OccasionTable } from '@/components/occasions/occasion-table';
-import { linkClass } from '@/components/styles';
 import { AreaSelect } from '@/components/templates/area-select';
+import { buttonClass } from '@/components/ui/button';
+import { Card } from '@/components/ui/card';
+import { Page, PageHeader } from '@/components/ui/page';
 import { loadOccasionList } from '@/functions/occasions';
 import { pageHead } from '@/i18n/page-title';
 import { useT } from '@/i18n/use-t';
@@ -69,36 +72,42 @@ export const Route = createFileRoute('/occasions/')({
 					: data.occasions.filter(({ areaId }) => areaId === filter),
 			[data.occasions, filter],
 		);
-		return (
-			<>
-				<div className="flex flex-col gap-2">
-					<h1 className="text-2xl font-bold outline-none" ref={headingRef} tabIndex={-1}>
-						{t('occasions.title')}
-					</h1>
-					<Announcements announcement={announcement} />
-				</div>
-				{data.areas.some(({ canEdit }) => canEdit) ? (
-					<Link className={`self-start ${linkClass}`} to="/occasions/new">
+		const canCreate = data.areas.some(({ canEdit }) => canEdit);
+		const actions = useMemo(
+			() =>
+				canCreate ? (
+					<Link className={buttonClass('primary')} to="/occasions/new">
+						<Plus aria-hidden="true" className="size-4" />
 						{t('occasions.new')}
 					</Link>
-				) : null}
-				{data.areas.length > 1 ? (
-					<AreaSelect
-						areas={filterChoices}
-						label={t('occasions.areaLabel')}
-						onChange={setAreaFilter}
-						value={filter}
+				) : undefined,
+			[canCreate, t],
+		);
+		return (
+			<Page width="wide">
+				<PageHeader actions={actions} headingRef={headingRef} title={t('occasions.title')} />
+				<Announcements announcement={announcement} />
+				<Card as="div">
+					{data.areas.length > 1 ? (
+						<div className="border-b border-line px-5 py-4">
+							<AreaSelect
+								areas={filterChoices}
+								label={t('occasions.areaLabel')}
+								onChange={setAreaFilter}
+								value={filter}
+							/>
+						</div>
+					) : null}
+					<OccasionTable
+						announce={announce}
+						areas={data.areas}
+						occasions={shown}
+						onRemoved={onRemoved}
+						senders={data.senders}
+						templates={data.templates}
 					/>
-				) : null}
-				<OccasionTable
-					announce={announce}
-					areas={data.areas}
-					occasions={shown}
-					onRemoved={onRemoved}
-					senders={data.senders}
-					templates={data.templates}
-				/>
-			</>
+				</Card>
+			</Page>
 		);
 	},
 	// A fresh list on every visit.

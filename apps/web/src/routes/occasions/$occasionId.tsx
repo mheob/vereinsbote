@@ -11,16 +11,15 @@ import { startTransition, useCallback, useEffect, useMemo, useRef } from 'react'
 import { Announcements, useAnnouncer } from '@/components/announcements';
 import { clearHistoryNotice } from '@/components/contacts/history-notice';
 import { ActiveSwitch } from '@/components/occasions/active-switch';
-import { AutomaticPreview } from '@/components/occasions/automatic-preview';
 import type { RemovedOccasion } from '@/components/occasions/delete-occasion-dialog';
-import { DeleteOccasionDialog } from '@/components/occasions/delete-occasion-dialog';
+import { OccasionActions } from '@/components/occasions/occasion-actions';
+import { OccasionAutomatic } from '@/components/occasions/occasion-automatic';
 import { DateRuleOverview, OccasionDetails } from '@/components/occasions/occasion-details';
 import { OccasionForm } from '@/components/occasions/occasion-form';
-import { OccasionSendLinks } from '@/components/occasions/send-links';
-import { OccasionUpcoming } from '@/components/occasions/upcoming-list';
 import { formatClubDateTime } from '@/components/sending/schedule';
-import { WaveTable } from '@/components/sending/wave-table';
 import { linkClass } from '@/components/styles';
+import { Notice } from '@/components/ui/notice';
+import { Page, PageHeader } from '@/components/ui/page';
 import { loadAutomaticSection } from '@/functions/date-rules';
 import { loadOccasionPage } from '@/functions/occasions';
 import { pageHead } from '@/i18n/page-title';
@@ -105,16 +104,30 @@ export const Route = createFileRoute('/occasions/$occasionId')({
 			const scope = { areaId: occasion.areaId, field: rule.field, group: rule.group };
 			return overlappingNames({ ...scope, id: occasion.id }, page.activeRules);
 		}, [occasion.areaId, occasion.dateRule, occasion.id, page.activeRules, page.canEdit]);
+		const { canEdit, canSend, canSendInvoices } = page;
+		const actions = useMemo(
+			() => (
+				<OccasionActions
+					announce={announce}
+					canDelete={canEdit}
+					canSend={canSend}
+					canSendInvoices={canSendInvoices}
+					occasion={occasion}
+					onRemoved={onRemoved}
+				/>
+			),
+			[announce, canEdit, canSend, canSendInvoices, occasion, onRemoved],
+		);
 		return (
-			<>
+			<Page>
 				<Link className={`self-start ${linkClass}`} to="/occasions">
 					{t('occasions.back')}
 				</Link>
-				<h1 className="text-2xl font-bold outline-none" ref={headingRef} tabIndex={-1}>
-					{occasion.name}
-				</h1>
+				<PageHeader actions={actions} headingRef={headingRef} title={occasion.name} />
 				<Announcements announcement={announcement} />
-				{occasion.archivedAt === null ? null : <p>{t('occasions.archivedNote')}</p>}
+				{occasion.archivedAt === null ? null : (
+					<Notice tone="info">{t('occasions.archivedNote')}</Notice>
+				)}
 				{occasion.dateRule === null ? null : (
 					<DateRuleOverview
 						activeSince={occasion.activeSince}
@@ -136,77 +149,34 @@ export const Route = createFileRoute('/occasions/$occasionId')({
 				 * the area, the level that switches the rule (Design 11): `canSwitch` decides them.
 				 */}
 				{page.automatic === null ? null : (
-					<>
-						<OccasionUpcoming
-							// A new version (a save, a switch) loads the list anew with the page.
-							key={`upcoming-${occasion.version}`}
-							active={occasion.activeSince !== null}
-							announce={announce}
-							areaId={occasion.areaId}
-							canSend={page.canSwitch}
-							initial={page.automatic.upcoming}
-							name={name}
-							occasionId={occasion.id}
-						/>
-						<AutomaticPreview
-							announce={announce}
-							occasionId={occasion.id}
-							onGone={reload}
-							section={page.automatic}
-							unsubscribe={occasion.unsubscribe}
-						/>
-						<section aria-labelledby="occasion-waves" className="flex flex-col gap-3">
-							<h2 className="text-xl font-bold" id="occasion-waves">
-								{t('occasions.wavesHeading')}
-							</h2>
-							<WaveTable
-								emptyText={t('occasions.wavesEmpty')}
-								label={t('occasions.wavesCaption', { name })}
-								waves={page.automatic.waves}
-							/>
-							<Link className={`self-start ${linkClass}`} to="/sending">
-								{t('occasions.wavesLink')}
-							</Link>
-						</section>
-					</>
+					<OccasionAutomatic
+						announce={announce}
+						canSwitch={page.canSwitch}
+						occasion={occasion}
+						onGone={reload}
+						section={page.automatic}
+					/>
 				)}
-				<OccasionSendLinks
-					canSend={page.canSend}
-					canSendInvoices={page.canSendInvoices}
-					occasion={occasion}
-				/>
 				{page.canEdit ? (
-					<>
-						<OccasionForm
-							key={`form-${occasion.version}`}
-							activeRules={page.activeRules}
-							announce={announce}
-							areas={ownArea}
-							groups={page.groups}
-							occasion={occasion}
-							onGone={reload}
-							onSaved={reload}
-							senders={page.senders}
-							templates={page.templates}
-						/>
-						<div>
-							<DeleteOccasionDialog
-								announce={announce}
-								label={t(occasion.waves > 0 ? 'occasions.archiveAria' : 'occasions.deleteAria', {
-									name,
-								})}
-								occasion={occasion}
-								onRemoved={onRemoved}
-							/>
-						</div>
-					</>
+					<OccasionForm
+						key={`form-${occasion.version}`}
+						activeRules={page.activeRules}
+						announce={announce}
+						areas={ownArea}
+						groups={page.groups}
+						occasion={occasion}
+						onGone={reload}
+						onSaved={reload}
+						senders={page.senders}
+						templates={page.templates}
+					/>
 				) : (
 					<>
-						{page.needsSend ? <p className="max-w-xl">{t('occasions.activeEditNote')}</p> : null}
+						{page.needsSend ? <Notice tone="info">{t('occasions.activeEditNote')}</Notice> : null}
 						<OccasionDetails page={page} />
 					</>
 				)}
-			</>
+			</Page>
 		);
 	},
 	// A fresh load on every visit: a cached copy would show the occasion as it was before a save.

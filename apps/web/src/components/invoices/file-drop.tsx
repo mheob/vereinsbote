@@ -16,7 +16,9 @@ import {
 
 import type { Announce } from '@/components/announcements';
 import { FAILED, settle } from '@/components/settle';
-import { dangerButtonClass, primaryButtonClass, secondaryButtonClass } from '@/components/styles';
+import { buttonClass } from '@/components/ui/button';
+import { Card, CardBody } from '@/components/ui/card';
+import { Notice } from '@/components/ui/notice';
 import { useHydrated } from '@/components/use-hydrated';
 import { discardOwnInvoiceFiles } from '@/functions/invoices';
 import { removeAttachment, uploadAttachment } from '@/functions/waves';
@@ -36,7 +38,7 @@ type OnFailure = (failure: InvoiceFlowFailure['failure']) => void;
 const ACCEPTED_FILE_TYPES = ['.pdf', '.xml', 'application/pdf', 'application/xml', 'text/xml'];
 
 const dropZoneClass =
-	'flex flex-col items-start gap-3 rounded-md border-2 border-dashed border-line-strong p-6 data-drop-target:border-brand data-drop-target:bg-brand-soft data-focus-visible:outline-2 data-focus-visible:outline-offset-2 data-focus-visible:outline-focus';
+	'flex flex-col items-start gap-3 rounded-control border-2 border-dashed border-line-strong p-6 data-drop-target:border-brand data-drop-target:bg-brand-soft data-focus-visible:outline-2 data-focus-visible:outline-offset-2 data-focus-visible:outline-focus';
 
 /** The last refusal at the drop zone, numbered so that the same text is read again. */
 type DropError = Readonly<{ id: number; text: string }> | null;
@@ -229,29 +231,31 @@ export function FileDrop({
 	);
 	const getDropOperation = useCallback(() => 'copy' as const, []);
 	return (
-		<div className="flex flex-col gap-2">
-			<p className="max-w-2xl" id={helpId}>
-				{t(`invoices.dropHelp.${documentType}`)}
-			</p>
-			<DropZone className={dropZoneClass} getDropOperation={getDropOperation} onDrop={onDrop}>
-				<Text slot="label">{t('invoices.dropZone')}</Text>
-				<FileTrigger acceptedFileTypes={ACCEPTED_FILE_TYPES} allowsMultiple onSelect={onSelect}>
-					<Button
-						aria-describedby={error === null ? helpId : `${helpId} ${errorId}`}
-						className={primaryButtonClass}
-						isPending={!hydrated || isPending}
-						ref={chooser}
-					>
-						{t('invoices.chooseFiles')}
-					</Button>
-				</FileTrigger>
-			</DropZone>
-			{error === null ? null : (
-				<p className="max-w-2xl text-danger" id={errorId} key={error.id} role="alert">
-					{error.text}
+		<Card as="div">
+			<CardBody>
+				<p className="max-w-2xl" id={helpId}>
+					{t(`invoices.dropHelp.${documentType}`)}
 				</p>
-			)}
-		</div>
+				<DropZone className={dropZoneClass} getDropOperation={getDropOperation} onDrop={onDrop}>
+					<Text slot="label">{t('invoices.dropZone')}</Text>
+					<FileTrigger acceptedFileTypes={ACCEPTED_FILE_TYPES} allowsMultiple onSelect={onSelect}>
+						<Button
+							aria-describedby={error === null ? helpId : `${helpId} ${errorId}`}
+							className={buttonClass('primary')}
+							isPending={!hydrated || isPending}
+							ref={chooser}
+						>
+							{t('invoices.chooseFiles')}
+						</Button>
+					</FileTrigger>
+				</DropZone>
+				{error === null ? null : (
+					<p className="max-w-2xl text-danger" id={errorId} key={error.id} role="alert">
+						{error.text}
+					</p>
+				)}
+			</CardBody>
+		</Card>
 	);
 }
 
@@ -311,7 +315,7 @@ export function RemoveFiles({
 	const button = (
 		<Button
 			aria-describedby={describedBy}
-			className={`self-start ${secondaryButtonClass}`}
+			className={`self-start ${buttonClass('secondary')}`}
 			isPending={!hydrated || isPending}
 			onPress={confirmation === undefined ? discard : ask}
 		>
@@ -326,21 +330,21 @@ export function RemoveFiles({
 				className="fixed inset-0 z-10 flex items-center justify-center bg-overlay p-4"
 				isDismissable={false}
 			>
-				<Modal className="w-full max-w-md rounded-md bg-surface p-6 shadow-lg">
+				<Modal className="w-full max-w-md rounded-card border border-line bg-surface p-6 shadow-card">
 					<Dialog
 						aria-describedby={textId}
 						className="flex flex-col gap-4 outline-none"
 						role="alertdialog"
 					>
-						<Heading className="text-xl font-bold" slot="title">
+						<Heading className="text-lg font-semibold" slot="title">
 							{confirmation.title}
 						</Heading>
 						<p id={textId}>{confirmation.text}</p>
 						<div className="flex flex-wrap justify-end gap-3">
-							<Button className={secondaryButtonClass} slot="close">
+							<Button className={buttonClass('secondary')} slot="close">
 								{confirmation.cancel}
 							</Button>
-							<Button className={dangerButtonClass} onPress={discard}>
+							<Button className={buttonClass('danger')} onPress={discard}>
 								{children}
 							</Button>
 						</div>
@@ -401,12 +405,18 @@ export function OldFilesNotice({
 	}, [announce, discardFn, keep, occasionId, onDiscarded, onFailure, t]);
 	if (count === 0 || removed) return null;
 	return (
-		<div className="flex max-w-2xl flex-col items-start gap-2">
-			<p>{t('invoices.oldFiles', { count })}</p>
-			<Button className={secondaryButtonClass} isPending={!hydrated || isPending} onPress={discard}>
-				{t('invoices.oldFilesDiscard')}
-			</Button>
-		</div>
+		<Notice tone="warning">
+			<div className="flex flex-col items-start gap-3">
+				<p>{t('invoices.oldFiles', { count })}</p>
+				<Button
+					className={buttonClass('secondary', 'sm')}
+					isPending={!hydrated || isPending}
+					onPress={discard}
+				>
+					{t('invoices.oldFilesDiscard')}
+				</Button>
+			</div>
+		</Notice>
 	);
 }
 

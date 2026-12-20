@@ -37,7 +37,7 @@ Before you start, the area needs a [template](/en/handbook/templates/) and a sen
    - "Circular": one mail per address, behind personal mails in the daily limit. If several contacts share an e-mail address, such as a family, they get one mail together; its values come from the first of these contacts (members before partners, then by number).
 6. Choose the "Template" from the area's templates.
 7. Choose the "Sender" from the senders released to the area.
-8. Leave "Unsubscribe link in every mail" ticked or untick it. It is preset by kind: on for circulars, off for personal occasions.
+8. Leave the switch "Unsubscribe link in every mail" on or turn it off. It is preset by kind: on for circulars, off for personal occasions.
 9. Click "Create occasion". The page of the new occasion opens.
 
 If the template uses placeholders that this occasion cannot fill, the form refuses. A manual occasion fills no occasion placeholders: "The template uses occasion placeholders (years, date of the occasion) that only an occasion with a date rule fills. Choose another template or remove the placeholders." The same holds for invoice placeholders, which only an occasion for invoices or credit notes fills.
@@ -54,7 +54,7 @@ With "Send" in the area, the link "Send" shows at the top of the page; it leads 
 
 ## The unsubscribe link
 
-If "Unsubscribe link in every mail" is ticked, every mail of the occasion carries a link with which the recipient unsubscribes: from this occasion only, or from all mails of the area. The unsubscribe holds for all later waves too. You do not have to write the link into a template made of blocks yourself; the standard layout puts it into the footer. The unsubscribe link of a test mail or preview unsubscribes nobody. More about unsubscribes under [Contacts](/en/handbook/contacts/).
+If the switch "Unsubscribe link in every mail" is on, every mail of the occasion carries a link with which the recipient unsubscribes: from this occasion only, or from all mails of the area. The unsubscribe holds for all later waves too. You do not have to write the link into a template made of blocks yourself; the standard layout puts it into the footer. The unsubscribe link of a test mail or preview unsubscribes nobody. More about unsubscribes under [Contacts](/en/handbook/contacts/).
 
 Mails for invoices and credit notes never have an unsubscribe link.
 

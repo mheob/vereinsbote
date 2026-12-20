@@ -6,7 +6,11 @@ import { Button, Cell, Column, Row, Table, TableBody, TableHeader } from 'react-
 
 import type { Announce } from '@/components/announcements';
 import { FAILED, settle } from '@/components/settle';
-import { linkClass, secondaryButtonClass } from '@/components/styles';
+import { linkClass } from '@/components/styles';
+import { buttonClass } from '@/components/ui/button';
+import { Card, CardHeader } from '@/components/ui/card';
+import { EmptyState } from '@/components/ui/empty-state';
+import { Notice } from '@/components/ui/notice';
 import { useHydrated } from '@/components/use-hydrated';
 import type { UpcomingResult } from '@/functions/date-rules';
 import {
@@ -27,11 +31,12 @@ import {
 	upcomingStateKey,
 } from './upcoming-texts';
 
-const headerCellClass = 'px-3 py-2 text-left font-semibold whitespace-nowrap';
+const headerCellClass =
+	'bg-surface-muted px-5 py-2.5 text-left text-xs font-semibold tracking-wide whitespace-nowrap text-fg-muted uppercase';
 const cellClass =
-	'px-3 py-2 align-top outline-none data-focus-visible:outline-2 data-focus-visible:-outline-offset-2 data-focus-visible:outline-focus';
+	'px-5 py-3 align-top outline-none data-focus-visible:outline-2 data-focus-visible:-outline-offset-2 data-focus-visible:outline-focus';
 const rowClass =
-	'border-b border-line outline-none data-focus-visible:outline-2 data-focus-visible:-outline-offset-2 data-focus-visible:outline-focus';
+	'border-t border-line outline-none data-hovered:bg-surface-muted data-focus-visible:outline-2 data-focus-visible:-outline-offset-2 data-focus-visible:outline-focus';
 
 /** A coming mail as a row of the table, with the key that tells it apart. */
 interface MailRow {
@@ -151,7 +156,7 @@ function MailActionButton({
 				name,
 				occasion: mail.occasionName,
 			})}
-			className={secondaryButtonClass}
+			className={buttonClass('secondary', 'sm')}
 			// Pending until hydrated: focusable, but a press does nothing yet.
 			isPending={!hydrated || isPending}
 			onPress={onPress}
@@ -210,7 +215,14 @@ export function UpcomingList({
 		() => mails.map((mail) => ({ id: `${mail.occasionId}:${mail.contactId}:${mail.day}`, mail })),
 		[mails],
 	);
-	const renderEmptyState = useCallback(() => <p className="px-3 py-6">{emptyText}</p>, [emptyText]);
+	const renderEmptyState = useCallback(
+		() => (
+			<div className="p-5">
+				<EmptyState>{emptyText}</EmptyState>
+			</div>
+		),
+		[emptyText],
+	);
 	// What the rows read besides their mail: a change renders them anew.
 	const rowDependencies = useMemo<readonly unknown[]>(
 		() => [announce, canSend, locale, onChanged, refusals, refuse, withOccasion],
@@ -222,7 +234,7 @@ export function UpcomingList({
 				aria-label={label}
 				className="w-full border-collapse outline-none data-focus-visible:outline-2 data-focus-visible:outline-focus"
 			>
-				<TableHeader className="border-b border-line-strong">
+				<TableHeader>
 					<Column className={headerCellClass} isRowHeader>
 						{t('upcoming.memberColumn')}
 					</Column>
@@ -329,14 +341,21 @@ export function OccasionUpcoming({
 		else setUpcoming(result);
 	}, [announce, areaId, load, occasionId, t]);
 	return (
-		<section aria-labelledby={headingId} className="flex flex-col gap-3">
-			<h2 className="text-xl font-bold" id={headingId}>
-				{t('occasions.upcomingHeading')}
-			</h2>
-			<p>{t('occasions.upcomingIntro', { days: UPCOMING_DAYS })}</p>
-			{active ? null : <p>{t('occasions.upcomingOff')}</p>}
+		<Card labelledBy={headingId}>
+			<CardHeader
+				description={t('occasions.upcomingIntro', { days: UPCOMING_DAYS })}
+				headingId={headingId}
+				title={t('occasions.upcomingHeading')}
+			/>
+			{active ? null : (
+				<div className="px-5 pt-4">
+					<Notice tone="info">{t('occasions.upcomingOff')}</Notice>
+				</div>
+			)}
 			{'problem' in upcoming ? (
-				<p className="max-w-xl">{t('occasions.upcomingField')}</p>
+				<div className="px-5 py-4">
+					<Notice tone="warning">{t('occasions.upcomingField')}</Notice>
+				</div>
 			) : (
 				<UpcomingList
 					announce={announce}
@@ -348,6 +367,6 @@ export function OccasionUpcoming({
 					withOccasion={false}
 				/>
 			)}
-		</section>
+		</Card>
 	);
 }

@@ -7,7 +7,7 @@ import type { Announce } from '@/components/announcements';
 import type { ContactSearch } from '@/components/sending/recipient-picker';
 import { ContactPicker } from '@/components/sending/recipient-picker';
 import { FAILED, settle } from '@/components/settle';
-import { secondaryButtonClass } from '@/components/styles';
+import { buttonClass } from '@/components/ui/button';
 import { useHydrated } from '@/components/use-hydrated';
 import { loadInvoicePartner, searchInvoicePartners } from '@/functions/invoices';
 import { useT } from '@/i18n/use-t';
@@ -73,7 +73,7 @@ function SuggestionItem({
 			</span>
 			<Button
 				aria-label={t('invoices.confirmPartnerAria', { name: suggestion.displayName })}
-				className={secondaryButtonClass}
+				className={buttonClass('secondary', 'sm')}
 				isPending={!hydrated}
 				onPress={confirm}
 			>
@@ -202,7 +202,7 @@ export function PartnerPicker({
 					<p>{t('invoices.mailTo', { address: partner.address })}</p>
 				)}
 				<Button
-					className={secondaryButtonClass}
+					className={buttonClass('secondary', 'sm')}
 					isPending={!hydrated}
 					onPress={choose}
 					ref={changeButton}

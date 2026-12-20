@@ -4,7 +4,7 @@ import { Button } from 'react-aria-components';
 
 import type { Announce } from '@/components/announcements';
 import { FAILED, settle } from '@/components/settle';
-import { secondaryButtonClass } from '@/components/styles';
+import { buttonClass } from '@/components/ui/button';
 import { useHydrated } from '@/components/use-hydrated';
 import { useT } from '@/i18n/use-t';
 import type { EditorPlaceholder } from '@/server/templates/editor-placeholders';
@@ -76,7 +76,7 @@ export function TestMailButton({
 		<div className="flex flex-col items-start gap-2">
 			<Button
 				aria-describedby={helpId}
-				className={secondaryButtonClass}
+				className={buttonClass('secondary')}
 				isPending={!hydrated || isPending}
 				onPress={press}
 			>

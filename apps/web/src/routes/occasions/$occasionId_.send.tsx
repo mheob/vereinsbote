@@ -6,6 +6,7 @@ import { Announcements, useAnnouncer } from '@/components/announcements';
 import { useWaveNotice } from '@/components/sending/confirm-call';
 import { SendFlow } from '@/components/sending/send-flow';
 import { linkClass } from '@/components/styles';
+import { Page, PageHeader } from '@/components/ui/page';
 import { loadSendFlow } from '@/functions/waves';
 import { pageHead } from '@/i18n/page-title';
 import { useT } from '@/i18n/use-t';
@@ -28,17 +29,17 @@ export const Route = createFileRoute('/occasions/$occasionId_/send')({
 		const params = useMemo(() => ({ occasionId: occasion.id }), [occasion.id]);
 		const onConfirmed = useWaveNotice(occasion.id);
 		return (
-			<>
+			<Page>
 				<Link className={`self-start ${linkClass}`} params={params} to="/occasions/$occasionId">
 					{t('send.back')}
 				</Link>
-				<div className="flex flex-col gap-2">
-					<h1 className="text-2xl font-bold">{t('send.title', { name: occasion.name })}</h1>
-					<p>{t('send.senderNote', { sender: page.sender.label })}</p>
-					<Announcements announcement={announcement} />
-				</div>
+				<PageHeader
+					description={t('send.senderNote', { sender: page.sender.label })}
+					title={t('send.title', { name: occasion.name })}
+				/>
+				<Announcements announcement={announcement} />
 				<SendFlow announce={announce} onConfirmed={onConfirmed} page={page} />
-			</>
+			</Page>
 		);
 	},
 	// A fresh load on every visit: the files, the template and the occasion may have changed.

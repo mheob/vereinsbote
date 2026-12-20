@@ -6,7 +6,7 @@ import { Button, Dialog, DialogTrigger, Heading, Modal, ModalOverlay } from 'rea
 import type { Announce } from '@/components/announcements';
 import { PartnerForm } from '@/components/contacts/partner-form';
 import { FAILED, settle } from '@/components/settle';
-import { secondaryButtonClass } from '@/components/styles';
+import { buttonClass } from '@/components/ui/button';
 import { useHydrated } from '@/components/use-hydrated';
 import { loadPartnerForm } from '@/functions/contacts';
 import { useT } from '@/i18n/use-t';
@@ -96,7 +96,7 @@ function PartnerDialogBody({
 				<p className="text-danger" role="alert">
 					{t(state === 'failed' ? 'auth.requestFailed' : 'invoices.noCreateRight')}
 				</p>
-				<Button className={`self-end ${secondaryButtonClass}`} slot="close">
+				<Button className={`self-end ${buttonClass('secondary')}`} slot="close">
 					{t('send.cancel')}
 				</Button>
 			</>
@@ -153,16 +153,16 @@ export function PartnerDialog({
 	return (
 		<DialogTrigger isOpen={isOpen} onOpenChange={setIsOpen}>
 			{/* Pending until hydrated: focusable, but a press does nothing yet. */}
-			<Button className={secondaryButtonClass} isPending={!hydrated}>
+			<Button className={buttonClass('secondary')} isPending={!hydrated}>
 				{trigger}
 			</Button>
 			<ModalOverlay
 				className="fixed inset-0 z-10 flex items-center justify-center overflow-y-auto bg-overlay p-4"
 				isDismissable={false}
 			>
-				<Modal className="max-h-full w-full max-w-3xl overflow-y-auto rounded-md bg-surface p-6 shadow-lg">
+				<Modal className="max-h-full w-full max-w-3xl overflow-y-auto rounded-card border border-line bg-surface p-6 shadow-card">
 					<Dialog aria-labelledby={headingId} className="flex flex-col gap-4 outline-none">
-						<Heading className="text-xl font-bold" id={headingId} slot="title">
+						<Heading className="text-lg font-semibold" id={headingId} slot="title">
 							{title}
 						</Heading>
 						<PartnerDialogBody

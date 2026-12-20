@@ -3,9 +3,9 @@ import { useCallback, useMemo } from 'react';
 import { Label, RadioGroup, Text } from 'react-aria-components';
 
 import { Choice } from '@/components/admin/brand/choice';
-import { LabelledCheckbox } from '@/components/contacts/import/labelled-checkbox';
 import type { AreaChoice } from '@/components/templates/area-select';
 import { AreaSelect } from '@/components/templates/area-select';
+import { Switch } from '@/components/ui/switch';
 import type { MessageKey } from '@/i18n/translate';
 import { useT } from '@/i18n/use-t';
 import type { OccasionKind } from '@/server/occasions/limits';
@@ -205,7 +205,7 @@ function TriggerFields({
  * @param props.isHidden Whether the occasion has no such choice.
  * @param props.isSelected Whether they carry it.
  * @param props.onChange Called with the new choice.
- * @returns The checkbox with its help.
+ * @returns The switch with its help.
  */
 function UnsubscribeField({
 	isHidden,
@@ -219,14 +219,12 @@ function UnsubscribeField({
 	const t = useT();
 	if (isHidden) return null;
 	return (
-		<div className="flex flex-col gap-1">
-			<LabelledCheckbox
-				isSelected={isSelected}
-				label={t('occasions.unsubscribeLabel')}
-				onChange={onChange}
-			/>
-			<span className={`pl-7 ${helpClass}`}>{t('occasions.unsubscribeHelp')}</span>
-		</div>
+		<Switch
+			description={t('occasions.unsubscribeHelp')}
+			isSelected={isSelected}
+			label={t('occasions.unsubscribeLabel')}
+			onChange={onChange}
+		/>
 	);
 }
 

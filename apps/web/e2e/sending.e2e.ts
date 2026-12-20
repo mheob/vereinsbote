@@ -862,7 +862,7 @@ test('an editor creates a circular occasion and an admin may not see its recipie
 	});
 	await expect(eva).toHaveTitle('Anlass – Vereinsbote');
 	// A circular sends the unsubscribe link unless the editor turns it off.
-	await expect(eva.getByRole('checkbox', { name: 'Abmeldelink in jeder Mail' })).toBeChecked();
+	await expect(eva.getByRole('switch', { name: 'Abmeldelink in jeder Mail' })).toBeChecked();
 	await expect(eva.getByRole('link', { name: `${CIRCULAR} versenden` })).toBeVisible();
 	await expectNoA11yViolations(eva);
 	await eva.goto('/occasions');

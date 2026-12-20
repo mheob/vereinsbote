@@ -22,7 +22,7 @@ An occasion with a date rule writes to members on its own for their birthday or 
 6. Give the "Time of day" from which the mails go out on the due day (German time). 08:00 is preset.
 7. Choose the "Group": "All members" or a group. Then only the members of this group get the mail.
 8. Choose the "Template" and the "Sender" as for any occasion. The starter templates "Birthday" and "Anniversary" fit; they name the years (see [Templates](/en/handbook/templates/)).
-9. Leave "Unsubscribe link in every mail" off or tick it; for personal occasions it starts off.
+9. Leave the switch "Unsubscribe link in every mail" off or turn it on; for personal occasions it starts off.
 10. Click "Create occasion". The occasion starts switched off; whoever may send in the area can switch it on.
 
 Good to know:
