@@ -1,25 +1,49 @@
-import { createFileRoute, Link, useLoaderData, useRouter } from '@tanstack/react-router';
+import {
+	createFileRoute,
+	Link,
+	useLoaderData,
+	useLocation,
+	useRouter,
+} from '@tanstack/react-router';
 import type { ReactNode } from 'react';
-import { startTransition, useCallback, useMemo, useRef } from 'react';
+import { startTransition, useCallback, useEffect, useMemo, useRef } from 'react';
 
 import { Announcements, useAnnouncer } from '@/components/announcements';
+import { clearHistoryNotice } from '@/components/contacts/history-notice';
 import { ActiveSwitch } from '@/components/occasions/active-switch';
-import { AutomaticPreview } from '@/components/occasions/automatic-preview';
 import type { RemovedOccasion } from '@/components/occasions/delete-occasion-dialog';
 import { OccasionActions } from '@/components/occasions/occasion-actions';
+import { OccasionAutomatic } from '@/components/occasions/occasion-automatic';
 import { DateRuleOverview, OccasionDetails } from '@/components/occasions/occasion-details';
 import { OccasionForm } from '@/components/occasions/occasion-form';
-import { OccasionWaves } from '@/components/occasions/occasion-waves';
-import { OccasionUpcoming } from '@/components/occasions/upcoming-list';
-import { useWaveAnnouncement } from '@/components/occasions/use-wave-announcement';
+import { formatClubDateTime } from '@/components/sending/schedule';
 import { linkClass } from '@/components/styles';
 import { Notice } from '@/components/ui/notice';
 import { Page, PageHeader } from '@/components/ui/page';
 import { loadAutomaticSection } from '@/functions/date-rules';
 import { loadOccasionPage } from '@/functions/occasions';
 import { pageHead } from '@/i18n/page-title';
-import { useT } from '@/i18n/use-t';
+import { useLocale, useT } from '@/i18n/use-t';
 import { overlappingNames } from '@/server/occasions/overlaps';
+
+/**
+ * The text that announces a wave just confirmed in the send flow.
+ *
+ * @param existing Whether an earlier confirmation of the flow had made the wave already.
+ * @param immediate Whether the wave was sent at once, without a planned start.
+ * @returns The key of the text.
+ */
+function waveNoticeKey(
+	existing: boolean,
+	immediate: boolean,
+):
+	| 'occasions.waveCreated'
+	| 'occasions.waveExisted'
+	| 'occasions.waveExistedScheduled'
+	| 'occasions.waveScheduled' {
+	if (existing) return immediate ? 'occasions.waveExisted' : 'occasions.waveExistedScheduled';
+	return immediate ? 'occasions.waveCreated' : 'occasions.waveScheduled';
+}
 
 /**
  * One occasion. Whoever edits its area changes it in a form and may delete it (archive it when it
@@ -41,9 +65,19 @@ export const Route = createFileRoute('/occasions/$occasionId')({
 		const page = useLoaderData({ from: '/occasions/$occasionId' });
 		const headingRef = useRef<HTMLHeadingElement>(null);
 		const [announcement, announce] = useAnnouncer();
+		const locale = useLocale();
+		const waveNotice = useLocation({ select: (location) => location.state.waveNotice });
 		const { occasion } = page;
 		const { name } = occasion;
-		useWaveAnnouncement(announce, headingRef);
+		useEffect(() => {
+			if (waveNotice === undefined) return;
+			headingRef.current?.focus();
+			const { existing, mails, notBefore } = waveNotice;
+			const at = notBefore === null ? '' : formatClubDateTime(new Date(notBefore), locale);
+			const text = t(waveNoticeKey(existing, notBefore === null), { at, mails });
+			announce(text, 'status');
+			clearHistoryNotice(globalThis.history, 'waveNotice');
+		}, [announce, locale, t, waveNotice]);
 		const onRemoved = useCallback(
 			(result: RemovedOccasion) => {
 				startTransition(async () => {
@@ -115,27 +149,13 @@ export const Route = createFileRoute('/occasions/$occasionId')({
 				 * the area, the level that switches the rule (Design 11): `canSwitch` decides them.
 				 */}
 				{page.automatic === null ? null : (
-					<>
-						<OccasionUpcoming
-							// A new version (a save, a switch) loads the list anew with the page.
-							key={`upcoming-${occasion.version}`}
-							active={occasion.activeSince !== null}
-							announce={announce}
-							areaId={occasion.areaId}
-							canSend={page.canSwitch}
-							initial={page.automatic.upcoming}
-							name={name}
-							occasionId={occasion.id}
-						/>
-						<AutomaticPreview
-							announce={announce}
-							occasionId={occasion.id}
-							onGone={reload}
-							section={page.automatic}
-							unsubscribe={occasion.unsubscribe}
-						/>
-						<OccasionWaves name={name} waves={page.automatic.waves} />
-					</>
+					<OccasionAutomatic
+						announce={announce}
+						canSwitch={page.canSwitch}
+						occasion={occasion}
+						onGone={reload}
+						section={page.automatic}
+					/>
 				)}
 				{page.canEdit ? (
 					<OccasionForm
