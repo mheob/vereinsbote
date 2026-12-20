@@ -1,25 +1,24 @@
 import { Link } from '@tanstack/react-router';
 import type { ReactNode } from 'react';
-import { useCallback, useId, useMemo } from 'react';
+import { useId, useMemo } from 'react';
 import { Cell, Column, Row, Table, TableBody, TableHeader } from 'react-aria-components';
 
+import {
+	columnHeaderClass,
+	gridCellClass,
+	gridClass,
+	gridRowClass,
+	useTableEmptyState,
+} from '@/components/admin/admin-table';
 import type { Announce } from '@/components/announcements';
 import { linkClass } from '@/components/styles';
 import { Card } from '@/components/ui/card';
-import { EmptyState } from '@/components/ui/empty-state';
 import type { LayoutListPage } from '@/functions/layouts';
 import { useT } from '@/i18n/use-t';
 
 import { DeleteLayoutDialog } from './delete-layout-dialog';
 
 type ListedLayout = LayoutListPage['layouts'][number];
-
-const headerCellClass =
-	'bg-surface-muted px-5 py-2.5 text-left text-xs font-semibold tracking-wide whitespace-nowrap text-fg-muted uppercase';
-const cellClass =
-	'px-5 py-3 align-top outline-none data-focus-visible:outline-2 data-focus-visible:-outline-offset-2 data-focus-visible:outline-focus';
-const rowClass =
-	'border-t border-line outline-none data-focus-visible:outline-2 data-focus-visible:-outline-offset-2 data-focus-visible:outline-focus';
 
 /**
  * The name of a layout as the link to its page.
@@ -115,27 +114,17 @@ export function LayoutsTable({
 }>): ReactNode {
 	const t = useT();
 	const prefix = useId();
-	const renderEmptyState = useCallback(
-		() => (
-			<div className="p-5">
-				<EmptyState>{t('layouts.empty')}</EmptyState>
-			</div>
-		),
-		[t],
-	);
+	const renderEmptyState = useTableEmptyState(t('layouts.empty'));
 	return (
 		<Card as="div">
 			<div className="relative overflow-x-auto">
-				<Table
-					aria-label={t('layouts.tableCaption')}
-					className="w-full border-collapse outline-none data-focus-visible:outline-2 data-focus-visible:outline-focus"
-				>
+				<Table aria-label={t('layouts.tableCaption')} className={gridClass}>
 					<TableHeader>
-						<Column className={headerCellClass} isRowHeader>
+						<Column className={columnHeaderClass} isRowHeader>
 							{t('layouts.nameColumn')}
 						</Column>
-						<Column className={headerCellClass}>{t('layouts.usedColumn')}</Column>
-						<Column className={headerCellClass}>{t('layouts.actions')}</Column>
+						<Column className={columnHeaderClass}>{t('layouts.usedColumn')}</Column>
+						<Column className={columnHeaderClass}>{t('layouts.actions')}</Column>
 					</TableHeader>
 					<TableBody
 						className="data-empty:text-center"
@@ -145,14 +134,14 @@ export function LayoutsTable({
 						{(item) => {
 							const usageId = `${prefix}-${item.id}`;
 							return (
-								<Row className={rowClass} id={item.id}>
-									<Cell className={cellClass}>
+								<Row className={gridRowClass} id={item.id}>
+									<Cell className={gridCellClass}>
 										<LayoutLink id={item.id} name={item.name} />
 									</Cell>
-									<Cell className={cellClass}>
+									<Cell className={gridCellClass}>
 										<span id={usageId}>{usageText(item.usedBy, t)}</span>
 									</Cell>
-									<Cell className={cellClass}>
+									<Cell className={gridCellClass}>
 										<LayoutActions
 											announce={announce}
 											item={item}

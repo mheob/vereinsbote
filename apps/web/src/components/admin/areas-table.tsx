@@ -4,6 +4,7 @@ import type { ReactNode } from 'react';
 import { useActionState, useCallback, useEffect, useId, useMemo, useRef } from 'react';
 import { Button, FieldError, Input, Text, TextField } from 'react-aria-components';
 
+import { captionClass, columnHeaderClass } from '@/components/admin/admin-table';
 import type { Announce } from '@/components/announcements';
 import { PostForm } from '@/components/post-form';
 import { inputClass } from '@/components/styles';
@@ -23,8 +24,6 @@ type AreaRow = Readonly<{ id: string; name: string; noticeEmail: string }>;
 
 const cellClass = 'px-5 py-3 align-top';
 const headerCellClass = 'px-5 py-3 text-left align-top font-semibold';
-const columnHeaderClass =
-	'bg-surface-muted px-5 py-2.5 text-left text-xs font-semibold tracking-wide whitespace-nowrap text-fg-muted uppercase';
 
 /**
  * Renames one area. The field holds the current name and is labelled „Neuer Name für {area}“;
@@ -242,9 +241,7 @@ export function AreasTable({
 		<Card as="div">
 			<div className="relative overflow-x-auto">
 				<table className="w-full border-collapse">
-					<caption className="border-b border-line px-5 py-4 text-left text-base font-semibold">
-						{t('areas.tableCaption')}
-					</caption>
+					<caption className={captionClass}>{t('areas.tableCaption')}</caption>
 					<thead>
 						<tr>
 							<th className={columnHeaderClass} scope="col">
