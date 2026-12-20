@@ -6,6 +6,7 @@ import { Announcements, useAnnouncer } from '@/components/announcements';
 import { InvoiceFlow } from '@/components/invoices/invoice-flow';
 import { useWaveNotice } from '@/components/sending/confirm-call';
 import { linkClass } from '@/components/styles';
+import { Page, PageHeader } from '@/components/ui/page';
 import type { InvoiceFlowPage as FlowPage } from '@/functions/invoices';
 import { loadInvoiceFlow } from '@/functions/invoices';
 import { pageHead } from '@/i18n/page-title';
@@ -30,19 +31,17 @@ export const Route = createFileRoute('/occasions/$occasionId_/invoices')({
 		const params = useMemo(() => ({ occasionId: occasion.id }), [occasion.id]);
 		const onConfirmed = useWaveNotice(occasion.id);
 		return (
-			<>
+			<Page>
 				<Link className={`self-start ${linkClass}`} params={params} to="/occasions/$occasionId">
 					{t('send.back')}
 				</Link>
-				<div className="flex flex-col gap-2">
-					<h1 className="text-2xl font-bold">
-						{t(`invoices.title.${occasion.documentType}`, { name: occasion.name })}
-					</h1>
-					<p>{t('send.senderNote', { sender: page.sender.label })}</p>
-					<Announcements announcement={announcement} />
-				</div>
+				<PageHeader
+					description={t('send.senderNote', { sender: page.sender.label })}
+					title={t(`invoices.title.${occasion.documentType}`, { name: occasion.name })}
+				/>
+				<Announcements announcement={announcement} />
 				<InvoiceFlow announce={announce} onConfirmed={onConfirmed} page={page} />
-			</>
+			</Page>
 		);
 	},
 	// A fresh load on every visit: the files, the template and the occasion may have changed.

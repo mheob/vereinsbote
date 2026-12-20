@@ -11,7 +11,7 @@ import { LabelledCheckbox } from '@/components/contacts/import/labelled-checkbox
 import { CloseIcon } from '@/components/icons';
 import { formatBytes } from '@/components/images/image-size';
 import { FAILED, settle } from '@/components/settle';
-import { primaryButtonClass, secondaryButtonClass } from '@/components/styles';
+import { buttonClass } from '@/components/ui/button';
 import { useHydrated } from '@/components/use-hydrated';
 import { removeAttachment, uploadAttachment } from '@/functions/waves';
 import { useLocale, useT } from '@/i18n/use-t';
@@ -89,7 +89,7 @@ function AttachmentItem({
 			/>
 			<Button
 				aria-label={t('send.attachmentRemove', { name: attachment.name })}
-				className={secondaryButtonClass}
+				className={buttonClass('secondary', 'sm')}
 				isPending={isPending}
 				onPress={remove}
 			>
@@ -211,7 +211,7 @@ export function AttachmentStep({
 				<FileTrigger acceptedFileTypes={ACCEPTED_FILE_TYPES} allowsMultiple onSelect={onSelect}>
 					<Button
 						aria-describedby={error === null ? helpId : `${helpId} ${errorId}`}
-						className={primaryButtonClass}
+						className={buttonClass('primary')}
 						isPending={!hydrated || isPending}
 					>
 						{t('send.attachmentAdd')}

@@ -2,7 +2,7 @@ import { Link } from '@tanstack/react-router';
 import type { ReactNode } from 'react';
 import { useMemo } from 'react';
 
-import { linkClass } from '@/components/styles';
+import { buttonClass } from '@/components/ui/button';
 import { useT } from '@/i18n/use-t';
 import type { DocumentType } from '@/server/invoices/limits';
 
@@ -40,7 +40,7 @@ export function OccasionSendLinks({
 			{canSend ? (
 				<Link
 					aria-label={t('occasions.sendAria', { name })}
-					className={`self-start ${linkClass}`}
+					className={buttonClass('primary')}
 					params={params}
 					to="/occasions/$occasionId/send"
 				>
@@ -50,7 +50,7 @@ export function OccasionSendLinks({
 			{canSendInvoices ? (
 				<Link
 					aria-label={t(invoicesAria, { name })}
-					className={`self-start ${linkClass}`}
+					className={buttonClass('primary')}
 					params={params}
 					to="/occasions/$occasionId/invoices"
 				>

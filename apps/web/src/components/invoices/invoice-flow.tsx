@@ -262,7 +262,7 @@ export function InvoiceFlow({
 				onUploaded={uploaded}
 			/>
 			<section aria-labelledby={headingId} className="flex flex-col gap-6">
-				<h2 className="text-xl font-bold" id={headingId}>
+				<h2 className="text-lg font-semibold" id={headingId}>
 					{t(`invoices.listHeading.${documentType}`)}
 				</h2>
 				<output aria-live="polite" className="block">
@@ -294,7 +294,7 @@ export function InvoiceFlow({
 			{drafts.length === 0 ? null : (
 				<>
 					<InvoicePreview announce={announce} drafts={drafts} onFailure={onFailure} page={page} />
-					<div className="flex flex-wrap items-start gap-3">
+					<div className="flex flex-wrap items-start gap-2">
 						<ConfirmInvoicesDialog
 							checking={numbersChecking}
 							documentType={documentType}

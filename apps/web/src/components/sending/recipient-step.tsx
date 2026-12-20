@@ -5,8 +5,9 @@ import { Button, Input, Label, RadioGroup, Text, TextField } from 'react-aria-co
 import { Choice } from '@/components/admin/brand/choice';
 import type { Announce } from '@/components/announcements';
 import { CloseIcon } from '@/components/icons';
-import { inputClass, secondaryButtonClass } from '@/components/styles';
+import { inputClass } from '@/components/styles';
 import { AreaSelect } from '@/components/templates/area-select';
+import { buttonClass } from '@/components/ui/button';
 import { useT } from '@/i18n/use-t';
 import { MAX_SEARCH_LENGTH } from '@/server/contacts/list-query';
 import type { RecipientChoice } from '@/server/waves/recipient-search';
@@ -183,7 +184,7 @@ function ChosenContact({
 			</span>
 			<Button
 				aria-label={t('send.chosenRemove', { name: contact.name })}
-				className={secondaryButtonClass}
+				className={buttonClass('secondary', 'sm')}
 				onPress={remove}
 			>
 				<CloseIcon />

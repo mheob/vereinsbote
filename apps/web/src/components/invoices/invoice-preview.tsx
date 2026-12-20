@@ -19,6 +19,7 @@ import { useCompiledPreview } from '@/components/preview/use-compiled-preview';
 import { TestMailButton } from '@/components/sending/test-mail-button';
 import { FAILED, settle } from '@/components/settle';
 import { optionClass, popoverClass, selectButtonClass } from '@/components/styles';
+import { Card, CardBody, CardHeader } from '@/components/ui/card';
 import type { InvoiceFlowPage } from '@/functions/invoices';
 import { loadInvoicePartner, sendInvoiceTestMail } from '@/functions/invoices';
 import { useT } from '@/i18n/use-t';
@@ -224,41 +225,41 @@ export function InvoicePreview({
 		[documentType, t],
 	);
 	return (
-		<section aria-labelledby={headingId} className="flex flex-col gap-4">
-			<h2 className="text-xl font-bold" id={headingId}>
-				{t('invoices.previewHeading')}
-			</h2>
-			{chosen === null ? (
-				<p>{t(`invoices.previewNone.${documentType}`)}</p>
-			) : (
-				<>
-					<Select
-						className="flex max-w-md flex-col gap-1"
-						onChange={setChosenKey}
-						value={chosen.id}
-					>
-						<Label className="font-semibold">{t('invoices.previewFor')}</Label>
-						<Button className={selectButtonClass}>
-							<SelectValue />
-							<ChevronIcon />
-						</Button>
-						<Popover className={popoverClass}>
-							<ListBox className="outline-none" items={choices}>
-								{(choice: PreviewChoice) => (
-									<ListBoxItem
-										className={optionClass}
-										id={choice.id}
-										textValue={optionText(choice)}
-									>
-										{optionText(choice)}
-									</ListBoxItem>
-								)}
-							</ListBox>
-						</Popover>
-					</Select>
-					<PreviewBody announce={announce} chosen={chosen} onFailure={onFailure} page={page} />
-				</>
-			)}
-		</section>
+		<Card labelledBy={headingId}>
+			<CardHeader headingId={headingId} title={t('invoices.previewHeading')} />
+			<CardBody>
+				{chosen === null ? (
+					<p>{t(`invoices.previewNone.${documentType}`)}</p>
+				) : (
+					<>
+						<Select
+							className="flex max-w-md flex-col gap-1"
+							onChange={setChosenKey}
+							value={chosen.id}
+						>
+							<Label className="font-semibold">{t('invoices.previewFor')}</Label>
+							<Button className={selectButtonClass}>
+								<SelectValue />
+								<ChevronIcon />
+							</Button>
+							<Popover className={popoverClass}>
+								<ListBox className="outline-none" items={choices}>
+									{(choice: PreviewChoice) => (
+										<ListBoxItem
+											className={optionClass}
+											id={choice.id}
+											textValue={optionText(choice)}
+										>
+											{optionText(choice)}
+										</ListBoxItem>
+									)}
+								</ListBox>
+							</Popover>
+						</Select>
+						<PreviewBody announce={announce} chosen={chosen} onFailure={onFailure} page={page} />
+					</>
+				)}
+			</CardBody>
+		</Card>
 	);
 }

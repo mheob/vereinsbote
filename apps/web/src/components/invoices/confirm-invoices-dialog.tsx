@@ -8,8 +8,9 @@ import { PostForm } from '@/components/post-form';
 import type { ConfirmAnswer, ConfirmedWave } from '@/components/sending/confirm-call';
 import { useConfirmCall } from '@/components/sending/confirm-call';
 import { StartFields } from '@/components/sending/schedule-field';
-import { linkClass, primaryButtonClass, secondaryButtonClass } from '@/components/styles';
+import { linkClass } from '@/components/styles';
 import { SubmitButton } from '@/components/submit-button';
+import { buttonClass } from '@/components/ui/button';
 import { useHydrated } from '@/components/use-hydrated';
 import { useMountedText } from '@/components/use-mounted-text';
 import { confirmInvoices } from '@/functions/invoices';
@@ -275,7 +276,7 @@ function ConfirmForm({
 				</p>
 			)}
 			<div className="flex flex-wrap justify-end gap-3">
-				<Button className={secondaryButtonClass} isDisabled={isPending} slot="close">
+				<Button className={buttonClass('secondary')} isDisabled={isPending} slot="close">
 					{t('send.cancel')}
 				</Button>
 				<SubmitButton
@@ -354,16 +355,16 @@ export function ConfirmInvoicesDialog({
 	return (
 		<DialogTrigger isOpen={isOpen} onOpenChange={openChange}>
 			{/* Pending until hydrated: focusable, but a press does nothing yet. */}
-			<Button className={`self-start ${primaryButtonClass}`} isPending={!hydrated}>
+			<Button className={`self-start ${buttonClass('primary')}`} isPending={!hydrated}>
 				{t(`invoices.confirmOpen.${documentType}`)}
 			</Button>
 			<ModalOverlay className="fixed inset-0 z-10 flex items-center justify-center overflow-y-auto bg-overlay p-4">
-				<Modal className="max-h-full w-full max-w-xl overflow-y-auto rounded-md bg-surface p-6 shadow-lg">
+				<Modal className="max-h-full w-full max-w-xl overflow-y-auto rounded-card border border-line bg-surface p-6 shadow-card">
 					<Dialog
 						aria-describedby={input === null ? blockedId : undefined}
 						className="flex flex-col gap-4 outline-none"
 					>
-						<Heading className="text-xl font-bold" slot="title">
+						<Heading className="text-lg font-semibold" slot="title">
 							{t('invoices.confirmTitle', {
 								documents: t(documents.key, documents.params),
 								partners: t(partnerText.key, partnerText.params),
@@ -374,7 +375,7 @@ export function ConfirmInvoicesDialog({
 								<p className="font-semibold text-danger" id={blockedId}>
 									{t(`invoices.confirmBlocked.${documentType}`)}
 								</p>
-								<Button className={`self-end ${secondaryButtonClass}`} slot="close">
+								<Button className={`self-end ${buttonClass('secondary')}`} slot="close">
 									{t('send.cancel')}
 								</Button>
 							</>

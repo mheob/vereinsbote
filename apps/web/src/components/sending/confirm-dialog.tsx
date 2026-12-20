@@ -4,8 +4,8 @@ import { useCallback, useId, useState } from 'react';
 import { Button, Dialog, DialogTrigger, Heading, Modal, ModalOverlay } from 'react-aria-components';
 
 import { PostForm } from '@/components/post-form';
-import { primaryButtonClass, secondaryButtonClass } from '@/components/styles';
 import { SubmitButton } from '@/components/submit-button';
+import { buttonClass } from '@/components/ui/button';
 import { useHydrated } from '@/components/use-hydrated';
 import { confirmWave } from '@/functions/waves';
 import { useLocale, useT } from '@/i18n/use-t';
@@ -176,7 +176,7 @@ function ConfirmForm({
 				</div>
 			)}
 			<div className="flex flex-wrap justify-end gap-3">
-				<Button className={secondaryButtonClass} isDisabled={isPending} slot="close">
+				<Button className={buttonClass('secondary')} isDisabled={isPending} slot="close">
 					{t('send.cancel')}
 				</Button>
 				{blocked === null ? (
@@ -249,13 +249,13 @@ export function ConfirmDialog({
 	return (
 		<DialogTrigger isOpen={isOpen} onOpenChange={openChange}>
 			{/* Pending until hydrated: focusable, but a press does nothing yet. */}
-			<Button className={primaryButtonClass} isPending={!hydrated}>
+			<Button className={buttonClass('primary')} isPending={!hydrated}>
 				{t('send.confirmOpen')}
 			</Button>
 			<ModalOverlay className="fixed inset-0 z-10 flex items-center justify-center overflow-y-auto bg-overlay p-4">
-				<Modal className="w-full max-w-xl rounded-md bg-surface p-6 shadow-lg">
+				<Modal className="w-full max-w-xl rounded-card border border-line bg-surface p-6 shadow-card">
 					<Dialog className="flex flex-col gap-4 outline-none">
-						<Heading className="text-xl font-bold" slot="title">
+						<Heading className="text-lg font-semibold" slot="title">
 							{t('send.confirmTitle', { name })}
 						</Heading>
 						<ConfirmForm

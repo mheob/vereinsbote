@@ -9,6 +9,7 @@ import type { ContactSearch } from '@/components/sending/recipient-picker';
 import { ContactPicker } from '@/components/sending/recipient-picker';
 import { TestMailButton } from '@/components/sending/test-mail-button';
 import { FAILED, settle } from '@/components/settle';
+import { Card, CardBody, CardHeader } from '@/components/ui/card';
 import type { AutomaticPreviewResult, AutomaticSection } from '@/functions/date-rules';
 import {
 	loadAutomaticPreview,
@@ -186,36 +187,36 @@ export function AutomaticPreview({
 		[template],
 	);
 	return (
-		<section aria-labelledby={headingId} className="flex flex-col gap-4">
-			<h2 className="text-xl font-bold" id={headingId}>
-				{t('occasions.previewHeading')}
-			</h2>
-			<ContactPicker
-				announce={announce}
-				help={t('occasions.previewHelp')}
-				label={t('occasions.previewPick')}
-				onPick={pick}
-				picked={picked}
-				search={search}
-			/>
-			<PreviewBody
-				picked={picked !== null}
-				section={section}
-				source={source}
-				state={state}
-				unsubscribe={unsubscribe}
-			/>
-			{section.ownAddress === null ? null : (
-				<TestMailButton
+		<Card labelledBy={headingId}>
+			<CardHeader headingId={headingId} title={t('occasions.previewHeading')} />
+			<CardBody>
+				<ContactPicker
 					announce={announce}
-					contactId={state.status === 'ready' ? (picked?.id ?? null) : null}
-					help={t('occasions.testMailHelp', { address: section.ownAddress })}
-					onFailure={onGone}
-					ownAddress={section.ownAddress}
-					placeholders={section.preview.placeholders}
-					send={send}
+					help={t('occasions.previewHelp')}
+					label={t('occasions.previewPick')}
+					onPick={pick}
+					picked={picked}
+					search={search}
 				/>
-			)}
-		</section>
+				<PreviewBody
+					picked={picked !== null}
+					section={section}
+					source={source}
+					state={state}
+					unsubscribe={unsubscribe}
+				/>
+				{section.ownAddress === null ? null : (
+					<TestMailButton
+						announce={announce}
+						contactId={state.status === 'ready' ? (picked?.id ?? null) : null}
+						help={t('occasions.testMailHelp', { address: section.ownAddress })}
+						onFailure={onGone}
+						ownAddress={section.ownAddress}
+						placeholders={section.preview.placeholders}
+						send={send}
+					/>
+				)}
+			</CardBody>
+		</Card>
 	);
 }

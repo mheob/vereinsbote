@@ -1403,7 +1403,7 @@ export const de = {
 	'occasions.archiveText':
 		'Der Anlass hat schon Wellen und wird deshalb archiviert: Er lässt sich dann nicht mehr wählen oder ändern, Verlauf und Widersprüche bleiben.',
 	'occasions.archiveTitle': '„{name}“ archivieren?',
-	'occasions.archived': '(archiviert)',
+	'occasions.archived': 'Archiviert',
 	'occasions.archivedInvalid': 'Der Anlass ist archiviert und lässt sich nicht mehr ändern.',
 	'occasions.archivedNote':
 		'Dieser Anlass ist archiviert. Er lässt sich nicht mehr wählen oder ändern; Verlauf und Widersprüche bleiben erhalten.',

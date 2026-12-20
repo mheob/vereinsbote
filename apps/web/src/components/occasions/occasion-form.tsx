@@ -10,6 +10,7 @@ import { inputClass } from '@/components/styles';
 import { SubmitButton } from '@/components/submit-button';
 import { AreaSelect } from '@/components/templates/area-select';
 import { resolveAreaId } from '@/components/templates/resolve-area';
+import { Card, CardBody, CardFooter } from '@/components/ui/card';
 import { useFormSubmit } from '@/components/use-form-submit';
 import type {
 	CreateOccasionResult,
@@ -217,73 +218,73 @@ export function OccasionForm({
 	}, [state]);
 	const messageKey = formMessage(state);
 	return (
-		<PostForm
-			className="flex max-w-xl flex-col gap-6"
-			onSubmit={onSubmit}
-			validationErrors={validationErrors}
-		>
-			{isNew ? (
-				<AreaSelect
-					areas={areas}
-					label={t('occasions.areaLabel')}
-					onChange={setChosenAreaId}
-					value={areaId}
-				/>
-			) : null}
-			<TextField
-				className="flex flex-col gap-1"
-				defaultValue={occasion?.name ?? ''}
-				isRequired
-				maxLength={MAX_OCCASION_NAME_LENGTH}
-				name="name"
-			>
-				<Label className="font-semibold">{t('occasions.nameLabel')}</Label>
-				<Input className={inputClass} ref={nameRef} />
-				<FieldError className="text-sm text-danger" />
-			</TextField>
-			<TriggerFields
-				activeRules={activeRules}
-				areaId={areaId}
-				draft={draft}
-				fieldRef={dateFieldRef}
-				groups={groups}
-				kind={kind}
-				occasionId={occasion?.id ?? null}
-				onDraft={changeDraft}
-				onKind={changeKind}
-				onTrigger={changeTrigger}
-				trigger={trigger}
-			/>
-			<ChoiceField
-				choices={areaTemplates}
-				emptyKey="occasions.noTemplates"
-				label={t('occasions.templateLabel')}
-				onChange={setChosenTemplateId}
-				value={templateId}
-			/>
-			<ChoiceField
-				choices={senderChoices}
-				emptyKey="occasions.noSenders"
-				label={t('occasions.senderLabel')}
-				onChange={setChosenSenderId}
-				value={senderId}
-			/>
-			<UnsubscribeField
-				isHidden={documentType !== null}
-				isSelected={unsubscribe}
-				onChange={changeUnsubscribe}
-			/>
-			{isNew && trigger === 'dateRule' ? <p>{t('occasions.startsOff')}</p> : null}
-			{messageKey === null ? null : (
-				<p className="text-danger" role="alert">
-					{t(messageKey)}
-				</p>
-			)}
-			{areaTemplates.length > 0 && areaSenders.length > 0 ? (
-				<div>
-					<SubmitButton>{t(isNew ? 'occasions.createSubmit' : 'occasions.save')}</SubmitButton>
-				</div>
-			) : null}
+		<PostForm className="max-w-3xl" onSubmit={onSubmit} validationErrors={validationErrors}>
+			<Card as="div">
+				<CardBody>
+					{isNew ? (
+						<AreaSelect
+							areas={areas}
+							label={t('occasions.areaLabel')}
+							onChange={setChosenAreaId}
+							value={areaId}
+						/>
+					) : null}
+					<TextField
+						className="flex flex-col gap-1"
+						defaultValue={occasion?.name ?? ''}
+						isRequired
+						maxLength={MAX_OCCASION_NAME_LENGTH}
+						name="name"
+					>
+						<Label className="font-semibold">{t('occasions.nameLabel')}</Label>
+						<Input className={inputClass} ref={nameRef} />
+						<FieldError className="text-sm text-danger" />
+					</TextField>
+					<TriggerFields
+						activeRules={activeRules}
+						areaId={areaId}
+						draft={draft}
+						fieldRef={dateFieldRef}
+						groups={groups}
+						kind={kind}
+						occasionId={occasion?.id ?? null}
+						onDraft={changeDraft}
+						onKind={changeKind}
+						onTrigger={changeTrigger}
+						trigger={trigger}
+					/>
+					<ChoiceField
+						choices={areaTemplates}
+						emptyKey="occasions.noTemplates"
+						label={t('occasions.templateLabel')}
+						onChange={setChosenTemplateId}
+						value={templateId}
+					/>
+					<ChoiceField
+						choices={senderChoices}
+						emptyKey="occasions.noSenders"
+						label={t('occasions.senderLabel')}
+						onChange={setChosenSenderId}
+						value={senderId}
+					/>
+					<UnsubscribeField
+						isHidden={documentType !== null}
+						isSelected={unsubscribe}
+						onChange={changeUnsubscribe}
+					/>
+					{isNew && trigger === 'dateRule' ? <p>{t('occasions.startsOff')}</p> : null}
+					{messageKey === null ? null : (
+						<p className="text-danger" role="alert">
+							{t(messageKey)}
+						</p>
+					)}
+				</CardBody>
+				{areaTemplates.length > 0 && areaSenders.length > 0 ? (
+					<CardFooter>
+						<SubmitButton>{t(isNew ? 'occasions.createSubmit' : 'occasions.save')}</SubmitButton>
+					</CardFooter>
+				) : null}
+			</Card>
 		</PostForm>
 	);
 }

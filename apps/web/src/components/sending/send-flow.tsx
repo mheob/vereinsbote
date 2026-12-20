@@ -1,12 +1,10 @@
 import { useRouter } from '@tanstack/react-router';
 import type { ReactNode } from 'react';
 import { startTransition, useCallback, useId, useMemo, useState } from 'react';
-import { Button } from 'react-aria-components';
 
 import type { Announce } from '@/components/announcements';
-import { primaryButtonClass, secondaryButtonClass } from '@/components/styles';
+import { Card, CardBody, CardFooter, CardHeader } from '@/components/ui/card';
 import { useDebouncedValue } from '@/components/use-debounced-value';
-import { useHydrated } from '@/components/use-hydrated';
 import type { SendFlowPage } from '@/functions/waves';
 import { useT } from '@/i18n/use-t';
 import type { RecipientChoice } from '@/server/waves/recipient-search';
@@ -15,6 +13,7 @@ import { AttachmentStep } from './attachment-step';
 import type { ConfirmedWave } from './confirm-dialog';
 import { ConfirmDialog } from './confirm-dialog';
 import { chosenIdsOf, useFlowAttachments } from './flow-attachments';
+import { FlowButtons } from './flow-buttons';
 import { useFlowEvent } from './flow-event';
 import { stepHeading, useSteps } from './flow-steps';
 import { PreviewStep } from './preview-step';
@@ -55,7 +54,6 @@ export function SendFlow({
 }>): ReactNode {
 	const t = useT();
 	const router = useRouter();
-	const hydrated = useHydrated();
 	const headingId = useId();
 	const occasionId = page.occasion.id;
 	const { headingRef, move, step } = useSteps(announce);
@@ -116,57 +114,52 @@ export function SendFlow({
 		[announce, t],
 	);
 	return (
-		<section aria-labelledby={headingId} className="flex flex-col gap-6">
-			<h2 className="text-xl font-bold outline-none" id={headingId} ref={headingRef} tabIndex={-1}>
-				{stepHeading(t, step)}
-			</h2>
-			{step === 'recipients' ? (
-				<RecipientStep
-					announce={announce}
-					draft={draft}
-					groups={page.groups}
-					occasionId={occasionId}
-					onChange={setDraft}
-					summary={summary}
-					tags={page.tags}
-				/>
-			) : null}
-			{step === 'attachments' ? (
-				<AttachmentStep
-					announce={announce}
-					attachments={attachments}
-					chosen={chosen}
-					event={eventSection}
-					graph={page.sender.provider === 'graph'}
-					occasionId={occasionId}
-					onAdded={add}
-					onChosen={choose}
-					onRemoved={remove}
-					summary={summary}
-				/>
-			) : null}
-			{step === 'preview' ? (
-				<PreviewStep
-					announce={announce}
-					attachmentIds={attachmentIds}
-					event={event}
-					eventInvalid={eventInvalid}
-					eventRequired={eventSection.required}
-					onFailure={onFailure}
-					onPick={pick}
-					page={page}
-					picked={picked}
-					selection={selection}
-					source={source}
-				/>
-			) : null}
-			<div className="flex flex-wrap gap-3">
-				{step === 'recipients' ? null : (
-					<Button className={secondaryButtonClass} isPending={!hydrated} onPress={back}>
-						{t('send.previous')}
-					</Button>
-				)}
+		<Card labelledBy={headingId}>
+			<CardHeader headingId={headingId} headingRef={headingRef} title={stepHeading(t, step)} />
+			<CardBody>
+				{step === 'recipients' ? (
+					<RecipientStep
+						announce={announce}
+						draft={draft}
+						groups={page.groups}
+						occasionId={occasionId}
+						onChange={setDraft}
+						summary={summary}
+						tags={page.tags}
+					/>
+				) : null}
+				{step === 'attachments' ? (
+					<AttachmentStep
+						announce={announce}
+						attachments={attachments}
+						chosen={chosen}
+						event={eventSection}
+						graph={page.sender.provider === 'graph'}
+						occasionId={occasionId}
+						onAdded={add}
+						onChosen={choose}
+						onRemoved={remove}
+						summary={summary}
+					/>
+				) : null}
 				{step === 'preview' ? (
+					<PreviewStep
+						announce={announce}
+						attachmentIds={attachmentIds}
+						event={event}
+						eventInvalid={eventInvalid}
+						eventRequired={eventSection.required}
+						onFailure={onFailure}
+						onPick={pick}
+						page={page}
+						picked={picked}
+						selection={selection}
+						source={source}
+					/>
+				) : null}
+			</CardBody>
+			<CardFooter>
+				<FlowButtons onBack={back} onForward={forward} step={step}>
 					<ConfirmDialog
 						attachments={attachmentIds.length}
 						eventInvalid={eventInvalid}
@@ -177,12 +170,8 @@ export function SendFlow({
 						onOpen={countAgain}
 						summary={summary}
 					/>
-				) : (
-					<Button className={primaryButtonClass} isPending={!hydrated} onPress={forward}>
-						{t('send.next')}
-					</Button>
-				)}
-			</div>
-		</section>
+				</FlowButtons>
+			</CardFooter>
+		</Card>
 	);
 }

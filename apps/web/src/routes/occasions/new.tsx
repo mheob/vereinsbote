@@ -5,6 +5,8 @@ import { startTransition, useCallback, useMemo } from 'react';
 import { Announcements, useAnnouncer } from '@/components/announcements';
 import { OccasionForm } from '@/components/occasions/occasion-form';
 import { linkClass } from '@/components/styles';
+import { Notice } from '@/components/ui/notice';
+import { Page, PageHeader } from '@/components/ui/page';
 import { loadNewOccasion } from '@/functions/occasions';
 import { pageHead } from '@/i18n/page-title';
 import { useT } from '@/i18n/use-t';
@@ -36,31 +38,31 @@ export const Route = createFileRoute('/occasions/new')({
 			startTransition(async () => router.invalidate());
 		}, [router]);
 		return (
-			<>
+			<Page>
 				<Link className={`self-start ${linkClass}`} to="/occasions">
 					{t('occasions.back')}
 				</Link>
-				<h1 className="text-2xl font-bold">{t('occasions.new')}</h1>
+				<PageHeader
+					description={editable.length === 0 ? undefined : t('occasions.intro')}
+					title={t('occasions.new')}
+				/>
 				<Announcements announcement={announcement} />
 				{editable.length === 0 ? (
-					<p className="max-w-md">{t('occasions.createForbiddenText')}</p>
+					<Notice tone="warning">{t('occasions.createForbiddenText')}</Notice>
 				) : (
-					<>
-						<p className="max-w-xl">{t('occasions.intro')}</p>
-						<OccasionForm
-							activeRules={data.activeRules}
-							announce={announce}
-							areas={editable}
-							groups={data.groups}
-							occasion={null}
-							onCreated={onCreated}
-							onGone={onGone}
-							senders={data.senders}
-							templates={data.templates}
-						/>
-					</>
+					<OccasionForm
+						activeRules={data.activeRules}
+						announce={announce}
+						areas={editable}
+						groups={data.groups}
+						occasion={null}
+						onCreated={onCreated}
+						onGone={onGone}
+						senders={data.senders}
+						templates={data.templates}
+					/>
 				)}
-			</>
+			</Page>
 		);
 	},
 	gcTime: 0,

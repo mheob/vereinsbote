@@ -12,11 +12,8 @@ export const Route = createFileRoute('/occasions')({
 	// The name gives React a component (hooks rules, DevTools); TanStack Router names the property.
 	// oxlint-disable-next-line func-name-matching -- see above
 	component: function OccasionsLayout(): ReactNode {
-		return (
-			<div className="mx-auto flex max-w-6xl flex-col gap-6 p-6">
-				<Outlet />
-			</div>
-		);
+		// Every page of the area brings its own `Page`.
+		return <Outlet />;
 	},
 	// Each page names itself; this title is the fallback.
 	head: (context) => pageHead(context, 'occasions.title'),

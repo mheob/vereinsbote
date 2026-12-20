@@ -169,7 +169,7 @@ async function fillOccasion(
 		.click();
 	await expect(page.getByRole('radio', { name: occasion.trigger })).toBeChecked();
 	await expect(page.getByText('Persönlich, ohne Abmeldelink', { exact: true })).toBeVisible();
-	await expect(page.getByRole('checkbox', { name: 'Abmeldelink in jeder Mail' })).toHaveCount(0);
+	await expect(page.getByRole('switch', { name: 'Abmeldelink in jeder Mail' })).toHaveCount(0);
 	await choose(page, { label: 'Vorlage', option: occasion.template });
 	await choose(page, { label: 'Absender', option: SENDER_LABEL });
 }

@@ -22,7 +22,7 @@ Ein Anlass mit Datumsregel schreibt Mitgliedern von selbst zum Geburtstag oder z
 6. Gib die „Uhrzeit“ an, ab der die Mails am fälligen Tag rausgehen (deutsche Zeit). Vorbelegt ist 08:00.
 7. Wähle die „Gruppe“: „Alle Mitglieder“ oder eine Gruppe. Dann bekommen nur Mitglieder dieser Gruppe die Mail.
 8. Wähle „Vorlage“ und „Absender“ wie bei jedem Anlass. Die Startvorlagen „Geburtstag“ und „Jubiläum“ passen dazu; sie nennen die Jahre (siehe [Vorlagen](/handbook/templates/)).
-9. Lass „Abmeldelink in jeder Mail“ aus oder hake ihn an; bei persönlichen Anlässen ist er zunächst aus.
+9. Lass den Schalter „Abmeldelink in jeder Mail“ aus oder schalte ihn an; bei persönlichen Anlässen ist er zunächst aus.
 10. Klick „Anlass anlegen“. Der Anlass ist zunächst ausgeschaltet; einschalten kann ihn, wer im Bereich versenden darf.
 
 Gut zu wissen:

@@ -14,6 +14,7 @@ import {
 import type { Announce } from '@/components/announcements';
 import { ChevronIcon } from '@/components/icons';
 import { optionClass, popoverClass, selectButtonClass } from '@/components/styles';
+import { Card, CardBody, CardHeader } from '@/components/ui/card';
 import { useLocale, useT } from '@/i18n/use-t';
 import type { InvoiceFlowFailure } from '@/server/invoices/failures';
 import type { DocumentType, InvoiceValuesInput } from '@/server/invoices/limits';
@@ -234,52 +235,54 @@ export function InvoiceCard({
 		[blocks, documentType, names, t],
 	);
 	return (
-		<section
-			aria-labelledby={headingId}
-			className="flex flex-col gap-4 rounded-md border border-line p-4"
-		>
-			<h3 className="text-lg font-bold outline-none" id={headingId} ref={headingRef} tabIndex={-1}>
-				{t(heading.key, heading.params)}
-			</h3>
-			<p>{t('invoices.files', { names: files.map(({ name }) => name).join(', ') })}</p>
-			{reading === null ? null : <p>{t(reading.key, reading.params)}</p>}
-			<PartnerPicker
-				announce={announce}
-				buyer={buyer}
-				isRead={fileReading !== 'pending'}
-				mayCreatePartner={mayCreatePartner}
-				occasionId={occasionId}
-				onFailure={onFailure}
-				onPartner={changePartner}
-				partner={draft.partner}
-				suggestions={draft.suggestions}
+		<Card labelledBy={headingId}>
+			<CardHeader
+				headingId={headingId}
+				headingLevel={3}
+				headingRef={headingRef}
+				title={t(heading.key, heading.params)}
 			/>
-			<InvoiceValuesFields
-				notTaken={notTaken}
-				onChange={changeValues}
-				required={required}
-				values={draft.values}
-			/>
-			<TextList
-				className="flex flex-col gap-1"
-				items={warningTexts}
-				label={t('invoices.warningsLabel')}
-			/>
-			<TextList
-				className="flex flex-col gap-1 text-danger"
-				items={blockTexts}
-				label={t('invoices.blocksLabel')}
-			/>
-			{assignable.length > 0 ? (
-				<AssignFile
-					files={assignable}
-					lacking={draft.files.pdf === null ? 'pdf' : 'xml'}
-					onAssign={assign}
+			<CardBody>
+				<p>{t('invoices.files', { names: files.map(({ name }) => name).join(', ') })}</p>
+				{reading === null ? null : <p>{t(reading.key, reading.params)}</p>}
+				<PartnerPicker
+					announce={announce}
+					buyer={buyer}
+					isRead={fileReading !== 'pending'}
+					mayCreatePartner={mayCreatePartner}
+					occasionId={occasionId}
+					onFailure={onFailure}
+					onPartner={changePartner}
+					partner={draft.partner}
+					suggestions={draft.suggestions}
 				/>
-			) : null}
-			<RemoveFiles describedBy={headingId} files={files} onRemoved={removed}>
-				{t(`invoices.remove.${documentType}`)}
-			</RemoveFiles>
-		</section>
+				<InvoiceValuesFields
+					notTaken={notTaken}
+					onChange={changeValues}
+					required={required}
+					values={draft.values}
+				/>
+				<TextList
+					className="flex flex-col gap-1"
+					items={warningTexts}
+					label={t('invoices.warningsLabel')}
+				/>
+				<TextList
+					className="flex flex-col gap-1 text-danger"
+					items={blockTexts}
+					label={t('invoices.blocksLabel')}
+				/>
+				{assignable.length > 0 ? (
+					<AssignFile
+						files={assignable}
+						lacking={draft.files.pdf === null ? 'pdf' : 'xml'}
+						onAssign={assign}
+					/>
+				) : null}
+				<RemoveFiles describedBy={headingId} files={files} onRemoved={removed}>
+					{t(`invoices.remove.${documentType}`)}
+				</RemoveFiles>
+			</CardBody>
+		</Card>
 	);
 }

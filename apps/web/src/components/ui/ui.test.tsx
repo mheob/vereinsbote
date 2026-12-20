@@ -85,6 +85,13 @@ describe(Card, () => {
 		);
 	});
 
+	it('lets a script focus the heading when it is given a ref', () => {
+		const html = renderToStaticMarkup(<CardHeader headingRef={HEADING_REF} title="Empfänger" />);
+
+		expect(html).toMatch(/<h2[^>]*tabindex="-1"[^>]*>Empfänger<\/h2>/u);
+		expect(renderToStaticMarkup(<CardHeader title="Empfänger" />)).not.toMatch(/tabindex/u);
+	});
+
 	it('uses h2 by default', () => {
 		expect(renderToStaticMarkup(<CardHeader title="Bereiche" />)).toMatch(
 			/<h2[^>]*>Bereiche<\/h2>/u,
