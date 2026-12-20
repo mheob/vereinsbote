@@ -1,3 +1,4 @@
+import { ChevronDown } from 'lucide-react';
 import type { ReactNode } from 'react';
 import { useCallback, useMemo, useState } from 'react';
 import { Button, Disclosure, DisclosurePanel, Heading } from 'react-aria-components';
@@ -5,7 +6,6 @@ import { Button, Disclosure, DisclosurePanel, Heading } from 'react-aria-compone
 import type { Announce } from '@/components/announcements';
 import { HtmlImportForm } from '@/components/html-import/html-import-form';
 import { layoutPreviewSource } from '@/components/html-import/layout-preview';
-import { ChevronIcon } from '@/components/icons';
 import { useT } from '@/i18n/use-t';
 import type { Brand } from '@/mail/brand/brand-schema';
 import type { SalutationTexts } from '@/mail/placeholders/salutation';
@@ -65,7 +65,7 @@ export function OwnLayoutImport({
 			<Heading level={3}>
 				<Button className={triggerClass} slot="trigger">
 					<span className={chevronClass}>
-						<ChevronIcon />
+						<ChevronDown aria-hidden="true" className="size-4 shrink-0" />
 					</span>
 					{t('editor.layoutImport')}
 				</Button>

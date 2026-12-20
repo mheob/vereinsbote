@@ -4,9 +4,9 @@ import { startTransition, useCallback, useMemo } from 'react';
 import { Cell, Column, Row, Table, TableBody, TableHeader } from 'react-aria-components';
 
 import type { Announce } from '@/components/announcements';
-import { linkClass } from '@/components/styles';
 import { Badge } from '@/components/ui/badge';
 import { EmptyState } from '@/components/ui/empty-state';
+import { linkClass } from '@/components/ui/link';
 import type { TemplateArea, TemplateListPage } from '@/functions/templates';
 import { useLocale, useT } from '@/i18n/use-t';
 import { formatClubDate } from '@/server/contacts/calendar';

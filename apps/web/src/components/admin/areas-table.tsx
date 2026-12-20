@@ -7,9 +7,9 @@ import { Button, FieldError, Input, Text, TextField } from 'react-aria-component
 import { captionClass, columnHeaderClass } from '@/components/admin/admin-table';
 import type { Announce } from '@/components/announcements';
 import { PostForm } from '@/components/post-form';
-import { inputClass } from '@/components/styles';
 import { buttonClass } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
+import { inputClass } from '@/components/ui/field';
 import { useFormSubmit } from '@/components/use-form-submit';
 import { useHydrated } from '@/components/use-hydrated';
 import { submitAreaNoticeEmail, submitRenameArea } from '@/functions/areas';

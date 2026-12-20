@@ -117,6 +117,13 @@ describe(PrivacyTemplates, () => {
 		expect(html).toMatch(/<button[^>]*>Vorlagen drucken<\/button>/u);
 	});
 
+	it('puts its head and each document on a card, which prints without its frame', () => {
+		const html = renderToStaticMarkup(<PrivacyTemplates locale="de" profile={GENERIC_PROFILE} />);
+
+		expect(html.match(/class="rounded-card[^"]*print:border-0/gu)).toHaveLength(4);
+		expect(html.match(/rounded-card[^"]*"><div[^>]*><article/gu)).toHaveLength(3);
+	});
+
 	it('shows the English documents in English', () => {
 		const html = renderToStaticMarkup(<PrivacyTemplates locale="en" profile={GENERIC_PROFILE} />);
 

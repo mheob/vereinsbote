@@ -6,9 +6,9 @@ import { FieldError, Input, Label, TextField } from 'react-aria-components';
 
 import type { Announce } from '@/components/announcements';
 import { PostForm } from '@/components/post-form';
-import { inputClass } from '@/components/styles';
 import { SubmitButton } from '@/components/submit-button';
 import { Card, CardBody, CardFooter, CardHeader } from '@/components/ui/card';
+import { inputClass } from '@/components/ui/field';
 import { useFormSubmit } from '@/components/use-form-submit';
 import { submitCreateArea } from '@/functions/areas';
 import { useT } from '@/i18n/use-t';

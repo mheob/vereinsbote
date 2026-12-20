@@ -1,7 +1,7 @@
 import { createFileRoute, Outlet, useRouteContext } from '@tanstack/react-router';
 import type { ReactNode } from 'react';
 
-import { LAYOUT_WRAPPER } from '@/components/ui/page';
+import { Page, PageHeader } from '@/components/ui/page';
 import { loadContactsAccess } from '@/functions/contacts';
 import { pageHead } from '@/i18n/page-title';
 import { useT } from '@/i18n/use-t';
@@ -21,17 +21,12 @@ export const Route = createFileRoute('/contacts')({
 		const { access } = useRouteContext({ from: '/contacts' });
 		if (!access.canList) {
 			return (
-				<div className="mx-auto flex max-w-md flex-col gap-4 p-6">
-					<h1 className="text-2xl font-bold">{t('admin.forbidden')}</h1>
-					<p>{t('contacts.forbiddenText')}</p>
-				</div>
+				<Page>
+					<PageHeader description={t('contacts.forbiddenText')} title={t('admin.forbidden')} />
+				</Page>
 			);
 		}
-		return (
-			<div className={LAYOUT_WRAPPER}>
-				<Outlet />
-			</div>
-		);
+		return <Outlet />;
 	},
 	// A contact page names itself; this title is the one of "no access".
 	head: (context) => pageHead(context, 'admin.forbidden'),

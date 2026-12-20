@@ -11,8 +11,8 @@ import {
 	useTableEmptyState,
 } from '@/components/admin/admin-table';
 import type { Announce } from '@/components/announcements';
-import { linkClass } from '@/components/styles';
 import { Card } from '@/components/ui/card';
+import { linkClass } from '@/components/ui/link';
 import type { LayoutListPage } from '@/functions/layouts';
 import { useT } from '@/i18n/use-t';
 

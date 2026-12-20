@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react';
 import { FieldError, Input, Label, Text, TextField } from 'react-aria-components';
 
-import { inputClass } from '@/components/styles';
+import { inputClass } from '@/components/ui/field';
 
 import type { TextFieldName } from './sender-values';
 

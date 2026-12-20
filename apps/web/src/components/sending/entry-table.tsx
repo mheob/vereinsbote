@@ -4,7 +4,7 @@ import { useCallback, useMemo } from 'react';
 import { Cell, Column, Row, Table, TableBody, TableHeader } from 'react-aria-components';
 
 import type { Announce } from '@/components/announcements';
-import { linkClass } from '@/components/styles';
+import { linkClass } from '@/components/ui/link';
 import { useT } from '@/i18n/use-t';
 import type { EntryRow } from '@/server/waves/overview';
 

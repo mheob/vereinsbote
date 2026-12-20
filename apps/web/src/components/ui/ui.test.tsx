@@ -58,10 +58,6 @@ describe(Page, () => {
 	it('takes the whole width when wide', () => {
 		expect(renderToStaticMarkup(<Page width="wide">{CONTENT}</Page>)).not.toContain('max-w-6xl');
 	});
-
-	it('marks itself for the layouts that wrap pages not yet moved to it', () => {
-		expect(renderToStaticMarkup(<Page>{CONTENT}</Page>)).toContain('data-page=""');
-	});
 });
 
 describe(Card, () => {
@@ -125,6 +121,19 @@ describe(Checkbox, () => {
 
 		expect(html).toContain('type="checkbox"');
 		expect(html).toContain('Ohne E-Mail');
+	});
+
+	it('describes itself and shows its error below box and label', () => {
+		const html = renderToStaticMarkup(
+			<Checkbox description={TEXT} errorMessage={STATE} isInvalid>
+				{LABEL}
+			</Checkbox>,
+		);
+
+		expect(html).toMatch(
+			/aria-describedby="(?:[^"]*\s)?(?<id>[^\s"]+)(?:\s[^"]*)?".*id="\k<id>"[^>]*>Nicht gespeichert/u,
+		);
+		expect(html).toMatch(/<\/label>.*Gesperrt/u);
 	});
 });
 

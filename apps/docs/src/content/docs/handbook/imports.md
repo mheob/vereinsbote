@@ -40,7 +40,7 @@ Der Mitglieder-Import ersetzt den Bestand durch den Stand der Datei. Rückgängi
 
 ## Die Zuordnung
 
-![Schritt 2 von 4 „Zuordnung“ des Mitglieder-Imports: der Hinweis „Die Zuordnung vom letzten Import wurde übernommen.“ und die Tabelle „Spalten der Datei“ mit den Spalten Nr., Vorname, Nachname und Geburtstag, ihren Beispielwerten und den zugeordneten Feldern Mitgliedsnummer, Vorname, Nachname und Geburtsdatum](../../../assets/screenshots/de/import-mapping.png)
+![Schritt 2 von 4 „Zuordnung“ des Mitglieder-Imports: der Hinweis „Die Zuordnung vom letzten Import wurde übernommen.“ und die Tabelle „Spalten der Datei“ mit den Spalten Nr., Vorname und Nachname, ihren Beispielwerten und den zugeordneten Feldern Mitgliedsnummer, Vorname und Nachname; darüber die Schritte Datei, Zuordnung, Vorschau und Ergebnis](../../../assets/screenshots/de/import-mapping.png)
 
 Die Tabelle „Spalten der Datei“ zeigt jede Spalte mit einigen Werten unter „Beispielwerte“. Unter „Zuordnung“ wählst du je Spalte:
 

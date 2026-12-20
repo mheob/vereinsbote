@@ -11,7 +11,7 @@ import {
 	Text,
 } from 'react-aria-components';
 
-import { inputClass } from '@/components/styles';
+import { inputClass } from '@/components/ui/field';
 import type { ContrastFinding } from '@/mail/brand/contrast';
 
 import { ContrastNotice } from './contrast-notice';

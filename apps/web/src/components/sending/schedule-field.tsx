@@ -16,7 +16,7 @@ import {
 } from 'react-aria-components';
 
 import { Choice } from '@/components/admin/brand/choice';
-import { dateInputClass, dateSegmentClass } from '@/components/styles';
+import { dateInputClass, dateSegmentClass } from '@/components/ui/field';
 import { useT } from '@/i18n/use-t';
 
 import type { When } from './schedule';

@@ -1,3 +1,4 @@
+import { ChevronDown } from 'lucide-react';
 import type { ReactNode } from 'react';
 import { useCallback, useMemo } from 'react';
 import type { Key } from 'react-aria-components';
@@ -15,8 +16,7 @@ import {
 } from 'react-aria-components';
 
 import type { Announce } from '@/components/announcements';
-import { ChevronIcon } from '@/components/icons';
-import { optionClass, popoverClass, selectButtonClass } from '@/components/styles';
+import { optionClass, popoverClass, selectButtonClass } from '@/components/ui/field';
 import { useT } from '@/i18n/use-t';
 import type { Brand } from '@/mail/brand/brand-schema';
 import type { TemplateInput, TemplateLayout } from '@/mail/templates/template-schema';
@@ -97,7 +97,7 @@ function LayoutSelect({
 			<Label className="font-semibold">{t('editor.layout')}</Label>
 			<Button className={selectButtonClass} data-problem-focus="layout">
 				<SelectValue />
-				<ChevronIcon />
+				<ChevronDown aria-hidden="true" className="size-4 shrink-0" />
 			</Button>
 			{error === null ? null : <p className="text-sm text-danger">{error}</p>}
 			<Popover className={popoverClass}>
@@ -197,7 +197,7 @@ export function SettingsPanel({
 			<Heading level={2}>
 				<Button className={triggerClass} slot="trigger">
 					<span className={chevronClass}>
-						<ChevronIcon />
+						<ChevronDown aria-hidden="true" className="size-4 shrink-0" />
 					</span>
 					{t('editor.settings')}
 				</Button>

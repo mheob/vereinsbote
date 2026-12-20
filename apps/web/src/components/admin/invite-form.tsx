@@ -1,5 +1,6 @@
 import { useRouter } from '@tanstack/react-router';
 import { useServerFn } from '@tanstack/react-start';
+import { ChevronDown } from 'lucide-react';
 import type { ReactNode } from 'react';
 import { useActionState, useCallback, useEffect, useId, useMemo, useRef } from 'react';
 import {
@@ -16,11 +17,10 @@ import {
 } from 'react-aria-components';
 
 import type { Announce } from '@/components/announcements';
-import { ChevronIcon } from '@/components/icons';
 import { PostForm } from '@/components/post-form';
-import { inputClass, optionClass, popoverClass, selectButtonClass } from '@/components/styles';
 import { SubmitButton } from '@/components/submit-button';
 import { Card, CardBody, CardFooter, CardHeader } from '@/components/ui/card';
+import { inputClass, optionClass, popoverClass, selectButtonClass } from '@/components/ui/field';
 import { Switch } from '@/components/ui/switch';
 import { useFormSubmit } from '@/components/use-form-submit';
 import type { InviteFieldError, InviteFieldErrors } from '@/functions/users';
@@ -180,7 +180,7 @@ export function InviteForm({
 							<Label className="font-semibold">{t('users.inviteLocale')}</Label>
 							<Button className={selectButtonClass}>
 								<SelectValue />
-								<ChevronIcon />
+								<ChevronDown aria-hidden="true" className="size-4 shrink-0" />
 							</Button>
 							<Popover className={popoverClass}>
 								<ListBox className="outline-none">

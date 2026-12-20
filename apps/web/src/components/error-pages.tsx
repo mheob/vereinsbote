@@ -5,7 +5,7 @@ import type { MessageKey } from '@/i18n/translate';
 import { useT } from '@/i18n/use-t';
 
 import { PublicCard } from './frame/public-frame';
-import { linkClass } from './styles';
+import { linkClass } from './ui/link';
 
 /**
  * A page that stands in for one that cannot be shown: a heading, a short text and a link home,

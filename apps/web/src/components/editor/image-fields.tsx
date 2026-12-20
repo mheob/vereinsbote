@@ -1,20 +1,11 @@
 import type { ReactNode } from 'react';
 import { useCallback, useState } from 'react';
-import {
-	Button,
-	CheckboxButton,
-	CheckboxField,
-	FieldError,
-	Input,
-	Label,
-	Text,
-	TextField,
-} from 'react-aria-components';
+import { Button, FieldError, Input, Label, Text, TextField } from 'react-aria-components';
 
-import { CheckIcon } from '@/components/icons';
 import { ImagePickerDialog } from '@/components/images/image-picker-dialog';
-import { checkboxBoxClass, checkboxClass, inputClass } from '@/components/styles';
 import { buttonClass } from '@/components/ui/button';
+import { Checkbox } from '@/components/ui/checkbox';
+import { inputClass } from '@/components/ui/field';
 import { useT } from '@/i18n/use-t';
 import type { ImageBlock } from '@/mail/blocks/block-schema';
 import { mediaPath } from '@/server/media/ids';
@@ -119,20 +110,13 @@ export function ImageFields({
 				</Text>
 				<FieldError className="text-sm text-danger">{altError}</FieldError>
 			</TextField>
-			<CheckboxField
+			<Checkbox
 				isReadOnly={view.isReadOnly}
 				isSelected={block.decorative}
 				onChange={changeDecorative}
 			>
-				<CheckboxButton className={checkboxClass}>
-					{({ isSelected }) => (
-						<>
-							<span className={checkboxBoxClass}>{isSelected ? <CheckIcon /> : null}</span>
-							{t('editor.decorative')}
-						</>
-					)}
-				</CheckboxButton>
-			</CheckboxField>
+				{t('editor.decorative')}
+			</Checkbox>
 			<HrefField
 				error={null}
 				focusKey={`href.${block.id}`}

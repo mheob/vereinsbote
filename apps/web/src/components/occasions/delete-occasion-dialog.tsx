@@ -6,9 +6,9 @@ import { Button, Dialog, DialogTrigger, Heading, Modal, ModalOverlay } from 'rea
 
 import type { Announce } from '@/components/announcements';
 import { FAILED, settle } from '@/components/settle';
-import { linkClass } from '@/components/styles';
 import type { ButtonSize } from '@/components/ui/button';
 import { buttonClass } from '@/components/ui/button';
+import { linkClass } from '@/components/ui/link';
 import { useHydrated } from '@/components/use-hydrated';
 import { submitRemoveOccasion } from '@/functions/occasions';
 import { useT } from '@/i18n/use-t';

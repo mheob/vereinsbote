@@ -1,3 +1,4 @@
+import { ChevronDown } from 'lucide-react';
 import type { ReactNode } from 'react';
 import { useCallback } from 'react';
 import type { Key } from 'react-aria-components';
@@ -11,8 +12,7 @@ import {
 	SelectValue,
 } from 'react-aria-components';
 
-import { ChevronIcon } from '@/components/icons';
-import { optionClass, popoverClass, selectButtonClass } from '@/components/styles';
+import { optionClass, popoverClass, selectButtonClass } from '@/components/ui/field';
 
 /** An area to choose. */
 interface AreaChoice {
@@ -52,7 +52,7 @@ export function AreaSelect({
 			<Label className="font-semibold">{label}</Label>
 			<Button className={selectButtonClass}>
 				<SelectValue />
-				<ChevronIcon />
+				<ChevronDown aria-hidden="true" className="size-4 shrink-0" />
 			</Button>
 			<Popover className={popoverClass}>
 				<ListBox className="outline-none">

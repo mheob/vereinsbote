@@ -3,8 +3,8 @@ import type { ReactNode } from 'react';
 import { useCallback, useMemo } from 'react';
 import { Cell, Column, Row, Table, TableBody, TableHeader } from 'react-aria-components';
 
-import { linkClass } from '@/components/styles';
 import { Badge } from '@/components/ui/badge';
+import { linkClass } from '@/components/ui/link';
 import { useLocale, useT } from '@/i18n/use-t';
 import type { WaveRow } from '@/server/waves/overview';
 

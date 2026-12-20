@@ -17,7 +17,7 @@ import {
 	TextField,
 } from 'react-aria-components';
 
-import { dateInputClass, dateSegmentClass, inputClass } from '@/components/styles';
+import { dateInputClass, dateSegmentClass, inputClass } from '@/components/ui/field';
 import type { Locale } from '@/i18n/locale';
 import { useLocale, useT } from '@/i18n/use-t';
 import type { InvoiceValuesInput } from '@/server/invoices/limits';

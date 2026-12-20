@@ -4,7 +4,7 @@ import { startTransition, useCallback, useMemo } from 'react';
 
 import { Announcements, useAnnouncer } from '@/components/announcements';
 import { OccasionForm } from '@/components/occasions/occasion-form';
-import { linkClass } from '@/components/styles';
+import { linkClass } from '@/components/ui/link';
 import { Notice } from '@/components/ui/notice';
 import { Page, PageHeader } from '@/components/ui/page';
 import { loadNewOccasion } from '@/functions/occasions';

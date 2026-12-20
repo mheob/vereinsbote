@@ -1,3 +1,4 @@
+import { ChevronDown } from 'lucide-react';
 import type { Key, ReactNode } from 'react';
 import { useCallback } from 'react';
 import {
@@ -10,8 +11,7 @@ import {
 	SelectValue,
 } from 'react-aria-components';
 
-import { ChevronIcon } from '@/components/icons';
-import { optionClass, popoverClass, selectButtonClass } from '@/components/styles';
+import { optionClass, popoverClass, selectButtonClass } from '@/components/ui/field';
 import { useT } from '@/i18n/use-t';
 import type { FontStackId } from '@/mail/brand/brand-schema';
 import { FONT_STACKS } from '@/mail/brand/brand-schema';
@@ -51,7 +51,7 @@ export function FontSelect({
 			<Label className="font-semibold">{label}</Label>
 			<Button className={selectButtonClass}>
 				<SelectValue />
-				<ChevronIcon />
+				<ChevronDown aria-hidden="true" className="size-4 shrink-0" />
 			</Button>
 			<Popover className={popoverClass}>
 				<ListBox className="outline-none">

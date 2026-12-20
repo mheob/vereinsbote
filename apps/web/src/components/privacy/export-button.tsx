@@ -5,7 +5,7 @@ import { Button } from 'react-aria-components';
 
 import type { Announce } from '@/components/announcements';
 import { FAILED, settle } from '@/components/settle';
-import { secondaryButtonClass } from '@/components/styles';
+import { buttonClass } from '@/components/ui/button';
 import { useHydrated } from '@/components/use-hydrated';
 import type { ExportDownload } from '@/functions/privacy';
 import { downloadContactExport } from '@/functions/privacy';
@@ -58,7 +58,7 @@ export function ExportButton({
 	}, [announce, contactId, download, t]);
 	return (
 		<Button
-			className={`self-start ${secondaryButtonClass}`}
+			className={`self-start ${buttonClass('secondary')}`}
 			// Pending until hydrated: focusable, but a press does nothing yet.
 			isPending={!hydrated || isPending}
 			onPress={onPress}

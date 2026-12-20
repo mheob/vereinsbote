@@ -5,7 +5,7 @@ import { useMemo } from 'react';
 import { Announcements, useAnnouncer } from '@/components/announcements';
 import { useWaveNotice } from '@/components/sending/confirm-call';
 import { SendFlow } from '@/components/sending/send-flow';
-import { linkClass } from '@/components/styles';
+import { linkClass } from '@/components/ui/link';
 import { Page, PageHeader } from '@/components/ui/page';
 import { loadSendFlow } from '@/functions/waves';
 import { pageHead } from '@/i18n/page-title';

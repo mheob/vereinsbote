@@ -5,7 +5,7 @@ import { Button, Dialog, DialogTrigger, Heading, Modal, ModalOverlay } from 'rea
 
 import type { Announce } from '@/components/announcements';
 import { FAILED, settle } from '@/components/settle';
-import { primaryButtonClass, secondaryButtonClass } from '@/components/styles';
+import { buttonClass } from '@/components/ui/button';
 import { useHydrated } from '@/components/use-hydrated';
 import { resendUncertain } from '@/functions/waves';
 import type { MessageKey } from '@/i18n/translate';
@@ -70,7 +70,7 @@ export function ResendEntryDialog({
 			{/* Pending until hydrated: focusable, but a press does nothing yet. */}
 			<Button
 				aria-label={t('overview.resendAria', { email })}
-				className={`whitespace-nowrap ${secondaryButtonClass}`}
+				className={buttonClass('secondary', 'sm')}
 				isPending={!hydrated}
 			>
 				{t('overview.resend')}
@@ -87,10 +87,10 @@ export function ResendEntryDialog({
 						</Heading>
 						<p>{t('overview.resendText')}</p>
 						<div className="flex justify-end gap-3">
-							<Button className={secondaryButtonClass} isDisabled={isPending} slot="close">
+							<Button className={buttonClass('secondary')} isDisabled={isPending} slot="close">
 								{t('overview.cancel')}
 							</Button>
-							<Button className={primaryButtonClass} isPending={isPending} onPress={confirm}>
+							<Button className={buttonClass('primary')} isPending={isPending} onPress={confirm}>
 								{t('overview.resendConfirm')}
 							</Button>
 						</div>

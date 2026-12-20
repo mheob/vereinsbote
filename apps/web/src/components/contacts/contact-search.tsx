@@ -1,3 +1,4 @@
+import { ChevronDown } from 'lucide-react';
 import type { ReactNode } from 'react';
 import { useCallback, useMemo, useState } from 'react';
 import type { FormProps, Key } from 'react-aria-components';
@@ -13,11 +14,10 @@ import {
 	TextField,
 } from 'react-aria-components';
 
-import { ChevronIcon } from '@/components/icons';
 import { PostForm } from '@/components/post-form';
-import { inputClass, optionClass, popoverClass, selectButtonClass } from '@/components/styles';
 import { SubmitButton } from '@/components/submit-button';
 import { Checkbox } from '@/components/ui/checkbox';
+import { inputClass, optionClass, popoverClass, selectButtonClass } from '@/components/ui/field';
 import { useT } from '@/i18n/use-t';
 import type { ContactFilters } from '@/server/contacts/contacts';
 import type { ContactKind } from '@/server/contacts/fields';
@@ -74,7 +74,7 @@ function FilterSelect({
 			<Label className="font-semibold">{label}</Label>
 			<Button className={selectButtonClass}>
 				<SelectValue className="truncate" />
-				<ChevronIcon />
+				<ChevronDown aria-hidden="true" className="size-4 shrink-0" />
 			</Button>
 			<Popover className={popoverClass}>
 				<ListBox className="max-h-80 overflow-auto outline-none">

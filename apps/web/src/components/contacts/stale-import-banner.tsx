@@ -2,7 +2,7 @@ import { Link } from '@tanstack/react-router';
 import type { ReactNode } from 'react';
 import { useId } from 'react';
 
-import { linkClass } from '@/components/styles';
+import { linkClass } from '@/components/ui/link';
 import { useLocale, useT } from '@/i18n/use-t';
 import { formatClubDate } from '@/server/contacts/calendar';
 import type { FrameNotice } from '@/server/frame';

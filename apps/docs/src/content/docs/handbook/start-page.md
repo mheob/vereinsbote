@@ -33,7 +33,7 @@ Die Wahl der Darstellung und der Seitenleiste speichert dein Browser in den Cook
 
 ## Ein Abschnitt je Bereich
 
-![Die Startseite „Deine Bereiche“ einer Ehrenamtlichen mit den Abschnitten „Finanzen – Bearbeiten“, mit den Zahlen unter „Versand“, und „Mitglieder – Versenden“ mit „Kommende automatische Mails“ und „Bitte anders gratulieren“](../../../assets/screenshots/de/start-page-areas.png)
+![Die Startseite „Deine Bereiche“ einer Ehrenamtlichen mit den Abschnitten „Finanzen – Bearbeiten“, mit den Zahlen unter „Versand“, und „Mitglieder – Versenden“ mit „Kommende automatische Mails“](../../../assets/screenshots/de/start-page-areas.png)
 
 Jeder Abschnitt nennt den Bereich und deine Stufe darin, zum Beispiel „Veranstaltungen – Versenden“. Seine Teile stehen als Karten nebeneinander (auf schmalen Bildschirmen untereinander); die Listen nehmen die ganze Breite. Hast du in keinem Bereich eine Stufe, steht dort „Du hast noch keinen Zugriff auf einen Bereich.“ Dann bitte einen Admin um eine Stufe.
 

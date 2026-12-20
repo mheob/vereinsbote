@@ -51,8 +51,32 @@ async function paletteClasses(): Promise<readonly string[]> {
 	return hits.flat();
 }
 
+/** An import of the old class lists, which the building blocks in `components/ui` replaced. */
+const OLD_STYLES_IMPORT = /from '(?:@\/components\/|\.\/|\.\.\/)styles'/u;
+
+/**
+ * The checked sources that still import `@/components/styles`.
+ *
+ * @returns The paths.
+ */
+async function oldStylesImports(): Promise<readonly string[]> {
+	const paths = await readdir(SOURCE_ROOT, { recursive: true });
+	const checked = paths.filter((path) => /\.tsx?$/u.test(path) && path !== 'routeTree.gen.ts');
+	const hits = await Promise.all(
+		checked.map(async (path) => {
+			const source = await readFile(new URL(path, SOURCE_ROOT), 'utf8');
+			return OLD_STYLES_IMPORT.test(source) ? [path] : [];
+		}),
+	);
+	return hits.flat();
+}
+
 describe('the palette guard', () => {
 	it('finds no palette colour outside the mail code', async () => {
 		await expect(paletteClasses()).resolves.toStrictEqual([]);
+	});
+
+	it('finds no import of the old class lists', async () => {
+		await expect(oldStylesImports()).resolves.toStrictEqual([]);
 	});
 });

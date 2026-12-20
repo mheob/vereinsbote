@@ -1,4 +1,5 @@
 import { useServerFn } from '@tanstack/react-start';
+import { ChevronDown } from 'lucide-react';
 import type { ReactNode } from 'react';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import type { Key } from 'react-aria-components';
@@ -15,17 +16,16 @@ import {
 } from 'react-aria-components';
 
 import type { Announce } from '@/components/announcements';
-import { ChevronIcon } from '@/components/icons';
 import { MailPreview } from '@/components/preview/mail-preview';
 import { useCompiledPreview } from '@/components/preview/use-compiled-preview';
 import { FAILED, settle } from '@/components/settle';
+import { buttonClass } from '@/components/ui/button';
 import {
 	optionClass,
 	popoverClass,
 	segmentedButtonClass,
 	selectButtonClass,
-} from '@/components/styles';
-import { buttonClass } from '@/components/ui/button';
+} from '@/components/ui/field';
 import { useDebouncedValue } from '@/components/use-debounced-value';
 import type { TemplateEditorPage } from '@/functions/templates';
 import { loadPreviewValues } from '@/functions/templates';
@@ -159,7 +159,7 @@ function SampleSelect({
 			<Label className="font-semibold">{t('editor.previewSampleKind')}</Label>
 			<Button className={selectButtonClass}>
 				<SelectValue />
-				<ChevronIcon />
+				<ChevronDown aria-hidden="true" className="size-4 shrink-0" />
 			</Button>
 			<Popover className={popoverClass}>
 				<ListBox className="outline-none">

@@ -10,8 +10,8 @@ import {
 	gridRowClass,
 	useTableEmptyState,
 } from '@/components/admin/admin-table';
-import { linkClass } from '@/components/styles';
 import { Badge } from '@/components/ui/badge';
+import { linkClass } from '@/components/ui/link';
 import type { OverviewConnection, OverviewSender } from '@/functions/sending';
 import { useLocale, useT } from '@/i18n/use-t';
 

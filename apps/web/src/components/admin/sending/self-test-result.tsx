@@ -7,9 +7,9 @@ import { FieldError, Input, Label, Text, TextField } from 'react-aria-components
 import type { Announce } from '@/components/announcements';
 import { PostForm } from '@/components/post-form';
 import { FAILED, settle } from '@/components/settle';
-import { inputClass } from '@/components/styles';
 import { SubmitButton } from '@/components/submit-button';
 import { Card, CardBody, CardFooter, CardHeader } from '@/components/ui/card';
+import { inputClass } from '@/components/ui/field';
 import type { NoticeTone } from '@/components/ui/notice';
 import { Notice } from '@/components/ui/notice';
 import type { SubmitHandler } from '@/components/use-form-submit';

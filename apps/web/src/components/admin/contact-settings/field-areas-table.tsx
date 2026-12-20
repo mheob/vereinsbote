@@ -1,5 +1,6 @@
 import { useRouter } from '@tanstack/react-router';
 import { useServerFn } from '@tanstack/react-start';
+import { ChevronDown } from 'lucide-react';
 import type { ReactNode } from 'react';
 import { useCallback, useId, useOptimistic, useTransition } from 'react';
 import type { Key } from 'react-aria-components';
@@ -14,12 +15,11 @@ import {
 } from 'react-aria-components';
 
 import type { Announce } from '@/components/announcements';
-import { ChevronIcon } from '@/components/icons';
 import { FAILED, settle } from '@/components/settle';
-import { optionClass, popoverClass, selectButtonClass } from '@/components/styles';
 import { Card, CardBody, CardHeader } from '@/components/ui/card';
 import { Checkbox } from '@/components/ui/checkbox';
 import { EmptyState } from '@/components/ui/empty-state';
+import { optionClass, popoverClass, selectButtonClass } from '@/components/ui/field';
 import { submitCustomFieldProtection, submitFieldAreas } from '@/functions/contact-settings';
 import { useT } from '@/i18n/use-t';
 import type { ProtectedFieldRow } from '@/server/contacts/field-rows';
@@ -345,7 +345,7 @@ function ProtectionSelect({
 			</Label>
 			<Button className={selectButtonClass}>
 				<SelectValue />
-				<ChevronIcon />
+				<ChevronDown aria-hidden="true" className="size-4 shrink-0" />
 			</Button>
 			<Popover className={popoverClass}>
 				<ListBox className="outline-none">

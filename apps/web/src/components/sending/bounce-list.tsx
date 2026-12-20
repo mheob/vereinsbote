@@ -7,7 +7,8 @@ import { Button, Cell, Column, Row, Table, TableBody, TableHeader } from 'react-
 import type { Announce } from '@/components/announcements';
 import { changeFailureMessage } from '@/components/contacts/change-failure';
 import { FAILED, settle } from '@/components/settle';
-import { linkClass, secondaryButtonClass } from '@/components/styles';
+import { buttonClass } from '@/components/ui/button';
+import { linkClass } from '@/components/ui/link';
 import { useHydrated } from '@/components/use-hydrated';
 import { submitClearBounce } from '@/functions/contacts';
 import { useLocale, useT } from '@/i18n/use-t';
@@ -76,7 +77,7 @@ function ClearBounceButton({
 	return (
 		<Button
 			aria-label={t('overview.clearBounceAria', { name: bounce.name })}
-			className={secondaryButtonClass}
+			className={buttonClass('secondary', 'sm')}
 			// Pending until hydrated: focusable, but a press does nothing yet.
 			isPending={!hydrated || isPending}
 			onPress={onPress}

@@ -1,4 +1,5 @@
 import { useServerFn } from '@tanstack/react-start';
+import { ChevronDown } from 'lucide-react';
 import type { ReactNode } from 'react';
 import { useCallback, useEffect, useId, useMemo, useState } from 'react';
 import type { Key } from 'react-aria-components';
@@ -13,13 +14,12 @@ import {
 } from 'react-aria-components';
 
 import type { Announce } from '@/components/announcements';
-import { ChevronIcon } from '@/components/icons';
 import { MailPreview } from '@/components/preview/mail-preview';
 import { useCompiledPreview } from '@/components/preview/use-compiled-preview';
 import { TestMailButton } from '@/components/sending/test-mail-button';
 import { FAILED, settle } from '@/components/settle';
-import { optionClass, popoverClass, selectButtonClass } from '@/components/styles';
 import { Card, CardBody, CardHeader } from '@/components/ui/card';
+import { optionClass, popoverClass, selectButtonClass } from '@/components/ui/field';
 import type { InvoiceFlowPage } from '@/functions/invoices';
 import { loadInvoicePartner, sendInvoiceTestMail } from '@/functions/invoices';
 import { useT } from '@/i18n/use-t';
@@ -240,7 +240,7 @@ export function InvoicePreview({
 							<Label className="font-semibold">{t('invoices.previewFor')}</Label>
 							<Button className={selectButtonClass}>
 								<SelectValue />
-								<ChevronIcon />
+								<ChevronDown aria-hidden="true" className="size-4 shrink-0" />
 							</Button>
 							<Popover className={popoverClass}>
 								<ListBox className="outline-none" items={choices}>

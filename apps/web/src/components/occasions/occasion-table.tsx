@@ -4,10 +4,10 @@ import { useCallback, useMemo } from 'react';
 import { Cell, Column, Row, Table, TableBody, TableHeader } from 'react-aria-components';
 
 import type { Announce } from '@/components/announcements';
-import { linkClass } from '@/components/styles';
 import { Badge } from '@/components/ui/badge';
 import { buttonClass } from '@/components/ui/button';
 import { EmptyState } from '@/components/ui/empty-state';
+import { linkClass } from '@/components/ui/link';
 import type {
 	OccasionArea,
 	OccasionListPage,

@@ -1,3 +1,4 @@
+import { X } from 'lucide-react';
 import type { ReactNode } from 'react';
 import { useCallback, useMemo, useRef } from 'react';
 import type { Key } from 'react-aria-components';
@@ -17,8 +18,7 @@ import {
 } from 'react-aria-components';
 
 import type { Announce } from '@/components/announcements';
-import { CloseIcon } from '@/components/icons';
-import { inputClass, optionClass, popoverClass } from '@/components/styles';
+import { inputClass, optionClass, popoverClass } from '@/components/ui/field';
 import { useT } from '@/i18n/use-t';
 import { MAX_TAG_LENGTH } from '@/server/contacts/fields';
 
@@ -129,7 +129,7 @@ export function TagField({
 						<Tag className={tagClass} id={item.id} textValue={item.id}>
 							{item.id}
 							<Button className={removeClass} slot="remove">
-								<CloseIcon />
+								<X aria-hidden="true" className="size-3.5" />
 							</Button>
 						</Tag>
 					)}

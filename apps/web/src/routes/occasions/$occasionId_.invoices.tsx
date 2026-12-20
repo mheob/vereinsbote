@@ -5,7 +5,7 @@ import { useMemo } from 'react';
 import { Announcements, useAnnouncer } from '@/components/announcements';
 import { InvoiceFlow } from '@/components/invoices/invoice-flow';
 import { useWaveNotice } from '@/components/sending/confirm-call';
-import { linkClass } from '@/components/styles';
+import { linkClass } from '@/components/ui/link';
 import { Page, PageHeader } from '@/components/ui/page';
 import type { InvoiceFlowPage as FlowPage } from '@/functions/invoices';
 import { loadInvoiceFlow } from '@/functions/invoices';

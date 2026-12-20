@@ -3,7 +3,7 @@ import type { ReactNode } from 'react';
 
 import type { Announcement } from '@/components/announcements';
 import { Announcements } from '@/components/announcements';
-import { linkClass } from '@/components/styles';
+import { linkClass } from '@/components/ui/link';
 import { Page, PageHeader } from '@/components/ui/page';
 import { useT } from '@/i18n/use-t';
 

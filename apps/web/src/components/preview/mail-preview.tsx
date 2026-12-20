@@ -9,7 +9,7 @@ import type { Key, ReactNode } from 'react';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { ToggleButton, ToggleButtonGroup } from 'react-aria-components';
 
-import { segmentedButtonClass } from '@/components/styles';
+import { segmentedButtonClass } from '@/components/ui/field';
 import { paperClass } from '@/components/ui/paper';
 import { useHydrated } from '@/components/use-hydrated';
 import { useT } from '@/i18n/use-t';

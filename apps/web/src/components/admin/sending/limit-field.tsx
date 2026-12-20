@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react';
 import { FieldError, Input, Label, NumberField, Text } from 'react-aria-components';
 
-import { inputClass } from '@/components/styles';
+import { inputClass } from '@/components/ui/field';
 
 const WHOLE_NUMBER: Intl.NumberFormatOptions = { maximumFractionDigits: 0, useGrouping: false };
 

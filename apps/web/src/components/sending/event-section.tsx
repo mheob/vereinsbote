@@ -1,5 +1,5 @@
+import { Calendar as CalendarIcon, ChevronDown } from 'lucide-react';
 /* oxlint-disable typescript/prefer-readonly-parameter-types -- a date of @internationalized/date is an immutable value whose class the rule cannot see into */
-
 import type { ReactNode } from 'react';
 import { useCallback, useEffect } from 'react';
 import type { DateValue } from 'react-aria-components';
@@ -24,8 +24,7 @@ import {
 
 import type { Announce } from '@/components/announcements';
 import { LabelledCheckbox } from '@/components/contacts/import/labelled-checkbox';
-import { CalendarIcon, ChevronIcon } from '@/components/icons';
-import { dateSegmentClass, inputClass } from '@/components/styles';
+import { dateSegmentClass, inputClass } from '@/components/ui/field';
 import { useT } from '@/i18n/use-t';
 
 import type { EventDraft, EventFieldErrors, EventMoment } from './event-input';
@@ -137,7 +136,7 @@ function EventDateField({
 					{(segment) => <DateSegment className={dateSegmentClass} segment={segment} />}
 				</DateInput>
 				<Button className={iconButtonClass}>
-					<CalendarIcon />
+					<CalendarIcon aria-hidden="true" className="size-4 shrink-0" />
 				</Button>
 			</Group>
 			{/* One description: React Aria links the field to it, help and warning alike. */}
@@ -156,13 +155,13 @@ function EventDateField({
 						<header className="flex items-center justify-between gap-2">
 							<Button className={iconButtonClass} slot="previous">
 								<span className="flex rotate-90">
-									<ChevronIcon />
+									<ChevronDown aria-hidden="true" className="size-4 shrink-0" />
 								</span>
 							</Button>
 							<Heading className="font-semibold" />
 							<Button className={iconButtonClass} slot="next">
 								<span className="flex -rotate-90">
-									<ChevronIcon />
+									<ChevronDown aria-hidden="true" className="size-4 shrink-0" />
 								</span>
 							</Button>
 						</header>

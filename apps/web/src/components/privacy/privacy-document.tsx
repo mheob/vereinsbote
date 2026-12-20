@@ -10,7 +10,8 @@ import type { ReactNode } from 'react';
 import { Fragment, useCallback, useId, useMemo } from 'react';
 import { Button } from 'react-aria-components';
 
-import { secondaryButtonClass } from '@/components/styles';
+import { buttonClass } from '@/components/ui/button';
+import { Card, CardHeader } from '@/components/ui/card';
 import type { Locale } from '@/i18n/locale';
 import { translate } from '@/i18n/translate';
 import { formatCalendarDate } from '@/server/contacts/calendar';
@@ -197,7 +198,8 @@ export function PrivacyDocumentView({
 /**
  * The privacy templates of the instance below the retention periods (design 10.3): the record of
  * processing, the processors and the known limits, in the language of the profile's labels, with
- * a button that prints them. The print shows the documents only, each from a new page.
+ * a button that prints them, each on a card. The print shows the documents only, each from a new
+ * page, light also in the dark theme (`styles.css`) and without the cards' frames.
  *
  * @param props The props.
  * @param props.locale The language of the documents; the profile's field labels are in it.
@@ -213,21 +215,34 @@ export function PrivacyTemplates({
 	const print = useCallback(() => {
 		globalThis.print();
 	}, []);
+	const printButton = useMemo(
+		() => (
+			<Button className={buttonClass('secondary')} onPress={print}>
+				{translate(locale, 'privacy.print')}
+			</Button>
+		),
+		[locale, print],
+	);
 	return (
-		<section aria-labelledby={headingId} className="flex flex-col gap-8 print:block" lang={locale}>
-			<div className="flex max-w-3xl flex-col items-start gap-2 print:hidden">
-				<h2 className="text-xl font-bold" id={headingId}>
-					{translate(locale, 'privacy.templatesTitle')}
-				</h2>
-				<p>{translate(locale, 'privacy.templatesIntro')}</p>
-				<Button className={secondaryButtonClass} onPress={print}>
-					{translate(locale, 'privacy.print')}
-				</Button>
+		<section aria-labelledby={headingId} className="flex flex-col gap-6 print:block" lang={locale}>
+			<div className="print:hidden">
+				<Card as="div">
+					<CardHeader
+						actions={printButton}
+						description={translate(locale, 'privacy.templatesIntro')}
+						headingId={headingId}
+						title={translate(locale, 'privacy.templatesTitle')}
+					/>
+				</Card>
 			</div>
-			<div className="flex flex-col gap-12 print:block">
+			<div className="flex flex-col gap-6 print:block">
 				{documents.map((document) => (
 					<div className="print:not-first:break-before-page" key={document.id}>
-						<PrivacyDocumentView document={document} locale={locale} />
+						<Card as="div">
+							<div className="px-5 py-4 print:p-0">
+								<PrivacyDocumentView document={document} locale={locale} />
+							</div>
+						</Card>
 					</div>
 				))}
 			</div>

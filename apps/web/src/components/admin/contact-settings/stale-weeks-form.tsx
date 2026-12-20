@@ -7,9 +7,9 @@ import { ButtonContext, FieldError, Input, Label, NumberField, Text } from 'reac
 import type { Announce } from '@/components/announcements';
 import { PostForm } from '@/components/post-form';
 import { FAILED, settle } from '@/components/settle';
-import { inputClass } from '@/components/styles';
 import { SubmitButton } from '@/components/submit-button';
 import { Card, CardBody, CardHeader } from '@/components/ui/card';
+import { inputClass } from '@/components/ui/field';
 import { useFormSubmit } from '@/components/use-form-submit';
 import { submitStaleImportWeeks } from '@/functions/contact-settings';
 import { useT } from '@/i18n/use-t';

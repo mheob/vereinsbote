@@ -1,6 +1,6 @@
-/* oxlint-disable typescript/prefer-readonly-parameter-types -- the event's dates of @internationalized/date are immutable values whose class the rule cannot see into */
-
 import { useServerFn } from '@tanstack/react-start';
+/* oxlint-disable typescript/prefer-readonly-parameter-types -- the event's dates of @internationalized/date are immutable values whose class the rule cannot see into */
+import { X } from 'lucide-react';
 import type { ReactNode } from 'react';
 import { useCallback, useId, useRef, useState, useTransition } from 'react';
 import type { FileTriggerProps } from 'react-aria-components';
@@ -8,7 +8,6 @@ import { Button, FileTrigger } from 'react-aria-components';
 
 import type { Announce } from '@/components/announcements';
 import { LabelledCheckbox } from '@/components/contacts/import/labelled-checkbox';
-import { CloseIcon } from '@/components/icons';
 import { formatBytes } from '@/components/images/image-size';
 import { FAILED, settle } from '@/components/settle';
 import { buttonClass } from '@/components/ui/button';
@@ -93,7 +92,7 @@ function AttachmentItem({
 				isPending={isPending}
 				onPress={remove}
 			>
-				<CloseIcon />
+				<X aria-hidden="true" className="size-3.5" />
 			</Button>
 		</li>
 	);
