@@ -13,12 +13,8 @@ import {
 
 import { CheckIcon } from '@/components/icons';
 import { ImagePickerDialog } from '@/components/images/image-picker-dialog';
-import {
-	checkboxBoxClass,
-	checkboxClass,
-	inputClass,
-	secondaryButtonClass,
-} from '@/components/styles';
+import { checkboxBoxClass, checkboxClass, inputClass } from '@/components/styles';
+import { buttonClass } from '@/components/ui/button';
 import { useT } from '@/i18n/use-t';
 import type { ImageBlock } from '@/mail/blocks/block-schema';
 import { mediaPath } from '@/server/media/ids';
@@ -96,7 +92,7 @@ export function ImageFields({
 				)}
 				{view.isReadOnly ? null : (
 					<Button
-						className={`self-start ${secondaryButtonClass}`}
+						className={`self-start ${buttonClass('secondary', 'sm')}`}
 						data-problem-focus={`media.${block.id}`}
 						onPress={open}
 					>

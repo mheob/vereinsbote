@@ -9,7 +9,7 @@ import type { ReactNode } from 'react';
 import { useCallback, useState } from 'react';
 import { Button } from 'react-aria-components';
 
-import { secondaryButtonClass } from '@/components/styles';
+import { buttonClass } from '@/components/ui/button';
 import { useT } from '@/i18n/use-t';
 import type { InlineNode } from '@/mail/blocks/text-doc';
 import type { PlaceholderRef } from '@/mail/placeholders/syntax';
@@ -67,7 +67,7 @@ function InsertPlaceholder({
 		<>
 			<Button
 				aria-label={t('editor.insertPlaceholderInto', { field: label })}
-				className={secondaryButtonClass}
+				className={buttonClass('secondary', 'sm')}
 				onPress={open}
 			>
 				{t('editor.placeholder')}

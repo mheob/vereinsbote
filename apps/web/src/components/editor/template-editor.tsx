@@ -326,14 +326,10 @@ export function TemplateEditor({
 				onName={changeName}
 				onRemoved={removed}
 				onSave={save}
+				problemsText={page.problems.length > 0 && !isReadOnly ? t('editor.problemsOnLoad') : null}
 				readOnlyText={isReadOnly ? t('editor.readOnly') : null}
 				template={headTemplate}
 			/>
-			{page.problems.length > 0 && !isReadOnly ? (
-				<p className="font-semibold text-danger" role="note">
-					{t('editor.problemsOnLoad')}
-				</p>
-			) : null}
 			<EditorLayout edit={edit} onTab={setTab} preview={preview} tab={tab} />
 			<ChangedDialog isOpen={changedOpen} onOpenChange={setChangedOpen} onReload={reload} />
 			<LeaveDialog isOpen={blocker.status === 'blocked'} onLeave={leave} onStay={stay} />

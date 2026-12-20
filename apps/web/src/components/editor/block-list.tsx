@@ -15,7 +15,8 @@ import {
 } from 'react-aria-components';
 
 import { DragIcon, MoreIcon } from '@/components/icons';
-import { optionClass, popoverClass, secondaryButtonClass } from '@/components/styles';
+import { optionClass, popoverClass } from '@/components/styles';
+import { buttonClass } from '@/components/ui/button';
 import { useT } from '@/i18n/use-t';
 import type { Block } from '@/mail/blocks/block-schema';
 
@@ -152,7 +153,7 @@ function AddBlockMenu({
 	if (!view.canAdd) return <p className="text-sm text-fg-muted">{t('editor.tooManyBlocks')}</p>;
 	return (
 		<MenuTrigger>
-			<Button className={`self-start ${secondaryButtonClass}`}>{label}</Button>
+			<Button className={`self-start ${buttonClass('secondary', 'sm')}`}>{label}</Button>
 			<Popover className={popoverClass} placement="bottom start">
 				<Menu className="outline-none" onAction={onAction}>
 					{types.map((type) => (

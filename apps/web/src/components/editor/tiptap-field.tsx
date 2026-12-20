@@ -5,9 +5,10 @@ import { EditorContent, useEditor } from '@tiptap/react';
 import type { ReactNode } from 'react';
 import { useEffect, useId, useMemo, useRef, useState } from 'react';
 
+import { paperFieldClass } from '@/components/ui/paper';
+
 /** The look of the editable area; a refused field gets a red border. */
-const contentClass =
-	'rounded-md border border-line-strong bg-paper text-paper-fg px-3 py-2 focus:outline-2 focus:outline-offset-2 focus:outline-focus aria-invalid:border-danger aria-readonly:border-dashed';
+const contentClass = `${paperFieldClass} rounded-control px-3 py-2 focus:outline-2 focus:outline-offset-2 focus:outline-focus aria-invalid:border-danger aria-readonly:border-dashed`;
 
 interface TiptapFieldProps<T> {
 	/** The visible label; the editable area is labelled by it. */

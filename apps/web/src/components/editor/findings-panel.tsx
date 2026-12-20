@@ -65,12 +65,12 @@ export function FindingsPanel({
 	return (
 		<section
 			aria-labelledby="editor-findings"
-			className="flex flex-col gap-2 rounded-md bg-warning-soft p-4"
+			className="flex flex-col gap-2 rounded-control border-l-4 border-warning bg-warning-soft px-4 py-3"
 		>
-			<h2 className="text-lg font-semibold" id="editor-findings">
+			<h3 className="font-semibold" id="editor-findings">
 				{t('editor.findings')}
-			</h2>
-			<p className="text-sm text-fg-muted">{t('editor.findingsHelp')}</p>
+			</h3>
+			<p className="text-sm">{t('editor.findingsHelp')}</p>
 			<ul className="flex list-disc flex-col gap-1 pl-5">
 				{keyed.map(({ key, warning }) => (
 					<Finding key={key} onJump={onJump} warning={warning} />

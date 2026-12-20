@@ -8,7 +8,7 @@ import { formatBytes } from './image-size';
 
 /** The border and focus ring of a library item (a row of the grid list). */
 const imageItemClass =
-	'flex flex-col gap-3 rounded-md border border-line-strong bg-surface p-3 outline-none data-focus-visible:outline-2 data-focus-visible:outline-offset-2 data-focus-visible:outline-focus data-selected:border-2 data-selected:border-brand data-selected:bg-brand-soft';
+	'flex flex-col gap-3 rounded-control border border-line bg-surface p-3 outline-none data-focus-visible:outline-2 data-focus-visible:outline-offset-2 data-focus-visible:outline-focus data-selected:border-2 data-selected:border-brand data-selected:bg-brand-soft';
 
 /** The grid of the items: one column on a phone, up to three on a wide screen. */
 const imageGridClass = 'grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3';

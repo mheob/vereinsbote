@@ -12,7 +12,7 @@ import {
 } from 'react-aria-components';
 
 import { Announcements, useAnnouncer } from '@/components/announcements';
-import { primaryButtonClass, secondaryButtonClass } from '@/components/styles';
+import { buttonClass } from '@/components/ui/button';
 import { useT } from '@/i18n/use-t';
 import type { MediaRecord } from '@/server/media/media';
 
@@ -126,10 +126,10 @@ function PickerBody({
 				))}
 			</GridList>
 			<div className="flex justify-end gap-3">
-				<Button className={secondaryButtonClass} onPress={onCancel}>
+				<Button className={buttonClass('secondary')} onPress={onCancel}>
 					{t('imagePicker.cancel')}
 				</Button>
-				<Button className={primaryButtonClass} isDisabled={selected === null} onPress={choose}>
+				<Button className={buttonClass('primary')} isDisabled={selected === null} onPress={choose}>
 					{t('imagePicker.choose')}
 				</Button>
 			</div>
@@ -177,7 +177,7 @@ export function ImagePickerDialog({
 			isOpen={isOpen}
 			onOpenChange={onOpenChange}
 		>
-			<Modal className="w-full max-w-4xl rounded-md bg-surface p-6 shadow-lg">
+			<Modal className="w-full max-w-4xl rounded-card border border-line bg-surface p-6 shadow-card">
 				<PickerBody areaId={areaId} onCancel={close} onSelect={select} />
 			</Modal>
 		</ModalOverlay>

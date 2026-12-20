@@ -5,7 +5,7 @@ import { Button, Dialog, DialogTrigger, Heading, Modal, ModalOverlay } from 'rea
 
 import type { Announce } from '@/components/announcements';
 import { FAILED, settle } from '@/components/settle';
-import { dangerButtonClass, secondaryButtonClass } from '@/components/styles';
+import { buttonClass } from '@/components/ui/button';
 import { useHydrated } from '@/components/use-hydrated';
 import { submitImageDelete } from '@/functions/images';
 import { useT } from '@/i18n/use-t';
@@ -68,7 +68,7 @@ export function DeleteImageDialog({
 		<DialogTrigger isOpen={isOpen} onOpenChange={setIsOpen}>
 			<Button
 				aria-label={t('images.deleteAria', { name: image.name })}
-				className={dangerButtonClass}
+				className={buttonClass('danger', 'sm')}
 				isPending={!hydrated}
 			>
 				{t('images.delete')}
@@ -77,7 +77,7 @@ export function DeleteImageDialog({
 				className="fixed inset-0 z-10 flex items-center justify-center bg-overlay p-4"
 				isDismissable={!isPending}
 			>
-				<Modal className="w-full max-w-md rounded-md bg-surface p-6 shadow-lg">
+				<Modal className="w-full max-w-md rounded-card border border-line bg-surface p-6 shadow-card">
 					<Dialog className="flex flex-col gap-4 outline-none">
 						<Heading className="text-xl font-bold" slot="title">
 							{t('images.deleteTitle', { name: image.name })}
@@ -95,11 +95,11 @@ export function DeleteImageDialog({
 							<p>{t('images.deleteText')}</p>
 						)}
 						<div className="flex justify-end gap-3">
-							<Button className={secondaryButtonClass} isDisabled={isPending} slot="close">
+							<Button className={buttonClass('secondary')} isDisabled={isPending} slot="close">
 								{t('images.cancel')}
 							</Button>
 							{users.length === 0 ? (
-								<Button className={dangerButtonClass} isPending={isPending} onPress={confirm}>
+								<Button className={buttonClass('danger')} isPending={isPending} onPress={confirm}>
 									{t('images.deleteConfirm')}
 								</Button>
 							) : null}
