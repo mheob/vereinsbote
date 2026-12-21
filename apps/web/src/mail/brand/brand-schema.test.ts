@@ -65,6 +65,20 @@ describe(parseBrand, () => {
 		expect(parseBrand({ ...DEFAULT_BRAND, name: 'x'.repeat(101) }).success).toBe(false);
 	});
 
+	it.each([
+		['the name', { ...DEFAULT_BRAND, name: 'Verein\u0000e.V.' }],
+		['the register', withFooter({ register: 'VR\u0000123' })],
+		['the address', withFooter({ address: 'Weg 1\u0000' })],
+		['the footer text', withFooter({ text: 'Hallo\u001Bwelt' })],
+		['a one-line text with a line break', withFooter({ register: 'VR\n123' })],
+	])('refuses a control character in %s', (_label, brand) => {
+		expect(parseBrand(brand).success).toBe(false);
+	});
+
+	it('takes a line break in the address', () => {
+		expect(parseBrand(withFooter({ address: 'Weg 1\n12345 Ort' })).success).toBe(true);
+	});
+
 	it('accepts a wish font of letters, digits, spaces and hyphens', () => {
 		const fonts = { ...DEFAULT_BRAND.fonts, headingWish: 'Open Sans-2 Ä' };
 

@@ -39,6 +39,18 @@ describe('the contact list query', () => {
 		).toBe('Presse');
 	});
 
+	it('drops control characters from the search and the filters', () => {
+		const parsed = contactListQuerySchema.parse({
+			...REQUEST,
+			filters: { group: 'Fuß\u0000ball', tag: 'Pre\u0000sse' },
+			query: 'Le\u0000na',
+		});
+
+		expect(parsed.query).toBe('Lena');
+		expect(parsed.filters.group).toBe('Fußball');
+		expect(parsed.filters.tag).toBe('Presse');
+	});
+
 	it.each([0, -1, 1.5, MAX_LIST_PAGE + 1, Number.NaN, '2'])('refuses the page %s', (page) => {
 		expect(contactListQuerySchema.safeParse({ ...REQUEST, page }).success).toBe(false);
 	});

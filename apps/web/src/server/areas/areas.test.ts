@@ -87,6 +87,10 @@ describe(createArea, () => {
 
 		await expect(createArea(db, a, '   ')).rejects.toBeInstanceOf(AreaNameInvalidError);
 		await expect(createArea(db, a, 'x'.repeat(61))).rejects.toBeInstanceOf(AreaNameInvalidError);
+		await expect(createArea(db, a, 'Geheim\u0000bereich')).rejects.toBeInstanceOf(
+			AreaNameInvalidError,
+		);
+		await expect(createArea(db, a, 'Zwei\nZeilen')).rejects.toBeInstanceOf(AreaNameInvalidError);
 
 		await createArea(db, a, ` ${'x'.repeat(60)} `);
 

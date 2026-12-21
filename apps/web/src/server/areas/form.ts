@@ -1,3 +1,5 @@
+import { hasControlCharacter } from '@/validation/text';
+
 /** The longest area name, counted after trimming. */
 const MAX_AREA_NAME_LENGTH = 60;
 
@@ -10,7 +12,9 @@ const MAX_AREA_NAME_LENGTH = 60;
  */
 function isValidAreaName(name: string): boolean {
 	const trimmed = name.trim();
-	return trimmed.length > 0 && trimmed.length <= MAX_AREA_NAME_LENGTH;
+	return (
+		trimmed.length > 0 && trimmed.length <= MAX_AREA_NAME_LENGTH && !hasControlCharacter(trimmed)
+	);
 }
 
 export { MAX_AREA_NAME_LENGTH, isValidAreaName };

@@ -4,6 +4,8 @@
  */
 import { z } from 'zod';
 
+import { searchText, withoutControlCharacters } from '@/validation/text';
+
 import { CONTACT_KINDS, MAX_TAG_LENGTH } from './fields';
 import { MAX_LENGTH } from './import/values';
 
@@ -28,6 +30,7 @@ function choiceFilter(maxLength: number) {
 	return z
 		.string()
 		.max(maxLength)
+		.transform(withoutControlCharacters)
 		.transform((value) => (value === '' ? undefined : value))
 		.optional();
 }
@@ -43,7 +46,7 @@ const contactListQuerySchema = z.object({
 	}),
 	kind: z.enum(CONTACT_KINDS),
 	page: z.int().min(1).max(MAX_LIST_PAGE),
-	query: z.string().max(MAX_SEARCH_LENGTH),
+	query: searchText(MAX_SEARCH_LENGTH),
 });
 
 /**

@@ -73,6 +73,7 @@ export const de = {
 	'brand.contrastPair.linkOnBackground': 'Links auf Hintergrund',
 	'brand.contrastPair.textOnBackground': 'Text auf Hintergrund',
 	'brand.contrastSufficient': '{pair}: Kontrast jetzt ausreichend.',
+	'brand.controlCharacter': 'Dieser Text enthält ein Zeichen, das nicht erlaubt ist.',
 	'brand.displayIcon': 'Icon',
 	'brand.displayText': 'Text',
 	'brand.font.arial': 'Arial / Helvetica',
@@ -506,6 +507,7 @@ export const de = {
 		'Das Layout braucht den Platzhalter „Inhalt“ genau einmal, als eigenen Textabschnitt.',
 	'editor.problem.contentRepeated':
 		'Das Layout darf den Platzhalter „Inhalt“ nur einmal enthalten.',
+	'editor.problem.controlCharacter': 'Dieser Text enthält ein Zeichen, das nicht erlaubt ist.',
 	'editor.problem.fallbackNotAllowed':
 		'Der Platzhalter „{name}“ darf in „{attribute}“ keinen Ersatztext haben.',
 	'editor.problem.linkMissing': 'Bitte gib einen Link ein.',

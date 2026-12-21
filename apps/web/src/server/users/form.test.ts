@@ -20,4 +20,11 @@ describe(invalidInviteFields, () => {
 		).toStrictEqual(['name', 'email']);
 		expect(invalidInviteFields({ email: 'k@v.de', name: 'x'.repeat(200) })).toStrictEqual([]);
 	});
+
+	it('refuses a name with a control character', () => {
+		expect(invalidInviteFields({ email: 'k@v.de', name: 'Kim\u0000Zebra' })).toStrictEqual([
+			'name',
+		]);
+		expect(invalidInviteFields({ email: 'k@v.de', name: 'Kim\nZebra' })).toStrictEqual(['name']);
+	});
 });

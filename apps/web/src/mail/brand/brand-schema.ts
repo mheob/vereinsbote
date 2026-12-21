@@ -6,6 +6,7 @@
 import { z } from 'zod';
 
 import type { ImageType } from '@/server/media/ids';
+import { lineText, multilineText } from '@/validation/text';
 
 const FONT_STACKS = ['arial', 'verdana', 'tahoma', 'trebuchet', 'georgia', 'times'] as const;
 type FontStackId = (typeof FONT_STACKS)[number];
@@ -101,7 +102,7 @@ const wishFont = z.string().regex(WISH_FONT).nullable();
 const fontStack = z.enum(FONT_STACKS);
 
 const logo = z.strictObject({
-	alt: z.string().max(MAX_ALT_LENGTH),
+	alt: lineText(MAX_ALT_LENGTH),
 	height: z.int().positive(),
 	mediaId: z.string().length(MEDIA_ID_LENGTH).regex(MEDIA_ID),
 	type: z.enum(['jpeg', 'png']),
@@ -110,7 +111,7 @@ const logo = z.strictObject({
 
 const footerLink = z.strictObject({
 	display: z.enum(['text', 'icon']),
-	label: z.string().max(MAX_LABEL_LENGTH),
+	label: lineText(MAX_LABEL_LENGTH),
 	url: linkUrl,
 });
 
@@ -130,13 +131,13 @@ const fonts = z.strictObject({
 });
 
 const footer = z.strictObject({
-	address: z.string().max(MAX_ADDRESS_LENGTH),
+	address: multilineText(MAX_ADDRESS_LENGTH),
 	iconVariant: z.enum(ICON_VARIANTS),
 	imprintUrl: optionalUrl,
 	links: z.array(footerLink).max(MAX_FOOTER_LINKS),
 	privacyUrl: optionalUrl,
-	register: z.string().max(MAX_REGISTER_LENGTH),
-	text: z.string().max(MAX_FOOTER_TEXT_LENGTH),
+	register: lineText(MAX_REGISTER_LENGTH),
+	text: multilineText(MAX_FOOTER_TEXT_LENGTH),
 	websiteUrl: optionalUrl,
 });
 
@@ -147,7 +148,7 @@ const brandSchema: z.ZodType<Brand> = z.strictObject({
 	footerLogo: logo.nullable(),
 	headerLogo: logo.nullable(),
 	logoAlign: z.enum(['left', 'center']),
-	name: z.string().trim().min(1).max(MAX_NAME_LENGTH),
+	name: z.string().trim().min(1).pipe(lineText(MAX_NAME_LENGTH)),
 });
 
 /** The neutral brand that applies until an admin saves one (Design 7). */

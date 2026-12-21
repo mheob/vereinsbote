@@ -26,6 +26,7 @@ import type { Principal } from '@/server/permissions/principal';
 import { assertAdmin } from '@/server/permissions/principal';
 import { markerKey } from '@/server/system-state';
 import { isValidUserEmail } from '@/server/users/form';
+import { hasControlCharacter } from '@/validation/text';
 
 import type { ConnectionKind } from './connections';
 import type { SenderField } from './errors';
@@ -297,7 +298,11 @@ function kindColumns(
  */
 async function checkedColumns(db: Db, input: Readonly<SenderInput>): Promise<Columns> {
 	const displayName = input.displayName.trim();
-	if (displayName === '' || displayName.length > MAX_NAME_LENGTH) {
+	if (
+		displayName === '' ||
+		displayName.length > MAX_NAME_LENGTH ||
+		hasControlCharacter(displayName)
+	) {
 		throw new SenderInvalidError('displayName');
 	}
 	const email = checkedAddress(input.email, 'email');

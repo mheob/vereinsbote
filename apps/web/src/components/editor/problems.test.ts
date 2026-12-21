@@ -38,6 +38,16 @@ const where = (value: string): SaveProblem => ({
 });
 
 describe(problemPlace, () => {
+	it('puts a control character at its field', () => {
+		expect(problemPlace({ kind: 'controlCharacter', where: 'name' }, blocks)?.focusKey).toBe(
+			'name',
+		);
+		expect(problemPlace({ kind: 'controlCharacter', where: 'subject' }, blocks)?.inSettings).toBe(
+			true,
+		);
+		expect(problemPlace({ kind: 'controlCharacter', where: 'block.h' }, blocks)?.blockId).toBe('h');
+	});
+
 	it('puts name, subject and preview text at their fields', () => {
 		expect(problemPlace({ kind: 'nameEmpty' }, blocks)).toStrictEqual({
 			blockId: null,

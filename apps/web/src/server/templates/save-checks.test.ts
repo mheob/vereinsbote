@@ -150,6 +150,31 @@ const CASES: readonly Case[] = [
 		name: 'a name of 101 characters',
 	},
 	{
+		expected: [{ kind: 'controlCharacter', where: 'name' }],
+		input: { ...VALID, name: 'Fest\u0000einladung' },
+		name: 'a name with a NUL',
+	},
+	{
+		expected: [{ kind: 'controlCharacter', where: 'subject' }],
+		input: { ...VALID, subject: 'Hallo\nwelt' },
+		name: 'a subject with a line break',
+	},
+	{
+		expected: [{ kind: 'controlCharacter', where: 'preheader' }],
+		input: { ...VALID, preheader: 'Vorschau\u001Btext' },
+		name: 'a preheader with an escape character',
+	},
+	{
+		expected: [{ kind: 'controlCharacter', where: 'salutation.male' }],
+		input: withSalutation('male', 'Lieber\u0000 {{contact.firstName}}'),
+		name: 'a salutation with a NUL',
+	},
+	{
+		expected: [{ kind: 'controlCharacter', where: blockWhere('t') }],
+		input: withBlocks([textBlock('Hallo\u0000 Welt')]),
+		name: 'a block text with a NUL',
+	},
+	{
 		expected: [{ kind: 'subjectEmpty' }],
 		input: { ...VALID, subject: ' ' },
 		name: 'an empty subject',

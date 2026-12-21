@@ -3,9 +3,10 @@ import { z } from 'zod';
 
 import { SERVER_FUNCTION_ERROR_MESSAGE } from '@/platform/server-fn-error-message';
 
-import { E2E_SERVER_ENV, E2E_URL } from './env';
+import { E2E_DATABASE_URL, E2E_SERVER_ENV, E2E_URL } from './env';
 import { memberExportRows } from './fixtures/member-export';
 import { newAdminContext } from './helpers/admin-session';
+import { REFUSED_AREA_NAME_CODE, refuseAreaName } from './helpers/database';
 import { openPage } from './helpers/open-page';
 import { sentryEnvelopes } from './helpers/providers';
 import { expect, test } from './helpers/test';
@@ -13,9 +14,10 @@ import { expect, test } from './helpers/test';
 /*
  * The error monitoring as the fake Sentry (`e2e/fakes/providers.ts`) sees it. Runs last, after the
  * project `privacy`, so the check of the last test reads everything the whole run reported. An
- * unexpected failure of a server function is provoked: the area name carries a NUL character,
- * which PostgreSQL refuses, so the query fails with the typed name among its parameters. The
- * event must carry the source, the runtime and the environment, and nothing of the name.
+ * unexpected failure of a server function is provoked: a trigger of the database refuses the
+ * insert of one area name with a SQLSTATE the app does not handle (`refuseAreaName`), so the query
+ * fails with the typed name among its parameters, whatever the validation lets through. The event
+ * must carry the source, the runtime and the environment, and nothing of the name.
  */
 test.describe.configure({ mode: 'serial' });
 
@@ -37,14 +39,14 @@ test.afterAll(async () => {
 	await admin.context().close();
 });
 
-/** Typed into the area form; the NUL makes the insert fail, the rest must never reach Sentry. */
-const SECRET_AREA_NAME = 'Geheimbereich\u0000Zebrafink';
+/** Typed into the area form; the database refuses the insert, the name must never reach Sentry. */
+const SECRET_AREA_NAME = 'Geheimbereich Zebrafink';
 const SOURCE = 'server function failed';
 /**
- * PostgreSQL's code for the NUL (`character_not_in_repertoire`), in the event's value as the
+ * The SQLSTATE the refusing trigger raises, in the event's value as the
  * cause's label: another test's failed server function cannot pass for this one.
  */
-const NUL_CODE = /\b22021\b/u;
+const REFUSED_CODE = new RegExp(String.raw`\b${REFUSED_AREA_NAME_CODE}\b`, 'u');
 /** The route ID of the areas page, where the failure happens. */
 const AREAS_ROUTE = '/admin/areas';
 const FORBIDDEN = 403;
@@ -75,12 +77,13 @@ function eventsOf(texts: readonly string[]): ReportedEvent[] {
 	});
 }
 
-/** @returns The events of the NUL failure (`SOURCE`, `NUL_CODE`) the fake Sentry has taken so far. */
+/** @returns The events of the refused insert (`SOURCE`, `REFUSED_CODE`) the fake Sentry has taken so far. */
 async function reportedEvents(): Promise<ReportedEvent[]> {
 	const events = eventsOf(await sentryEnvelopes());
 	return events.filter(
 		(reported) =>
-			reported.tags.source === SOURCE && NUL_CODE.test(reported.exception.values[0]?.value ?? ''),
+			reported.tags.source === SOURCE &&
+			REFUSED_CODE.test(reported.exception.values[0]?.value ?? ''),
 	);
 }
 
@@ -90,13 +93,23 @@ async function browserEvents(): Promise<ReportedEvent[]> {
 	return events.filter((reported) => reported.tags.runtime === 'browser');
 }
 
+/** Types the area name the database refuses and sees the page show the generic error. */
+async function createRefusedArea(): Promise<void> {
+	const lift = await refuseAreaName(E2E_DATABASE_URL, SECRET_AREA_NAME);
+	try {
+		await openPage(admin, '/admin/areas');
+		await admin.getByLabel('Name', { exact: true }).fill(SECRET_AREA_NAME);
+		await admin.getByRole('button', { name: 'Anlegen' }).click();
+		await expect(admin.getByRole('alert')).toHaveText(
+			'Das hat nicht geklappt. Bitte versuche es noch einmal.',
+		);
+	} finally {
+		await lift();
+	}
+}
+
 test('an unexpected failure of a server function is reported with its source', async () => {
-	await openPage(admin, '/admin/areas');
-	await admin.getByLabel('Name', { exact: true }).fill(SECRET_AREA_NAME);
-	await admin.getByRole('button', { name: 'Anlegen' }).click();
-	await expect(admin.getByRole('alert')).toHaveText(
-		'Das hat nicht geklappt. Bitte versuche es noch einmal.',
-	);
+	await createRefusedArea();
 	await expect
 		.poll(async () => reportedEvents(), { message: 'the fake Sentry got the event' })
 		.toHaveLength(1);

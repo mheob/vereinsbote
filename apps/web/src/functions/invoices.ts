@@ -19,6 +19,7 @@ import {
 	MAX_INVOICES_PER_RUN,
 } from '@/server/invoices/limits';
 import type { PartnerChoice, PartnerSuggestion } from '@/server/invoices/suggest';
+import { searchText } from '@/validation/text';
 
 /*
  * The server functions of the invoice flow (Design 8): its page, the partners of an invoice (the
@@ -88,7 +89,7 @@ const suggestRequest = occasionRequest.extend({
 		id: z.string().max(MAX_BUYER_ID_LENGTH).nullable(),
 	}),
 });
-const searchRequest = occasionRequest.extend({ term: z.string().max(MAX_SEARCH_LENGTH) });
+const searchRequest = occasionRequest.extend({ term: searchText(MAX_SEARCH_LENGTH) });
 const partnerRequest = occasionRequest.extend({ contactId: z.uuid() });
 const numbersRequest = occasionRequest.extend({
 	numbers: z.array(invoiceNumber).max(MAX_INVOICES_PER_RUN),

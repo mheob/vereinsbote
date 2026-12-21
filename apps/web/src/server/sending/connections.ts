@@ -16,6 +16,7 @@ import { isForeignKeyViolationOf, isUniqueViolation } from '@/server/db/errors';
 import { mailConnections, outboxEntries, senders } from '@/server/db/schema';
 import type { Principal } from '@/server/permissions/principal';
 import { assertAdmin } from '@/server/permissions/principal';
+import { hasControlCharacter } from '@/validation/text';
 
 import type { ConnectionField } from './errors';
 import {
@@ -173,7 +174,9 @@ async function getConnection(db: Db, actor: Principal, id: string): Promise<Conn
  */
 function requiredText(value: string, field: ConnectionField, max: number): string {
 	const trimmed = value.trim();
-	if (trimmed === '' || trimmed.length > max) throw new ConnectionInvalidError(field);
+	if (trimmed === '' || trimmed.length > max || hasControlCharacter(trimmed)) {
+		throw new ConnectionInvalidError(field);
+	}
 	return trimmed;
 }
 

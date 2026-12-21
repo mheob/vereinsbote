@@ -1,5 +1,7 @@
 import { z } from 'zod';
 
+import { hasControlCharacter } from '@/validation/text';
+
 /** The fields of the invitation form the server checks. */
 type InviteField = 'email' | 'name';
 
@@ -17,7 +19,7 @@ const emailSchema = z.string().trim().max(MAX_EMAIL_LENGTH).pipe(z.email());
  */
 function isValidUserName(name: string): boolean {
 	const trimmed = name.trim();
-	return trimmed.length > 0 && trimmed.length <= MAX_NAME_LENGTH;
+	return trimmed.length > 0 && trimmed.length <= MAX_NAME_LENGTH && !hasControlCharacter(trimmed);
 }
 
 /**

@@ -14,6 +14,7 @@ import { reportError } from '@/server/monitoring/report';
 import type { Principal } from '@/server/permissions/principal';
 import { assertArea } from '@/server/permissions/principal';
 import type { ObjectStorage } from '@/server/storage/storage';
+import { hasControlCharacter } from '@/validation/text';
 
 import { mediaStorageKey } from './ids';
 import type { MediaRecord } from './media';
@@ -144,7 +145,9 @@ async function renameImage(db: Db, actor: Principal, id: string, name: string): 
 	const { areaId } = await findLibraryImage(db, id);
 	assertArea(actor, areaId, 'edit');
 	const trimmed = name.trim().toWellFormed();
-	if (trimmed === '' || trimmed.length > MAX_NAME_LENGTH) throw new ImageNameInvalidError();
+	if (trimmed === '' || trimmed.length > MAX_NAME_LENGTH || hasControlCharacter(trimmed)) {
+		throw new ImageNameInvalidError();
+	}
 	await db.update(media).set({ name: trimmed }).where(eq(media.id, id));
 }
 

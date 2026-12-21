@@ -21,6 +21,7 @@ import type {
 } from '@/server/waves/failures';
 import type { AreaOverview, OverviewArea, WavePage } from '@/server/waves/overview';
 import type { SendFlowPage } from '@/server/waves/send-flow-page';
+import { searchText } from '@/validation/text';
 
 /*
  * The server functions of the send flow: its page, the search and the preview of recipients, the
@@ -86,7 +87,7 @@ const pageRequest = z.object({ id: z.string().max(MAX_PAGE_ID_LENGTH) });
 const searchRequest = z.object({
 	occasionId: z.uuid(),
 	selection: selectionRequest,
-	term: z.string().max(MAX_SEARCH_LENGTH),
+	term: searchText(MAX_SEARCH_LENGTH),
 });
 const previewRequest = z.object({
 	contactId: z.uuid(),
