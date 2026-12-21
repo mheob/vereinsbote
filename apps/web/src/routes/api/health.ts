@@ -1,6 +1,7 @@
 import { createFileRoute } from '@tanstack/react-router';
 import { sql } from 'drizzle-orm';
 
+import { withAllowedMethods } from '@/platform/allowed-methods';
 import { getAppContext } from '@/platform/context';
 
 async function checkHealth(): Promise<Response> {
@@ -15,5 +16,6 @@ async function checkHealth(): Promise<Response> {
 }
 
 export const Route = createFileRoute('/api/health')({
-	server: { handlers: { GET: checkHealth } },
+	// `ANY`, so another method than GET (and HEAD) gets a 405 instead of a rendered page.
+	server: { handlers: { ANY: withAllowedMethods(['GET', 'HEAD'], checkHealth) } },
 });
