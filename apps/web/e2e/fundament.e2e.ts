@@ -156,6 +156,13 @@ test('setup, invitation, sign-in, permissions, blocking and sign-out', async ({
 	await expect(page).toHaveURL(/\/login$/u);
 });
 
+test('shows the sign-in page for an error parameter that is not a text', async ({ page }) => {
+	// `1` is read as a number; the page ignores it instead of showing the error page.
+	await page.goto('/login?error=1');
+	await expect(page.getByRole('button', { name: 'Anmeldelink anfordern' })).toBeEnabled();
+	await expect(page).toHaveTitle('Anmelden – Vereinsbote');
+});
+
 test('switches the sign-in page to English', async ({ page }) => {
 	await page.goto('/login');
 	await expect(page.getByRole('button', { name: 'Anmeldelink anfordern' })).toBeEnabled();
