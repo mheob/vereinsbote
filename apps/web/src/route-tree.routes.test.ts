@@ -2,7 +2,9 @@ import { readFile } from 'node:fs/promises';
 
 import { describe, expect, it } from 'vite-plus/test';
 
+import { Route as AuthRoute } from '@/routes/api/auth/$';
 import { Route as ErrorsRoute } from '@/routes/api/errors';
+import { Route as HealthRoute } from '@/routes/api/health';
 import { Route as TickRoute } from '@/routes/api/tick';
 import { errorReportSchema } from '@/server/monitoring/browser-event';
 
@@ -48,7 +50,9 @@ function methodsOf(handlers: unknown): string[] {
 describe('the API routes that check the method themselves', () => {
 	// A method a route does not register falls through to the app, which renders a page with 200.
 	it.each([
+		['/api/auth/$', AuthRoute.options.server?.handlers],
 		['/api/errors', ErrorsRoute.options.server?.handlers],
+		['/api/health', HealthRoute.options.server?.handlers],
 		['/api/tick', TickRoute.options.server?.handlers],
 	])('%s takes every method', (_path, handlers) => {
 		expect(methodsOf(handlers)).toStrictEqual(['ANY']);
