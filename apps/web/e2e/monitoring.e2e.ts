@@ -167,28 +167,6 @@ test('an uncaught error of the browser is reported with its type and route, with
 	expect(JSON.stringify(reported)).not.toContain('alice');
 });
 
-/** @returns The browser events of the login page. */
-async function loginPageEvents(): Promise<ReportedEvent[]> {
-	const events = await browserEvents();
-	return events.filter((reported) => reported.tags.route === '/login');
-}
-
-test('a route error of the first render reaches Sentry once, with its route', async ({ page }) => {
-	// A search parameter of the wrong type (`error` must be a text, `1` is read as a number) fails
-	// the login route on the server and again when the page hydrates. The router catches it in the
-	// commit that shows the error page, before the reporter is attached (the reporter keeps it), and
-	// once more after that; the duplicate check sends it once. The second catch means this test
-	// passes without the kept errors too: those are covered by the unit tests.
-	await page.goto('/login?error=1');
-	await expect
-		.poll(loginPageEvents, { message: 'the route error of the hydration is reported' })
-		.toHaveLength(1);
-	await page.waitForLoadState('networkidle');
-	const reported = await loginPageEvents();
-	expect(reported).toHaveLength(1);
-	expect(reported[0]?.tags.source).toBe('route error');
-});
-
 test('a report from another origin is refused', async () => {
 	const response = await admin.request.post('/api/errors', {
 		data: { kind: 'error', name: 'TypeError', route: '/contacts/', stack: '' },

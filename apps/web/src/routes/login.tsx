@@ -154,5 +154,11 @@ export const Route = createFileRoute('/login')({
 	},
 	head: (context) => pageHead(context, 'auth.title'),
 	loader: async () => loadLoginOptions(),
-	validateSearch: z.object({ error: z.string().optional() }),
+	// An `error` that is not a text (`?error=1` is read as a number) is ignored, not an error page.
+	validateSearch: z.object({
+		error: z
+			.unknown()
+			.transform((value) => (typeof value === 'string' ? value : undefined))
+			.optional(),
+	}),
 });
