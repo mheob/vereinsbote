@@ -57,11 +57,12 @@ const blockField = (field: string, blockId: string): ProblemPlace => ({
 /**
  * The place of a placeholder or syntax problem.
  *
- * @param where `subject`, `preheader`, `salutation.<case>`, `block.<id>`, `layout` or `html`.
+ * @param where `name`, `subject`, `preheader`, `salutation.<case>`, `block.<id>`, `layout` or `html`.
  * @returns The place, or null for the HTML of an import, which has no field of its own.
  */
 function placeOfWhere(where: string): ProblemPlace | null {
 	if (where === 'html') return null;
+	if (where === 'name') return { blockId: null, focusKey: 'name', inSettings: false };
 	return where.startsWith(BLOCK_PREFIX)
 		? blockField('content', where.slice(BLOCK_PREFIX.length))
 		: setting(where);
@@ -96,6 +97,18 @@ function fieldPlace(
 }
 
 /**
+ * Where a problem of an image shows.
+ *
+ * @param blocks The blocks of the template.
+ * @param mediaId The image.
+ * @returns The place, or null when no block shows the image.
+ */
+function mediaPlace(blocks: readonly Block[], mediaId: string): ProblemPlace | null {
+	const blockId = imageBlockOf(blocks, mediaId);
+	return blockId === null ? null : blockField('media', blockId);
+}
+
+/**
  * Where a problem shows.
  *
  * @param problem The problem.
@@ -120,6 +133,7 @@ function problemPlace(problem: SaveProblem, blocks: readonly Block[]): ProblemPl
 		case 'linkMissing': {
 			return blockField('href', problem.blockId);
 		}
+		case 'controlCharacter':
 		case 'fallbackNotAllowed':
 		case 'placeholderForbidden':
 		case 'placeholderInAttribute':
@@ -131,8 +145,7 @@ function problemPlace(problem: SaveProblem, blocks: readonly Block[]): ProblemPl
 			return placeOfWhere(problem.where);
 		}
 		case 'mediaForeign': {
-			const blockId = imageBlockOf(blocks, problem.mediaId);
-			return blockId === null ? null : blockField('media', blockId);
+			return mediaPlace(blocks, problem.mediaId);
 		}
 		default: {
 			return null;

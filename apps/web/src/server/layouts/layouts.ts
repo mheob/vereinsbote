@@ -28,6 +28,7 @@ import {
 	LayoutNameTakenError,
 	LayoutNotFoundError,
 } from '@/server/templates/errors';
+import { hasControlCharacter } from '@/validation/text';
 
 import { MAX_LAYOUT_NAME_LENGTH } from './limits';
 
@@ -218,7 +219,9 @@ async function logLayout(
  */
 function checkedName(name: string): string {
 	const trimmed = name.trim();
-	if (trimmed === '' || trimmed.length > MAX_LAYOUT_NAME_LENGTH) throw new LayoutNameInvalidError();
+	if (trimmed === '' || trimmed.length > MAX_LAYOUT_NAME_LENGTH || hasControlCharacter(trimmed)) {
+		throw new LayoutNameInvalidError();
+	}
 	return trimmed;
 }
 

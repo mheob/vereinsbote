@@ -203,6 +203,7 @@ describe('connection management', () => {
 			field: 'secretExpiresOn',
 		});
 		await expect(create({ name: '  ' })).rejects.toMatchObject({ field: 'name' });
+		await expect(create({ name: 'Ver\u0000ein' })).rejects.toMatchObject({ field: 'name' });
 	});
 
 	it('refuses a resend limit that is not a positive whole number', async () => {

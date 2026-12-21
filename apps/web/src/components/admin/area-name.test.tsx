@@ -73,6 +73,7 @@ describe(useAreaNameValidation, () => {
 		expect(validate('')).toBeNull();
 		expect(validate('Vorstand')).toBeNull();
 		expect(validate('   ')).toBe('areas.nameInvalid');
+		expect(validate('Vor\u0000stand')).toBe('areas.nameInvalid');
 		expect(validate('x'.repeat(MAX_AREA_NAME_LENGTH + 1))).toBe('areas.nameInvalid');
 	});
 });

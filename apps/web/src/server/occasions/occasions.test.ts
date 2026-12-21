@@ -317,6 +317,14 @@ describe('occasion names', () => {
 
 		await expect(first).resolves.toMatchObject({ problem: 'name' });
 		await expect(second).resolves.toBeInstanceOf(OccasionInvalidError);
+
+		const nul = inputFor(c, { name: 'Fest\u0000spiel' });
+
+		await expect(
+			refusal(createOccasion(c.db, c.editor, c.membersAreaId, nul)),
+		).resolves.toMatchObject({
+			problem: 'name',
+		});
 	});
 
 	it('presets the unsubscribe link by kind', () => {
@@ -784,6 +792,7 @@ describe('occasions with a date rule', () => {
 		['a year above 150', { values: [151] }],
 		['a field that is no date of the members', { field: 'exitDate' }],
 		['a time without its leading zero', { sendTime: '8:00' }],
+		['a group with a NUL', { group: 'Fuß\u0000ball' }],
 	])('refuses a rule with %s', async (_case, change: Partial<DateRuleInput>) => {
 		const c = await club();
 		const input = ruleInputFor(c, { dateRule: { ...BIRTHDAYS, ...change } });

@@ -17,6 +17,7 @@ import type { TemplateEditorData } from '@/server/templates/editor-data';
 import type { CreateHtmlFailure, SaveFailure } from '@/server/templates/failures';
 import type { PreviewContact } from '@/server/templates/preview-values';
 import type { TemplateSummary } from '@/server/templates/templates';
+import { searchText } from '@/validation/text';
 
 /*
  * The server functions of the template pages. Server modules are imported inside the handlers, so
@@ -103,7 +104,7 @@ const duplicateRequest = z.object({
 const deleteRequest = z.object({ id: z.uuid(), version: z.int().min(1) });
 const pageRequest = z.object({ id: z.string().max(MAX_ID_LENGTH) });
 const searchRequest = z.object({
-	query: z.string().max(MAX_SEARCH_LENGTH),
+	query: searchText(MAX_SEARCH_LENGTH),
 	templateId: z.uuid(),
 });
 const valuesRequest = z.object({

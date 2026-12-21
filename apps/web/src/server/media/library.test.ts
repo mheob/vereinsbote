@@ -173,6 +173,9 @@ describe(renameImage, () => {
 		await expect(renameImage(c.db, c.editor, id, '   ')).rejects.toBeInstanceOf(
 			ImageNameInvalidError,
 		);
+		await expect(renameImage(c.db, c.editor, id, 'Som\u0000mer')).rejects.toBeInstanceOf(
+			ImageNameInvalidError,
+		);
 	});
 
 	it('needs edit in the area and an existing library image', async () => {

@@ -11,6 +11,7 @@ import { brandSchema, MAX_FOOTER_LINKS } from '@/mail/brand/brand-schema';
 import type { ContrastFinding } from '@/mail/brand/contrast';
 import { contrastFindings } from '@/mail/brand/contrast';
 import { detectPlatform } from '@/mail/brand/social';
+import { CONTROL_CHARACTER_MESSAGE } from '@/validation/text';
 
 type ColorKey = keyof Brand['colors'];
 
@@ -261,7 +262,8 @@ function brandFromDraft(draft: Readonly<BrandDraft>): BrandFromDraft {
 	if (!parsed.success) {
 		for (const issue of parsed.error.issues) {
 			const field = fieldOf(issue.path);
-			errors[field] ??= messageFor(field);
+			errors[field] ??=
+				issue.message === CONTROL_CHARACTER_MESSAGE ? 'brand.controlCharacter' : messageFor(field);
 		}
 	}
 	if (Object.keys(errors).length > 0 || !parsed.success) return { errors, ok: false };

@@ -64,6 +64,13 @@ test('setup, invitation, sign-in, permissions, blocking and sign-out', async ({
 	await expect(page.getByRole('button', { name: 'Benutzermenü' })).toBeVisible();
 	await expectNoA11yViolations(page);
 
+	// A control character in the name is refused at the field, not as a failed server function.
+	await page.getByLabel('Name').fill('Kim\u0000Zebra');
+	await page.getByLabel('E-Mail').fill('kim@verein.test');
+	await page.getByRole('button', { name: 'Einladen' }).click();
+	await expect(page.getByText('Bitte gib einen Namen ein.')).toBeVisible();
+	await page.reload();
+	await expect(page.getByRole('button', { name: 'Einladen' })).toBeEnabled();
 	await page.getByLabel('Name').fill('Kim');
 	await page.getByLabel('E-Mail').fill('kim@verein.test');
 	await page.getByRole('button', { name: 'Einladen' }).click();

@@ -15,6 +15,7 @@ import type { Principal } from '@/server/permissions/principal';
 import type { SendTestMailResult } from '@/server/waves/failures';
 import type { WaveRow } from '@/server/waves/overview';
 import type { RecipientChoice } from '@/server/waves/recipient-search';
+import { searchText } from '@/validation/text';
 
 /*
  * The server functions of the automatic parts of an occasion's page (Design 6.5, 9.1, 9.2): the
@@ -72,7 +73,7 @@ const mailRequest = z.object({
 	year: z.int().min(MIN_YEAR).max(MAX_YEAR),
 });
 const memberRequest = z.object({ contactId: z.uuid(), occasionId: z.uuid() });
-const searchRequest = z.object({ occasionId: z.uuid(), term: z.string().max(MAX_SEARCH_LENGTH) });
+const searchRequest = z.object({ occasionId: z.uuid(), term: searchText(MAX_SEARCH_LENGTH) });
 
 /**
  * The coming mails of an area for a user with `read` in it, from today on for the days the pages

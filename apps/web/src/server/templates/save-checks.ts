@@ -13,6 +13,7 @@ import { parsePlaceholders } from '@/mail/placeholders/syntax';
 import type { TemplateBody, TemplateInput } from '@/mail/templates/template-schema';
 import type { ImportKind, ImportRefusal } from '@/server/html-import/import-html';
 import { importHtml } from '@/server/html-import/import-html';
+import { hasControlCharacter, hasControlCharacterDeep } from '@/validation/text';
 
 import type { AllowedPlaceholders } from './allowed-placeholders';
 import { allowedLayoutPlaceholders } from './allowed-placeholders';
@@ -30,13 +31,14 @@ const SALUTATION_TEXT_KEYS: ReadonlySet<string> = new Set([
 ]);
 
 /**
- * Why a template cannot be stored. `where` names the place of a placeholder: `subject`,
- * `preheader`, `salutation.<case>`, `block.<id>` (`blockWhere`), `html` (an HTML template) or
+ * Why a template cannot be stored. `where` names the place of a placeholder or of a control
+ * character: `name`, `subject`, `preheader`, `salutation.<case>`, `block.<id>` (`blockWhere`), `html` (an HTML template) or
  * `layout` (an own HTML layout).
  */
 type SaveProblem =
 	| { readonly kind: 'nameEmpty' }
 	| { readonly kind: 'subjectEmpty' }
+	| { readonly kind: 'controlCharacter'; readonly where: string }
 	| { readonly kind: 'tooLong'; readonly field: 'name' | 'subject' | 'preheader' }
 	| { readonly kind: 'altMissing'; readonly blockId: string }
 	| { readonly kind: 'placeholderUnknown'; readonly key: string; readonly where: string }
@@ -129,6 +131,33 @@ function textProblems(text: string, where: string, allowed: AllowedPlaceholders)
 }
 
 /**
+ * Checks the texts for control characters: PostgreSQL refuses a NUL in a text and in the JSON of
+ * the content, and any of them has no place in a name, a subject or a block.
+ *
+ * @param input The template.
+ * @returns The problems, with the place of each text.
+ */
+function controlCharacterProblems(input: TemplateInput): SaveProblem[] {
+	const places: [string, boolean][] = [
+		['name', hasControlCharacter(input.name)],
+		['subject', hasControlCharacter(input.subject)],
+		['preheader', hasControlCharacter(input.preheader)],
+		...SALUTATION_CASES.map((salutationCase): [string, boolean] => [
+			`salutation.${salutationCase}`,
+			hasControlCharacter(input.salutationTexts[salutationCase]),
+		]),
+	];
+	if (input.body.kind === 'blocks') {
+		for (const block of input.body.blocks) {
+			places.push([blockWhere(block.id), hasControlCharacterDeep(block)]);
+		}
+	}
+	return places
+		.filter(([, found]) => found)
+		.map(([where]) => ({ kind: 'controlCharacter', where }));
+}
+
+/**
  * Checks name, subject and preheader for emptiness and length.
  *
  * @param input The template.
@@ -146,7 +175,7 @@ function fieldProblems(input: TemplateInput): SaveProblem[] {
 	if (input.preheader.length > MAX_TEMPLATE_PREHEADER_LENGTH) {
 		problems.push({ field: 'preheader', kind: 'tooLong' });
 	}
-	return problems;
+	return [...problems, ...controlCharacterProblems(input)];
 }
 
 /**

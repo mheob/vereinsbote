@@ -107,6 +107,19 @@ describe(brandFromDraft, () => {
 		expect(result).toStrictEqual({ errors: { name: 'brand.nameInvalid' }, ok: false });
 	});
 
+	it('shows a control character at its field', () => {
+		const result = brandFromDraft(withFooter({ register: 'VR\u0000123' }));
+
+		expect(result).toStrictEqual({
+			errors: { register: 'brand.controlCharacter' },
+			ok: false,
+		});
+		expect(brandFromDraft(draft({ name: 'Ver\u0000ein' }))).toStrictEqual({
+			errors: { name: 'brand.controlCharacter' },
+			ok: false,
+		});
+	});
+
 	it('refuses an address that is no https or mailto link', () => {
 		const result = brandFromDraft(withFooter({ imprintUrl: 'http://example.org/impressum' }));
 

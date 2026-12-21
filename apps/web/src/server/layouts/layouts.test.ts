@@ -181,6 +181,9 @@ describe('global layouts', () => {
 			createLayout(db, admin, { name: 'x'.repeat(101), source: FRAME }, APP_ORIGIN),
 		).rejects.toBeInstanceOf(LayoutNameInvalidError);
 		await expect(
+			createLayout(db, admin, { name: 'Rah\u0000men', source: FRAME }, APP_ORIGIN),
+		).rejects.toBeInstanceOf(LayoutNameInvalidError);
+		await expect(
 			createLayout(db, admin, { name: 'RAHMEN', source: FRAME }, APP_ORIGIN),
 		).rejects.toBeInstanceOf(LayoutNameTakenError);
 	});

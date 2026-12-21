@@ -49,6 +49,7 @@ import { TemplateNotFoundError } from '@/server/templates/errors';
 import type { TemplateRecord } from '@/server/templates/templates';
 import { loadTemplate } from '@/server/templates/templates';
 import { compileTemplate } from '@/server/waves/compile-template';
+import { hasControlCharacter } from '@/validation/text';
 
 import {
 	OccasionChangedError,
@@ -58,6 +59,7 @@ import {
 } from './errors';
 import type { OccasionKind, OccasionTrigger } from './limits';
 import { MAX_OCCASION_NAME_LENGTH } from './limits';
+// oxlint-disable-next-line import/max-dependencies -- the one rule for typed text is one more import the module needs, not a reason to split it
 import { levelToChange } from './rights';
 
 /** What the occasion form sends for a date rule: the rule, the time of day and the group. */
@@ -331,7 +333,7 @@ async function liveDateRuleOccasions(
  */
 function checkedName(name: string): string {
 	const trimmed = name.trim();
-	if (trimmed === '' || trimmed.length > MAX_OCCASION_NAME_LENGTH) {
+	if (trimmed === '' || trimmed.length > MAX_OCCASION_NAME_LENGTH || hasControlCharacter(trimmed)) {
 		throw new OccasionInvalidError('name');
 	}
 	return trimmed;
@@ -371,8 +373,10 @@ async function areaSeesField(
  */
 function checkedDateRule(input: Readonly<DateRuleInput>): OccasionDateRule {
 	const rule = checkRule(input);
-	if (rule === null || !isClockTime(input.sendTime)) throw new OccasionInvalidError('rule');
 	const group = input.group?.trim() ?? '';
+	if (rule === null || !isClockTime(input.sendTime) || hasControlCharacter(group)) {
+		throw new OccasionInvalidError('rule');
+	}
 	return { ...rule, group: group === '' ? null : group, sendTime: input.sendTime };
 }
 

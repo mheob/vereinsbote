@@ -73,6 +73,7 @@ export const en: Record<keyof typeof de, string> = {
 	'brand.contrastPair.linkOnBackground': 'Links on background',
 	'brand.contrastPair.textOnBackground': 'Text on background',
 	'brand.contrastSufficient': '{pair}: contrast now sufficient.',
+	'brand.controlCharacter': 'This text contains a character that is not allowed.',
 	'brand.displayIcon': 'Icon',
 	'brand.displayText': 'Text',
 	'brand.font.arial': 'Arial / Helvetica',
@@ -496,6 +497,7 @@ export const en: Record<keyof typeof de, string> = {
 	'editor.problem.contentMissing':
 		'The layout needs the placeholder “Content” exactly once, as a text section of its own.',
 	'editor.problem.contentRepeated': 'The layout may contain the placeholder “Content” only once.',
+	'editor.problem.controlCharacter': 'This text contains a character that is not allowed.',
 	'editor.problem.fallbackNotAllowed':
 		'The placeholder “{name}” must not have a fallback text in “{attribute}”.',
 	'editor.problem.linkMissing': 'Please enter a link.',

@@ -245,6 +245,12 @@ describe('sender management', () => {
 		await expect(createSender(db, admin, inputFor(connectionId, 'not an address'))).rejects.toThrow(
 			SenderInvalidError,
 		);
+		await expect(
+			createSender(db, admin, {
+				...inputFor(connectionId, 'c@example.org'),
+				displayName: 'Ver\u0000ein',
+			}),
+		).rejects.toMatchObject({ field: 'displayName' });
 	});
 
 	it('ignores perMinute and dailyLimit for resend senders', async () => {
