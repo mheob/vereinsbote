@@ -40,7 +40,7 @@ import { getTemplate } from '@/server/templates/templates';
 import { standInUnsubscribeLink } from '@/server/unsubscribe/url';
 
 import type { CompiledTemplate, TemplateProblem } from './compile-template';
-import { compileTemplate } from './compile-template';
+import { compileTemplate, holdCompiledImages } from './compile-template';
 import { WaveAttachmentsGoneError } from './errors';
 import type { PlannedMail } from './merge';
 import { planMails } from './merge';
@@ -766,9 +766,10 @@ interface FlowWaveRow {
 }
 
 /**
- * Holds the occasion (`holdOccasion`) and inserts the wave row of a confirmed flow, unless a
- * confirmation of the same flow made it first: the unique request id makes this one wait for that
- * one to end. The start of the transaction of `confirmWave` and of `confirmInvoices`.
+ * Holds the occasion (`holdOccasion`) and the images of the compiled mail (`holdCompiledImages`)
+ * and inserts the wave row of a confirmed flow, unless a confirmation of the same flow made it
+ * first: the unique request id makes this one wait for that one to end. The start of the
+ * transaction of `confirmWave` and of `confirmInvoices`.
  *
  * @param tx The transaction.
  * @param actor Who confirms.
@@ -778,6 +779,7 @@ interface FlowWaveRow {
  * @throws {OccasionNotFoundError} When the occasion is gone.
  * @throws {OccasionInvalidError} When it was archived meanwhile (`archived`).
  * @throws {OccasionChangedError} When somebody changed it since the plan read it.
+ * @throws {WaveImageGoneError} When an image of the compiled mail was deleted since.
  */
 async function insertFlowWave(
 	tx: Db,
@@ -787,6 +789,7 @@ async function insertFlowWave(
 	const { occasion, template } = row;
 	await holdOccasion(tx, occasion);
 	if (template.mail === null) throw new Error('A wave needs a compiled template.');
+	await holdCompiledImages(tx, template);
 	const [wave] = await tx
 		.insert(waves)
 		.values({

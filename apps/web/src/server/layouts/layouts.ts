@@ -3,7 +3,9 @@
  * admin and chosen by the editors of every area. Every change is the admin's; the admin role is
  * all it takes, since a layout belongs to no area. A layout takes brand values, the base fields of
  * contacts and `{{content}}`, nothing a protected field would deliver. Replacing runs under a row
- * lock and a version, and a layout in use cannot be deleted. The activity log names ids only.
+ * lock and a version, and a layout in use cannot be deleted. The activity log names ids only. The
+ * brand images an import checked before the transaction are held inside it (`holdBrandImages`),
+ * so the daily `logos` task cannot delete one between the check and the commit (issue #88).
  */
 import { and, count, eq, sql } from 'drizzle-orm';
 
@@ -15,6 +17,7 @@ import { isForeignKeyViolationOf, isUniqueViolation } from '@/server/db/errors';
 import { layouts, media, templates } from '@/server/db/schema';
 import type { ImportKind, ImportRefusal } from '@/server/html-import/import-html';
 import { importHtml } from '@/server/html-import/import-html';
+import { holdMedia } from '@/server/media/held-media';
 import type { Principal } from '@/server/permissions/principal';
 import { assertAdmin } from '@/server/permissions/principal';
 import { allowedLayoutPlaceholders } from '@/server/templates/allowed-placeholders';
@@ -147,21 +150,45 @@ async function globalLayoutKind(db: Db): Promise<Extract<ImportKind, { kind: 'gl
 	};
 }
 
+/** An accepted import of a layout: the cleaned HTML and the brand images it shows. */
+interface ImportedLayout {
+	readonly html: string;
+	readonly mediaIds: readonly string[];
+}
+
 /**
  * Imports the HTML of a layout.
  *
  * @param db The database.
  * @param source The HTML as the admin brought it.
  * @param appOrigin The origin of the app (`APP_URL`), to recognize its images.
- * @returns The cleaned HTML, or the refusals.
+ * @returns The cleaned HTML with its images, or the refusals.
  */
 async function importLayout(
 	db: Db,
 	source: string,
 	appOrigin: string,
-): Promise<{ html: string } | Refused> {
+): Promise<ImportedLayout | Refused> {
 	const result = importHtml(source, await globalLayoutKind(db), appOrigin);
-	return result.ok ? { html: result.html } : { refusals: [...result.refusals] };
+	return result.ok
+		? { html: result.html, mediaIds: result.mediaIds }
+		: { refusals: [...result.refusals] };
+}
+
+/**
+ * Holds the brand images of an imported layout until the transaction ends (`held-media.ts`). The
+ * import checked them before the transaction; one the daily `logos` task deleted since is refused
+ * as the import refuses an image that is no brand image.
+ *
+ * @param tx The transaction.
+ * @param imported The imported layout.
+ * @returns The refusals, or null when every image is held.
+ */
+async function holdBrandImages(tx: Db, imported: ImportedLayout): Promise<Refused | null> {
+	const held = await holdMedia(tx, imported.mediaIds, 'brand');
+	const gone = imported.mediaIds.filter((id) => !held.has(id));
+	if (gone.length === 0) return null;
+	return { refusals: gone.map((mediaId) => ({ kind: 'mediaForeign', mediaId })) };
 }
 
 /**
@@ -204,7 +231,8 @@ function checkedName(name: string): string {
  * @param input.name The name.
  * @param input.source The HTML.
  * @param appOrigin The origin of the app (`APP_URL`).
- * @returns The id of the layout, or the refusals of the import (nothing is stored then).
+ * @returns The id of the layout, or the refusals of the import (nothing is stored then), also
+ *   for a brand image deleted between the import and the transaction.
  * @throws {ForbiddenError} For anybody but an admin.
  * @throws {LayoutNameInvalidError} When the name is empty or too long.
  * @throws {LayoutNameTakenError} When another layout has the name.
@@ -222,6 +250,8 @@ async function createLayout(
 	if ('refusals' in imported) return imported;
 	try {
 		return await db.transaction(async (tx) => {
+			const gone = await holdBrandImages(tx, imported);
+			if (gone !== null) return gone;
 			const [row] = await tx
 				.insert(layouts)
 				.values({
@@ -251,7 +281,8 @@ async function createLayout(
  * @param source The new HTML as brought.
  * @param version The version the page loaded.
  * @param appOrigin The origin of the app (`APP_URL`).
- * @returns The new version, or the refusals of the import (nothing changes then).
+ * @returns The new version, or the refusals of the import (nothing changes then), also for a
+ *   brand image deleted between the import and the transaction.
  * @throws {ForbiddenError} For anybody but an admin.
  * @throws {LayoutNotFoundError} When no layout has the id.
  * @throws {LayoutChangedError} When somebody replaced it since the page loaded it.
@@ -276,6 +307,8 @@ async function replaceLayout(
 		if (row === undefined) throw new LayoutNotFoundError();
 		if (row.version !== version) throw new LayoutChangedError();
 		if ('refusals' in imported) return imported;
+		const gone = await holdBrandImages(tx, imported);
+		if (gone !== null) return gone;
 		const next = version + 1;
 		await tx
 			.update(layouts)

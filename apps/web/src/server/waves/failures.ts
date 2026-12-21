@@ -18,6 +18,7 @@ import {
 	WaveAttachmentsGoneError,
 	WaveEntryNotFoundError,
 	WaveEntryStateError,
+	WaveImageGoneError,
 	WaveNotFoundError,
 	WaveStoppedError,
 } from './errors';
@@ -102,7 +103,10 @@ type SendTestMailResult =
  */
 function waveFailure(error: unknown): WaveFailure | null {
 	if (error instanceof OccasionNotFoundError) return { failure: 'gone', ok: false };
-	if (error instanceof OccasionChangedError) return { failure: 'changed', ok: false };
+	// A gone image means the brand changed since the compilation: loading anew compiles it again.
+	if (error instanceof OccasionChangedError || error instanceof WaveImageGoneError) {
+		return { failure: 'changed', ok: false };
+	}
 	if (error instanceof OccasionInvalidError && error.problem === 'archived') {
 		return { failure: 'archived', ok: false };
 	}

@@ -1,7 +1,8 @@
 /*
  * The expected refusals of the invoice flow's functions as results. The occasion gone, archived,
  * turned unreadable or out of the user's right to send since the page loaded is `gone` (the page
- * cannot go on); a changed occasion is `changed`. Anything else that is no expected refusal stays
+ * cannot go on); a changed occasion, or an image of the compiled mail deleted since the
+ * compilation (the brand changed), is `changed`. Anything else that is no expected refusal stays
  * an error.
  */
 import type { Db } from '@/server/db/client';
@@ -12,6 +13,7 @@ import {
 } from '@/server/occasions/errors';
 import type { Principal } from '@/server/permissions/principal';
 import { ForbiddenError } from '@/server/permissions/principal';
+import { WaveImageGoneError } from '@/server/waves/errors';
 import type { SendTestMailResult } from '@/server/waves/failures';
 import { sendTestMailResult } from '@/server/waves/failures';
 import type { TestMailDeps, TestMailInput } from '@/server/waves/test-mail';
@@ -47,7 +49,9 @@ type InvoiceTestMailResult = SendTestMailResult | InvoiceFlowFailure;
  * @returns The failure, or null when the error is not an expected refusal.
  */
 function invoiceFlowFailure(error: unknown): InvoiceFlowFailure | null {
-	if (error instanceof OccasionChangedError) return { failure: 'changed', ok: false };
+	if (error instanceof OccasionChangedError || error instanceof WaveImageGoneError) {
+		return { failure: 'changed', ok: false };
+	}
 	if (
 		error instanceof OccasionNotFoundError ||
 		error instanceof ForbiddenError ||

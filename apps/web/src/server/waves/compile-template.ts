@@ -9,7 +9,9 @@
  * the compiled mail like brand values; a manual wave without an event refuses a template that uses
  * them (`eventMissing`), an occasion with a date rule or of invoices always does (`eventValues`).
  * It lives apart from `waves.ts` because `occasions.ts` checks a manual occasion's template with
- * it, and `waves.ts` imports `occasions.ts`.
+ * it, and `waves.ts` imports `occasions.ts`. The images the compiled mail shows are named with it;
+ * the transaction that stores the wave holds them (`holdCompiledImages`), so the daily `logos` task
+ * cannot delete a logo between the compilation and the commit (issue #88).
  */
 import type { SalutationTexts } from '@/mail/placeholders/salutation';
 import type { CompiledMail, CompileFailure } from '@/mail/render/compile';
@@ -19,9 +21,12 @@ import { getBrand } from '@/server/brand/brand';
 import type { Db } from '@/server/db/client';
 import type { WaveEvent } from '@/server/events/event';
 import { eventValues } from '@/server/events/event';
+import { compiledMediaIds, existingMediaIds, holdMedia } from '@/server/media/held-media';
 import type { OccasionTrigger } from '@/server/occasions/limits';
 import { templateMailSource } from '@/server/templates/sending-values';
 import type { TemplateRecord } from '@/server/templates/templates';
+
+import { WaveImageGoneError } from './errors';
 
 /** Why a template cannot go out for an occasion. */
 type TemplateProblem =
@@ -41,6 +46,11 @@ interface CompiledTemplate {
 	/** Null when it cannot go out for the occasion; `problem` says why. */
 	readonly mail: CompiledMail | null;
 	readonly problem: TemplateProblem | null;
+	/**
+	 * The images of the app the mail shows that existed when it was compiled (none without a
+	 * mail): the wave's transaction holds them. One gone already then is no reason to refuse.
+	 */
+	readonly mediaIds: readonly string[];
 }
 
 /** What `compileMail` gives, read only. */
@@ -103,8 +113,10 @@ async function compileTemplate(
 		unsubscribe: occasion.unsubscribe,
 	});
 	const problem = problemOf(compiled, trigger);
+	const mail = compiled.ok && problem === null ? compiled.mail : null;
 	return {
-		mail: compiled.ok && problem === null ? compiled.mail : null,
+		mail,
+		mediaIds: mail === null ? [] : await existingMediaIds(db, compiledMediaIds(mail, appOrigin)),
 		problem,
 		salutationTexts: template.salutationTexts,
 		templateId: template.id,
@@ -112,5 +124,18 @@ async function compileTemplate(
 	};
 }
 
-export { compileTemplate };
+/**
+ * Holds the images of a compiled template until the transaction that stores its wave ends, so
+ * the daily `logos` task waits for the commit and then sees the wave (`held-media.ts`).
+ *
+ * @param tx The transaction.
+ * @param template The compiled template.
+ * @throws {WaveImageGoneError} When an image it shows was deleted after the compilation.
+ */
+async function holdCompiledImages(tx: Db, template: Readonly<CompiledTemplate>): Promise<void> {
+	const held = await holdMedia(tx, template.mediaIds);
+	if (held.size < template.mediaIds.length) throw new WaveImageGoneError();
+}
+
+export { compileTemplate, holdCompiledImages };
 export type { CompiledTemplate, CompileSettings, TemplateProblem };

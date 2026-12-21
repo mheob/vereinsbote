@@ -54,7 +54,7 @@ Pro Stunde kannst du höchstens 20 Testmails senden. Antwortet der Anbieter nich
 
 Lässt sich keine Welle anlegen, sagt der Dialog „So lässt sich keine Welle anlegen:“ und nennt den Grund, zum Beispiel „Diese Auswahl ergibt keine Mail.“, eine Vorlage, die sich nicht erstellen lässt, fehlende Werte im CD, zu große Anhänge für Microsoft 365 oder einen fehlenden Termin.
 
-Bestätigst du zweimal, etwa mit einem Doppelklick oder in einem zweiten Tab, entsteht nur eine Welle; die Seite sagt dann „Diese Welle wurde bereits angelegt.“ Hat jemand den Anlass geändert, während du versendest, lädt die Seite ihn neu: Prüfe die Vorschau und bestätige erneut. Eine bestätigte Welle behält ihre Vorlage so, wie sie beim Bestätigen war; spätere Änderungen an Vorlage, CD oder Layout ändern sie nicht.
+Bestätigst du zweimal, etwa mit einem Doppelklick oder in einem zweiten Tab, entsteht nur eine Welle; die Seite sagt dann „Diese Welle wurde bereits angelegt.“ Hat jemand den Anlass geändert, während du versendest, oder ein Logo aus dem CD genommen, das gerade gelöscht wurde, sagt die Seite „Der Anlass oder das CD wurde inzwischen geändert.“ und lädt neu: Prüfe die Vorschau und bestätige erneut. Eine bestätigte Welle behält ihre Vorlage so, wie sie beim Bestätigen war; spätere Änderungen an Vorlage, CD oder Layout ändern sie nicht.
 
 ## Die Welle und ihre Zustände
 

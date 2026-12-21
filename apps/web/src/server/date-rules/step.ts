@@ -32,6 +32,7 @@ import { reportError } from '@/server/monitoring/report';
 import type { OccasionDateRule, OccasionRecord } from '@/server/occasions/occasions';
 import { liveDateRuleOccasions } from '@/server/occasions/occasions';
 import type { TickContext, TickStep } from '@/server/tick/tick';
+import { holdCompiledImages } from '@/server/waves/compile-template';
 import { planMails } from '@/server/waves/merge';
 import { insertWaveEntries } from '@/server/waves/waves';
 
@@ -458,11 +459,14 @@ async function createWave(
 
 /**
  * Makes the wave of the members whose `mail` row this day inserted or turned into a mail and links
- * their entries; none when every member had a row of the year already.
+ * their entries; none when every member had a row of the year already. It holds the images of the
+ * compiled mail first (`holdCompiledImages`): one deleted since the run compiled the template fails
+ * the occasion's run, which the next tick compiles and writes again.
  *
  * @param tx The transaction.
  * @param write The day and its members.
  * @param written The logbook rows the day inserted or turned into mail rows.
+ * @throws {WaveImageGoneError} When an image of the compiled mail was deleted since.
  */
 async function writeMails(
 	tx: Db,
@@ -473,6 +477,7 @@ async function writeMails(
 	if (rows.length === 0) return;
 	const keys = new Set(rows.map(({ contactKey }) => contactKey));
 	const members = write.candidates.filter(({ row }) => keys.has(row.contact.contactKey));
+	await holdCompiledImages(tx, write.template);
 	await linkEntries(tx, rows, await createWave(tx, write, members));
 }
 
