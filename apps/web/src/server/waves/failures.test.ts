@@ -15,6 +15,7 @@ import { createMemoryStorage } from '@/server/storage/memory';
 import type { ObjectStorage } from '@/server/storage/storage';
 import { APP_ORIGIN } from '@/server/templates/testing';
 
+import { WaveImageGoneError } from './errors';
 import {
 	confirmWaveResult,
 	recipientPreviewResult,
@@ -47,6 +48,10 @@ describe(waveFailure, () => {
 		expect(waveFailure(new OccasionInvalidError('name'))).toBeNull();
 		expect(waveFailure(new ForbiddenError('Forbidden'))).toBeNull();
 		expect(waveFailure(new Error('boom'))).toBeNull();
+	});
+
+	it('turns an image deleted since the compilation into changed, so the page loads anew', () => {
+		expect(waveFailure(new WaveImageGoneError())).toStrictEqual({ failure: 'changed', ok: false });
 	});
 });
 

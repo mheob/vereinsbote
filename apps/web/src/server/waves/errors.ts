@@ -16,6 +16,18 @@ class WaveAttachmentsGoneError extends Error {
 	}
 }
 
+/**
+ * An image the compiled mail shows was deleted between the compilation and the wave's
+ * transaction: the brand changed and the daily `logos` task deleted its old logo. Compiling again
+ * shows the brand as it is now.
+ */
+class WaveImageGoneError extends Error {
+	public constructor() {
+		super('An image of the compiled mail is gone.');
+		this.name = 'WaveImageGoneError';
+	}
+}
+
 /** No wave has the id (any more). */
 class WaveNotFoundError extends Error {
 	public constructor() {
@@ -67,6 +79,7 @@ export {
 	WaveAttachmentsGoneError,
 	WaveEntryNotFoundError,
 	WaveEntryStateError,
+	WaveImageGoneError,
 	WaveNotFoundError,
 	WaveStoppedError,
 };

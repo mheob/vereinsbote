@@ -54,7 +54,7 @@ You can send at most 20 test mails per hour. If the provider does not answer cle
 
 If no wave can be created, the dialog says "No wave can be created like this:" and names the reason, for example "This selection makes no mail.", a template that cannot be built, values missing in the brand, attachments too large for Microsoft 365, or a missing event.
 
-If you confirm twice, say with a double click or in a second tab, only one wave is made; the page then says "This wave was already created." If someone changed the occasion while you were sending, the page loads it again: check the preview and confirm again. A confirmed wave keeps its template as it was at the confirmation; later changes to the template, the brand or a layout do not change it.
+If you confirm twice, say with a double click or in a second tab, only one wave is made; the page then says "This wave was already created." If someone changed the occasion while you were sending, or took a logo out of the brand that was just being deleted, the page says "The occasion or the brand was changed meanwhile." and loads again: check the preview and confirm again. A confirmed wave keeps its template as it was at the confirmation; later changes to the template, the brand or a layout do not change it.
 
 ## The wave and its states
 

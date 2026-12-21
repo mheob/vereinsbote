@@ -1841,7 +1841,7 @@ export const de = {
 	'send.back': 'Zurück zum Anlass',
 	'send.cancel': 'Abbrechen',
 	'send.changed':
-		'Der Anlass wurde inzwischen geändert. Die Seite hat ihn neu geladen; prüfe die Vorschau und bestätige erneut.',
+		'Der Anlass oder das CD wurde inzwischen geändert. Die Seite wurde neu geladen; prüfe die Vorschau und bestätige erneut.',
 	'send.chosenEmpty': 'Noch niemand ausgewählt.',
 	'send.chosenLabel': 'Ausgewählt',
 	'send.chosenRemove': '{name} entfernen',

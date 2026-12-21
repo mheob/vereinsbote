@@ -1802,7 +1802,7 @@ export const en: Record<keyof typeof de, string> = {
 	'send.back': 'Back to the occasion',
 	'send.cancel': 'Cancel',
 	'send.changed':
-		'The occasion was changed meanwhile. The page loaded it again; check the preview and confirm again.',
+		'The occasion or the brand was changed meanwhile. The page was loaded again; check the preview and confirm again.',
 	'send.chosenEmpty': 'Nobody is selected yet.',
 	'send.chosenLabel': 'Selected',
 	'send.chosenRemove': 'Remove {name}',

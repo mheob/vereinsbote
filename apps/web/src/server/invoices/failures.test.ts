@@ -10,6 +10,7 @@ import { ForbiddenError } from '@/server/permissions/principal';
 import { testEnv } from '@/server/sending/testing';
 import { createMemoryStorage } from '@/server/storage/memory';
 import { APP_ORIGIN } from '@/server/templates/testing';
+import { WaveImageGoneError } from '@/server/waves/errors';
 
 import {
 	confirmInvoicesResult,
@@ -42,6 +43,13 @@ describe(invoiceFlowFailure, () => {
 			ok: false,
 		});
 		expect(invoiceFlowFailure(new Error('database down'))).toBeNull();
+	});
+
+	it('turns an image deleted since the compilation into changed, so the page loads anew', () => {
+		expect(invoiceFlowFailure(new WaveImageGoneError())).toStrictEqual({
+			failure: 'changed',
+			ok: false,
+		});
 	});
 });
 
