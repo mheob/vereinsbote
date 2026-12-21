@@ -3,7 +3,7 @@ title: Sentry
 description: Report unexpected errors of your Vereinsbote to Sentry, in the EU region and without personal data.
 ---
 
-With `SENTRY_DSN`, Vereinsbote reports unexpected errors to Sentry: a server function, a scheduler step, a send or a webhook that fails, a page the server cannot render, a migration that fails at startup, and errors in the browser. This is optional. Without a DSN, the errors appear only in the log.
+With `SENTRY_DSN`, Vereinsbote reports unexpected errors to Sentry: a server function, a scheduler step, a send or a webhook that fails, a page the server cannot render, a request to the server that fails unexpectedly, a migration that fails at startup, and errors in the browser. This is optional. Without a DSN, the errors appear only in the log.
 
 ## What Sentry gets
 

@@ -86,3 +86,59 @@ describe('the function middleware of the app', () => {
 		await expect(runFailingServerFn(missing)).resolves.toBe(missing);
 	});
 });
+
+/**
+ * Runs the outermost request middleware of `startInstance` with a rest of the chain that throws.
+ *
+ * @param thrown What the rest of the chain throws.
+ * @returns What the middleware rejects with.
+ */
+async function runOutermost(thrown: unknown): Promise<unknown> {
+	const options = await startInstance.getOptions();
+	const [outermost] = options.requestMiddleware ?? [];
+	if (outermost === undefined) throw new TypeError('The app has no request middleware.');
+	const server: unknown = outermost.options.server;
+	if (typeof server !== 'function') throw new TypeError('The middleware has no server part.');
+	try {
+		await Reflect.apply(server, undefined, [
+			{
+				context: {},
+				handlerType: 'router',
+				next: async () => {
+					await Promise.resolve();
+					// oxlint-disable-next-line typescript/only-throw-error -- redirects are thrown too
+					throw thrown;
+				},
+				pathname: '/api/tick',
+				request: new Request('https://bote.example.org/api/tick', { method: 'POST' }),
+			},
+		]);
+	} catch (error) {
+		return error;
+	}
+	throw new TypeError('The middleware did not fail.');
+}
+
+describe('the request middleware of the app', () => {
+	afterEach(() => {
+		vi.restoreAllMocks();
+	});
+
+	it('reports an unexpected error of the rest of the request once and passes it on', async () => {
+		const logged = vi.spyOn(console, 'error').mockReturnValue();
+		const thrown = Object.assign(new Error('Failed query\nparams: anna@verein.de'), {
+			code: 'E_ROUTE_146',
+		});
+
+		await expect(runOutermost(thrown)).resolves.toBe(thrown);
+		expect(logged.mock.calls).toStrictEqual([['request failed', 'E_ROUTE_146']]);
+	});
+
+	it('passes a redirect on without a report', async () => {
+		const logged = vi.spyOn(console, 'error').mockReturnValue();
+		const toLogin = redirect({ to: '/login' });
+
+		await expect(runOutermost(toLogin)).resolves.toBe(toLogin);
+		expect(logged).not.toHaveBeenCalled();
+	});
+});

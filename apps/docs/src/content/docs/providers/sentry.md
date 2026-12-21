@@ -3,7 +3,7 @@ title: Sentry
 description: Unerwartete Fehler deines Vereinsboten an Sentry melden, in der EU-Region und ohne personenbezogene Daten.
 ---
 
-Mit `SENTRY_DSN` meldet der Vereinsbote unerwartete Fehler an Sentry: eine Server-Funktion, ein Schritt der Zeitsteuerung, ein Versand oder ein Webhook, der scheitert, eine Seite, die der Server nicht rendern kann, eine Migration, die beim Start scheitert, und Fehler im Browser. Das ist freiwillig. Ohne DSN stehen die Fehler nur im Log.
+Mit `SENTRY_DSN` meldet der Vereinsbote unerwartete Fehler an Sentry: eine Server-Funktion, ein Schritt der Zeitsteuerung, ein Versand oder ein Webhook, der scheitert, eine Seite, die der Server nicht rendern kann, eine Anfrage an den Server, die unerwartet scheitert, eine Migration, die beim Start scheitert, und Fehler im Browser. Das ist freiwillig. Ohne DSN stehen die Fehler nur im Log.
 
 ## Was Sentry bekommt
 
