@@ -43,18 +43,26 @@ interface MonitoringSetup {
 interface MonitoringState {
 	configured: boolean;
 	monitor: Monitor | null;
+	/** The errors `reportError` took, so an outer catch does not report them again. */
+	readonly reported: WeakSet<object>;
 }
 
 const SLOT = Symbol.for('vereinsbote.monitoring');
 
 function isState(value: unknown): value is MonitoringState {
-	return typeof value === 'object' && value !== null && 'configured' in value && 'monitor' in value;
+	return (
+		typeof value === 'object' &&
+		value !== null &&
+		'configured' in value &&
+		'monitor' in value &&
+		'reported' in value
+	);
 }
 
 function state(): MonitoringState {
 	const existing: unknown = Reflect.get(globalThis, SLOT);
 	if (isState(existing)) return existing;
-	const created: MonitoringState = { configured: false, monitor: null };
+	const created: MonitoringState = { configured: false, monitor: null, reported: new WeakSet() };
 	Reflect.set(globalThis, SLOT, created);
 	return created;
 }
@@ -112,7 +120,21 @@ function configureMonitoring(setup: MonitoringSetup): void {
  */
 function reportError(source: string, error: unknown, ...logValues: readonly LogValue[]): void {
 	log(source, logValues);
-	state().monitor?.report(source, error);
+	const current = state();
+	if (typeof error === 'object' && error !== null) current.reported.add(error);
+	current.monitor?.report(source, error);
+}
+
+/**
+ * Whether `reportError` took this error already: an error that a page render reported and then
+ * rethrew reaches the request middleware, which must not report it a second time. Shared by every
+ * module copy of the door in the process, like the monitor.
+ *
+ * @param error What was thrown.
+ * @returns True for an object the door reported; false for anything else, a string included.
+ */
+function wasReported(error: unknown): boolean {
+	return typeof error === 'object' && error !== null && state().reported.has(error);
 }
 
 /**
@@ -152,5 +174,6 @@ export {
 	logCondition,
 	reportBrowserError,
 	reportError,
+	wasReported,
 };
 export type { ConditionSource, LogValue, MonitoringSetup };

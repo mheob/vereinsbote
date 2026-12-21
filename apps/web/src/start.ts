@@ -8,6 +8,25 @@ import { createServerFnCsrfMiddleware } from './platform/csrf';
 import { releaseWhenBodyDone } from './platform/request-scope';
 import { headerRouteOf, securityHeadersFor } from './platform/security-headers';
 
+/**
+ * Reports an unexpected error that leaves the request (`request failed`, see
+ * `reportRequestFailure`) and rethrows it unchanged, so Start answers it as before. The outermost
+ * request middleware: it also sees what the other middleware and the API routes throw.
+ */
+const reportRequestFailures = createMiddleware({ type: 'request' }).server(
+	async ({ next, request }) => {
+		try {
+			// oxlint-disable-next-line node/callback-return -- `next` continues the middleware chain, it is not a Node callback
+			return await next();
+		} catch (error) {
+			// Loaded here: it reaches the error monitoring, which must stay out of the client bundle.
+			const { reportRequestFailure } = await import('./platform/request-report');
+			reportRequestFailure(error, request);
+			throw error;
+		}
+	},
+);
+
 /** Ends the request-scoped database (Cloudflare) once the response body is done. */
 const releaseDb = createMiddleware({ type: 'request' }).server(async ({ next }) => {
 	const { requestDbReleaser } = await import('./platform/context');
@@ -66,10 +85,10 @@ const hideServerFnErrors = createMiddleware({ type: 'function' }).server(async (
 	}
 });
 
-// `securityHeaders` comes first, so it also covers the refusals of `csrf` and `formBodyLimit`;
+// `reportRequestFailures` comes first, so it sees an error of every other step. `securityHeaders` next, so it also covers the refusals of `csrf` and `formBodyLimit`;
 // `releaseDb` comes before `csrf`, so it also ends a database that a later middleware opened. A
 // cross-site request is refused before its body is counted.
 export const startInstance = createStart(() => ({
 	functionMiddleware: [hideServerFnErrors],
-	requestMiddleware: [securityHeaders, releaseDb, csrf, formBodyLimit],
+	requestMiddleware: [reportRequestFailures, securityHeaders, releaseDb, csrf, formBodyLimit],
 }));

@@ -322,6 +322,25 @@ describe('the door', () => {
 		expect(log).toHaveBeenNthCalledWith(2, 'tick chain failed', 'E_X', 2);
 	});
 
+	it('knows the errors it reported, in every module copy', async () => {
+		quietLog();
+		const doorA = await freshDoor();
+		const doorB = await freshDoor();
+		const reported = failure();
+		doorA.reportError('page render failed', reported, 'ECONNRESET');
+
+		expect(doorB.wasReported(reported)).toBe(true);
+		expect(doorB.wasReported(failure())).toBe(false);
+	});
+
+	it('takes a thrown string without marking it', async () => {
+		quietLog();
+		const { reportError, wasReported } = await freshDoor();
+		reportError('tick step failed', 'E_STRING');
+
+		expect(wasReported('E_STRING')).toBe(false);
+	});
+
 	it('flushes at once without a monitor', async () => {
 		const { flushMonitoring } = await freshDoor();
 
