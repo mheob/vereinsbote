@@ -431,7 +431,7 @@ overrides:
   drizzle-kit>esbuild: ^0.28.2
   '@vercel/cli-config>zod': ^4.6.7
   miniflare@5.20261201.0-beta>undici: ^7.30.5
-  htmlparser2>domutils: ^4.1.2
+  htmlparser2>domutils: ^4.1.0
   svgo>css-what: ^8.1.0
   css-select>css-what: ^8.1.0
   write-excel-file>archiver-node: ^9.0.0

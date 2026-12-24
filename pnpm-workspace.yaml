@@ -65,7 +65,7 @@ catalog:
   cve-lite-cli: ^1.47.0
   czg: ^1.14.1
   # Only for the override below, no package depends on it directly.
-  domutils: ^4.1.2
+  domutils: ^4.1.0
   # drizzle-orm and drizzle-kit 1.0 are release candidates on npm; `latest` is the newest stable 0.x.
   drizzle-kit: ^0.31.11
   drizzle-orm: ^0.45.4
