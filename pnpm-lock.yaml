@@ -429,6 +429,7 @@ overrides:
   vitest@*: 5.1.2
   '@esbuild-kit/core-utils>esbuild': ^0.28.2
   drizzle-kit>esbuild: ^0.28.2
+  undici@8: ^8.14.1
   htmlparser2>domutils: ^4.1.2
   css-select>domutils: ^4.1.2
   svgo>css-what: ^8.1.0
@@ -5472,8 +5473,8 @@ packages:
   undici-types@8.9.0:
     resolution: {integrity: sha512-KTDyRTYX8sWmKXAikPHHSyc63CRPETMctyjKFupcC6OBLXT3xsN0e9aF7m+mIXutFWpUXuedtowG7iLOzp0kQg==}
 
-  undici@8.13.1:
-    resolution: {integrity: sha512-Kt7EaPjh0s93lJH/PmW3d5rhkcpUa6fS3jqZ7+YGxNd9L7Xy/i827xe4C2uhhq+pJebM4tQOl5AgHmW11G5Skg==}
+  undici@8.14.1:
+    resolution: {integrity: sha512-mZ8eZekRw1Cv94xAigmXNwZJqvLz8VSt4w61TYkf61twqjTMog818vNzOIbnnuUeyWE5VrKQHG3607WVwRHEGQ==}
     engines: {node: '>=22.19.0'}
 
   unenv@2.0.0-rc.24:
@@ -6457,7 +6458,7 @@ snapshots:
       '@cspotcode/source-map-support': 0.8.1
       chalk: 5.3.0
       dotenv: 16.3.1
-      undici: 8.13.1
+      undici: 8.14.1
     optionalDependencies:
       vitest: 5.1.2(@types/node@26.6.12)(@vitest/browser-preview@5.1.2)(@vitest/coverage-v8@5.1.2)(@vitest/ui@5.1.2)(@voidzero-dev/vite-plus-core@8.4.5000(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.18)(typescript@7.1.2)(yaml@2.9.1))
 
@@ -9599,7 +9600,7 @@ snapshots:
       '@cspotcode/source-map-support': 0.8.1
       '@types/ws': 8.5.10
       sharp: 0.35.5(@types/node@26.6.12)
-      undici: 8.13.1
+      undici: 8.14.1
       workerd: 1.20261217.1
       ws: 8.23.1
       youch: 4.1.0-beta.10
@@ -9615,7 +9616,7 @@ snapshots:
       '@cspotcode/source-map-support': 0.8.1
       '@types/ws': 8.5.10
       sharp: 0.35.5(@types/node@26.6.12)
-      undici: 8.13.1
+      undici: 8.14.1
       workerd: 1.20261217.1
       ws: 8.23.1
       youch: 4.1.0-beta.10
@@ -10512,7 +10513,7 @@ snapshots:
 
   undici-types@8.9.0: {}
 
-  undici@8.13.1: {}
+  undici@8.14.1: {}
 
   unenv@2.0.0-rc.24:
     dependencies:
@@ -10532,7 +10533,7 @@ snapshots:
     dependencies:
       css-tree: 3.2.1
       fnv1a-64: 0.1.2
-      undici: 8.13.1
+      undici: 8.14.1
 
   unist-util-is@6.0.1:
     dependencies:
@@ -10758,7 +10759,7 @@ snapshots:
       esbuild: 0.28.2
       miniflare: 5.20261217.1(@types/node@26.6.12)
       path-to-regexp: 6.3.0
-      undici: 8.13.1
+      undici: 8.14.1
       unenv: 2.0.0-rc.24
       workerd: 1.20261217.1
     optionalDependencies:
