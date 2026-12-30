@@ -20,7 +20,7 @@
 			"enabled": false
 		},
 		{
-			"description": "Nitro 3 is a release candidate, pinned exactly in the catalog, and a new one can break the Node, Vercel or Cloudflare build in ways no required check notices. It waits for approval on the Dependency Dashboard and leaves the non-major group (groupName null; this rule must come after the preset's group rule), so an approved update gets a pull request of its own and the group does not inherit the approval.",
+			"description": "Nitro is pinned exactly in the catalog, and a new one can break the Node, Vercel or Cloudflare build in ways no required check notices. It waits for approval on the Dependency Dashboard and leaves the non-major group (groupName null; this rule must come after the preset's group rule), so an approved update gets a pull request of its own and the group does not inherit the approval.",
 			"matchPackageNames": ["nitro"],
 			"dependencyDashboardApproval": true,
 			"groupName": null

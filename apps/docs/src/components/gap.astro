@@ -11,4 +11,7 @@ interface Props {
 const { text } = Astro.props;
 ---
 
-<mark class="gap"><span class="sr-only">{gapLabel(Astro.currentLocale ?? 'de')} </span>{text}</mark>
+<mark class="gap">
+	<span class="sr-only">{gapLabel(Astro.currentLocale ?? 'de')} </span>
+	{text}
+</mark>
