@@ -115,6 +115,8 @@ catalog:
   web-streams-polyfill: ^4.5.1
   wrangler: ^4.177.0
   write-excel-file: ^4.1.24
+  # Only for the override below, no package depends on it directly.
+  ws: ^8.23.4
   zod: ^4.6.7
 
 overrides:
@@ -131,6 +133,10 @@ overrides:
   # Only the local dev servers, the builds and the deploy use it. Lifts every undici 8; drop it once
   # wrangler and @cloudflare/vite-plugin take 8.14.1.
   "undici@8": "catalog:"
+  # miniflare 5.20261217 and @cloudflare/vite-plugin 1.72.4 pin ws 8.23.1, which a remote peer can crash
+  # (SNYK-JS-WS-24922366 and others, fixed in 8.23.2). Only the local dev servers and the builds use it.
+  # Lifts every ws 8; drop it once both take a fixed version.
+  "ws@8": "catalog:"
   # @react-email/render 2.3.2 (the newest) reaches domutils 3 through html-to-text 10.0.1 and
   # htmlparser2 10, and domutils below 4.1.0 has denial-of-service flaws (SNYK-JS-DOMUTILS-23745866
   # and others). htmlparser2 only re-exports domutils (DomUtils, getFeed); html-to-text calls
