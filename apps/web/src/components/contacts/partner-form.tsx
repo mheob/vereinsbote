@@ -26,7 +26,13 @@ import { PostForm } from '@/components/post-form';
 import { FAILED, settle } from '@/components/settle';
 import { SubmitButton } from '@/components/submit-button';
 import { buttonClass } from '@/components/ui/button';
-import { inputClass, optionClass, popoverClass, selectButtonClass } from '@/components/ui/field';
+import {
+	dateSegmentClass,
+	inputClass,
+	optionClass,
+	popoverClass,
+	selectButtonClass,
+} from '@/components/ui/field';
 import { submitPartner } from '@/functions/contacts';
 import type { MessageKey } from '@/i18n/translate';
 import { useT } from '@/i18n/use-t';
@@ -81,8 +87,6 @@ const fieldClass = 'flex flex-col gap-1';
 const errorClass = 'text-sm text-danger';
 const dateInputClass =
 	'flex rounded-md border border-line-strong px-3 py-2 data-focus-within:outline-2 data-focus-within:outline-offset-2 data-focus-within:outline-focus data-invalid:border-danger';
-const segmentClass =
-	'rounded-sm px-0.5 tabular-nums outline-none data-focused:bg-brand data-focused:text-on-brand data-placeholder:text-fg-muted';
 
 /** The address fields among the protected ones, in form order. */
 const ADDRESS_FIELDS = ['street', 'postalCode', 'city'] as const;
@@ -131,7 +135,7 @@ function PartnerDateField({
 		>
 			<Label className="font-semibold">{label}</Label>
 			<DateInput className={dateInputClass}>
-				{(segment) => <DateSegment className={segmentClass} segment={segment} />}
+				{(segment) => <DateSegment className={dateSegmentClass} segment={segment} />}
 			</DateInput>
 			<FieldError className={errorClass}>{errorMessage}</FieldError>
 		</DateField>
