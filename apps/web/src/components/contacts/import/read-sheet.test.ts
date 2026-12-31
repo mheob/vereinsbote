@@ -12,10 +12,13 @@ const workbookInputs = vi.hoisted((): unknown[] => []);
 
 vi.mock(import('read-excel-file/universal'), async (importOriginal) => {
 	const actual = await importOriginal();
-	const readXlsxFile: typeof actual.default = async (input, options) => {
-		workbookInputs.push(input);
-		return actual.default(input, options);
-	};
+	// A proxy keeps the type: a wrapper function cannot implement the library's overloads.
+	const readXlsxFile = new Proxy(actual.default, {
+		apply(target, thisArgument, argumentsList: readonly unknown[]): unknown {
+			workbookInputs.push(argumentsList[0]);
+			return Reflect.apply(target, thisArgument, argumentsList);
+		},
+	});
 	return { ...actual, default: readXlsxFile };
 });
 
