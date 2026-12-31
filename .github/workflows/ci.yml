@@ -26,6 +26,27 @@ env:
 # setup-vp installs Vite+, Node from .node-version and pnpm from `packageManager`, restores the
 # dependency cache and installs with the lockfile as it is.
 jobs:
+  # Whether the change holds more than documentation; without that the jobs below skip their work.
+  # A skipped job or step, unlike a workflow left out by `paths`, still reports the required checks
+  # of the ruleset on `main`. When this job fails, the output is empty and everything runs.
+  changes:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      code: ${{ steps.filter.outputs.code }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          # The diff needs the commits of both sides.
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Look for changed code
+        id: filter
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha || github.event.before }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
+        run: bash .github/scripts/changed-code.sh
+
   check:
     runs-on: ubuntu-latest
     timeout-minutes: 15
@@ -58,6 +79,8 @@ jobs:
         run: pnpm exec commitlint --from "$BASE_SHA" --to "$HEAD_SHA" --verbose
 
   test:
+    needs: changes
+    if: ${{ !cancelled() }}
     runs-on: ubuntu-latest
     timeout-minutes: 15
     # PostgreSQL for the tests that need real concurrency (TEST_POSTGRES_URL); each creates and
@@ -95,29 +118,35 @@ jobs:
           # SonarQube Cloud needs the history to detect new code and to assign issues.
           fetch-depth: 0
           persist-credentials: false
-      - uses: voidzero-dev/setup-vp@12ac3887d08942687c0a9b09c59b320aacd7bf11 # v1.22.1
+      - if: needs.changes.outputs.code != 'false'
+        uses: voidzero-dev/setup-vp@12ac3887d08942687c0a9b09c59b320aacd7bf11 # v1.22.1
         with:
           node-version-file: .node-version
           cache: true
           run-install: |
             - args: ['--frozen-lockfile']
       - name: Unit and integration tests
+        if: needs.changes.outputs.code != 'false'
         env:
           TEST_POSTGRES_URL: postgres://vereinsbote@localhost:5432/vereinsbote
           TEST_S3_URL: http://vereinsbote:vereinsbote-dev-secret@localhost:8333/vereinsbote
         run: vp test --coverage
-      # Pushes to main and pull requests of this repository only: other pushes would analyze the
-      # same code twice, and pull requests from forks get no secrets. Needs the repository secret
-      # SONAR_TOKEN and Automatic Analysis switched off (see CONTRIBUTING.md, "Security scanning").
+      # Every pull request reports the required check of SonarQube Cloud, also one without code (there
+      # is no coverage then and no new code to judge). Beside pull requests only pushes to main are
+      # analyzed: other pushes would analyze the same code twice. Pull requests from forks get no
+      # secrets. Needs the repository secret SONAR_TOKEN and Automatic Analysis switched off (see
+      # CONTRIBUTING.md, "Security scanning").
       - name: SonarQube Cloud scan
         if: >-
-          (github.event_name == 'push' && github.ref == 'refs/heads/main') || (github.event_name == 'pull_request' &&
-          github.event.pull_request.head.repo.full_name == github.repository)
+          (github.event_name == 'push' && github.ref == 'refs/heads/main' && needs.changes.outputs.code != 'false') ||
+          (github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository)
         uses: SonarSource/sonarqube-scan-action@70bad232163b09d998ea0707ee80c0ec80798c16 # v8.5.1
         env:
           SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
 
   build:
+    needs: changes
+    if: ${{ !cancelled() }}
     runs-on: ubuntu-latest
     timeout-minutes: 15
     strategy:
@@ -125,16 +154,19 @@ jobs:
       matrix:
         target: [node, vercel, cloudflare]
     steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - if: needs.changes.outputs.code != 'false'
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - uses: voidzero-dev/setup-vp@12ac3887d08942687c0a9b09c59b320aacd7bf11 # v1.22.1
+      - if: needs.changes.outputs.code != 'false'
+        uses: voidzero-dev/setup-vp@12ac3887d08942687c0a9b09c59b320aacd7bf11 # v1.22.1
         with:
           node-version-file: .node-version
           cache: true
           run-install: |
             - args: ['--frozen-lockfile']
       - name: Build for ${{ matrix.target }}
+        if: needs.changes.outputs.code != 'false'
         run: vp run --filter web build:${{ matrix.target }}
       # nodemailer, pg (with pg-pool and pg-protocol), s3mini and @vercel/blob are loaded on the Node
       # or Vercel path only and must never reach the Worker. The bundle names the module of each piece
@@ -144,7 +176,7 @@ jobs:
       # pg-pool without being its code. grep exits with 1 when nothing matches; 0 (a match) and 2
       # (an error) fail the step.
       - name: Check the Cloudflare bundle for Node-only modules
-        if: matrix.target == 'cloudflare'
+        if: matrix.target == 'cloudflare' && needs.changes.outputs.code != 'false'
         run: |
           status=0
           grep -rlE 'nodemailer|from "pg"|node_modules/(pg|pg-pool|pg-protocol|s3mini|@vercel/blob)/' apps/web/dist/cloudflare || status=$?
@@ -161,6 +193,7 @@ jobs:
       # writes its functions to `.vercel/output/functions`, the others to `dist/<target>/server`.
       # grep exits with 1 when nothing matches; 0 (a match) and 2 (an error) fail the step.
       - name: Check the server bundle for browser-only libraries
+        if: needs.changes.outputs.code != 'false'
         run: |
           case "${{ matrix.target }}" in
             vercel) dir=apps/web/.vercel/output/functions ;;
@@ -187,6 +220,7 @@ jobs:
       # `dist/node/public`, `dist/cloudflare/client` and, for Vercel, `.vercel/output/static`.
       # grep exits with 1 when nothing matches; 0 (a match) and 2 (an error) fail the step.
       - name: Check the bundles for Sentry code
+        if: needs.changes.outputs.code != 'false'
         run: |
           case "${{ matrix.target }}" in
             vercel) server=apps/web/.vercel/output/functions; client=apps/web/.vercel/output/static ;;
@@ -208,6 +242,8 @@ jobs:
 
   # The production image (docker/Dockerfile), built only, never pushed.
   docker:
+    needs: changes
+    if: ${{ !cancelled() && needs.changes.outputs.code != 'false' }}
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
@@ -218,6 +254,8 @@ jobs:
         run: docker build --file docker/Dockerfile --tag vereinsbote:ci .
 
   e2e:
+    needs: changes
+    if: ${{ !cancelled() && needs.changes.outputs.code != 'false' }}
     runs-on: ubuntu-latest
     timeout-minutes: 20
     # The services of docker/compose.dev.yml, with the database the tests expect
@@ -280,6 +318,8 @@ jobs:
   # to another origin, the search, the menu and the language switch (apps/web/e2e/docs). The config
   # builds the website itself.
   docs:
+    needs: changes
+    if: ${{ !cancelled() && needs.changes.outputs.code != 'false' }}
     runs-on: ubuntu-latest
     timeout-minutes: 15
     env:
@@ -313,6 +353,8 @@ jobs:
   # of the Worker are throwaway test values; `SETUP_TOKEN` is the one `apps/web/e2e/smoke/env.ts`
   # types into the setup form.
   cloudflare-smoke:
+    needs: changes
+    if: ${{ !cancelled() && needs.changes.outputs.code != 'false' }}
     runs-on: ubuntu-latest
     timeout-minutes: 20
     env:
