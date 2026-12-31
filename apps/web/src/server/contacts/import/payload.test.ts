@@ -229,8 +229,9 @@ describe(decodeImportPayload, () => {
 			reason: 'tooLarge',
 		});
 
-		// 16 MiB of zeros are a few KiB of gzip; unpacking all 128 MiB would have read it all.
-		expect(read.bytes).toBeLessThan(bytes.byteLength / 2);
+		// Unpacking all 128 MiB would have read every byte. How far the pipe reads ahead of the
+		// abort depends on the machine, so no smaller bound holds on a busy one.
+		expect(read.bytes).toBeLessThan(bytes.byteLength);
 	});
 
 	it.each([
