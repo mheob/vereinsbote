@@ -13,9 +13,12 @@ export const inputClass =
 export const dateInputClass =
 	'flex w-fit rounded-control border border-line-strong bg-surface px-3 py-2 data-focus-within:outline-2 data-focus-within:outline-offset-2 data-focus-within:outline-focus data-invalid:border-danger';
 
-/** One segment of a date or time field. */
+/**
+ * One segment of a date or time field. A segment that takes input is at least 24 px wide, so a value
+ * of one digit keeps the target size of WCAG 2.5.8; the separators (`literal`) stay narrow.
+ */
 export const dateSegmentClass =
-	'rounded-sm px-0.5 tabular-nums outline-none data-focused:bg-brand data-focused:text-on-brand data-placeholder:text-fg-muted';
+	'min-w-6 rounded-sm px-0.5 text-center tabular-nums outline-none data-focused:bg-brand data-focused:text-on-brand data-placeholder:text-fg-muted data-[type=literal]:min-w-0';
 
 /** The button of a React Aria `Select`. */
 export const selectButtonClass =

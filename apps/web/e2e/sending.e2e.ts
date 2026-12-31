@@ -678,11 +678,17 @@ async function pickMembers(
 /** An event as the section „Termin“ takes it: dates as `DDMMYYYYHHmm`. */
 type TypedEvent = Readonly<{ title: string; location: string; start: string; end: string }>;
 
-/** The event of the waves of „Sommerfest“: an evening some days ahead. */
+/**
+ * 5 January of next year: day and month have one digit each, the narrowest segments a date field
+ * shows. axe checks their size as targets, on every day the tests run.
+ */
+const NARROW_DATE = `0501${Number(dateAhead(0).slice('DDMM'.length)) + 1}`;
+
+/** The event of the waves of „Sommerfest“: an evening next year. */
 const SUMMER_PARTY: TypedEvent = {
-	end: `${dateAhead(DAYS_AHEAD)}2300`,
+	end: `${NARROW_DATE}2300`,
 	location: 'Vereinsheim',
-	start: `${dateAhead(DAYS_AHEAD)}1800`,
+	start: `${NARROW_DATE}1800`,
 	title: 'Sommerfest',
 };
 
